@@ -64,3 +64,12 @@ Bei vollständig geordneten, aktuellen Reads/Writes können beide Nutzer zwar gl
 - Nextcloud Tables API und Update-Implementierung (v2.4.0): https://github.com/nextcloud/tables/blob/v2.4.0/lib/Controller/Api1Controller.php
 - Update-Service: https://github.com/nextcloud/tables/blob/v2.4.0/lib/Service/RowService.php
 - API-Prüfung: [API-PRUEFUNG.md](API-PRUEFUNG.md)
+
+## Status der alternativen Nextcloud-Dateisperre (Entscheidung 11.11.2026)
+
+- Auf dem produktiven Nextcloud-34-LXC wurde mit `occ app:list --enabled` **`files_lock: 34.0.1` als aktiviert** nachgewiesen; **kein Docker**, direkte Installation im LXC.
+- `occ config:app:get files_lock lock_timeout` gab keinen Wert zurück. Es ist kein expliziter App-Konfigurationswert für `lock_timeout` gesetzt; die tatsächliche Laufzeitsemantik muss bei Bedarf nochmals anhand der installierten Version geprüft werden.
+- **Der praktische WebDAV-LOCK/UNLOCK-Test mit zwei Benutzern ist auf ausdrücklichen Wunsch vorerst verschoben.** Die Aktivierung beweist **noch nicht**, dass das geplante Sperrprotokoll zuverlässig funktioniert.
+- Die WebDAV-Dateisperre bleibt eine **bevorzugt zu prüfende Alternative** zum Zwei-Flag-Entwurf; noch keine endgültige Wahl der Sperrmethode. Beide Ansätze dürfen nicht als bereits produktionsreif dargestellt werden.
+- Vor dem ersten Einsatz: exklusiven Lock mit zwei Nextcloud-Konten testen, Sperrkonflikt, Unlock, Server-/Clientfehler, Timeout/Crash und Wiederanlauf prüfen. Die Dateisperre schützt Tables-Datensätze **nicht automatisch** und macht mehrstufige Archivoperationen nicht atomar.
+- Die Tests sollen erst stattfinden, wenn die technische Implementierung der Synchronisation beginnt. Bis dahin können Datenmodell und Android-Bedienoberfläche weitergeplant werden.
