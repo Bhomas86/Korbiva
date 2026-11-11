@@ -39,7 +39,7 @@ Native Android-Einkaufslisten-App für zwei gemeinsam einkaufende Personen (aktu
 
 ## Zwei Modi
 **Vorbereiten:** schnell hinzufügen, Mengen/Einheiten unmittelbar ändern, zwischen Listen verschieben, häufige Artikel übernehmen. Mengenänderung ohne Aufruf einer vollständigen Bearbeitungsseite (direkte Eingabe, bei Stückzahlen ggf. +/-).
-**Einkaufen:** Geschäft auswählen, dessen Liste **mit der allgemeinen Liste zu einer sichtbaren Liste verschmelzen** (intern Herkunft merken). Artikel durch Tap komplett abhaken, kein Mengeneditor im Vordergrund; Teilmenge als seltene Zusatzaktion. Nach Abhaken zwei Sekunden lokal sichtbar und revidierbar; erst danach an Nextcloud senden und auf zweitem Handy anzeigen. Danach aus offener Liste entfernen, in **standardmäßig zugeklappten kompakten Einkaufswagen** verschieben. Erneuter Tap im Einkaufswagen stellt wieder offen.
+**Einkaufen:** Geschäft auswählen, dessen Liste **mit der allgemeinen Liste zu einer sichtbaren Liste verschmelzen** (intern Herkunft merken). **Identische kanonische Artikel aus Allgemein und der gewählten Geschäftsliste erscheinen genau einmal**, Mengen werden bei kompatiblen Einheiten addiert, Quellposten bleiben getrennt. Ein Tap hakt alle Herkunftsanteile der Gruppe ab, mit den bereits beschlossenen 2 Sekunden lokalem Undo; danach nach Sperrkoordination und erneuter Snapshot-Prüfung synchronisieren. Im Einkaufswagen ebenfalls eine Zeile; gemeinsames Wiederöffnen stellt alle Anteile her. Bei Teilkäufen Herkunftsanteile korrekt aufteilen. [Detailregeln](ZUSAMMENGEFASSTE-ARTIKEL.md). Kein Mengeneditor im Vordergrund; Teilmenge als seltene Zusatzaktion. Nach bestätigtem Abhaken aus offener Liste entfernen, in **standardmäßig zugeklappten kompakten Einkaufswagen** verschieben.
 
 ## Sortierung im Einkauf
 - Umschalter **Alphabetisch / Gewohnheit**, ohne Kategorien.
@@ -49,7 +49,7 @@ Native Android-Einkaufslisten-App für zwei gemeinsam einkaufende Personen (aktu
 
 ## Abschluss und Archiv
 - Einkauf wird **pro Geschäft** abgeschlossen. Gekaufte Artikel aus Geschäfts- und allgemeiner Liste mit tatsächlicher Menge, Einheit, Geschäft und Datum/Zeit archivieren; offene Posten in ihren ursprünglichen Listen behalten; zurückgestellte bleiben erhalten.
-- Seltene Teilmengenkäufe: tatsächlich gekaufte Menge archivieren und Rest offen lassen; normaler Haken bedeutet vollständige Menge.
+- Seltene Teilmengenkäufe: tatsächlich gekaufte Menge je Herkunftsanteil archivieren und Rest offen lassen; normaler Haken bedeutet alle Anteile vollständig gekauft. Bei kompatiblen Mengen wird beim Teilkauf zunächst die geschäftsspezifische, dann die allgemeine Liste bedient (mit Möglichkeit zur manuellen Herkunftsauswahl); bei inkompatiblen/unbestimmten Anteilen explizite Auswahl. [Detailregeln](ZUSAMMENGEFASSTE-ARTIKEL.md).
 - „Einkauf abschließen“ leert die aktiven erledigten Einträge, aber **löscht nicht** Artikelstamm oder offene Posten.
 - Archivierte Einkäufe einsehen und **versehentlichen Abschluss wiederherstellen**, ohne zwischenzeitlich veränderte Listen zu überschreiben oder Kaufstatistik doppelt zu zählen. Bei Kollisionen Rückfrage/konfliktsichere Wiederherstellung.
 - Merkliste/zurückgestellte Artikel bleiben getrennt von aktiven offenen Posten; Erledigungsstatus ist nicht dasselbe wie Archivierung.
