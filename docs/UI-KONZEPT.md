@@ -1,7 +1,7 @@
 # Korbiva – Android-Oberflächenkonzept (Entwurf)
 
 **Stand:** 11.11.2026  
-**Status:** Erster UX-Entwurf zur gemeinsamen Abstimmung, **nicht** als endgültiges Layout beschlossen. Keine Android-Implementierung und kein neues Backend.
+**Status:** Erster UX-Entwurf zur gemeinsamen Abstimmung, **nicht** als endgültiges Layout beschlossen. **Entschieden: Die Listenübersicht ist vorerst der Startbildschirm.** Keine Android-Implementierung und kein neues Backend.
 
 ## Designziele
 
@@ -21,7 +21,7 @@
 2. **Einkaufen:** Geschäft auswählen bzw. gemeinsame aktive Einkaufssitzung fortsetzen.
 3. **Verlauf:** Abgeschlossene Einkäufe und Wiederherstellung.
 
-**Einstellungen** über kleines Profilsymbol/Overflow oben, nicht als vierter permanenter Tab. **Listen** als vorgeschlagener Startbildschirm; zuletzt gewählte Liste kann beim Planen wieder geöffnet werden. Alternative: direkt zuletzt verwendete Planungsansicht. Noch nicht entschieden.
+**Einstellungen** über kleines Profilsymbol/Overflow oben, nicht als vierter permanenter Tab. **Listen ist als Startbildschirm beschlossen.** Nach dem regulären App-Start öffnet die Listenübersicht. Zuletzt ausgewählte Liste kann beim Planen wieder verwendet werden, die App springt aber beim Kaltstart nicht automatisch hinein. Eine später einstellbare alternative Startansicht bleibt optional.
 
 ### Bildschirm 1 – Listenübersicht
 
@@ -146,7 +146,7 @@ Lidl                                  (A)(B)
 
 ## Offene **Designentscheidungen** (nicht stillschweigend implementieren)
 
-1. Soll die App standardmäßig die **Listenübersicht** öffnen (vorgeschlagen) oder sofort die zuletzt verwendete Planungsliste?
+1. **Startbildschirm entschieden:** Die **Listenübersicht** wird standardmäßig geöffnet, nicht automatisch die zuletzt verwendete Planungsliste.
 2. Bottom Navigation (`Listen · Einkaufen · Verlauf`) gegen kompakte zweistufige Navigation ohne Bottom Bar.
 3. Einkauf abschließen: eigene bestätigende Kurz-Zusammenfassung oder unauffällige Sicherheitsabfrage; Standard ist eine kompakte Abschlussbestätigung.
 4. Farbe, Logo/Icon und Detailstil – erst nach Navigationsentscheidung.
