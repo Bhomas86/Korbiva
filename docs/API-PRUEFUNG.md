@@ -27,7 +27,9 @@ Nextcloud Tables (2.4.0, 29.10.2026; kompatibel mit Nextcloud 34) stellt passend
 - Zeilen-Service: https://github.com/nextcloud/tables/blob/main/lib/Service/RowService.php
 - Mapper: https://github.com/nextcloud/tables/blob/main/lib/Db/Row2Mapper.php
 
-Der Quellcode wurde auf dem GitHub-Standardbranch analysiert, nicht als fest fixierter Release-Snapshot. Vor Implementierung muss die tatsächlich auf dem Zielserver installierte Tables-Version und ggf. der Release-Tag geprüft werden. API-/Verhaltensänderungen bleiben möglich.
+Der Quellcode wurde auf dem GitHub-Standardbranch analysiert. **Zusätzlich wurde der Row-Update-Controller mit dem Release-Tag `v2.4.0` abgeglichen:** Auch dort erwartet `updateRow(int $rowId, ?int $viewId, $data)` weder eine Version noch ein ETag und reicht die Zellwerte unverändert an `RowService::updateSet()` weiter. Vor Implementierung muss die tatsächlich auf dem Zielserver installierte Tables-Version geprüft werden. API-/Verhaltensänderungen bleiben möglich.
+
+Release-Quellcode: https://github.com/nextcloud/tables/blob/v2.4.0/lib/Controller/Api1Controller.php
 
 ## API: bestätigte Grundoperationen
 
