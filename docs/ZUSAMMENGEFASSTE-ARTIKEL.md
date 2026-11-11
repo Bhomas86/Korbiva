@@ -68,7 +68,7 @@
 - Bei einem lokalen, noch nicht gesendeten 2-Sekunden-Abhaken und einer konkurrierenden Änderung des zweiten Geräts wird **nicht** automatisch eine inzwischen geänderte zusätzliche Menge mitgekauft: nach Sperrerhalt mit Snapshot vergleichen, ggf. neu bestätigen.
 - Gemeinsame Gruppe ist eine **temporäre Darstellung**. Ihre Mitgliedschaft wird aus den Quellposten beim Lesen berechnet; kein zusätzlicher permanenter Gruppendatensatz nötig.
 - Ein Einkauf nutzt genau die aktuelle gewählte Geschäftskette; ein Artikel aus einer anderen Geschäftsliste ist nicht Teil dieser Anzeige.
-- Wie sich **mehrere gleichzeitig gestartete Einkaufssessions derselben Geschäftskette** zueinander verhalten, bleibt eine **separate offene Entscheidung**, siehe [DATENMODELL.md](DATENMODELL.md).
+- **Entschieden:** Für eine Geschäftskette gilt eine **gemeinsame aktive Einkaufssitzung**, an der beide Nutzer gleichzeitig teilnehmen. Ein Benutzer schließt für beide ab, der andere wird beim nächsten Abgleich informiert. Details: [GEMEINSAME-EINKAEUFE.md](GEMEINSAME-EINKAEUFE.md).
 
 ## 8. Testfälle vor produktivem Einsatz
 
