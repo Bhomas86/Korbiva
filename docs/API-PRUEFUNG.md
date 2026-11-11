@@ -2,7 +2,7 @@
 
 **Stand:** 11.11.2026  
 **Prüftyp:** Analyse offizieller Dokumentation, Nextcloud App Store und öffentlich zugänglichen Tables-Quellcodes, **kein Live-Test** gegen die private Nextcloud.  
-**Entscheidungsstatus:** Technische Empfehlung, nicht automatisch implementiert.
+**Entscheidungsstatus:** historischer technischer Prüfbericht. **Nach diesem Bericht hat der Projektinhaber ausdrücklich entschieden, bei Nextcloud Tables zu bleiben und eine kooperative clientseitige Zwei-Flag-Schreibsperre zu erproben.** Aktuelle Architekturvorgabe: [SCHREIBSPERRE.md](SCHREIBSPERRE.md).
 
 ## Kurzfazit
 
@@ -13,7 +13,7 @@ Nextcloud Tables (2.4.0, 29.10.2026; kompatibel mit Nextcloud 34) stellt passend
 - Keine dokumentierte **transaktionale Gesamtoperation** „Einkauf abschließen“ über mehrere Tabellen/Datensätze.
 - Keine dokumentierte **Idempotenzschlüssel-Verarbeitung** zur Deduplizierung von Retries nach Timeout.
 
-**Empfehlung:** Ein **kleines eigenes Nextcloud-App-Backend** mit eigenen Tabellen in der *bestehenden Nextcloud-Datenbank* und eigenen autorisierten REST-Endpunkten. Kein weiterer Docker-Dienst, Datenbankserver oder externer Cloudservice nötig. Der Android-Client bleibt eigenständig und nutzt Nextcloud Login Flow v2. Tables bleibt eine alternative Option für einen stark vereinfachten MVP mit ausdrücklich reduzierten Nebenläufigkeitsgarantien, ist aber **nicht Empfehlung für die vereinbarte v1**.
+**Ursprüngliche technische Empfehlung (inzwischen vom Projektinhaber verworfen):** Ein eigenes Nextcloud-App-Backend mit transaktionalen Endpunkten hätte stärkere Konsistenzgarantien. **Aktueller Beschluss:** Nextcloud Tables ohne eigenes Backend. Die Korbiva-Clients sollen ihre Schreibvorgänge über zwei Flags in einer zentralen Tabellenzeile koordinieren; der Ansatz benötigt Tests und besondere Recovery-/Journalmaßnahmen. Siehe [Schreibsperre](SCHREIBSPERRE.md).
 
 ## Versions-/Quellenlage
 
@@ -111,10 +111,10 @@ Diese URLs sind **konzeptionelle Routen**, keine bestehenden Nextcloud- oder Tab
 
 ## Nächster Schritt
 
-1. Fachliche Entscheidung festhalten: Eigenes kleines Nextcloud-Backend statt direkt auf Tables-REST zu schreiben.
-2. Datenmodell und Endpunkte mit expliziter Transaktions-/Idempotenz-/Versionsstrategie spezifizieren.
-3. Isolierte Test-Nextcloud 34 mit zwei Testkonten, kein Zugriff auf produktive Instanz nötig.
+1. **Bereits entschieden:** Datenspeicherung in Nextcloud Tables behalten, keine eigene Nextcloud-App für v1.
+2. Den Entwurf der [Zwei-Flag-Schreibsperre](SCHREIBSPERRE.md) mit zwei Testkonten in isolierter Nextcloud 34 testen (insbesondere Read-Frische, Kollisionen, Crash- und Timeoutfälle).
+3. Datenmodell und Tables-basiertes Operationsjournal für idempotente Wiederholung sowie Wiederaufnahme von Archiv-/Restore-Vorgängen spezifizieren.
 4. Automatisierte parallele Schreibtests, Auth-/Freigabetests, Archiv-/Restore-Tests.
-5. Erst danach Android-UI und Implementierung.
+5. Nur bei bestandenen Tests Android-Schreiblogik als zuverlässig behandeln; bei Testfehlern vor Umsetzung eine andere Tables-basierte Konfliktstrategie entwickeln.
 
 **Einschränkung:** Keine Aussage über den tatsächlichen Installationsstatus der App Tables auf dem privaten Server; dafür ist ein Testzugang oder eine lokale Versions-/Konfigurationsprüfung erforderlich.
