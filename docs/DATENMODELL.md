@@ -91,7 +91,7 @@ Beim erstmaligen Anlegen eines Artikels mindestens eine erlaubte Einheit hinterl
 - `created_at`, `updated_at`; `created_by`, `updated_by` (Nextcloud-Identität)
 - `last_operation_uuid` (für Wiederaufnahme/Fehlersuche)
 
-Das allgemeine und das geschäftsspezifische Sortiment werden im Einkaufsmodus **in einer Ansicht** dargestellt, ihre `list_type`-/`store_uuid`-Herkunft bleibt erhalten. Ob derselbe Artikel aus beiden Listen visuell als eine Zeile oder zwei Zeilen erscheint, ist **noch offen**.
+**Entschieden:** Allgemeine und geschäftsspezifische Posten desselben `product_uuid` erscheinen beim Einkauf **als eine sichtbare Artikelzeile**. Kompatible Mengen werden addiert; bei inkompatiblen oder fehlenden Mengen wird eine gemeinsame Zeile mit klar getrennten Mengenbestandteilen angezeigt. Alle `entry_uuid`-Posten bleiben separat. Die vollständigen Regeln für Abhaken, Teilkauf, Undo und Historie stehen in [ZUSAMMENGEFASSTE-ARTIKEL.md](ZUSAMMENGEFASSTE-ARTIKEL.md).
 
 ### 3.6 Einkäufe
 
@@ -108,6 +108,7 @@ Ein Einkauf ist einer **Geschäftskette** zugeordnet. Ungekaufte Posten bleiben 
 
 - `trip_item_uuid`
 - `trip_uuid`
+- `purchase_group_uuid` (gemeinsamer Logik-/Haken-Vorgang für mehrere Herkunftsanteile eines sichtbaren Artikels)
 - `source_entry_uuid` (Herkunft)
 - `product_uuid` und `product_name_snapshot`
 - `source_list_type`, `source_store_uuid` (Herkunft im Moment des Kaufens)
@@ -166,7 +167,7 @@ Eine einzige Zeile, Spalten `lock_a` / `lock_b`; zunächst `0/0`. Weitere Felder
 
 ### Beispiel B: Zusammengeführter Einkauf
 
-Ein offener Posten stammt aus `general`, ein anderer aus `store=Lidl`. Der Einkaufsmodus für Lidl zeigt beide in **einer sichtbaren Liste**. Ein bestätigter Haken wird mit `trip_uuid=Lidl-Einkauf-UUID` verknüpft, eine `Einkaufsposition` mit Mengen-Snapshot erstellt und der Posten intern als `checked` markiert. Herkunft bleibt für Rückgängig/Archiv erhalten.
+Ein offener Posten stammt aus `general` (Milch 2 l), ein anderer aus `store=Lidl` (Milch 1 l). Der Einkaufsmodus für Lidl zeigt **eine Zeile Milch 3 l**; intern bleiben es **zwei** Quellposten. Ein bestätigter Haken erfasst **beide** Herkunftsanteile, denen eine gemeinsame `purchase_group_uuid` zugewiesen wird. Pro betroffenem Quellposten entsteht eine `Einkaufsposition` mit genauem Mengensnapshot und Herkunft. Für Einkaufsreihenfolge/Statistik wird dieser Gruppenkauf einmal pro Produkt/Einkauf gewertet. Details: [ZUSAMMENGEFASSTE-ARTIKEL.md](ZUSAMMENGEFASSTE-ARTIKEL.md).
 
 ### Beispiel C: Abschluss + Wiederherstellung
 
@@ -183,7 +184,7 @@ Die App protokolliert `finish_trip` in `Operationen`. Die zugehörigen `Einkaufs
 
 ## 6. Vorläufig offene Entscheidungen
 
-- **Darstellung identischer Artikel aus der allgemeinen und der geschäftsspezifischen Liste im selben Einkauf:** zwei Zeilen oder visuell zusammenfassen, Herkunft beim Speichern stets getrennt halten.
+- **Zusammenfassung entschieden:** identischer kanonischer Artikel aus Allgemein + gewähltem Geschäft wird als **eine Einkaufszeile** dargestellt; Herkunftsanteile und Einkaufshistorie bleiben getrennt. [Detailregeln](ZUSAMMENGEFASSTE-ARTIKEL.md).
 - **Echte Einkaufs-Sessions:** darf es für ein Geschäft gleichzeitig mehrere aktive Sessions geben? Welcher Benutzer schließt ab?
 - **Status bei zurückgestellten Artikeln:** ob `parked` als eigene Behandlung vollständig benötigt wird, anhand konkreter Bedienfälle bestätigen.
 - **Einheitumrechnung:** nur sichere, bekannte Faktoren; weitere Konversionen erst bei Bedarf.
