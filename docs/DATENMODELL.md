@@ -30,8 +30,9 @@
 | 7 | **Einkaufspositionen** | Was im Einkauf abgehakt/gekauft wurde, mit Mengen-Snapshot |
 | 8 | **Ereignisse** | Lernhistorie der Planungs- und Einkaufsaktionen |
 | 9 | **Operationen** | Journal für sichere Wiederaufnahme mehrstufiger Schreibvorgänge |
+| 10 | **Teilnahmen** | Zeigt an, welche Benutzer aktuell eine konkrete gemeinsame Einkaufsansicht geöffnet haben (Heartbeat/Präsenz) |
 
-**Optionale zehnte Tabelle „Steuerung“** nur dann, wenn die Zwei-Flag-Sperre verwendet wird. Bei bestätigter WebDAV-Dateisperre entfällt sie. Die Tabellenanzahl ist ein technisch sauberer Ausgangspunkt; mögliche Zusammenfassungen sollten erst nach Validierung der Tables-Spaltentypen, API-Abfragen und der Performance erfolgen.
+**Optionale elfte Tabelle „Steuerung“** nur dann, wenn die Zwei-Flag-Sperre verwendet wird. Bei bestätigter WebDAV-Dateisperre entfällt sie. Die Tabellenanzahl ist ein technisch sauberer Ausgangspunkt; mögliche Zusammenfassungen sollten erst nach Validierung der Tables-Spaltentypen, API-Abfragen und der Performance erfolgen.
 
 ## 3. Felder pro Tabelle (Vorschlag)
 
@@ -102,7 +103,7 @@ Beim erstmaligen Anlegen eines Artikels mindestens eine erlaubte Einheit hinterl
 - `finished_by`
 - `operation_uuid` (idempotente Abschluss-/Restore-Zuordnung)
 
-Ein Einkauf ist einer **Geschäftskette** zugeordnet. Ungekaufte Posten bleiben in ihren Herkunftslisten. Mehrere gleichzeitige Einkäufe für dieselbe Geschäftskette sowie Session-Zuordnung zweier Nutzer werden vor Implementierung gesondert spezifiziert.
+**Entschieden:** Für jede Geschäftskette gibt es höchstens **eine gemeinsam aktive Einkaufssitzung**, die beide Nutzer gleichzeitig bearbeiten und die eine Person für beide abschließen kann. Laufende Session-Teilnahme mit Nutzerkürzeln wird separat in `Teilnahmen` geführt. Bei parallelem Anlegen bzw. Abschluss müssen Schreibsperre und aktuelle Zustandsprüfung Dopplungen verhindern. Details: [GEMEINSAME-EINKAEUFE.md](GEMEINSAME-EINKAEUFE.md). Ungekaufte Posten bleiben in den Herkunftslisten.
 
 ### 3.7 Einkaufspositionen
 
@@ -151,7 +152,18 @@ Damit sind **Häufigkeit, Geschäftskontext, zuletzt benutzt, Saison, typische P
 
 Dieser Datensatz ist ein **Wiederaufnahmemerkzettel**, keine Tables-eigene Datenbanktransaktion. Vor einem Retry muss Korbiva den Status und die `last_operation_uuid` der betroffenen Zeilen ermitteln, um Änderungen nicht erneut zu addieren oder Positionen nicht doppelt anzulegen. Eine eindeutige Client-UUID ist **keine serverseitig garantierte Unique-Constraint**.
 
-### 3.10 Optional: Steuerung für Zwei-Flag-Verfahren
+### 3.10 Teilnahmen (Anwesenheit in der Einkaufsansicht)
+
+- `presence_uuid` – stabile Anwesenheits-/Session-ID
+- `trip_uuid` – gemeinsam bearbeiteter Einkauf
+- `user_id` – Nextcloud-Benutzerkennung
+- `display_initials` – Anzeigenkürzel für die Kopfzeile
+- `active` – vom Client gemeldete aktive Einkaufsansicht
+- `last_seen_at` bzw. verlässlicher serverseitiger letzter Änderungszeitpunkt
+
+Nur solange Einkaufsmodus im Vordergrund geöffnet: Eintritt sofort melden, danach wenige Heartbeats (vorläufig alle 15 Sekunden); nach Verlassen inaktiv, bei Absturz automatisch nach einer Frist (vorläufig 45 Sekunden) als abwesend betrachten. **Keine Hintergrund-Synchronisierung**; Präsenz ist nur UI-Hinweis, keine Schreibsperre. Details [GEMEINSAME-EINKAEUFE.md](GEMEINSAME-EINKAEUFE.md).
+
+### 3.11 Optional: Steuerung für Zwei-Flag-Verfahren
 
 Eine einzige Zeile, Spalten `lock_a` / `lock_b`; zunächst `0/0`. Weitere Felder nur, wenn für Wiederherstellung/Diagnostik notwendig. **Entfällt bei geeignetem, später verifiziertem WebDAV-Locking.** Details: [SCHREIBSPERRE.md](SCHREIBSPERRE.md).
 
@@ -185,7 +197,7 @@ Die App protokolliert `finish_trip` in `Operationen`. Die zugehörigen `Einkaufs
 ## 6. Vorläufig offene Entscheidungen
 
 - **Zusammenfassung entschieden:** identischer kanonischer Artikel aus Allgemein + gewähltem Geschäft wird als **eine Einkaufszeile** dargestellt; Herkunftsanteile und Einkaufshistorie bleiben getrennt. [Detailregeln](ZUSAMMENGEFASSTE-ARTIKEL.md).
-- **Echte Einkaufs-Sessions:** darf es für ein Geschäft gleichzeitig mehrere aktive Sessions geben? Welcher Benutzer schließt ab?
+- **Gemeinsame Einkaufs-Sessions entschieden:** je Geschäftskette höchstens eine aktive Sitzung, beide Nutzer arbeiten gleichzeitig, jeder kann für beide abschließen. Nutzerkürzel nur bei tatsächlicher aktiver Einkaufsansicht; [Details](GEMEINSAME-EINKAEUFE.md).
 - **Status bei zurückgestellten Artikeln:** ob `parked` als eigene Behandlung vollständig benötigt wird, anhand konkreter Bedienfälle bestätigen.
 - **Einheitumrechnung:** nur sichere, bekannte Faktoren; weitere Konversionen erst bei Bedarf.
 - **Sperrmechanismus:** WebDAV-Dateisperre (auf Nextcloud `files_lock 34.0.1` aktiviert, Funktionstest verschoben) **oder** Zwei-Flag-Verfahren. Keine Methode bislang gegen zwei Benutzer validiert.
@@ -193,4 +205,4 @@ Die App protokolliert `finish_trip` in `Operationen`. Die zugehörigen `Einkaufs
 - **Operationen-Journal und Idempotenz:** praxisnaher Ausfall-/Wiederanlauf-Test; wichtige Einschränkung wegen fehlender serverseitiger Transaktionen.
 - **Granularität persönlicher Lernstatistik** gegenüber gemeinsamer Einkaufsstatistik.
 
-**Nächster Schritt:** Fachliche Entscheidungen zum Verhalten identischer Artikel im selben Einkauf und zu gleichzeitigen Einkaufs-Sessions; danach Datenschema konsolidieren und den visuellen Android-Entwurf vorbereiten.
+**Nächster Schritt:** Das Datenmodell einschließlich Präsenzfeldern und Abläufen konsolidieren, anschließend die Android-Oberfläche entwerfen. WebDAV-/Tables-Funktionstests bleiben bis zur Implementierungsphase verschoben.
