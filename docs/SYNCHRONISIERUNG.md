@@ -42,6 +42,6 @@ Stand: 11.11.2026. **Fachliche Entscheidungen**; API-Umsetzbarkeit und konkrete 
 - Zugangsdaten und API-Tokens nicht in Logs ausgeben. Serverseitige Rechte prüfen.
 
 ## Noch offen
-- Verhalten bei abgelaufenen oder widerrufenen Nextcloud-Tokens und entzogenen Freigaben im Detail.
+- Authentifizierung und Rechte fachlich in [AUTHENTIFIZIERUNG.md](AUTHENTIFIZIERUNG.md) entschieden; technische Prüfung auf Nextcloud-/API-Fehlermeldungen und sichere Cache-Bereinigung bleibt erforderlich.
 - Genaue sichtbare Fehler- und Wiederholungsaktionen für unklare, bereits abgesendete Mutationen.
 - Ob die konkrete Nextcloud-API Push/Change-Token-Mechanismen bietet; tatsächlich optimale Polling-Frequenz.
