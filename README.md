@@ -17,6 +17,7 @@
 1. [Vereinbarte Anforderungen](docs/ANFORDERUNGEN.md)
 2. [Benutzerabläufe und Sonderfälle](docs/ABLAEUFE.md)
 3. [Architekturvorschlag und technische Prüfaufträge](docs/ARCHITEKTUR.md)
+   - [Datenmodell für Nextcloud Tables (Entwurf)](docs/DATENMODELL.md)
    - [Prüfbericht zur Nextcloud-Tables-API](docs/API-PRUEFUNG.md)
    - [Entwurf: Schreibsperre über zwei Nextcloud-Tables-Felder](docs/SCHREIBSPERRE.md)
 4. [Synchronisierung und Fehlerverhalten](docs/SYNCHRONISIERUNG.md)
@@ -27,7 +28,7 @@
 Android: Kotlin/Jetpack Compose. **Entschieden: Nextcloud Tables bleibt die Datenspeicherung; kein eigenes Nextcloud-Backend für v1.** Eine zentrale Steuerungszeile mit je einem Schreibflag pro Benutzer soll konkurrierende App-Schreibzugriffe koordinieren. Dieses kooperative Sperrprotokoll und die Wiederherstellung bei Fehlern sind noch zu validieren; insbesondere ist ein mehrstufiger Einkaufsabschluss dadurch nicht automatisch atomar. [Spezifikation](docs/SCHREIBSPERRE.md).
 
 ## Nächster Schritt
-Synchronisierung, Mehrbenutzerkonflikte und Fehlerfälle konkret festlegen. Danach UI-Konzeption und technische Implementierung. Keine Produktivinstallation ohne ausdrückliche Freigabe.
+Fachlichen Tabellenentwurf und die noch offenen Einkaufsszenarien abstimmen, danach UI-Konzeption. Der Funktions- und Sperrtest erfolgt erst später vor produktiver Nutzung. Keine Produktivinstallation ohne ausdrückliche Freigabe.
 
 ## Lizenz
 Noch nicht festgelegt.
