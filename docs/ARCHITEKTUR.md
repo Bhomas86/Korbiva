@@ -5,8 +5,8 @@ Stand 11.11.2026. **Vorschlag, technische Machbarkeit und Nextcloud-API noch zu 
 Native Android-App (Kotlin, Jetpack Compose) ↔ HTTPS/Nextcloud-Authentifizierung ↔ Nextcloud-seitige Tabellen/API. Zwei eigenständige Nextcloud-Konten, gemeinsame Berechtigungen. Keine direkten Datenbankzugriffe vom Mobilgerät. Keine festen Nutzerdaten, Serveradresse oder Credentials in App, Testfixtures oder Repository.
 
 ## Backend-Auswahl
-- **Ergebnis der API-Prüfung vom 11.11.2026:** Nextcloud Tables 2.4.0 ist mit Nextcloud 34 kompatibel und kann CRUD/Zeilenfreigaben. Die öffentliche Row-API bietet aber keine belegte atomare Mengenerhöhung, keine bedingte Versionsprüfung und keine übergreifende Transaktion für Einkaufsabschluss/Restore. **Technische Empfehlung (noch keine umgesetzte Produktentscheidung): kleines eigenes Nextcloud-App-Backend mit Tabellen in der vorhandenen Nextcloud-Datenbank.** Details und Quellen: [API-Prüfung](API-PRUEFUNG.md).
-- **Nicht blind voraussetzen:** Mehrere Tabellenschreibvorgänge über die Tables-API bilden nicht automatisch eine Transaktion. Atomare Mengenerhöhung, Dublettenerkennung, konkurrierendes Abhaken, Archivieren/Wiederherstellen und sichere Idempotenz sind gesondert zu prüfen. Falls nicht sauber abbildbar, kleines eigenes Nextcloud-App-Backend mit DB-Transaktionen und APIs erwägen.
+- **Produktentscheidung nach API-Prüfung (11.11.2026):** Nextcloud Tables bleibt die Datenspeicherung, **kein eigenes Nextcloud-Backend**. Der Nutzer schlägt eine **kooperative Zwei-Flag-Schreibsperre** in einer zentralen Steuerungszeile vor. Technischer Entwurf: [Schreibsperre](SCHREIBSPERRE.md). Keine serverseitig erzwungene Transaktion; Funktion/Kollisionen/Fehler müssen real getestet werden. Bisherige API-Befunde bleiben in [API-Prüfung](API-PRUEFUNG.md) dokumentiert.
+- **Grenzen des gewählten Ansatzes:** Mehrere Tables-Schreibvorgänge sind nicht automatisch eine Transaktion. Die clientseitige Zwei-Flag-Sperre koordiniert ausschließlich kooperierende Korbiva-Apps. Für atomare Wiederholung/Abbruch beim Einkaufsabschluss ist ein Tables-basiertes Operationsjournal mit Wiederaufnahme erforderlich; Crash-/Timeoutfälle und veraltete Reads gesondert testen.
 - Nicht auf gleichzeitig bearbeitete XLSX-Datei setzen; Collabora-Locks und Office-Kollaboration liefern für mobile REST-Clients keine robuste atomare Einkaufslogik.
 - Berechtigungen einer **Tables-Freigabe** sind nicht gleich einer gewöhnlichen Dateiordnerfreigabe. Server prüft Rechte auf Datensatzebene, wo erforderlich.
 - Keine Notwendigkeit für zusätzliche separate PostgreSQL-/MySQL-Instanz, soweit Nextcloud-Backend genügt.
@@ -28,7 +28,7 @@ Native Android-App (Kotlin, Jetpack Compose) ↔ HTTPS/Nextcloud-Authentifizieru
 Diese Namen sind **kein festgelegtes SQL-Schema**, sondern Grundlage für Normalisierung und Transaktionen. Artikel↔Geschäft ist durch wiederverwendbare Einkaufslisten/Einträge möglich, ohne eine unkontrollierte n:m-Autoabgleichlogik.
 
 ## Konsistenz und Nebenläufigkeit
-- Serverseitige atomare Updates oder Versionsprüfung; kein „letzter Schreibzugriff gewinnt“ ohne Konflikthinweis.
+- Konfliktvermeidung über [kooperative clientseitige Zwei-Flag-Schreibsperre](SCHREIBSPERRE.md) (Entwurf), neueste Zeile unter bestätigtem Lock lesen; kein stilles „letzter Schreibzugriff gewinnt“. Keine serverseitige Garantiezusage ohne Tests und keine sichere automatische Sperrfreigabe bei abgestürztem Client.
 - Idempotenzschlüssel je Mutation; Wiederholungsversuche dürfen weder die Menge doppelt erhöhen noch doppelt archivieren.
 - Zweistufiges Abhaken: lokale 2s Rückgängig-Frist, dann Mutation senden. Zweitgerät erhält nur bestätigte Serverzustände. Ausstehende Mutationen erkennbar, Fehler offen anzeigen.
 - Zustandsübergänge von offen → gekauft → archiviert → wiederhergestellt nachvollziehbar; Undo/Wiederherstellung darf die Historienzählung nicht verfälschen.
