@@ -36,8 +36,8 @@ Stand: 11.11.2026. **Fachliche Entscheidungen**; API-Umsetzbarkeit und konkrete 
 - 3–5 Sekunden sind ein **Ausgangswert**; API-Spezifikation, Serverlast und Testmessungen können eine Anpassung nötig machen.
 
 ## Technische Nachweispflichten vor v1
-- Validieren, ob Nextcloud Tables die erforderlichen atomaren Additions-, Versions-, Berechtigungs-, Idempotenz- und Archiv-Operationen nativ ermöglicht.
-- Wenn nicht: kleines eigenes Nextcloud-App-Backend mit Datenbanktransaktionen und versionierten REST-Endpunkten spezifizieren.
+- **Produktentscheidung:** Nextcloud Tables verwenden, kein eigenes Backend. Für alle Schreibvorgänge den Entwurf der [kooperativen Zwei-Flag-Schreibsperre](SCHREIBSPERRE.md) validieren. Insbesondere Aktualität der Reads, Kollisionsbehandlung, Stale Flags und fehlertolerantes Operationsjournal testen; kein serverseitiger Transaktionsschutz durch die beiden Felder.
+- Wenn das Zwei-Flag-Protokoll die Testfälle nicht zuverlässig erfüllt, innerhalb der Tables-Architektur eine robustere, nachweisbare Lösung prüfen, bevor Produktivbetrieb erfolgt.
 - Echte Zwei-Geräte-Tests für Doppelklick, Konflikt, Netzunterbruch nach Absenden, Wiederholung derselben Operation und aufeinanderfolgende Archiv-Restores.
 - Zugangsdaten und API-Tokens nicht in Logs ausgeben. Serverseitige Rechte prüfen.
 
