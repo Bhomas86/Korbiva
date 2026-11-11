@@ -8,6 +8,7 @@ Native Android-Einkaufsapp mit gemeinsam genutzter Nextcloud-Datenhaltung für z
 
 ## Arbeitsregeln
 - Deutschsprachige Fachbezeichnungen und Berichte. Präzise zwischen **beschlossen**, **technischem Vorschlag** und **offen** unterscheiden.
+- Das erste UI-Konzept für Android ist in `docs/UI-KONZEPT.md` dokumentiert; **Navigation, Startansicht und visuelle Gestaltung sind noch Vorschläge**, keine abschließenden Entscheidungen. Schnell erfassbare Planung, einhändiger Einkaufsmodus, Anwesenheitskürzel und Gruppen-Haken müssen dem dokumentierten Verhalten entsprechen.
 - Funktionalität vor UI-Design. Einfachheit und Schnellerfassung vor Featurefülle.
 - Gemeinsame Einkaufs-Sessions, Präsenz/Initialen, Heartbeat nur im Vordergrund und gemeinsamer Abschluss sind in `docs/GEMEINSAME-EINKAEUFE.md` definiert. Bei geschlossener App niemals weiter synchronisieren; Presence ist keine Sperre und darf keine Kaufentscheidungen steuern.
 - Der fachliche Tabellenentwurf liegt in `docs/DATENMODELL.md`; **festgelegt** ist die visuelle Aggregation identischer Artikel aus Allgemein + Geschäft bei separaten Quellposten. Vor Umsetzung der Einkaufsansicht `docs/ZUSAMMENGEFASSTE-ARTIKEL.md` lesen (Mengen, Einheiten, Gruppen-Undo, Teilkauf, Archiv/Herkunft). **Noch keine Tabellen oder Zugänge automatisch anlegen.** Offene Schemaentscheidungen als solche behandeln. Keine selbst entwickelte Datenbank oder Nextcloud-Server-App einführen.
