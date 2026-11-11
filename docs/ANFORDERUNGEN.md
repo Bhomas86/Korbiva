@@ -1,0 +1,63 @@
+# Korbiva – Funktionsanforderungen
+Stand: 11.11.2026. Status: abgestimmtes Funktionskonzept, noch keine implementierte App.
+
+## Produktziel und Randbedingungen
+Native Android-Einkaufslisten-App für zwei gemeinsam einkaufende Personen (aktuell Samsung S10 und S25; einfacher Gerätewechsel). Backend und Synchronisation über eine vorhandene, per HTTPS erreichbare Nextcloud. Keine voreingestellte Serveradresse, Benutzerkennung oder Zugangsdaten in APK/Quellcode. Jeder meldet sich mit eigenem Nextcloud-Konto an. Keine zusätzliche Cloud oder KI erforderlich. Nextcloud Tables ist die bevorzugte, **noch technisch zu validierende** Datenspeicherung/API. Vorhandenes Collabora/Office erfordert keine XLSX-Datei: gleichzeitiges Bearbeiten einer Office-Datei ist kein zuverlässiges API-Konfliktmodell. Keine Pflicht zur Bearbeitung per Nextcloud-Weboberfläche. Offline-Bearbeitung ist zunächst optional/später.
+
+## Artikelstamm
+- Ein zentraler, wiederverwendbarer Artikelstamm für alle Listen und Nutzer; Schreibvarianten nicht als neue Artikel anlegen (Groß-/Kleinschreibung, Leerzeichen und offensichtliche Tippfehler prüfen). Unterschiedliche Produkte wie Vollmilch und Hafermilch bleiben getrennt.
+- Artikelname getrennt von Menge und Einheit speichern. Die Menge gehört zum konkreten Einkaufsposten, nicht zum Artikelstamm.
+- Beim ersten Anlegen mindestens eine zulässige Einheit festlegen, mehrere Einheiten pro Artikel möglich (z. B. Joghurt: g, Becher); Standardeinheit pro Artikel. Ohne eingegebene Menge nur den Namen anzeigen, **keine implizite 1**.
+- Einheitenauswahl mit Suchfeld, fünf häufigen Einheiten zuerst, danach alphabetischer Liste; neu benötigte Einheiten möglich, Schreibvarianten vermeiden.
+- Keine zu pflegenden Kategorien, Bilder, Preise oder Barcodes in v1.
+
+## Listen
+- Eine **allgemeine** Einkaufsliste für geschäftsunabhängigen Bedarf; außerdem geschäftsspezifische, langfristig nutzbare Listen (Lidl, Aldi, dm etc.). Keine Filialunterteilung.
+- Ein gemeinsamer Artikelstamm, aber voneinander unabhängige Einkaufsposten pro Liste. Beispielsweise Milch 2 L allgemein und Milch 1 L Lidl dürfen getrennt bleiben.
+- Artikel zwischen Listen standardmäßig **verschieben**, seltene Aktionen Kopieren/Aufteilen im Zusatzmenü. Beim Zusammenlegen von identischen Artikeln aus unterschiedlichen Listen kurz fragen, ob und wohin zusammengelegt wird; getrennt behalten ist möglich.
+- Dieselben Artikel + kompatible Einheiten **innerhalb derselben Liste**: Menge automatisch erhöhen; Hinweis mit altem/neuem Wert und Rückgängig. Bei nicht umrechenbaren Einheiten keine automatische Addition.
+- Ist ein Artikel ohne Menge bereits in derselben Liste vorhanden, darauf hinweisen und direkt zum Eintrag springen; nicht stillschweigend Menge 1 annehmen.
+- Neue Artikel werden vorzugsweise in die gerade gewählte Liste eingetragen; Listenwahl bleibt während mehrfacher Erfassung erhalten.
+- Freigegebene, gemeinsam genutzte Daten; Berechtigungen werden über Nextcloud realisiert, nicht über eigene feste Benutzer in der App.
+
+## Schnellerfassung
+- Fokus auf schnelle Folgeeingaben: Artikelfeld und **separates optionales Mengenfeld**. Vorschläge während des Tippens direkt darunter. Vorschläge können als anklickbare Namen/Chips gestaltet werden; endgültiges UI später.
+- Tippen auf Vorschlag füllt nur das Artikelfeld, **fügt noch nicht hinzu**. Enter/Häkchen speichert; die Tastatur kann für den nächsten Eintrag offen bleiben.
+- Eindeutige Inline-Autovervollständigung optional hellgrau: erst Übernahme mit Enter, bei vollständigem Artikelname anschließendes Enter/Häkchen zum Hinzufügen.
+- Teilwortsuche einschließlich Wortinnerem (`mi` -> Milch/Vollmilch/Hafermilch); tolerant gegen Tippfehler (`nilch`, `milhc`), abweichende Schreibweisen und optionale Synonyme. Kurz-Eingaben nicht zu breit fuzzy matchen. Trefferrelevanz wichtiger als Beliebtheit.
+- Unbekannter Artikel: bewusste Neuanlage anbieten, inklusive mindestens einer Einheit. Keine stille Artikel-Zusammenführung.
+- Einträge in Planungsansicht per Wischgeste entfernen und Rückgängig anbieten; Artikelstamm dabei erhalten.
+
+## Vorschlagsblock und Lernlogik
+- Kompakter **gesamter Block** mit zunächst sechs Artikeln, z. B. drei Reihen zu je zwei Chips. Ein Tipp übernimmt einen Vorschlag; danach auf sechs passende, noch nicht gewählte Vorschläge auffüllen.
+- Eine Wischgeste blendet den **ganzen Vorschlagsblock** für die aktuelle Listenerstellung aus, nicht einzelne Chips; bei Bedarf wieder einblendbar. Keine dauerhafte Sperre.
+- Bereits auf der relevanten aktuellen Liste vorhandene Artikel nicht erneut vorschlagen. Übernommene Vorschläge während derselben Planung nicht erneut anbieten.
+- Sortierung nach Suchübereinstimmung, Häufigkeit, zeitlicher Aktualität, passendem Geschäft, Saison und typischer Eingabereihenfolge. Kein Kategoriensystem.
+- Historie erfasst Ereignisse mit Artikel, Zeitpunkt, Liste/Geschäft, Benutzer und Reihenfolge. Globale und geschäftsbezogene Nutzungshäufigkeit getrennt möglich.
+- Individuelles Reihenfolge-Lernen **erst nach ungefähr zehn aussagekräftigen Einkaufsplanungen**; danach sanft und mit mehr Daten stärker gewichten. Wiederholt bestätigte Muster statt Einzelbeobachtungen, saisonale Muster nur bei ausreichender Historie.
+- Ranking ressourcenschonend lokal auf den Android-Geräten möglich; Verlauf zentral in Nextcloud. Kein externer KI-Dienst. Vorschlagsblock nicht mitten im Antippen spontan neu sortieren; aktualisieren nach Übernahme.
+
+## Zwei Modi
+**Vorbereiten:** schnell hinzufügen, Mengen/Einheiten unmittelbar ändern, zwischen Listen verschieben, häufige Artikel übernehmen. Mengenänderung ohne Aufruf einer vollständigen Bearbeitungsseite (direkte Eingabe, bei Stückzahlen ggf. +/-).
+**Einkaufen:** Geschäft auswählen, dessen Liste **mit der allgemeinen Liste zu einer sichtbaren Liste verschmelzen** (intern Herkunft merken). Artikel durch Tap komplett abhaken, kein Mengeneditor im Vordergrund; Teilmenge als seltene Zusatzaktion. Nach Abhaken zwei Sekunden lokal sichtbar und revidierbar; erst danach an Nextcloud senden und auf zweitem Handy anzeigen. Danach aus offener Liste entfernen, in **standardmäßig zugeklappten kompakten Einkaufswagen** verschieben. Erneuter Tap im Einkaufswagen stellt wieder offen.
+
+## Sortierung im Einkauf
+- Umschalter **Alphabetisch / Gewohnheit**, ohne Kategorien.
+- Gewohnheit aus der bestätigten Abhakreihenfolge abgeschlossener Einkäufe pro Geschäftskette (nicht Filiale) ableiten. Erst nach etwa zehn aussagekräftigen Einkäufen vorsichtig nutzen; Ausreißer wenig gewichten, neuere stabile Muster etwas stärker.
+- Sortierreihenfolge beim Start des Einkaufs festlegen; **keine spontane Umordnung während des laufenden Einkaufs**. Unbekannte Positionen sinnvoll alphabetisch einordnen. Bei wenig Daten alphabetisch.
+- Ein gelegentlicher Einkauf in anderer Filiale derselben Kette soll das Modell nicht stark verschieben; **keine Filialverwaltung**.
+
+## Abschluss und Archiv
+- Einkauf wird **pro Geschäft** abgeschlossen. Gekaufte Artikel aus Geschäfts- und allgemeiner Liste mit tatsächlicher Menge, Einheit, Geschäft und Datum/Zeit archivieren; offene Posten in ihren ursprünglichen Listen behalten; zurückgestellte bleiben erhalten.
+- Seltene Teilmengenkäufe: tatsächlich gekaufte Menge archivieren und Rest offen lassen; normaler Haken bedeutet vollständige Menge.
+- „Einkauf abschließen“ leert die aktiven erledigten Einträge, aber **löscht nicht** Artikelstamm oder offene Posten.
+- Archivierte Einkäufe einsehen und **versehentlichen Abschluss wiederherstellen**, ohne zwischenzeitlich veränderte Listen zu überschreiben oder Kaufstatistik doppelt zu zählen. Bei Kollisionen Rückfrage/konfliktsichere Wiederherstellung.
+- Merkliste/zurückgestellte Artikel bleiben getrennt von aktiven offenen Posten; Erledigungsstatus ist nicht dasselbe wie Archivierung.
+
+## Nichtfunktionale Anforderungen
+- Private-by-default, keine Zugangsdaten oder Serveradressen in Git, APK-Defaults, Beispieldaten oder Logs.
+- Benutzeranmeldung via offiziellem Nextcloud Login Flow v2, Token geschützt speichern, TLS/HTTPS, Rechte aller API-Aufrufe serverseitig prüfen. Kein DB-Zugriff direkt vom Smartphone.
+- Zwei Nutzer dürfen gleichzeitig arbeiten. Änderungen müssen konsistent, möglichst zeitnah und konfliktbewusst synchronisieren; kein stilles Überschreiben. Offline-Änderungsqueue erst in späterer Phase.
+- Einfache Geräte-Neueinrichtung: Adresse selbst eingeben, anmelden, Daten aus Nextcloud laden.
+- Android mit Kotlin/Jetpack Compose geplant. Funktionsregeln von UI und Server-API entkoppeln; testbar und erweiterbar.
+- Zuerst Funktionskonzept und Sync-/Fehlerfälle, anschließend UI-Design, danach Implementierung.
