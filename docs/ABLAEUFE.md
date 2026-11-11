@@ -34,11 +34,11 @@ Stand: 11.11.2026. Funktionsspezifikation, keine bereits getestete Implementieru
 
 ## E. Einkauf im Geschäft
 1. Geschäft wählen (z. B. Lidl).
-2. **Eine** sichtbare Liste mit Lidl-spezifischen und allgemeinen offenen Artikeln; Herkunft bleibt intern.
+2. **Eine** sichtbare Liste mit Lidl-spezifischen und allgemeinen offenen Artikeln; **gleiche `product_uuid` nur einmal pro sichtbarer Einkaufszeile**. Addierbare Mengen summieren, andere Mengenbestandteile klar nebeneinander darstellen; Herkunft bleibt intern. [Detailablauf](ZUSAMMENGEFASSTE-ARTIKEL.md).
 3. Sortierung Alphabetisch oder Gewohnheit auswählen. Startreihenfolge stabil halten.
-4. Tap markiert Artikel und zeigt erledigt **lokal 2 Sekunden**; erneuter Tap in dieser Zeit macht rückgängig.
+4. Tap markiert **sämtliche Herkunftsanteile einer zusammengefassten Artikelzeile** und zeigt sie erledigt **lokal 2 Sekunden**; erneuter Tap in dieser Zeit macht den Gruppenvorgang rückgängig.
 5. Nach 2 Sekunden persistieren und an Zweitgerät synchronisieren; Artikel verlässt offene Liste und erscheint nur im eingeklappten Einkaufswagen.
-6. Wagen aufklappen und Tap auf erledigtes Element = rückgängig (an Backend melden).
+6. Wagen aufklappen und Tap auf erledigte Gruppe = **alle darunterliegenden Herkunftsanteile** rückgängig (nach Sperrkoordination und Prüfung über die Tables-API synchronisieren).
 7. Selten: „Teilmenge gekauft“, tatsächliche Menge erfassen; Rest bleibt offen.
 8. Andere Geräte sehen nur bestätigte Abhakergebnisse, keine vorläufigen 2-Sekunden-Zustände.
 9. Abhakfolge je **Geschäftskette** aufzeichnen. Nur bestätigte Einkäufe lernen, nicht Zwischenfehler. Während Einkauf keine dynamische Positionssprünge.
@@ -61,7 +61,7 @@ Stand: 11.11.2026. Funktionsspezifikation, keine bereits getestete Implementieru
 
 ## H. Noch nicht entschieden
 - Exakte UX der 2-Sekunden- und Rückgängig-Aktion, Gesten und Darstellung (Design folgt).
-- Umgang mit identischen Artikeln aus Allgemein und Geschäft, wenn beide in einem Einkauf sichtbar sind: getrennte Posten oder zusammengefasste Visualisierung mit Herkunftshinweis; Daten **nicht unbemerkt verschmelzen**.
+- **Entschieden:** Identische Artikel aus Allgemein und Geschäft werden im Einkaufsmodus **visuell als eine Position mit addierbarer Menge** zusammengefasst. Intern bleiben sämtliche Herkunftsanteile getrennt; vollständige Regeln in [ZUSAMMENGEFASSTE-ARTIKEL.md](ZUSAMMENGEFASSTE-ARTIKEL.md).
 - Konfliktstrategie und API-Unterstützung für atomare Updates/Archivierung, ggf. Notwendigkeit eines eigenen Nextcloud-Backends.
 - Technische Validierung des festgelegten Synchronisierungsansatzes aus [SYNCHRONISIERUNG.md](SYNCHRONISIERUNG.md): 3–5 Sekunden nur bei aktiver App, keine Synchronisierung bei geschlossener App, Offline nur lesbar. Genaue Umsetzung/Abweichungen gemäß Nextcloud-API und Sitzungsverhalten noch zu testen.
 - Detailregeln für Einheitenumrechnung und Nachfragen.
