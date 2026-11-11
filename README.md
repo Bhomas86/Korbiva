@@ -17,6 +17,7 @@
 1. [Vereinbarte Anforderungen](docs/ANFORDERUNGEN.md)
 2. [Benutzerabläufe und Sonderfälle](docs/ABLAEUFE.md)
 3. [Architekturvorschlag und technische Prüfaufträge](docs/ARCHITEKTUR.md)
+   - [Prüfbericht zur Nextcloud-Tables-API](docs/API-PRUEFUNG.md)
 4. [Synchronisierung und Fehlerverhalten](docs/SYNCHRONISIERUNG.md)
 5. [Anmeldung, Langzeit-App-Token und Zugriffsrechte](docs/AUTHENTIFIZIERUNG.md)
 6. [Arbeitsanweisungen für Codex](AGENTS.md)
