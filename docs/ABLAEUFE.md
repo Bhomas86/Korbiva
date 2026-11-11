@@ -1,0 +1,69 @@
+# Korbiva – vereinbarte Benutzerabläufe
+Stand: 11.11.2026. Funktionsspezifikation, keine bereits getestete Implementierung.
+
+## A. Ersteinrichtung
+1. App ohne vordefinierte Serveradresse/Benutzer starten.
+2. HTTPS-Nextcloud-Adresse eingeben.
+3. Login Flow v2 im Browser, einschließlich vorhandener 2FA.
+4. Sicheren App-Token speichern; freigegebene Einkaufsdaten laden.
+5. Bei Smartphonewechsel dieselben Schritte, Verlauf und Stammdaten sind serverseitig.
+
+## B. Schnell mehrere Artikel planen
+1. Ziel-Liste wählen (Allgemein oder Geschäft); Auswahl bleibt für nächste Eingaben erhalten.
+2. Artikel tippen, währenddessen Teilwort-/Fuzzy-Vorschläge sehen; Antippen füllt Textfeld, noch kein Speichern.
+3. Optional Menge separat eingeben; Einheit stammt aus hinterlegten Einheiten bzw. bei neuer Artikelanlage Pflicht-Auswahl.
+4. Enter/Häkchen fügt hinzu, Feld wird für nächsten Artikel vorbereitet.
+5. Existiert der gleiche Artikel mit kompatibler Menge bereits in derselben Liste, addieren, Veränderung anzeigen, Rückgängig ermöglichen. Ohne Menge vorhandenen Eintrag anspringen.
+6. Existiert der Artikel in einer anderen Liste, eine kurze Zusammenlegefrage anbieten; getrennt behalten möglich.
+7. Tippfehler werden als Treffer **vorgeschlagen**, niemals als stilles Zusammenlegen oder stilles Umbenennen behandelt.
+
+## C. Sechs intelligente Vorschläge
+1. Kompakter Block (etwa 3x2 Chips) am Beginn der Planung, ohne Kategorien.
+2. Antippen übernimmt Artikel mit ggf. vorgeschlagener letzter Menge und Einheit; vor Speichern änderbar, nicht duplizieren.
+3. Mindestens ein Artikel übernommen: direkt mit weiterem geeigneten Kandidaten bis zu sechs auffüllen.
+4. Bereits aktive Artikel sowie während dieser Planung übernommene nicht erneut anbieten.
+5. Gesamten Block wegwischen = für diese Planung ausblenden; bei Bedarf wieder aufklappen. Nächste Planung startet wieder mit Vorschlägen.
+6. Ranking: passend zur aktuellen Eingabe, zur Liste/Geschäft, zur Saison und zur häufigen/zuletzt gesehenen Nutzung sowie zur **gewohnten Eingabereihenfolge**. Lernmuster erst mit ausreichender Datenbasis (ca. 10 Planungen) gewichten.
+
+## D. Liste organisieren
+- Standard: Artikel samt Menge/Einheit Allgemein ↔ Laden verschieben.
+- Zusatzaktionen: Kopieren oder Teilmenge aufteilen.
+- Bei Artikel bereits im Ziel: kurze Frage „zusammenlegen oder getrennt behalten?“ und gegebenenfalls Ziel bestätigen.
+- Linkswisch in der Planung entfernt nur aktiven Posten mit Rückgängig, nicht Artikelstamm.
+- Keine Filialverwaltung.
+
+## E. Einkauf im Geschäft
+1. Geschäft wählen (z. B. Lidl).
+2. **Eine** sichtbare Liste mit Lidl-spezifischen und allgemeinen offenen Artikeln; Herkunft bleibt intern.
+3. Sortierung Alphabetisch oder Gewohnheit auswählen. Startreihenfolge stabil halten.
+4. Tap markiert Artikel und zeigt erledigt **lokal 2 Sekunden**; erneuter Tap in dieser Zeit macht rückgängig.
+5. Nach 2 Sekunden persistieren und an Zweitgerät synchronisieren; Artikel verlässt offene Liste und erscheint nur im eingeklappten Einkaufswagen.
+6. Wagen aufklappen und Tap auf erledigtes Element = rückgängig (an Backend melden).
+7. Selten: „Teilmenge gekauft“, tatsächliche Menge erfassen; Rest bleibt offen.
+8. Andere Geräte sehen nur bestätigte Abhakergebnisse, keine vorläufigen 2-Sekunden-Zustände.
+9. Abhakfolge je **Geschäftskette** aufzeichnen. Nur bestätigte Einkäufe lernen, nicht Zwischenfehler. Während Einkauf keine dynamische Positionssprünge.
+
+## F. Einkauf abschließen
+1. „Einkauf abschließen“ nur im Einkaufsmodus eines konkreten Geschäfts.
+2. Tatsächlich gekaufte Artikel einschließlich ursprünglicher Listenherkunft und Mengen-/Einheitssnapshot ins datierte Archiv übernehmen.
+3. Nicht gekaufte Posten bleiben auf Allgemein oder ihrer Geschäftsliste; Merkliste bleibt.
+4. Archiv lässt Details und „Einkauf wiederherstellen“ zu.
+5. Wiederherstellen ist rückverfolgbar, idempotent, darf aktuelle Änderungen nicht still überschreiben und nicht die Kaufstatistiken duplizieren.
+
+## G. Zusammenwirken der beiden Nutzer – kritisch zu testen
+- Zwei Nutzer fügen gleichzeitig denselben Artikel/dieselbe Menge in eine Liste ein.
+- Nutzer A erhöht Menge, Nutzer B hakt denselben Posten ab.
+- Zwei Nutzer haken gleichzeitig denselben Posten ab.
+- Nutzer A macht Abhaken innerhalb der 2 Sekunden rückgängig, Nutzer B sieht kein Ereignis.
+- Nutzer A archiviert Einkauf, während Nutzer B noch etwas bearbeitet.
+- Netzwerk fällt während Speichern/Archivieren aus; unbekannte Ergebnislage, erneuter Versuch darf nichts doppelt erzeugen.
+- Token läuft ab / Nextcloud nicht erreichbar / Freigabe entzogen: deutliche Fehlermeldung statt Datenverlust.
+
+## H. Noch nicht entschieden
+- Exakte UX der 2-Sekunden- und Rückgängig-Aktion, Gesten und Darstellung (Design folgt).
+- Umgang mit identischen Artikeln aus Allgemein und Geschäft, wenn beide in einem Einkauf sichtbar sind: getrennte Posten oder zusammengefasste Visualisierung mit Herkunftshinweis; Daten **nicht unbemerkt verschmelzen**.
+- Konfliktstrategie und API-Unterstützung für atomare Updates/Archivierung, ggf. Notwendigkeit eines eigenen Nextcloud-Backends.
+- Synchronisierungsmechanismus/Intervall und Session-Lebenszyklus.
+- Detailregeln für Einheitenumrechnung und Nachfragen.
+- Archiv-Restore bei parallelen Änderungen und Lernstatistik bei Undo.
+- Optional später Offline-Queue, Widgets, Preis-/Barcodefunktionen.
