@@ -63,7 +63,7 @@ Stand: 11.11.2026. Funktionsspezifikation, keine bereits getestete Implementieru
 - Exakte UX der 2-Sekunden- und Rückgängig-Aktion, Gesten und Darstellung (Design folgt).
 - Umgang mit identischen Artikeln aus Allgemein und Geschäft, wenn beide in einem Einkauf sichtbar sind: getrennte Posten oder zusammengefasste Visualisierung mit Herkunftshinweis; Daten **nicht unbemerkt verschmelzen**.
 - Konfliktstrategie und API-Unterstützung für atomare Updates/Archivierung, ggf. Notwendigkeit eines eigenen Nextcloud-Backends.
-- Synchronisierungsmechanismus/Intervall und Session-Lebenszyklus.
+- Technische Validierung des festgelegten Synchronisierungsansatzes aus [SYNCHRONISIERUNG.md](SYNCHRONISIERUNG.md): 3–5 Sekunden nur bei aktiver App, keine Synchronisierung bei geschlossener App, Offline nur lesbar. Genaue Umsetzung/Abweichungen gemäß Nextcloud-API und Sitzungsverhalten noch zu testen.
 - Detailregeln für Einheitenumrechnung und Nachfragen.
 - Archiv-Restore bei parallelen Änderungen und Lernstatistik bei Undo.
 - Optional später Offline-Queue, Widgets, Preis-/Barcodefunktionen.
