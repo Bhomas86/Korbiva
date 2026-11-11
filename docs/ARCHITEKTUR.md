@@ -12,6 +12,8 @@ Native Android-App (Kotlin, Jetpack Compose) ↔ HTTPS/Nextcloud-Authentifizieru
 - Keine Notwendigkeit für zusätzliche separate PostgreSQL-/MySQL-Instanz, soweit Nextcloud-Backend genügt.
 
 ## Entitäten – vorläufiges logisches Modell
+
+Das inzwischen ausgearbeitete **fachliche Tabellenmodell** ist in [DATENMODELL.md](DATENMODELL.md) dokumentiert. Es verwendet neun vorgeschlagene Tables-Tabellen einschließlich Operationsjournal; die Steuerungszeile für zwei Flags wäre eine **optionale** zusätzliche Tabelle. Die alternative WebDAV-Sperre wurde aktiviert vorgefunden, aber noch nicht praktisch getestet. Dieses Modell ist **noch nicht auf der Produktiv-Nextcloud angelegt** und bleibt bis zur Abstimmung offener Detailfragen ein Entwurf.
 - User (Nextcloud-Identität; keine separate Passwortdatenbank)
 - Store (Geschäftskette, keine Filiale)
 - Product (kanonischer Name; zusätzliche optionale Synonyme/Aliase)
