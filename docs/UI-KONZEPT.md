@@ -252,3 +252,22 @@ Listen              Einkaufen           Verlauf
 8. Touch-Ziele für Vorbereitung vs. Einkaufen sind eindeutig getrennt und barrierearm.
 
 **Noch zu entscheiden:** Ob die dauerhafte Bottom Navigation für den alltäglichen Einsatz wirklich sinnvoller ist als eine noch schlankere Navigation. Die **Startseite als Listenübersicht bleibt unabhängig davon festgelegt**.
+
+## Visuelle Stilrichtung – mehr Farbe und Lebendigkeit (Nutzerfeedback 11.11.2026)
+
+**Bestätigte UX-Entscheidung:** Die **separate Einkaufswagen-Aktion rechts neben jeder Geschäftsliste bleibt**. Tap auf den Rest der Zeile öffnet die jeweilige **Vorbereitung**, Tap auf den Einkaufswagen direkt die **gemeinsame Einkaufsansicht** dieses Geschäfts. Beide Funktionen müssen klar voneinander unterscheidbar und jeweils gut antippbar sein.
+
+**Gestaltungsrichtung als Entwurf, nicht endgültig genehmigte Palette:**
+
+- Korbiva soll **freundlicher, lebendiger und deutlich farbiger** wirken als der erste sehr neutrale UI-Entwurf, aber weiterhin schnell lesbar, ruhig und einhändig bedienbar sein.
+- Als erste konkrete Farbkombination vorschlagen: **kräftiges Blattgrün/Smargd** als primäre Akzentfarbe (z. B. `#16866A`), **helles Mint** (`#E8F7ED`), **warmes Sonnengelb/Apricot** (`#FFBF5A`) für einen aktiven Einkauf und sehr sparsame **Korall- (`#F47F72`) oder Violett-Akzente (`#8A74D6`)** für visuelle Unterscheidung.
+- Grundfläche sanft warmes Offwhite (`#FAF9F5`), Karten weiß oder dezent pastellig mit abgerundeten Ecken. In Dark Mode dieselbe semantische Farblogik, aber keine starren hellen Hintergründe.
+- **Farbige Kopfzeile** mit klarem App-Namen; **Allgemeine Liste als mintfarbene hervorgehobene Karte**; **Geschäfte als einzelne kompakte weiße Karten/Zeilen** mit farbigem Symbolhintergrund oder Akzentstreifen, nicht jede große Fläche bunt.
+- **„Einkauf läuft“ als warme Akzentfläche** mit sichtbarer „Fortsetzen“-Aktion; nur dann anzeigen, wenn eine offene gemeinsame Sitzung existiert.
+- **Die separaten Einkaufswagen-Buttons pro Geschäft** farbig und kontrastreich gestalten, mindestens 48 dp groß, mit eindeutigem visuellen Unterschied zum Tippen auf die Zeile. Sie dürfen den Namen nicht verdrängen.
+- Wiedererkennbare Icons für Allgemein/Geschäfte/Einkauf, **keine Geschäftslogos erforderlich**; Farben dürfen keine Kategorien von Produkten oder dauerhafte Filialhierarchie suggerieren.
+- Kleine, sinnvolle Mikroanimationen sind optional: Karten-Tap, kurze Haken-/Undo-Rückmeldung, Teilnehmer-Kürzel erscheinen sanft. **Keine permanent pulsierenden Elemente**, keine Animationen, die eine Zeile während des Einkaufs verschieben.
+- **Kontrast/Barrierefreiheit:** Farbflächen nur unterstützend; Text und Status immer auch als Worte/Icons. Material-3-Typografie und Touch-Ziele.
+- Gesamtbild soll auf Samsung S10 (kleineres Gerät) und S25 funktionieren. Keine riesigen Header-Illustrationen, die die Liste verdrängen.
+
+**Noch offen:** endgültige Farbauswahl, Grad an Pastell-/Sättigung, Material-3-Kartenstil und dunkle Variante. Erst weitere Designvarianten ansehen und abstimmen, nicht ungefragt als fertiges Marken-Design behandeln.
