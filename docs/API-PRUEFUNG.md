@@ -1,0 +1,118 @@
+# Korbiva – technische Prüfung der Nextcloud-Tables-API
+
+**Stand:** 11.11.2026  
+**Prüftyp:** Analyse offizieller Dokumentation, Nextcloud App Store und öffentlich zugänglichen Tables-Quellcodes, **kein Live-Test** gegen die private Nextcloud.  
+**Entscheidungsstatus:** Technische Empfehlung, nicht automatisch implementiert.
+
+## Kurzfazit
+
+Nextcloud Tables (2.4.0, 29.10.2026; kompatibel mit Nextcloud 34) stellt passende CRUD- und Freigabe-Operationen bereit. Für Korbivas vereinbarte Mehrbenutzer-Garantien reicht die **öffentlich dokumentierte Tables-REST-API allein** aber nicht aus:
+
+- Keine nachgewiesene **atomare Inkrement-Operation** für Mengen.
+- Kein nachgewiesenes **Conditional Update** (`If-Match`, erwartete Versionsnummer/Compare-and-Swap) an öffentlichen Row-Update-Endpunkten.
+- Keine dokumentierte **transaktionale Gesamtoperation** „Einkauf abschließen“ über mehrere Tabellen/Datensätze.
+- Keine dokumentierte **Idempotenzschlüssel-Verarbeitung** zur Deduplizierung von Retries nach Timeout.
+
+**Empfehlung:** Ein **kleines eigenes Nextcloud-App-Backend** mit eigenen Tabellen in der *bestehenden Nextcloud-Datenbank* und eigenen autorisierten REST-Endpunkten. Kein weiterer Docker-Dienst, Datenbankserver oder externer Cloudservice nötig. Der Android-Client bleibt eigenständig und nutzt Nextcloud Login Flow v2. Tables bleibt eine alternative Option für einen stark vereinfachten MVP mit ausdrücklich reduzierten Nebenläufigkeitsgarantien, ist aber **nicht Empfehlung für die vereinbarte v1**.
+
+## Versions-/Quellenlage
+
+- App Store, Tables-Releases: https://apps.nextcloud.com/apps/tables/releases  
+  Release 2.4.0 vom 29.10.2026, unterstützte Versionen >=33,<37.
+- API-Wiki: https://github.com/nextcloud/tables/wiki/API  
+  Verweist für Tables >=0.7 auf das OpenAPI-Dokument.
+- OpenAPI: https://raw.githubusercontent.com/nextcloud/tables/main/openapi.json
+- API-Routen: https://github.com/nextcloud/tables/blob/main/appinfo/routes.php
+- REST-Controller: https://github.com/nextcloud/tables/blob/main/lib/Controller/Api1Controller.php
+- Zeilen-Service: https://github.com/nextcloud/tables/blob/main/lib/Service/RowService.php
+- Mapper: https://github.com/nextcloud/tables/blob/main/lib/Db/Row2Mapper.php
+
+Der Quellcode wurde auf dem GitHub-Standardbranch analysiert, nicht als fest fixierter Release-Snapshot. Vor Implementierung muss die tatsächlich auf dem Zielserver installierte Tables-Version und ggf. der Release-Tag geprüft werden. API-/Verhaltensänderungen bleiben möglich.
+
+## API: bestätigte Grundoperationen
+
+Aus den Routes und dem Controller:
+
+| Operation | Methode | Tabellen-Route nach `/apps/tables` | Bewertung |
+| --- | --- | --- | --- |
+| Alle Tabellen | GET | `/api/1/tables` | vorhanden |
+| Zeilen einer Tabelle | GET | `/api/1/tables/{tableId}/rows` (limit/offset) | vorhanden |
+| Einzelne Zeile | GET | `/api/1/rows/{rowId}` | vorhanden |
+| Zeile anlegen | POST | `/api/1/tables/{tableId}/rows` | vorhanden |
+| Zeile aktualisieren | PUT | `/api/1/rows/{rowId}` | vorhanden |
+| Zeile löschen | DELETE | `/api/1/rows/{rowId}` | vorhanden |
+| Freigaben anzeigen/erstellen/ändern | GET/POST/PUT | `/api/1/tables/{tableId}/shares`, `/api/1/shares...` | vorhanden |
+
+Hinweis: Übliche Nextcloud-URL wird aus dem Nextcloud-Basispfad und diesen App-Routen zusammengesetzt, ggf. mit `index.php` je nach Webserver-Rewrite. **Keine Endpunkte/Zugangsdaten des privaten Servers hier speichern.**
+
+- Der Controller nimmt Spalten-IDs und gewünschte Werte entgegen. `updateRow()` bildet sie auf `rowService->updateSet(...)` ab; keine erwartete Revision/ETag-Bedingung im öffentlichen Methodenparameter oder im sichtbaren Updatepfad.
+- Der `RowService::updateSet()` lädt eine Zeile, verändert gewünschte Zellwerte und ruft `row2Mapper->update()` auf. Eine atomare Delta-Berechnung mit konkurrierendem Request ist nicht Bestandteil dieses API-Pfads.
+- Es gibt in Tables interne DB-Transaktionsmechanismen für einzelne Implementierungsdetails. Das **ersetzt keine transaktionale Korbiva-Geschäftsoperation über mehrere Zeilen/Tabellen**.
+- Tabellen-/View-Freigaben bieten getrennte Rechte für Read/Create/Update/Delete/Manage. Geteilte Nextcloud-Ordner sind **nicht** dasselbe wie Tables-Freigaben.
+
+## Kritische Testszenarien und Risiko
+
+1. **Zwei gleichzeitige Mengenerhöhungen:** Handys lesen 2 L und senden 3 L bzw. 4 L; ohne atomaren Delta-Update-/Versionsschutz kann eine Änderung verloren gehen. Gewünscht: 5 L.
+2. **Gleichzeitiges Anlegen desselben Produkts:** Zwei Clients könnten getrennte Zeilen erzeugen; ein eindeutig erzwungener Schlüssel + transaktionales Upsert wäre erforderlich.
+3. **Mengenänderung während Abhaken:** Ein altes Abhakereignis darf nicht versehentlich eine neuere Menge als vollständig gekauft archivieren.
+4. **Einkaufsabschluss:** Gekaufte Einträge übertragen, offen lassen, Verlauf sichern, aktive Einträge bereinigen – alles konsistent als *eine* Operation.
+5. **Restore:** Idempotente Wiederherstellung ohne Überschreiben zwischenzeitlicher Änderungen und ohne doppelte Kaufstatistik.
+6. **Timeout nach Schreibaufruf:** Wiederholung darf Mengen nicht zweimal erhöhen oder einen Kauf doppelt archivieren.
+
+Client-seitiges „vorher noch einmal lesen“ garantiert **keine** Konfliktfreiheit, weil zwischen Lesen und Schreiben ein zweites Gerät ändern kann. Ein reiner `version`-Wert als Tabellenzelle genügt ebenfalls nicht, solange der Server die erwartete Version nicht **atomar** prüft.
+
+## Empfohlene Architektur
+
+```text
+Galaxy S10/S25 (native Android/Kotlin/Compose)
+       | HTTPS, Nextcloud Login Flow v2 / App-Passwort
+       v
+Nextcloud (vorhandener Server, Benutzerkonten und Berechtigungen)
+       |
+       +-- kleine App "korbiva" mit eigenen OCS/REST-Endpunkten
+       |     - autorisieren, validieren, Konflikte prüfen
+       |     - Mengen atomar ändern, idempotente Operationen
+       |     - Einkaufsabschluss/Restore transaktional ausführen
+       |
+       +-- eigene Korbiva-Tabellen in vorhandener Nextcloud-DB
+```
+
+### Minimale API-Operationen (Design, noch nicht implementiert)
+
+- `GET /.../state?since=...` – Änderungen oder Zustand für aktiven Client (inkl. revisionsbasiertem Diff)
+- `POST /.../entries` – Artikel hinzufügen/upsert, mit `operationId`, Transaktion und Eindeutigkeitsbedingung
+- `POST /.../entries/{id}/adjust-quantity` – Delta-Änderung atomar, `operationId`
+- `PUT /.../entries/{id}` – absolute Bearbeitung **mit erwarteter Version**, bei Konflikt 409 oder 412
+- `POST /.../entries/{id}/check` / `uncheck` – idempotenter Zustandswechsel, nur nach 2s lokalem Undo-Fenster
+- `POST /.../trips/{id}/finish` – atomarer Abschluss aller bestätigten Käufe; offene Posten behalten
+- `POST /.../trips/{id}/restore` – konfliktbewusst, idempotent und revisionsgesichert
+- `GET /.../history`, `GET /.../catalog`, `GET /.../stores`
+
+Diese URLs sind **konzeptionelle Routen**, keine bestehenden Nextcloud- oder Tables-Endpunkte.
+
+### Sicherheitsregeln
+
+- Nextcloud-Konto/gerätespezifisches Langzeit-App-Passwort via Login Flow v2.
+- Server prüft Mitgliedschaft/Berechtigung in einer **konfigurierbaren** gemeinsamen Gruppe oder projektbezogenen Freigabe; **keine hardcodierten Benutzer oder Zugangsdaten**. Auch Listen- und Ereigniszugehörigkeit serverseitig erzwingen.
+- Nextcloud-Datenbank abstrahiert über `OCP\IDBConnection` und Migrationen, keine separate Datenbank.
+- Transaktionen, DB-Uniqueness, erwartete Revisionen, Idempotenzschlüssel, optional Sperrung auf Session-/Listenebene. DB-Treiberunterschiede (PostgreSQL/MySQL/SQLite) prüfen.
+- HTTPS/TLS, Input-Validierung, sparsames Logging, Schutz gegen CSRF für browserbasierte Sessionzugriffe, keine Secrets in Git.
+- Polling nur aktive Vordergrund-App; 3–5s Ausgangswert, kein Hintergrundsync.
+- 2s Rückgängig-Frist bleibt rein lokal; zweites Gerät sieht erst persistierten Zustand.
+- Offline v1 nur Lesemodus bei Verbindungsverlust; ausstehende, bereits gesendete Operationen sicher auflösen.
+
+## Aufwand/Trade-offs
+
+**Reine Tables-API**: sehr wenig Servercode, Verwaltung in Nextcloud sichtbar. Aber für Korbivas verbindliche Konsistenzregeln fehlen öffentliche atomare Business-Operationen.
+
+**Eigene kleine Nextcloud-App**: mehr Initialcode und Wartung bei Nextcloud-Upgrades, aber für eine kompakte Liste mit zwei Geräten überschaubar. Konsistenz, Historie, Undo, Login/Berechtigungen lassen sich gezielt und testbar implementieren. Weiterhin keine externen Serverdienste. **Empfohlen.**
+
+## Nächster Schritt
+
+1. Fachliche Entscheidung festhalten: Eigenes kleines Nextcloud-Backend statt direkt auf Tables-REST zu schreiben.
+2. Datenmodell und Endpunkte mit expliziter Transaktions-/Idempotenz-/Versionsstrategie spezifizieren.
+3. Isolierte Test-Nextcloud 34 mit zwei Testkonten, kein Zugriff auf produktive Instanz nötig.
+4. Automatisierte parallele Schreibtests, Auth-/Freigabetests, Archiv-/Restore-Tests.
+5. Erst danach Android-UI und Implementierung.
+
+**Einschränkung:** Keine Aussage über den tatsächlichen Installationsstatus der App Tables auf dem privaten Server; dafür ist ein Testzugang oder eine lokale Versions-/Konfigurationsprüfung erforderlich.
