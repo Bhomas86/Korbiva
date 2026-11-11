@@ -17,7 +17,8 @@
 1. [Vereinbarte Anforderungen](docs/ANFORDERUNGEN.md)
 2. [Benutzerabläufe und Sonderfälle](docs/ABLAEUFE.md)
 3. [Architekturvorschlag und technische Prüfaufträge](docs/ARCHITEKTUR.md)
-4. [Arbeitsanweisungen für Codex](AGENTS.md)
+4. [Synchronisierung und Fehlerverhalten](docs/SYNCHRONISIERUNG.md)
+5. [Arbeitsanweisungen für Codex](AGENTS.md)
 
 ## Technische Richtung (noch zu validieren)
 Android: Kotlin/Jetpack Compose. Server: Nextcloud mit Nutzer-Login (Login Flow v2), Tabellen/REST-API. Nextcloud Tables ist ein erster Kandidat; ob seine API für atomare, konfliktfreie Mehrbenutzeränderungen und Archivierung genügt, **muss** vor der Implementierung geprüft werden. Bei Bedarf wäre ein kleines eigenes Nextcloud-Backend eine Alternative.
