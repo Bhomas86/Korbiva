@@ -18,12 +18,13 @@
 2. [Benutzerabläufe und Sonderfälle](docs/ABLAEUFE.md)
 3. [Architekturvorschlag und technische Prüfaufträge](docs/ARCHITEKTUR.md)
    - [Prüfbericht zur Nextcloud-Tables-API](docs/API-PRUEFUNG.md)
+   - [Entwurf: Schreibsperre über zwei Nextcloud-Tables-Felder](docs/SCHREIBSPERRE.md)
 4. [Synchronisierung und Fehlerverhalten](docs/SYNCHRONISIERUNG.md)
 5. [Anmeldung, Langzeit-App-Token und Zugriffsrechte](docs/AUTHENTIFIZIERUNG.md)
 6. [Arbeitsanweisungen für Codex](AGENTS.md)
 
 ## Technische Richtung (noch zu validieren)
-Android: Kotlin/Jetpack Compose. Server: Nextcloud mit Nutzer-Login (Login Flow v2), Tabellen/REST-API. Nextcloud Tables ist ein erster Kandidat; ob seine API für atomare, konfliktfreie Mehrbenutzeränderungen und Archivierung genügt, **muss** vor der Implementierung geprüft werden. Bei Bedarf wäre ein kleines eigenes Nextcloud-Backend eine Alternative.
+Android: Kotlin/Jetpack Compose. **Entschieden: Nextcloud Tables bleibt die Datenspeicherung; kein eigenes Nextcloud-Backend für v1.** Eine zentrale Steuerungszeile mit je einem Schreibflag pro Benutzer soll konkurrierende App-Schreibzugriffe koordinieren. Dieses kooperative Sperrprotokoll und die Wiederherstellung bei Fehlern sind noch zu validieren; insbesondere ist ein mehrstufiger Einkaufsabschluss dadurch nicht automatisch atomar. [Spezifikation](docs/SCHREIBSPERRE.md).
 
 ## Nächster Schritt
 Synchronisierung, Mehrbenutzerkonflikte und Fehlerfälle konkret festlegen. Danach UI-Konzeption und technische Implementierung. Keine Produktivinstallation ohne ausdrückliche Freigabe.
