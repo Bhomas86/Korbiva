@@ -21,6 +21,7 @@
    - [Datenmodell für Nextcloud Tables (Entwurf)](docs/DATENMODELL.md)
    - [Zusammengefasste Artikel im Einkaufsmodus](docs/ZUSAMMENGEFASSTE-ARTIKEL.md)
    - [Gemeinsame Einkaufssitzungen und Nutzerkürzel](docs/GEMEINSAME-EINKAEUFE.md)
+   - [Android-Oberflächenkonzept (Entwurf)](docs/UI-KONZEPT.md)
    - [Prüfbericht zur Nextcloud-Tables-API](docs/API-PRUEFUNG.md)
    - [Entwurf: Schreibsperre über zwei Nextcloud-Tables-Felder](docs/SCHREIBSPERRE.md)
 4. [Synchronisierung und Fehlerverhalten](docs/SYNCHRONISIERUNG.md)
