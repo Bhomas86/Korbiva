@@ -32,7 +32,7 @@ Diese Namen sind **kein festgelegtes SQL-Schema**, sondern Grundlage für Normal
 - Idempotenzschlüssel je Mutation; Wiederholungsversuche dürfen weder die Menge doppelt erhöhen noch doppelt archivieren.
 - Zweistufiges Abhaken: lokale 2s Rückgängig-Frist, dann Mutation senden. Zweitgerät erhält nur bestätigte Serverzustände. Ausstehende Mutationen erkennbar, Fehler offen anzeigen.
 - Zustandsübergänge von offen → gekauft → archiviert → wiederhergestellt nachvollziehbar; Undo/Wiederherstellung darf die Historienzählung nicht verfälschen.
-- Aktuell ist Online-Betrieb vorgesehen; Offline-Ablage von Änderungen und Hintergrundsync später. Für instabile Verbindungen dennoch sichere Retry-/Fehlersemantik.
+- **Beschlossen:** online-first, nur bei geöffneter aktiver App synchronisieren (3–5 Sekunden Abfrage oder bessere verifizierte Nextcloud-Methode), nach dem Schließen keinerlei Hintergrundsync; Offline v1 nur zuletzt geladene Ansicht **schreibgeschützt**. Für instabile Verbindungen dennoch sichere Retry-/Fehlersemantik. Alle Fallregeln: [Synchronisierung und Fehlerbehandlung](SYNCHRONISIERUNG.md).
 - Keine dynamische Umsortierung aktiver Einkaufslisten während einer Einkaufssession.
 
 ## Android-Struktur – Vorschlag
