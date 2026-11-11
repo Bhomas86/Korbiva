@@ -159,3 +159,96 @@ Lidl                                  (A)(B)
 Navigationsmodell/Startansicht abstimmen, dann die drei Hauptansichten als präzise, separat umsetzbare UI-Mockups entwerfen und für Codex auf GitHub dokumentieren. **Noch kein Android-Code und keine Änderungen an produktiven Nextcloud-Tabellen.**
 
 Weitere Vorgaben: [ANFORDERUNGEN.md](ANFORDERUNGEN.md), [ABLAEUFE.md](ABLAEUFE.md), [GEMEINSAME-EINKAEUFE.md](GEMEINSAME-EINKAEUFE.md), [ZUSAMMENGEFASSTE-ARTIKEL.md](ZUSAMMENGEFASSTE-ARTIKEL.md), [DATENMODELL.md](DATENMODELL.md).
+
+
+## Detailkonzept: Startseite „Listenübersicht“ (Entwurf vom 11.11.2026)
+
+Die **Listenübersicht als Standard-Startseite ist entschieden**. Folgende Anordnung und Interaktionsdetails sind **UX-Vorschläge**, noch keine abschließend bestätigte Gestaltung.
+
+### A. Visuelle Hierarchie (von oben nach unten)
+
+1. **Schmale App-Kopfzeile:** „Korbiva“, kleines Profilsymbol für Konto/Einstellungen; Synchronisierung nur dezent anzeigen, solange online. Bei Offline-/Berechtigungsfehler deutlich den letzten geladenen Stand als schreibgeschützt markieren.
+2. **Optional: laufende Einkäufe** als kompakter Abschnitt **nur dann**, wenn wirklich mindestens eine gemeinsame Sitzung offen ist. Beispiel: „Lidl – Einkauf läuft · Fortsetzen“. Bei mehreren aktiven Geschäfts-Sessions jede Kette separat. Der Abschnitt soll nicht die normalen Listen verdrängen.
+3. **Allgemein** als erster, besonders leicht auffindbarer Listeneintrag.
+4. **Geschäfte** in einer kompakten vertikalen Zeilenliste, **keine große Kachelmatrix**. Je Zeile: Geschäftsname und Anzahl der offenen Posten in **dieser** Geschäftsliste, separate kleine, aber ausreichend große **Warenkorb-Aktion**.
+5. **„Geschäft hinzufügen“** als schlichter Eintrag unter den Geschäften (kein permanenter Floating Action Button über den Listen).
+6. **Untere Navigation** (vorerst vorgeschlagen): „Listen · Einkaufen · Verlauf“; aktuell „Listen“ ausgewählt. Einstellungen über das Profil oben.
+
+### B. Gesten und Navigation
+
+| Element | Kurze Aktion | Wirkung |
+| --- | --- | --- |
+| Allgemein-Zeile | Auf Name/Zeile tippen | **Vorbereitung – Allgemein** öffnen |
+| Geschäfts-Zeile, linker Hauptbereich | Auf Namen/Zeile tippen | **Vorbereitung – genau dieses Geschäft** öffnen |
+| Separates Einkaufswagen-Symbol rechts | Tippen | **Direkt den Einkaufsmodus dieser Geschäftskette** öffnen; vorhandene gemeinsame Sitzung wiederverwenden oder eine neue beginnen |
+| „Einkauf läuft – Fortsetzen“ | Tippen | Vorhandene gemeinsame Einkaufsansicht **derselben** Geschäftskette öffnen |
+| Tab „Einkaufen“ | Tippen | Geschäftsauswahl bzw. offene gemeinsame Sitzung fortsetzen; bei eindeutig gewählter Kette ggf. Direktzugriff erst als spätere UX-Verfeinerung |
+| „Geschäft hinzufügen“ | Tippen | Namen einer **Geschäftskette** erfassen; keine Filialverwaltung |
+| Profil | Tippen | Nextcloud-Konto, Darstellung, Abmelden und Sync-Informationen |
+
+**Wichtig:** Eine ganze Geschäftszeile führt nicht unabsichtlich in den Einkaufsmodus. Einkauf ist immer klar als eigene Warenkorb-Aktion sichtbar, mindestens ca. 48 dp Touch-Ziel, TalkBack-Text z. B. „Bei Lidl einkaufen“. Der übrige Zeilenbereich öffnet die Planung (TalkBack „Lidl-Liste bearbeiten“).
+
+Einträge ohne offene Posten bleiben sichtbar und aufrufbar. `0 Artikel` ist keine Aufforderung, die Liste zu verstecken.
+
+### C. Zählweise
+
+- **Allgemein:** Anzahl der offenen **Eintragszeilen** der allgemeinen Liste, **nicht** Summe von Stück/Liter; `quantity=null` zählt als ein vorhandener Eintrag.
+- **Je Geschäft:** Anzahl der offenen Eintragszeilen **nur der Geschäftsliste**, **ohne** allgemeine Liste. Keine doppelte Zählung bzw. stillschweigende Zählweise.
+- Beim Einstieg in den **Einkaufsmodus** wird die allgemeine + geschäftsspezifische Liste zusammengeführt; dort kann die Zahl sichtbarer zusammengefasster Produktgruppen **von der Summe der Startseiten-Zähler abweichen**. Das muss nicht auf der Startseite als „Gesamtzahl“ suggeriert werden.
+- `checked`, `archived`, `deleted` nicht als `offen` zählen; noch lokal 2 Sekunden abgehakte Artikel bis zur Bestätigung nur auf dem betreffenden Smartphone temporär anders darstellen, keine ungeprüften globalen Zähleränderungen.
+- Kleine Mengenangaben können in der eigentlichen Vorbereitung sichtbar sein, **nicht** auf der Startseite als Kennzahl.
+
+### D. Laufende gemeinsame Sitzung
+
+- Ein offener Einkauf wird **nicht** automatisch geschlossen, wenn beide Nutzer die App verlassen.
+- Ein kompakter Hinweis **„Lidl – Einkauf läuft“** erscheint nur, wenn die Sitzung wirklich `active` und serverseitig bekannt ist; die aktuell aktive Teilnahme eines Nutzers ist dafür **nicht notwendig**.
+- Die Nutzerkürzel, die die **Anwesenheit im Einkaufsmodus** anzeigen, gehören primär in die **Einkaufsansicht**, nicht zwingend in die Listenübersicht. Bei späterer Anzeige auf der Übersicht dieselben Heartbeat-/Frischeregeln beachten, niemals aus der Existenz einer offenen Sitzung Aktivität ableiten.
+- „Fortsetzen“ führt ohne zusätzliche Nachfrage in genau dieselbe `trip_uuid`. Der Abschluss durch einen der Teilnehmer lässt den Hinweis beim nächsten Sync verschwinden.
+- Die App darf zwei parallele Sitzungs-Neuanlagen nicht allein durch UI-Vergabe von einem „Einkauf läuft“-Banner verhindern: Schreibkoordinations-Test und Wiederaufnahme-Logik bleiben erforderlich.
+
+### E. Leere Zustände, Fehler und Bedienbarkeit
+
+- Keine Geschäfte angelegt: **Allgemein** und darunter „Geschäft hinzufügen“ mit kurzem Hilfetext. Nicht automatisch Lidl/andere Geschäfte als Produktionsdaten anlegen; Beispielnamen nur in Mockups.
+- Allgemein und alle Geschäfte leer: dennoch vollständige Navigation/Listenführung, kein irritierender Vollbild-Leerzustand.
+- **Offline:** letzte bekannte Liste anzeigen, ein klarer Hinweis „Offline – nur ansehen“, Planen/Einkauf mit Schreiboperationen deaktivieren; bereits geladene Zeilen einsehbar.
+- **Synchronisierung fehlgeschlagen:** keine scheinbar aktuelle Zählerbestätigung; bekannte Daten und Zeitstempel kenntlich machen.
+- **Keine Rechte auf Tabellen:** keine stillen leeren Listen vortäuschen, Berechtigungshinweis.
+- Scrollbare Geschäftsübersicht für viele Geschäfte. Kein Suchfeld oder Kategorienfilter bei v1 nötig.
+- Großzügige Trefferflächen; kompakte Zeilen können je nach Schriftgröße höher werden. Keine Filialhierarchie und keine Geschäftslogos erforderlich.
+- Bottom Bar und primäre Navigation sollen mit Bildschirmtastatur/Android-Navigationsleisten gut funktionieren.
+
+### F. Textuelles Mobile-Mockup (Nicht-Produktivansicht)
+
+```text
+Korbiva                                (Profil)
+Alle Listen aktuell
+
+EINKAUF LÄUFT [nur wenn vorhanden]
+Lidl                          [Fortsetzen]
+
+ALLGEMEIN
+Allgemeine Liste                     7  ›
+
+GESCHÄFTE
+Lidl                                 5  [🛒]
+Rewe                                 3  [🛒]
+dm                                   2  [🛒]
++ Geschäft hinzufügen
+
+Listen              Einkaufen           Verlauf
+```
+
+**Zähler in der Skizze sind Beispiele, keine realen Einkaufsdaten.**
+
+### G. Akzeptanzkriterien
+
+1. Start nach App-Öffnung landet in der **Listenübersicht**, nicht direkt in der zuletzt geöffneten Vorbereitung.
+2. Auf Allgemein tippen → Vorbereitung Allgemein; auf Geschäftsname tippen → Vorbereitung Geschäft.
+3. Auf Warenkorb rechts von Lidl tippen → Einkauf Lidl, inklusive Allgemein und Zusammenfassung identischer Artikel.
+4. Offen laufender Einkauf → Abschnitt „Einkauf läuft“; „Fortsetzen“ öffnet **dieselbe** Sitzung, nicht einen neuen Kauf.
+5. Geschäfte mit null offenen Posten bleiben sichtbar. Zähler sind Eintragszahlen der jeweiligen Liste, nicht Einkaufs-Gesamtmengen.
+6. Nach Abschluss verschwindet der „Einkauf läuft“-Hinweis auf anderem Gerät beim Sync.
+7. Beim Verbindungsverlust: letzte Liste sichtbar, aber keine neuen Schreibaktionen.
+8. Touch-Ziele für Vorbereitung vs. Einkaufen sind eindeutig getrennt und barrierearm.
+
+**Noch zu entscheiden:** Ob die dauerhafte Bottom Navigation für den alltäglichen Einsatz wirklich sinnvoller ist als eine noch schlankere Navigation. Die **Startseite als Listenübersicht bleibt unabhängig davon festgelegt**.
