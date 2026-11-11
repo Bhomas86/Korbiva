@@ -57,7 +57,7 @@ Native Android-Einkaufslisten-App für zwei gemeinsam einkaufende Personen (aktu
 ## Nichtfunktionale Anforderungen
 - Private-by-default, keine Zugangsdaten oder Serveradressen in Git, APK-Defaults, Beispieldaten oder Logs.
 - Benutzeranmeldung via offiziellem Nextcloud Login Flow v2, Token geschützt speichern, TLS/HTTPS, Rechte aller API-Aufrufe serverseitig prüfen. Kein DB-Zugriff direkt vom Smartphone.
-- Zwei Nutzer dürfen gleichzeitig arbeiten. Änderungen müssen konsistent, möglichst zeitnah und konfliktbewusst synchronisieren; kein stilles Überschreiben. Offline-Änderungsqueue erst in späterer Phase.
+- Zwei Nutzer dürfen gleichzeitig arbeiten. Änderungen müssen konsistent, möglichst zeitnah und konfliktbewusst synchronisieren; kein stilles Überschreiben. **Beschlossene Detailregeln:** [Synchronisierung und Fehlerbehandlung](SYNCHRONISIERUNG.md). Bei geöffneter aktiver App alle 3–5 Sekunden abgleichen (vorbehaltlich besserer Nextcloud-API), bei geschlossener App keine Hintergrund-Synchronisierung. Offline v1 nur Lesen der zuletzt geladenen Liste, Bearbeitung gesperrt. Schreibqueue erst später.
 - Einfache Geräte-Neueinrichtung: Adresse selbst eingeben, anmelden, Daten aus Nextcloud laden.
 - Android mit Kotlin/Jetpack Compose geplant. Funktionsregeln von UI und Server-API entkoppeln; testbar und erweiterbar.
 - Zuerst Funktionskonzept und Sync-/Fehlerfälle, anschließend UI-Design, danach Implementierung.
