@@ -1,7 +1,7 @@
 # Codex-Arbeitsanweisungen für Korbiva
 
 ## Projektphase
-Dieses Repository ist zunächst ein **Anforderungs- und Planungsprojekt**. Nicht ungefragt einen Android-Scaffold oder Servercode generieren. Zuerst die Entscheidungen in `docs/ANFORDERUNGEN.md`, die Abläufe in `docs/ABLAEUFE.md` und die Architekturhinweise in `docs/ARCHITEKTUR.md` lesen.
+Dieses Repository ist zunächst ein **Anforderungs- und Planungsprojekt**. Nicht ungefragt einen Android-Scaffold oder Servercode generieren. Zuerst die Entscheidungen in `docs/ANFORDERUNGEN.md`, die Abläufe in `docs/ABLAEUFE.md`, die Architekturhinweise in `docs/ARCHITEKTUR.md`, die Synchronisierungsregeln in `docs/SYNCHRONISIERUNG.md` und das Anmeldekonzept in `docs/AUTHENTIFIZIERUNG.md` lesen.
 
 ## Ziel
 Native Android-Einkaufsapp mit gemeinsam genutzter Nextcloud-Datenhaltung für zwei Nutzer, später erweiterbar. Benutzerdefinierte Nextcloud-Adresse und eigener Nextcloud-Login; keine voreingestellten privaten Daten. Weder Zugangsdaten noch Serveradressen aus einem echten Haushalt in Quelltext, Build-Konfiguration, CI oder Tests ablegen.
