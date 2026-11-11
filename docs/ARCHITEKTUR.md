@@ -1,0 +1,49 @@
+# Korbiva – Architekturleitlinien und Prüfaufträge
+Stand 11.11.2026. **Vorschlag, technische Machbarkeit und Nextcloud-API noch zu verifizieren.**
+
+## Leitbild
+Native Android-App (Kotlin, Jetpack Compose) ↔ HTTPS/Nextcloud-Authentifizierung ↔ Nextcloud-seitige Tabellen/API. Zwei eigenständige Nextcloud-Konten, gemeinsame Berechtigungen. Keine direkten Datenbankzugriffe vom Mobilgerät. Keine festen Nutzerdaten, Serveradresse oder Credentials in App, Testfixtures oder Repository.
+
+## Backend-Auswahl
+- **Primär zu prüfen:** Nextcloud Tables mit API und Freigabe an beide Benutzer. Eignet sich möglicherweise für einfache Stammdaten, Listen und Verlaufsdatensätze.
+- **Nicht blind voraussetzen:** Mehrere Tabellenschreibvorgänge über die Tables-API bilden nicht automatisch eine Transaktion. Atomare Mengenerhöhung, Dublettenerkennung, konkurrierendes Abhaken, Archivieren/Wiederherstellen und sichere Idempotenz sind gesondert zu prüfen. Falls nicht sauber abbildbar, kleines eigenes Nextcloud-App-Backend mit DB-Transaktionen und APIs erwägen.
+- Nicht auf gleichzeitig bearbeitete XLSX-Datei setzen; Collabora-Locks und Office-Kollaboration liefern für mobile REST-Clients keine robuste atomare Einkaufslogik.
+- Berechtigungen einer **Tables-Freigabe** sind nicht gleich einer gewöhnlichen Dateiordnerfreigabe. Server prüft Rechte auf Datensatzebene, wo erforderlich.
+- Keine Notwendigkeit für zusätzliche separate PostgreSQL-/MySQL-Instanz, soweit Nextcloud-Backend genügt.
+
+## Entitäten – vorläufiges logisches Modell
+- User (Nextcloud-Identität; keine separate Passwortdatenbank)
+- Store (Geschäftskette, keine Filiale)
+- Product (kanonischer Name; zusätzliche optionale Synonyme/Aliase)
+- Unit (normalisierter Name, ggf. Dimension/Konvertierungsfaktor)
+- ProductUnit (Produkt ↔ erlaubte Einheit, Standard)
+- ShoppingList (ein globaler Allgemein-Bereich + Geschäftsliste je Store)
+- ShoppingEntry (Produkt-ID, Listen-ID, optionale Menge, Einheit, Status, Version, Erstellungsmetadaten)
+- ShoppingTrip (konkreter Einkauf bei Store, Status, Zeitpunkte)
+- PurchasedEntry (Snapshot von Product-Name, gekaufter Menge/Einheit, ursprünglicher Listenherkunft, bestätigter Abhakreihenfolge)
+- EntryEvent (hinzugefügt / Mengenänderung / gekauft / Undo, Zeit, Nutzer, Listenkontext, eindeutige Operation-ID)
+- SuggestionHistory / abgeleitete Statistik (Ranking für Häufigkeit, Saison, Geschäft, Benutzer, Erfassungsreihenfolge; keine Kategorien)
+- Optional ParkedEntry über ShoppingEntry.status statt zusätzlicher Tabelle.
+
+Diese Namen sind **kein festgelegtes SQL-Schema**, sondern Grundlage für Normalisierung und Transaktionen. Artikel↔Geschäft ist durch wiederverwendbare Einkaufslisten/Einträge möglich, ohne eine unkontrollierte n:m-Autoabgleichlogik.
+
+## Konsistenz und Nebenläufigkeit
+- Serverseitige atomare Updates oder Versionsprüfung; kein „letzter Schreibzugriff gewinnt“ ohne Konflikthinweis.
+- Idempotenzschlüssel je Mutation; Wiederholungsversuche dürfen weder die Menge doppelt erhöhen noch doppelt archivieren.
+- Zweistufiges Abhaken: lokale 2s Rückgängig-Frist, dann Mutation senden. Zweitgerät erhält nur bestätigte Serverzustände. Ausstehende Mutationen erkennbar, Fehler offen anzeigen.
+- Zustandsübergänge von offen → gekauft → archiviert → wiederhergestellt nachvollziehbar; Undo/Wiederherstellung darf die Historienzählung nicht verfälschen.
+- Aktuell ist Online-Betrieb vorgesehen; Offline-Ablage von Änderungen und Hintergrundsync später. Für instabile Verbindungen dennoch sichere Retry-/Fehlersemantik.
+- Keine dynamische Umsortierung aktiver Einkaufslisten während einer Einkaufssession.
+
+## Android-Struktur – Vorschlag
+- UI (Compose) / ViewModel / Domain-Logik / Repository / Nextcloud-API-Client.
+- Für Login Nextcloud Login Flow v2, HTTPS und geschützte Token-Ablage (Android Keystore-basierte Lösungen). Serveradresse durch Nutzer erfassen.
+- Keine sensitive Daten in Crash-/HTTP-Logs, keine geheimen Werte im Git, keine produktiven Accounts in Tests.
+- Modularisierung des Rankings: zunächst deterministische lokale Regeln; Tests mit unterschiedlichen Jahreszeiten, Reihenfolgen und Geschäften.
+- Automatisierte Tests für Normalisierung, Dublettenfälle, Einheiten, Undo, Teilmengen, Sortierung und konkurrierende Änderungen.
+- Codex vor Implementierung zuerst API-Fähigkeiten der konkreten Nextcloud-/Tables-Version prüfen und Befunde dokumentieren. Keine Produktionsinstallation ohne explizite Freigabe.
+
+## Abgrenzung
+- v1: online-first, Android, gemeinsame Listen, Archiv, Schnellerfassung, Vorschläge, Sortierung, sicheres Mehrbenutzerverhalten.
+- später: Offline-Queue, Widget, Barcode, Preise, UI-Feinschliff.
+- Der Name **Korbiva** ist gewählt; eine rechtliche Markenfreigabe ist damit nicht belegt.
