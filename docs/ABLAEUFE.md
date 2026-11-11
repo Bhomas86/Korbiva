@@ -33,7 +33,7 @@ Stand: 11.11.2026. Funktionsspezifikation, keine bereits getestete Implementieru
 - Keine Filialverwaltung.
 
 ## E. Einkauf im Geschäft
-1. Geschäft wählen (z. B. Lidl).
+1. Geschäft wählen (z. B. Lidl). Bereits aktive gemeinsame Einkaufssitzung wiederverwenden, ansonsten eine für dieses Geschäft beginnen. Zweites Handy tritt beim Öffnen automatisch derselben Sitzung bei. Aktive Nutzer erscheinen oben als Kürzel (nur bei dieser Einkaufsansicht im Vordergrund). Siehe [GEMEINSAME-EINKAEUFE.md](GEMEINSAME-EINKAEUFE.md).
 2. **Eine** sichtbare Liste mit Lidl-spezifischen und allgemeinen offenen Artikeln; **gleiche `product_uuid` nur einmal pro sichtbarer Einkaufszeile**. Addierbare Mengen summieren, andere Mengenbestandteile klar nebeneinander darstellen; Herkunft bleibt intern. [Detailablauf](ZUSAMMENGEFASSTE-ARTIKEL.md).
 3. Sortierung Alphabetisch oder Gewohnheit auswählen. Startreihenfolge stabil halten.
 4. Tap markiert **sämtliche Herkunftsanteile einer zusammengefassten Artikelzeile** und zeigt sie erledigt **lokal 2 Sekunden**; erneuter Tap in dieser Zeit macht den Gruppenvorgang rückgängig.
@@ -44,7 +44,7 @@ Stand: 11.11.2026. Funktionsspezifikation, keine bereits getestete Implementieru
 9. Abhakfolge je **Geschäftskette** aufzeichnen. Nur bestätigte Einkäufe lernen, nicht Zwischenfehler. Während Einkauf keine dynamische Positionssprünge.
 
 ## F. Einkauf abschließen
-1. „Einkauf abschließen“ nur im Einkaufsmodus eines konkreten Geschäfts.
+1. „Einkauf abschließen“ nur im Einkaufsmodus eines konkreten Geschäfts. **Eine der beiden Personen schließt den gemeinsamen Einkauf für beide ab.** Das andere aktive Handy sieht beim nächsten Abgleich einen Hinweis mit der abschließenden Person. Es kann dieselbe Sitzung nicht erneut abschließen.
 2. Tatsächlich gekaufte Artikel einschließlich ursprünglicher Listenherkunft und Mengen-/Einheitssnapshot ins datierte Archiv übernehmen.
 3. Nicht gekaufte Posten bleiben auf Allgemein oder ihrer Geschäftsliste; Merkliste bleibt.
 4. Archiv lässt Details und „Einkauf wiederherstellen“ zu.
@@ -62,6 +62,7 @@ Stand: 11.11.2026. Funktionsspezifikation, keine bereits getestete Implementieru
 ## H. Noch nicht entschieden
 - Exakte UX der 2-Sekunden- und Rückgängig-Aktion, Gesten und Darstellung (Design folgt).
 - **Entschieden:** Identische Artikel aus Allgemein und Geschäft werden im Einkaufsmodus **visuell als eine Position mit addierbarer Menge** zusammengefasst. Intern bleiben sämtliche Herkunftsanteile getrennt; vollständige Regeln in [ZUSAMMENGEFASSTE-ARTIKEL.md](ZUSAMMENGEFASSTE-ARTIKEL.md).
+- **Entschieden:** Beide Nutzer können dieselbe aktive Einkaufssitzung einer Geschäftskette gleichzeitig bearbeiten, werden bei aktiver Einkaufsansicht durch Kürzel angezeigt und eine Person kann für beide abschließen. [Detailablauf](GEMEINSAME-EINKAEUFE.md).
 - Konfliktstrategie und API-Unterstützung für atomare Updates/Archivierung, ggf. Notwendigkeit eines eigenen Nextcloud-Backends.
 - Technische Validierung des festgelegten Synchronisierungsansatzes aus [SYNCHRONISIERUNG.md](SYNCHRONISIERUNG.md): 3–5 Sekunden nur bei aktiver App, keine Synchronisierung bei geschlossener App, Offline nur lesbar. Genaue Umsetzung/Abweichungen gemäß Nextcloud-API und Sitzungsverhalten noch zu testen.
 - Detailregeln für Einheitenumrechnung und Nachfragen.
