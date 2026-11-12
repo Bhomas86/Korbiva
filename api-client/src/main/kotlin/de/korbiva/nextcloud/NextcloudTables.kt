@@ -74,6 +74,13 @@ class NextcloudTables(
             .map { it.asObject() }
     }
 
+    /** Verify dynamic table and column IDs before domain-level reads. Does not select a dataset automatically. */
+    fun inspectKorbivaSchema(): KorbivaSchemaReport = KorbivaSchemaResolver.inspect(this)
+
+    /** Read actual row values using a previously validated Tables column binding. */
+    fun mappedRows(table: BoundTable, limit: Int = 50, offset: Int = 0): List<KorbivaMappedRow> =
+        rows(table.tableId, limit, offset).map { KorbivaRowDecoder.decode(table, it) }
+
     /** Always bounded: the history is not polled as a whole every 3–5 seconds. */
     fun rows(tableId: Int, limit: Int = 50, offset: Int = 0): List<JsonObject> {
         require(tableId > 0 && limit in 1..200 && offset >= 0)
