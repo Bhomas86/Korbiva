@@ -182,7 +182,14 @@ def lock_diagnostics(client, url, own_uid):
         if elem is not None:
             props.update({x.tag: (x.text or "").strip() for x in elem})
     ns = "{http://nextcloud.org/ns}"
-    locked = props.get(ns + "lock", "?")
+    raw_lock = props.get(ns + "lock")
+    if raw_lock is None:
+        return "Sperre=unbekannt (nc:lock nicht als HTTP 200 geliefert)"
+    if raw_lock.lower() in ("", "false", "0"):
+        return "Sperre=nein (nc:lock leer/falsch); Typ=entfällt; kein Besitzer"
+    if raw_lock.lower() not in ("true", "1"):
+        return "Sperre=unbekannt (nc:lock hat unerwarteten Wert)"
+    locked = "ja"
     type_ = props.get(ns + "lock-owner-type", "?")
     category = {"0": "Benutzersperre", "1": "App-/Editor-Sperre",
                 "2": "Tokenbasierte WebDAV-Sperre"}.get(type_, "unbekannter Typ")
@@ -628,6 +635,8 @@ def main():
                    help="Schreibtest erst nach zusätzlicher JA-Bestätigung")
     p.add_argument("--lock-diagnostics", action="store_true",
                    help="Nur lesen: Lock-Typ, Besitzerrolle und Timeout beider Konten")
+    p.add_argument("--race-only", action="store_true",
+                   help="Nur EINEN parallelen LOCK-Rennen-Test nach Vorprüfung ausführen")
     p.add_argument("--race-rounds", type=int, default=12)
     p.add_argument("--expiry-max-wait", type=int, default=90)
     args = p.parse_args()
@@ -691,7 +700,11 @@ def main():
         print("Abbruch ohne Änderungen")
         return 0
     run_id = uuid.uuid4().hex[:14]
-    lock_race(a, b, ua, ub, args.race_rounds)
+    lock_race(a, b, ua, ub, 1 if args.race_only else args.race_rounds)
+    if args.race_only:
+        print("ENDE: Ein einzelner LOCK-Rennen-Test abgeschlossen;")
+        print("      keine Refresh-, Abbruch- oder Tabellen-Schreibtests gestartet.")
+        return 0
     refresh_test(a, b, ua, ub)
     expiry_result = expiry_test(a, b, ua, ub, args.expiry_max_wait)
     abandoned_owner_test(a, b, ua, ub)
