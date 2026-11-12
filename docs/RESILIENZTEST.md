@@ -71,6 +71,19 @@ Wenn dort \`0\` steht oder die Sperre länger als der Grenzwert läuft, meldet d
 
 Serverkonfiguration wird **nicht** durch das Skript geändert. Ein temporäres Verstellen von \`files_lock lock_timeout\` während anderer aktiver Nutzer ist nicht automatisch ungefährlich und sollte erst nach gesonderter Prüfung erfolgen. Wenn SKIP auftritt, ist **Crash-Recovery ohne Lock-Token noch nicht abgesichert**.
 
+## Nachbefund: leerer `nc:lock`-Wert und isolierter LOCK-Rennen-Test
+
+Die Live-Ausgabe vom 12.11.2026 für die gemeinsame Datei-ID **1060270** lautete für beide Konten `Sperre=; Typ=?; Besitzer=nicht ausgewiesen`. Das bedeutet bei vorhandenem, aber leerem `nc:lock`-Element **keine aktive Sperre** und war zuvor missverständlich formatiert. Die aktualisierte Diagnose schreibt stattdessen `Sperre=nein (nc:lock leer/falsch); Typ=entfällt`. Ein vollständig fehlendes `nc:lock`-Element bleibt ausdrücklich **unbekannt**.
+
+Die vorherige vollständige Resilienzsuite wurde bereits im ersten parallelen Test mit `UNLOCK fehlgeschlagen` beendet; konkrete HTTP-Codes wurden damals nicht erfasst. **Nicht sofort wieder 12 Runden starten.** Stattdessen zuerst die nur lesende Sperrdiagnose, anschließend genau **eine** isolierte Konkurrenzrunde mit differenzierten LOCK-/UNLOCK-Statuscodes ausführen:
+
+```bash
+python3 tools/nextcloud_resilience_test.py --lock-diagnostics
+python3 tools/nextcloud_resilience_test.py --execute --race-only
+```
+
+Der zweite Befehl erfordert wie bisher zusätzlich `JA`. `--race-only` durchläuft ausschließlich den **einen** parallelen LOCK-Versuch, prüft anschließend den tatsächlichen Sperrstatus und beginnt **keinen** Tabellen-Schreibtest. Wenn die Datei nach dem Lauf noch gesperrt ist oder UNLOCK nicht 200/204 zurückmeldet, nicht erneut starten; die konkreten anonymisierten HTTP-Codes und die Diagnosezeilen auswerten. Ein leerer `nc:lock`-Wert allein erklärt den ursprünglichen konkurrierenden UNLOCK-Fehler nicht.
+
 ## Sicherheitsregeln
 
 - Ohne \`--execute\` nur lesender Vorlauf.
