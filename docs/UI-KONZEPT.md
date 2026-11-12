@@ -463,3 +463,11 @@ Die typografische genaue Positionierung von Status-/Sortierzeile, Einkaufswagen 
 5. Neues Smartphone → gleiche Archivdaten nach Nextcloud-Anmeldung und Logo-Dateifreigabe.
 
 **Offen zur visuellen Abnahme:** Kartenabstände, Detailkopf, Position des Geschäftsfilters und genaue Wiederherstellungsdarstellung.
+
+## Freigabe „Verlauf“ (12.11.2026)
+
+**Vom Projektinhaber bestätigt:** Die vorgestellte Verlaufsübersicht und die Einkaufsdetailansicht sind in der gezeigten Form **freigegeben**: grüne Kopfzeile, sanfte Geschäftskarten mit Geschäft/Datum/Artikelanzahl, Filter nach Geschäft, chronologische Liste (neueste zuerst), Detailanzeige der tatsächlich gekauften Artikel mit Mengen sowie nachrangige Aktion „Einkauf wiederherstellen“. Herkunft der Listen nur bei ausdrücklichem Detailaufruf. Spätere gespeicherte Geschäftslogos ersetzen die Kürzel im vorhandenen Iconfeld, ohne das Design sonst zu verändern.
+
+**Wiederherstellung verbindlich:** Dieselbe gemeinsame Sitzung wird mit ihren bereits gekauften Artikeln im Einkaufswagen wieder geöffnet; kein pauschales Zurücklegen auf allgemeine/Geschäftslisten und keine doppelte Archivierung/Statistik. Bei Konflikten sichere Prüfung und Nutzerhinweis. Die technische Implementierung/Tests stehen weiterhin aus.
+
+Die visuelle Freigabe gilt für die Verlaufsansicht; nicht automatisch für alle noch nicht abgestimmten Einstellungen oder technischen Details.
