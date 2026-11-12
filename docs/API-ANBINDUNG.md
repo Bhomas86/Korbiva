@@ -20,7 +20,7 @@ Im privaten Repo-Checkout **mit Java 17 und Gradle**:
 gradle -p api-client test
 ```
 
-Das Modul hat bewusst **noch keinen Android-App-Scaffold und keinen Gradle-Wrapper**. Beim Erstellen wurden die Gradle-Tests **nicht ausgeführt**; deshalb bleibt der Branch ein prüfbarer Entwurf.
+Das Modul hat bewusst **noch keinen Android-App-Scaffold und keinen Gradle-Wrapper**. **Aktualisierung 12.11.2026:** Die Kotlin- und Testquellen wurden in GitHub Actions mit **Java 17 und Gradle 8.10.2** erfolgreich kompiliert. Alle **18 Unit-Tests** liefen erfolgreich durch ([Workflow-Lauf](https://github.com/Bhomas86/Korbiva/actions/runs/43280251867)). Dies sind **isolierte Tests mit simulierten HTTP-Antworten**, kein Live-Test der privaten Nextcloud. Der Branch bleibt bis zum Review als Draft PR bestehen.
 
 ## Bindung der Korbiva-Datenfelder
 
