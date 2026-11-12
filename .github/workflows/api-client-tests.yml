@@ -3,6 +3,7 @@ name: Kotlin API Client Tests
 on:
   push:
     branches:
+      - main
       - feat/nextcloud-api-client
   pull_request:
     paths:
