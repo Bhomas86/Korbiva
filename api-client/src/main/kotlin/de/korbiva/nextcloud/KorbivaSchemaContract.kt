@@ -66,32 +66,32 @@ object KorbivaSchemaContract {
         )),
         TableSpec("Einkaufsposten", listOf(
             txt("entry_uuid"), txt("product_uuid"), txt("list_type"),
-            txt("store_uuid", false), num("quantity"), txt("unit_uuid"),
-            txt("status"), txt("current_trip_uuid", false), num("revision"),
+            txt("store_uuid"), num("quantity"), txt("unit_uuid"),
+            txt("status"), txt("current_trip_uuid"), num("revision"),
             date("created_at", false), date("updated_at", false),
             txt("created_by", false), txt("updated_by", false),
             txt("last_operation_uuid")
         )),
         TableSpec("Einkäufe", listOf(
             txt("trip_uuid"), txt("store_uuid"), txt("state"),
-            date("started_at"), date("finished_at", false),
-            date("restored_at", false), txt("finished_by", false),
+            date("started_at"), date("finished_at"),
+            date("restored_at"), txt("finished_by"),
             txt("operation_uuid")
         )),
         TableSpec("Einkaufspositionen", listOf(
             txt("trip_item_uuid"), txt("trip_uuid"), txt("purchase_group_uuid"),
             txt("source_entry_uuid"), txt("product_uuid"),
             txt("product_name_snapshot"), txt("source_list_type"),
-            txt("source_store_uuid", false), num("quantity_purchased"),
+            txt("source_store_uuid"), num("quantity_purchased"),
             txt("unit_uuid"), num("check_order"), date("checked_at"),
             txt("state"), txt("last_operation_uuid")
         )),
         TableSpec("Ereignisse", listOf(
             txt("event_uuid"), txt("event_type"),
-            txt("product_uuid", false), txt("store_context_uuid", false),
-            txt("list_type", false), txt("trip_uuid", false),
-            txt("planning_session_uuid", false), txt("actor_user_id"),
-            date("occurred_at"), num("sequence_index", false),
+            txt("product_uuid"), txt("store_context_uuid"),
+            txt("list_type"), txt("trip_uuid"),
+            txt("planning_session_uuid"), txt("actor_user_id"),
+            date("occurred_at"), num("sequence_index"),
             txt("operation_uuid"), flag("valid_for_learning", false)
         )),
         TableSpec("Operationen", listOf(
