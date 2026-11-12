@@ -246,3 +246,23 @@ Ein separates Testwerkzeug wurde auf dem GitHub-Branch `test/nextcloud-tables3-c
 **Nicht getestet:** gleichzeitige konkurrierende Änderungen, atomare Versionskontrolle/CAS, mehrstufige Journaling-Recovery, tatsächliche WebDAV-LOCK/UNLOCK-Unterstützung und Wirksamkeit einer WebDAV-Dateisperre für Tables-Operationen. Die WebDAV-Sperre schützt **nicht von selbst** Schreibzugriffe auf Tables; nur ein von beiden Clients konsequent befolgtes und nachweislich exklusives Koordinationsprotokoll könnte diese serialisieren. Vor produktiven Korbiva-Schreibfunktionen müssen genau diese Punkte weiter abgesichert werden.
 
 Nächste isolierte Prüfung: WebDAV-Sperrverhalten auf **einer eigens angelegten, für beide Benutzer zugänglichen Testdatei**; Ergebnis entscheidet, ob ein gemeinsamer Lock-Prozess zuverlässig aufgebaut werden kann. Eine erfolgreiche einzelne Datei-LOCK-Anfrage reicht als Nachweis der Exklusivität nicht aus.
+
+
+## 12.11.2026 – WebDAV-LOCK-Livetest mit zwei Konten erfolgreich
+
+**Live-Test beim Nutzer gegen seine Nextcloud 34.0.5 nach Freigabe einer separat angelegten Testdatei:** Skript `tools/nextcloud_webdav_lock_test.py --execute` aus [Draft PR #3](https://github.com/Bhomas86/Korbiva/pull/3). Die beiden Accounts sahen dieselbe Datei `korbiva-lock-probe.txt` mit Nextcloud-`fileid` **1060270**, verifiziert durch `PROPFIND` und den eindeutigen Testinhalt. Die App-Passwörter und Lock-Tokens wurden nicht ausgegeben.
+
+| Aktion | Thomas als Halter, Test-User als Gegenkonto | Test-User als Halter, Thomas als Gegenkonto |
+| --- | --- | --- |
+| Untersperrtes PUT vor dem Test | beide Konten HTTP **204** | beide Konten HTTP **204** |
+| Exklusiver nativer WebDAV-`LOCK` | HTTP **200**, Token ermittelt | HTTP **200**, Token ermittelt |
+| Konkurrierender `LOCK` des Gegenkontos | HTTP **423 Locked** | HTTP **423 Locked** |
+| `PUT` des Gegenkontos ohne Token während Sperre | HTTP **423 Locked** | HTTP **423 Locked** |
+| `UNLOCK` durch Sperrinhaber mit Token | HTTP **204** | HTTP **204** |
+| Skript-Gesamtauswertung | **Erfolgreich** | **Erfolgreich** |
+
+**Präzise Aussage:** Für zwei getrennte Accounts und eine eindeutig identifizierte geteilte Nextcloud-Datei ist **die kurzfristige Exklusivität nativer, tokenbasierter WebDAV-Sperren** und die bestätigte Freigabe in beiden Richtungen nachgewiesen. Da beide Accounts vorher mit `PUT` schreiben durften, ist der HTTP-423-Nachweis nicht mit einem einfachen fehlenden Bearbeitungsrecht zu verwechseln.
+
+**Nicht nachgewiesen:** längerfristige Sperrdauer, Timeouts, LOCK-Refresh, Verbindungsausfall, Prozessabsturz, echte simultane Erwerbsversuche, Netzpartition, Recovery/Idempotenz, Multi-Table-Transaktionen und Journaling. **Ein WebDAV-LOCK schützt Tables-v1-Zeilen nicht serverseitig.** Die Android-Clients müssen ausnahmslos freiwillig **vor jedem Schreibvorgang** die gleiche gemeinsame Dateisperre erwerben und vor Ablauf erneuern; andernfalls sind konkurrierende Tables-Änderungen weiterhin möglich. Erforderlich ist eine robuste Fail-Closed-Strategie bei unbestätigtem Eigentum/Refresh und eine Wiederaufnahme über Operations-/Journal-Einträge.
+
+**Nächste Empfehlung:** Zuerst Ablauf/Refresh/Crash-Recovery mit derselben isolierten Testdatei prüfen und danach die minimale Korbiva-Schreibtransaktion inkl. gemeinsamer Dateisperre, Versionsvergleich und idempotentem Journal an Tabelle 3 testen. Die Tabellen 1 und 2 wurden nicht verändert.
