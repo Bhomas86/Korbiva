@@ -217,6 +217,48 @@ class ResilienceTests(unittest.TestCase):
         self.assertEqual(len(creates), 6)  # exactly one intent + one data per scenario
         self.assertEqual(len([x for x in backend.writes if x[1] == "DELETE"]), 6)
 
+    def test_terminated_process_lock_token_rescued_without_leak(self):
+        class FakeRecv:
+            def poll(self, timeout):
+                return True
+            def recv(self):
+                return (200, "<worker-secret>")
+            def close(self):
+                pass
+        class FakeSend:
+            def close(self):
+                pass
+        class FakeChild:
+            def __init__(self, **kwargs):
+                self.alive = True
+            def start(self):
+                pass
+            def terminate(self):
+                self.alive = False
+            def join(self, timeout=None):
+                pass
+            def is_alive(self):
+                return self.alive
+        class FakeCtx:
+            def Pipe(self, duplex):
+                self.duplex = duplex
+                return FakeRecv(), FakeSend()
+            def Process(self, **kwargs):
+                return FakeChild(**kwargs)
+        class ParentClient:
+            base = "https://example.invalid"
+            auth = "Basic local-test-only"
+        released = []
+        with patch.object(sut.multiprocessing, "get_context", return_value=FakeCtx()):
+            with patch.object(sut.dav, "acquire", side_effect=[
+                  (423, None), (200, "<new-lock>")]):
+                with patch.object(sut.dav, "release", side_effect=lambda c, u, t:
+                                  released.append(t) or 204):
+                    with redirect_stdout(io.StringIO()):
+                        self.assertEqual(sut.killed_process_test(
+                            ParentClient(), Client("B"), "urlA", "urlB"), "PASS")
+        self.assertEqual(released, ["<worker-secret>", "<new-lock>"])
+
     def test_simulated_abandoned_owner_is_labelled_and_cleaned(self):
         with patch.object(sut.dav, "acquire", side_effect=[
               (200, "<A>"), (423, None), (200, "<B>")]):
