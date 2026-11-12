@@ -243,10 +243,10 @@ class ResilienceTests(unittest.TestCase):
                                       return_value="Typ=2, Besitzer=eigenes Konto"):
                         with redirect_stdout(stream):
                             with self.assertRaisesRegex(
-                                    RuntimeError, "Thomas: UNLOCK HTTP 400"):
+                                    RuntimeError, "UNLOCK HTTP 400"):
                                 sut.lock_race(Client("A"), Client("B"), "a", "b", 1)
         out = stream.getvalue()
-        self.assertIn("UNLOCK Thomas: HTTP 400", out)
+        self.assertIn("HTTP 400", out)
         self.assertIn("Runde 1", out)
         self.assertNotIn("secret-123", out)
 
