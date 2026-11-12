@@ -65,6 +65,31 @@ class TableBackend:
 
 
 class ResilienceTests(unittest.TestCase):
+    def test_lock_diagnostics_type_and_owner_masking(self):
+        payload = b'''<d:multistatus xmlns:d="DAV:" xmlns:nc="http://nextcloud.org/ns">
+        <d:response><d:propstat><d:prop>
+          <nc:lock>true</nc:lock>
+          <nc:lock-owner-type>1</nc:lock-owner-type>
+          <nc:lock-owner>private-user-name</nc:lock-owner>
+          <nc:lock-owner-editor>text</nc:lock-owner-editor>
+          <nc:lock-timeout>0</nc:lock-timeout>
+          <nc:lock-token>SENSITIVE_NEVER_LOG</nc:lock-token>
+        </d:prop><d:status>HTTP/1.1 200 OK</d:status>
+        </d:propstat></d:response></d:multistatus>'''
+        with patch.object(sut.dav, "request",
+                          return_value=sut.dav.Result(207, {}, payload)):
+            output = sut.lock_diagnostics(Client("A"), "safe-url", "private-user-name")
+        self.assertIn("App-/Editor-Sperre", output)
+        self.assertIn("eigenes Konto", output)
+        self.assertIn("unbefristet", output)
+        self.assertNotIn("SENSITIVE_NEVER_LOG", output)
+        self.assertNotIn("private-user-name", output)
+
+    def test_lock_diagnostics_unavailable_response(self):
+        with patch.object(sut.dav, "request",
+                          return_value=sut.dav.Result(403, {}, b"")):
+            self.assertIn("HTTP 403", sut.lock_diagnostics(Client("A"), "safe-url", "own"))
+
     def test_only_approved_table_and_rows(self):
         for method, route in (
             ("POST", "tables/1/rows"),
