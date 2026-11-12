@@ -24,6 +24,7 @@
    - [Android-Oberflächenkonzept (Entwurf)](docs/UI-KONZEPT.md)
    - [Prüfbericht zur Nextcloud-Tables-API](docs/API-PRUEFUNG.md)
    - [Vorbereitete Kotlin-API-Anbindung](docs/API-ANBINDUNG.md)
+   - [Tables-Spaltenzuordnung: Schema v1 und IDs](docs/TABLES-SPALTENMAPPING.md)
    - [Anleitung: nur lesender Live-API-Test](docs/API-READONLY-TEST.md)
    - [Entwurf: Schreibsperre über zwei Nextcloud-Tables-Felder](docs/SCHREIBSPERRE.md)
 4. [Synchronisierung und Fehlerverhalten](docs/SYNCHRONISIERUNG.md)
