@@ -212,3 +212,12 @@ Beide Konten haben Nextcloud **34.0.5**, Tables **2.4.0** und Files-Locking Capa
 **Nächster isolierter Test:** Auf der ausdrücklich als Test angelegten Tabelle 3 einen unkritischen technischen Textspaltennamen (beispielsweise `probe_value`, **nur in Tabelle 3**) einrichten; dann gezielt mit beiden Konten die Create/Update/Delete-Rechte anhand **eigens erstellter und wieder entfernbarer Testzeilen** prüfen. Vor tatsächlichen Schreibaufrufen den Testumfang ausdrücklich bestätigen. **Vorrangig für die Mehrbenutzer-Sicherheit** danach die alternative WebDAV-LOCK/UNLOCK-Koordination mit einer eigens geteilten Testdatei bei beiden Konten untersuchen. Vor einem solchen Nachweis keine produktiven Korbiva-Schreibfunktionen freigeben.
 
 **Keine produktiven Einkaufsdaten verändert.**
+
+
+## 12.11.2026 – isolierter Schreibtest für Tabelle 3 freigegeben
+
+Der Nutzer hat ausdrücklich bestätigt, dass die **leere gemeinsame Testtabelle ID 3** für gezielte Schreibtests verwendet werden darf. Das ist keine Freigabe für produktive Tabellen 1/2 oder andere Nextcloud-Daten.
+
+Ein separates Testwerkzeug wurde auf dem GitHub-Branch `test/nextcloud-tables3-crud` in [Pull Request #2](https://github.com/Bhomas86/Korbiva/pull/2) vorbereitet; vollständige Anleitung [`docs/TABLES-CRUD-TEST.md`](https://github.com/Bhomas86/Korbiva/blob/test/nextcloud-tables3-crud/docs/TABLES-CRUD-TEST.md). Es arbeitet **ausschließlich auf Tabelle 3**, setzt eine vorangehende Leereprüfung und explizite lokale Bestätigung voraus, legt optional eine harmlose Text-Testspalte an und prüft Create/Read/Update/Delete mit zwei unterschiedlich angemeldeten Nextcloud-Konten in beiden Richtungen. Neue Testzeilen werden per UUID-Marker kenntlich gemacht und nach Kontrolle wieder entfernt. Die Testspalte bleibt für weitere Prüfungen bestehen.
+
+**Noch kein Live-Schreibtest erfolgt:** Die Skriptentwicklung und die simulierten Unit-Tests sind von einer echten Ausführung gegen Nextcloud zu unterscheiden. Der zugehörige GitHub-Actions-Testlauf mit Python 3.12 war erfolgreich: [Workflow](https://github.com/Bhomas86/Korbiva/actions/runs/43291813946). Als nächste Handlung kann das Skript nach lokaler Nutzerbestätigung auf dem Nextcloud-LXC ausgeführt werden. Ein 403 vom Test-User bedeutet eventuell nur fehlende Create/Update/Delete-Rechte in der Tables-Freigabe. Die beiden großen nächsten Technikrisiken (konkurrierende Änderungen, WebDAV-LOCK und Journaling) bleiben **ungelöst**.
