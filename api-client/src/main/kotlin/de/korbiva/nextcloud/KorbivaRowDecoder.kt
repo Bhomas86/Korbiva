@@ -60,8 +60,8 @@ class KorbivaMappedRow internal constructor(
         val value = raw(technicalName)
         if (value == null || value == JsonNull) return null
         return when ((value as? JsonPrimitive)?.contentOrNull?.lowercase()) {
-            "true" -> true
-            "false" -> false
+            "true", "1", "yes" -> true
+            "false", "0", "no" -> false
             else -> throw NextcloudProtocolException("Ungültiger Checkboxwert für " + technicalName)
         }
     }
