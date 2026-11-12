@@ -2,7 +2,7 @@
 
 **Korbiva** ist eine geplante native Android-Einkaufslisten-App mit gemeinsam genutzten Daten auf einer selbst gehosteten Nextcloud.
 
-> **Projektstand (11. November 2026): Funktionsplanung.** Es gibt noch keine fertiggestellte oder getestete Android-App. Die früher diskutierte Nextcloud-Demo ist **nicht** die Codebasis dieses neuen Projekts.
+> **Projektstand (12. November 2026): Konzeption plus vorbereitete Nextcloud-API-Anbindung.** Es gibt noch keine fertiggestellte oder getestete Android-App. Im Ordner `api-client/` entsteht ein eigenständiges, zunächst nur lesendes Kotlin-Modul. Ein Live-Test an der privaten Nextcloud und die Mehrbenutzer-Schreibkoordination stehen aus. Die früher diskutierte Nextcloud-Demo ist **nicht** die Codebasis dieses Projekts.
 
 ## Konzept
 - Zwei oder mehr Benutzer mit eigenen Nextcloud-Konten, ohne eingebettete Zugangsdaten oder feste Serveradresse.
@@ -23,6 +23,8 @@
    - [Gemeinsame Einkaufssitzungen und Nutzerkürzel](docs/GEMEINSAME-EINKAEUFE.md)
    - [Android-Oberflächenkonzept (Entwurf)](docs/UI-KONZEPT.md)
    - [Prüfbericht zur Nextcloud-Tables-API](docs/API-PRUEFUNG.md)
+   - [Vorbereitete Kotlin-API-Anbindung](docs/API-ANBINDUNG.md)
+   - [Anleitung: nur lesender Live-API-Test](docs/API-READONLY-TEST.md)
    - [Entwurf: Schreibsperre über zwei Nextcloud-Tables-Felder](docs/SCHREIBSPERRE.md)
 4. [Synchronisierung und Fehlerverhalten](docs/SYNCHRONISIERUNG.md)
 5. [Anmeldung, Langzeit-App-Token und Zugriffsrechte](docs/AUTHENTIFIZIERUNG.md)
@@ -32,7 +34,7 @@
 Android: Kotlin/Jetpack Compose. **Entschieden: Nextcloud Tables bleibt die Datenspeicherung; kein eigenes Nextcloud-Backend für v1.** Eine zentrale Steuerungszeile mit je einem Schreibflag pro Benutzer soll konkurrierende App-Schreibzugriffe koordinieren. Dieses kooperative Sperrprotokoll und die Wiederherstellung bei Fehlern sind noch zu validieren; insbesondere ist ein mehrstufiger Einkaufsabschluss dadurch nicht automatisch atomar. [Spezifikation](docs/SCHREIBSPERRE.md).
 
 ## Nächster Schritt
-Fachlichen Tabellenentwurf und die noch offenen Einkaufsszenarien abstimmen, danach UI-Konzeption. Der Funktions- und Sperrtest erfolgt erst später vor produktiver Nutzung. Keine Produktivinstallation ohne ausdrückliche Freigabe.
+Die wesentlichen UI-Ansichten sind abgestimmt. Jetzt zuerst das eigenständige Kotlin-API-Modul bauen/testen und bei Gelegenheit die bereits vorbereiteten **nur lesenden** API-Live-Tests für beide Nextcloud-Konten durchführen. Danach isolierte Schreibkoordinations-/WebDAV-Tests und sichere Mutationen mit Journal, erst anschließend die Android-App an echte Tabellen anbinden. Keine Produktivinstallation ohne ausdrückliche Freigabe.
 
 ## Lizenz
 Noch nicht festgelegt.
