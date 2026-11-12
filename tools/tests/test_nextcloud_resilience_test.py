@@ -128,6 +128,13 @@ class ResilienceTests(unittest.TestCase):
             self.assertEqual(sut.confirmed_uid(Client("A"), "Thomas"),
                              "Thomas")
 
+    def test_write_mode_refuses_to_start_after_live_double_lock(self):
+        with patch.object(sys, "argv", ["probe.py", "--execute"]):
+            with patch("builtins.input", side_effect=AssertionError("No credentials requested")):
+                with redirect_stdout(io.StringIO()):
+                    with self.assertRaisesRegex(RuntimeError, "Schreibtests vorläufig gesperrt"):
+                        sut.main()
+
     def test_only_approved_table_and_rows(self):
         for method, route in (
             ("POST", "tables/1/rows"),
