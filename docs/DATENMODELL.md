@@ -4,6 +4,8 @@
 **Status:** **Vorschlag zur fachlichen Abstimmung**, noch keine Tabellen auf dem Nextcloud-Server angelegt und keine Android-Implementierung.  
 **Vorgaben:** Vorhandene **Nextcloud Tables** nutzen; **keine eigene Datenbank**, keine selbst entwickelte Nextcloud-App und kein zusätzlicher Container. Zwei eigene Nextcloud-Konten mit Tabellenfreigaben. Die Schreibkoordination (WebDAV-Dateisperre oder Zwei-Flag-Methode) bleibt bis zu späteren Tests offen.
 
+**Technische Ergänzung 12.11.2026:** Für den zukünftigen Android-Client ist die exakte v1-Spaltenzuordnung in [TABLES-SPALTENMAPPING.md](TABLES-SPALTENMAPPING.md) dokumentiert und auf dem API-Entwicklungsbranch als statischer Vertrag plus dynamischer ID-Resolver vorbereitet. **Das ist keine bereits auf der Nextcloud installierte Tabellenstruktur.**
+
 ## 1. Prinzipien
 
 - **Ein gemeinsamer Artikelstamm**, getrennt von den Einkaufsposten und Kaufhistorien.
