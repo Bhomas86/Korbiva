@@ -290,3 +290,23 @@ ABBRUCH / SICHERHEITSSTOPP: Sperre nicht sicher bereinigt: UNLOCK fehlgeschlagen
 **Sicherheitsvorgehen:** Keinen erneuten `--execute`-Versuch, keine pauschale Sperrenbereinigung und keine Deaktivierung des Files-Lockings. Auf dem Branch `test/nextcloud-resilience-suite` wurde `--lock-diagnostics` ergänzt, damit beide Konten den aktuellen Sperrtyp, Besitzerrolle, Editor und Timeout **ausschließlich per PROPFIND** lesen können, ohne Lock-Token und Benutzerkennungen auszugeben. Außerdem meldet `lock_race` nun Runden- und HTTP-Status, falls nach behobener Sperrsituation eine erneute, bewusst freigegebene Live-Prüfung gewünscht ist. Jede UNLOCK-Antwort wird nach einer künftigen Probe zusätzlich gegen den tatsächlichen Lock-Status geprüft.
 
 **Befundstatus:** WebDAV-Exklusivität **sequenziell** positiv (früherer Test); Exklusivität bei **gleichzeitigem** Erwerb und robuste Sperrenfreigabe derzeit **nicht bestätigt / problematisch**.
+
+
+## 12.11.2026 – Parallel-Lock-Fehler nachgewiesen (2× HTTP 200)
+
+**Live-Befund gegen das tatsächliche Nextcloud-System** auf derselben WebDAV-Testdatei `korbiva-lock-probe.txt`, ID **1060270**:
+
+```
+Parallele exklusive LOCKs, Runde 1
+Thomas: LOCK HTTP 200, Token vorhanden
+Test-User: LOCK HTTP 200, Token vorhanden
+Thomas: UNLOCK HTTP 500
+Test-User: UNLOCK HTTP 204
+Nachher: Datei gesperrt, Typ=2, Besitzer=Thomas, Timeout=120 s
+```
+
+**Exklusivität bei gleichzeitiger Ausführung ist damit widerlegt.** Der frühere sequentielle positive Test kann **nicht** als Sicherheitsnachweis für Korbivas Mehrbenutzermutationen verwendet werden. Die Testsuite stoppte vor irgendeinem Tables-Schreibtest; Tabelle 3 blieb unverändert. Keine Datenverluste festgestellt; eine temporär aktive Sperre auf der getrennten Testdatei war nach dem Abbruch sichtbar.
+
+**Plausible Quellcodeursache in `nextcloud/files_lock`:** `LockService::lock` liest erst Sperrstatus und legt danach ohne ersichtliche atomare Exklusivgarantie einen Eintrag an; die ursprüngliche Migration macht `file_id` nur zum **nicht-eindeutigen** Index (unique nur für Token); `LocksRequest::getFromFileId` gibt bei Duplikaten einen der Lockdatensätze zurück. Das passt zu 2× HTTP 200 und UNLOCK 500, ist aber **nicht durch eine Datenbankinspektion oder einen Versionsvergleich der installierten files_lock-App abschließend bewiesen**.
+
+**Ab sofort:** `--execute` im Branch `test/nextcloud-resilience-suite` ist **vor jeder Anmeldung/Schreibhandlung explizit deaktiviert**; nur `--lock-diagnostics` bleibt verfügbar. Erst den eventuellen alten Lock der **einen** Testdatei sicher klären (`occ files:lock 1060270 --status` auf Nextcloud), dann eine nachweislich atomare Alternative untersuchen. Weder globales Unlock noch Datenbankänderungen ohne isolierte Prüfung. Referenz [Draft PR #4](https://github.com/Bhomas86/Korbiva/pull/4).
