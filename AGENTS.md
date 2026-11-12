@@ -3,6 +3,10 @@
 ## Projektphase
 Dieses Repository ist zunächst ein **Anforderungs- und Planungsprojekt**. Nicht ungefragt einen Android-Scaffold oder Servercode generieren. Zuerst die Entscheidungen in `docs/ANFORDERUNGEN.md`, die Abläufe in `docs/ABLAEUFE.md`, die Architekturhinweise in `docs/ARCHITEKTUR.md`, die Synchronisierungsregeln in `docs/SYNCHRONISIERUNG.md` und das Anmeldekonzept in `docs/AUTHENTIFIZIERUNG.md` lesen.
 
+## Freigegebener, begrenzter Implementierungsschritt (12.11.2026)
+
+Der Nutzer hat ausdrücklich die **Vorbereitung der Nextcloud-API-Verbindung** beauftragt. Auf einem Entwicklungsbranch ist deshalb unter `api-client/` ein separater Kotlin/JVM-Client entstanden. Er ist **nur lesend** (mit POST ausschließlich für den offiziellen Login Flow v2), hat weder Android-UI noch serverseitige Schreiblogik. Details in `docs/API-ANBINDUNG.md`. Nicht ohne Freigabe allgemeine Android-Scaffolds, Produktivtabellen oder ungetestete PUT-/DELETE-Operationen ergänzen. Erste Aufgabe bei der Übernahme durch Codex: `gradle -p api-client test` und die reale Tables-Version prüfen.
+
 ## Ziel
 Native Android-Einkaufsapp mit gemeinsam genutzter Nextcloud-Datenhaltung für zwei Nutzer, später erweiterbar. Benutzerdefinierte Nextcloud-Adresse und eigener Nextcloud-Login; keine voreingestellten privaten Daten. Weder Zugangsdaten noch Serveradressen aus einem echten Haushalt in Quelltext, Build-Konfiguration, CI oder Tests ablegen.
 
