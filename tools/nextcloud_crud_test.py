@@ -62,6 +62,7 @@ def do(client, method, suffix, data=None):
 
 def connect(base, username, password):
     client = core.Client(base, username, password)
+    client.prefix = "apps/tables/api/1"
     first = do(client, "GET", "tables")
     if first[0] == 404:
         client.prefix = "index.php/apps/tables/api/1"
