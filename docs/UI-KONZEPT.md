@@ -304,3 +304,22 @@ Das ist eine **gezielte Korrektur einer ansonsten angenommenen Designrichtung**,
 8. Die visuelle Gestaltung darf freundlich und farbig wirken, aber die **freigegebenen Elemente der Listenübersicht** sind davon nicht betroffen.
 
 **Noch zu prüfen:** Positionierung eines dauerhaften „Einkaufen“-Buttons gegenüber Bottom Navigation, Erfassungsverhalten bei geöffneter Tastatur und die genaue Einheiten-Popover-Gestaltung. Erst nach visueller Abstimmung als endgültige UI-Vorgabe behandeln.
+
+## Review Vorbereitungsansicht – angenommen mit zwei Icon-/Logoanpassungen (12.11.2026)
+
+**Bestätigt:** Der zuletzt gezeigte Entwurf für „Vorbereiten“ mit grüner Kopfzeile, separater Name-/Mengen-Eingabe, darunter sechs intelligenten Vorschlagschips, kompakter Einkaufsliste und unterem Einkaufs-Button ist **grundsätzlich angenommen**. Layout und übrige Gestaltung nicht ohne ausdrücklichen Anlass ändern.
+
+**Einheitliche Einkaufswagen-Grafik (verbindlich):**
+- Das **bereits akzeptierte Einkaufswagen-Symbol der farbigen Listenübersicht** als zentrale, unveränderte **Icon-Form** wiederverwenden – nicht bei jeder Ansicht durch andere Einkaufswagen-/Einkaufstaschen-Silhouetten oder Emojis ersetzen.
+- Das betrifft insbesondere den Button **„Bei [Geschäft] einkaufen“** am unteren Rand der Vorbereitung sowie alle Einkaufswagen-Aktionen und die Navigation, soweit dort ein Einkaufswagen gezeigt wird.
+- Ein farbiger Hintergrund am Button ist **ausdrücklich erwünscht / akzeptiert**. Icon im Button kontrastreich und gleichförmig; Komponente/Icon-Asset zentral wiederverwenden, nicht unterschiedlich nachzeichnen.
+- Andere visuelle Teile der angenommenen Startseite (Kopfteil, Aktueller Einkauf, Allgemein, Fußzeile) bleiben unverändert.
+
+**Geschäftslogo in der Vorbereitungs-Kopfzeile (später):**
+- Sobald für die Geschäftskette das einmalig importierte, in **Nextcloud Files** gespeicherte Logo zur Verfügung steht, in der **grünen Kopfzeile anstelle des ausgeschriebenen Geschäftsnamens** das Logo zeigen. Zurück-Pfeil, Layoutfunktion und optionaler Kontext „Vorbereiten“ bleiben erhalten.
+- Logo mit sicherem, nicht verzerrendem `ContentScale.Fit`, ausreichendem Kontrast/ruhigem Container und begrenzten Dimensionen anzeigen. Für Screenreader bleibt die Geschäftsbezeichnung als semantisches Label vorhanden.
+- Fehlt das Logo, ist es ungültig oder vorübergehend nicht geladen, bleibt **der Geschäftsname in Textform** sichtbar. Bei der allgemeinen Liste steht weiterhin „Allgemein“ bzw. „Allgemeine Liste“ als Text.
+- Die **untere Schaltfläche behält ausdrücklich ihren Text** „Bei [Geschäft] einkaufen“, auch wenn oben nur das Logo steht; neben dem Text das **einheitliche Einkaufswagen-Icon der Übersicht** verwenden.
+- Keine neue Serverfunktion: bereits vorgesehenes Logo-Favicon per gemeinsamem WebDAV-Files-Ordner und Tables-Dateireferenz, geräteübergreifender Cache. Siehe Abschnitt „Spätere Geschäftslogos“.
+
+**Nicht beschlossen:** Dass der Rest der Android-App bereits endgültig gestaltet ist. Der Nutzer hat nur die Vorbereitungsansicht mit den genannten Anpassungen bestätigt.
