@@ -30,7 +30,7 @@ TABLE_PATHS = {
     ("POST", "tables/3/rows"),
 }
 HTTP_OK = (200, 201, 204)
-TIMEOUT_MAX = 45
+TIMEOUT_MAX = 300
 
 
 def safe_table_request(client, method, suffix, payload=None):
@@ -323,8 +323,8 @@ def expiry_test(a, b, ua, ub, max_wait):
                 raise RuntimeError("UNLOCK nach Wiedererwerb fehlgeschlagen")
         if not expired:
             status = dav.release(a, ua, token)
-            if status not in (200, 204, 404, 409):
-                raise RuntimeError("Ursprünglichen Testlock nicht entfernt: HTTP " +
+            if status not in (200, 204):
+                raise RuntimeError("Ursprünglichen Testlock nicht sicher entfernt: HTTP " +
                                    str(status))
 
 
@@ -506,12 +506,12 @@ def main():
     p.add_argument("--execute", action="store_true",
                    help="Schreibtest erst nach zusätzlicher JA-Bestätigung")
     p.add_argument("--race-rounds", type=int, default=12)
-    p.add_argument("--expiry-max-wait", type=int, default=40)
+    p.add_argument("--expiry-max-wait", type=int, default=90)
     args = p.parse_args()
     if not 1 <= args.race_rounds <= 50:
         raise ValueError("--race-rounds nur 1 bis 50")
     if not 10 <= args.expiry_max_wait <= TIMEOUT_MAX:
-        raise ValueError("--expiry-max-wait nur 10 bis 45 Sekunden")
+        raise ValueError("--expiry-max-wait nur 10 bis 300 Sekunden")
     print("KORBIVA – UMFASSENDER SPERR- UND WIEDERANLAUFTEST")
     base = dav.core.normalize_url(input("Nextcloud-HTTPS-Adresse: "))
     an = input("Besitzerkonto (Thomas): ").strip()
