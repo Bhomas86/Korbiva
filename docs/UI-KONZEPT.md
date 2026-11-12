@@ -364,3 +364,46 @@ Die typografische genaue Positionierung von Status-/Sortierzeile, Einkaufswagen 
 - **Entschieden:** Herkunftshinweise wie „Allgemein + Lidl“ werden **nicht** in der Einkaufszeile gezeigt. Nur bei Bedarf in Artikeldetails; sonst ausschließlich Name und Menge.
 - Ob die Sortierwahl als kleine Segmentsteuerung sichtbar bleibt oder platzsparend ins Menü wandert.
 - Wie der eingeklappte Einkaufswagen und der Abschlussbutton auf sehr kleinen Bildschirmen mit vielen Artikeln erreichbar bleiben, ohne viel Platz für die Liste zu verlieren.
+
+## Detailentwurf Einkaufswagen und Abschlussdialog (12.11.2026)
+
+**Status: UI-Vorschlag, noch nicht visuell bestätigt.** Bereits vereinbartes Verhalten aus [GEMEINSAME-EINKAEUFE.md](GEMEINSAME-EINKAEUFE.md) und [ZUSAMMENGEFASSTE-ARTIKEL.md](ZUSAMMENGEFASSTE-ARTIKEL.md) ist verbindlich.
+
+### Eingeklappter Einkaufswagen
+
+- Gekaufte und **serverseitig bestätigte** Artikel werden in einem kompakten eingeklappten Bereich **nach der offenen Liste** gesammelt; Standardzustand beim Aufruf der Einkaufsansicht: **zugeklappt**.
+- Die geschlossene Kopfleiste zeigt das **überall identisch geformte Einkaufswagen-Vektor-Icon** der Startseite sowie **„Einkaufswagen · N Artikel“**. Keine Listenherkunft, kein Preis, keine unnötigen Statistikzahlen.
+- Ein Tap auf die gesamte Kopfleiste klappt die gekauften Artikel auf bzw. zu; sie blockiert keine weiteren Zeilen.
+- Aufgeklappt: gleicher ruhiger Zeilenstil wie in der offenen Einkaufsliste, Haken, Artikelname und Menge. **Ein Tap auf eine gekaufte Zeile öffnet diese wieder** und stellt sämtliche zugehörigen Herkunftsanteile konfliktbewusst her; Rückgängig-Icon als eindeutiger Hinweis. Keine zweite eigene Einkaufsliste, kein eigener Wagen pro Benutzer.
+- Ein kompletter Artikel, der **nur lokal** während der zweisekündigen Undo-Frist markiert wurde, soll in der lokalen Zeile zunächst als vorläufig abgehakt erscheinen. **Nicht** vor Serverbestätigung in den dauerhaft gekauften Einkaufswagen verschieben oder auf dem anderen Gerät anzeigen.
+- Die Zahl im Wagen zählt **sichtbare Produktgruppen**, nicht mehrere Herkunftsposten. `Allgemein 2 l + Lidl 1 l` wird als **ein** gekaufter Artikel gezählt.
+- Wagen bleibt bei vielen Artikeln über eine einklappbare Sektion zugänglich; wenn ausgeklappt, sein Inhalt darf scrollen, die offene Liste soll nicht durch eine permanent große Wagen-Fläche verdrängt werden.
+- Falls `N = 0`, den Wagen dezent als **„Einkaufswagen · 0“** anzeigen; bei fehlender Verbindung nur letzte bestätigte Daten und deutliche Offline-Kennzeichnung.
+
+### Einkaufen abschließen
+
+- Ein separater, eindeutiger grüner Aktionsbutton **„Einkauf abschließen“**, nicht automatisch bei letzter Abhakung auslösen. Der Button darf nicht versehentlich über nahe Zeilen-Taps aktiviert werden.
+- Ein Tippen öffnet eine **kompakte Bestätigung** (z. B. Bottom Sheet); zeigt Geschäft, **X gekauft · Y noch offen**, und den ausdrücklichen Hinweis **„Offene Artikel bleiben auf ihren Listen“**. Keine technischen Begrifflichkeiten wie Tables, UUID oder Listenherkunft im normalen Dialog.
+- Aktionen **„Weiter einkaufen“** und **„Einkauf abschließen“**; die zweite startet tatsächlich Abschluss/Archivierung. Vor der finalen Aktion muss die App den letzten serverseitig bestätigten Stand prüfen.
+- Solange auf diesem oder einem anderen Gerät bestätigte Änderungen/Archivoperationen unterwegs sind, oder der aktuelle Zustand nicht sicher bestimmbar ist, **keinen scheinbar erfolgreichen Abschluss** melden. Bereits laufende serverseitige Schreibvorgänge unter derselben später zu prüfenden Schreibkoordination sequenziell fertigstellen. Lokale 2-Sekunden-Aktionen auf fremden Geräten sind nicht sichtbar; wenn die Session unterdessen geschlossen wurde, müssen sie dort deutlich als **nicht übernommen** erscheinen.
+- **Ein berechtigter Teilnehmer schließt für beide**; kein zusätzliches zweites OK. Der andere erhält beim nächsten Sync einen Hinweis „Einkauf von [Anzeigename/Kürzel] abgeschlossen“ und kann keine weiteren Käufe in die geschlossene Sitzung schreiben.
+- Bei 0 gekauften Artikeln zunächst nicht einfach eine leere Historie erzeugen: Rückfrage bzw. nicht abschließen, solange keine bestätigten Käufe vorhanden sind; stattdessen „Zurück zur Liste“ anbieten. **Diese letzte UX-Regel ist noch zur Abstimmung offen** und darf keine bestehende fachliche Regel stillschweigend übersteuern.
+- Bei technischem Fehler oder unvollständigem Archivierungsvorgang verständlichen Fehler-/Wiederaufnahmezustand zeigen; **keine doppelte Archivierung** oder heimliche Mengenänderung. Schreibjournal wie in [DATENMODELL.md](DATENMODELL.md).
+
+### Visueller Stil
+
+- Wagen-Kopfleiste: zarter **warmgelber/cremefarbener Hintergrund**, klarer braungrüner Text und das **unveränderte** Einkaufswagen-Icon der akzeptierten Listenübersicht. Rundung passend zu den Pastellkarten.
+- Abschlussbutton: sattes Grün, weißer gut lesbarer Text; innerhalb der bestätigten Farbpalette.
+- Abschlussdialog: weiße/offwhite Fläche, grüne Geschäftsüberschrift, zwei nüchterne Zählwerte, gut lesbarer Hinweis; die Bestätigung in Grün, das Zurück als ruhige Sekundäraktion.
+- **Keine Herkunftsangabe** in offener Liste, im Wagen oder Abschlussdialog; Details auf ausdrücklichen Abruf.
+- Kleine Smartphones: nicht ständig zwei große untere Flächen sichtbar halten, wenn dadurch offene Artikel verdrängt werden; die genaue vertikale Positionierung ist bei den Mockups zu validieren.
+
+### Akzeptanztests
+
+1. 2 l allgemein + 1 l Lidl als eine gemeinsame Milchposition gekauft → **ein** Wagen-Eintrag, intern zwei Quellanteile.
+2. Beim vorläufigen 2-Sekunden-Haken keine fremde Sichtbarkeit und kein dauerhaftes Wagen-Archiv.
+3. Wagen auf-/zuklappen, gekaufte Gruppe antippen → sämtliche Quellanteile wieder offen.
+4. 4 gekauft + 3 offen → Dialog zeigt 4 / 3, offene Artikel bleiben nach Abschluss in Herkunftslisten.
+5. B schließt ab, während A die Sitzung offen hat → bei A Abschlussnachricht, keine zweite Archivierung.
+6. Offline/ungeklärter Schreibzustand → Abschluss nicht als erfolgreich darstellen.
+7. Viele offene und viele gekaufte Zeilen → Wagen bleibt kompakt und zugänglich.
