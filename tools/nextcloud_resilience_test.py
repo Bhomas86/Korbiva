@@ -640,6 +640,17 @@ def main():
     p.add_argument("--race-rounds", type=int, default=12)
     p.add_argument("--expiry-max-wait", type=int, default=90)
     args = p.parse_args()
+    # LIVE SAFETY STOP (2026-11-12):
+    # Two simultaneous native LOCK calls to the same file each returned 200 + token.
+    # One UNLOCK returned 500 and left a token-owned lock active. Therefore the
+    # mutual-exclusion prerequisite of the Tables journal is not satisfied.
+    # Do not permit another write test while server-side exclusivity is unresolved.
+    if args.execute:
+        raise RuntimeError(
+            "Schreibtests vorläufig gesperrt: beide gleichzeitigen WebDAV-LOCKs "
+            "wurden mit HTTP 200 bestätigt, danach UNLOCK HTTP 500. "
+            "Die Sperre ist nicht exklusiv. Nur --lock-diagnostics verwenden."
+        )
     if not 1 <= args.race_rounds <= 50:
         raise ValueError("--race-rounds nur 1 bis 50")
     if not 10 <= args.expiry_max_wait <= TIMEOUT_MAX:
