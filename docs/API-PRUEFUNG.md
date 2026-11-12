@@ -142,3 +142,21 @@ Diese URLs sind **konzeptionelle Routen**, keine bestehenden Nextcloud- oder Tab
 **Diagnose:** 401 an mehreren authentifizierten Endpunkten deutet zunächst auf falschen Nextcloud-Anmeldenamen / fehlerhaftes oder widerrufenes App-Passwort bzw. einen nicht bis PHP durchgereichten `Authorization: Basic`-Header hin. Eine fehlende Tables-Freigabe oder fehlende Tabelle wird daraus **nicht** abgeleitet. Nächster Test: mit Nextcloud-Kontoname (nicht Linux-Benutzer) und frisch erzeugtem gerätespezifischen App-Passwort erneut durchführen. Bei weiterem 401 Nextcloud-Log auf Hinweise zu fehlendem Authorization-Header prüfen und ggf. Reverse-Proxy-/Webserver-Konfiguration diagnostizieren. **Keine Passwörter oder vollständigen Authorization-Header im Chat/Git protokollieren.**
 
 Der Login, Tabellenzugriff und Zwei-Konten-/Schreibsperrtest bleiben bis zu einem erfolgreichen authentifizierten GET offen. Es wurden keine Tabellen angelegt oder geändert.
+
+## Live-Status 12.11.2026 – erfolgreicher lesender Zugriff
+
+**Bestätigte Rückmeldung vom Nutzer nach Erstellung eines separaten App-Passworts (Nextcloud-LXC):**
+
+| Prüfung | HTTP / Ergebnis |
+| --- | --- |
+| `GET /status.php` | 200, Nextcloud **34.0.5** |
+| `GET /ocs/v2.php/cloud/capabilities?format=json` | 200, Tables **2.4.0**, Files-Locking Capability **1.0** |
+| `GET /apps/tables/api/1/tables` | 200, **eine sichtbare Tabelle**, Table-ID **1** |
+| `GET .../tables/1/scheme` | 200 |
+| `GET .../tables/1/columns` | 200, **4 Spalten** |
+| `GET .../tables/1/rows?limit=1&offset=0` | 200, **eine Zeile gelesen** (Inhalt nicht ausgegeben) |
+| WebDAV `PROPFIND /remote.php/dav/` (Depth 0) | **207 Multi-Status** |
+
+**Einordnung:** Die ursprünglichen 401 bei OCS und Tables sind mit dem neu erstellten App-Passwort verschwunden. Damit sind **Basic-Auth-Verarbeitung und Tables-Lesezugriff für ein Nextcloud-Konto** praktisch bestätigt. Für diesen Weg ist aktuell keine Proxy-Konfigurationsänderung erforderlich. Der genaue Tabellenname und die Feldtypen von Table-ID 1 wurden vom Prüfskript noch nicht ausgegeben. **Nicht annehmen**, dass dies bereits eine Korbiva-Tabelle ist; das vorgesehene Korbiva-Schema mit zehn Tabellen ist noch nicht auf dem Zielserver nachgewiesen. Die Existenz einer sichtbaren Tables-Tabelle ist auch kein Test für Schreibrechte oder Zugang des zweiten Kontos. `Files-Locking: 1.0` und PROPFIND 207 beweisen **nicht** gegenseitiges WebDAV-LOCK/UNLOCK oder sicheren Schutz der Tables-Änderungen. Login Flow v2 wurde ebenfalls noch nicht live durchlaufen; getestet wurde App-Passwort/Basic Auth.
+
+**Nächste Schritte:** (1) mit zweitem Nextcloud-Testkonto denselben nur lesenden Check ausführen und vergleichen, ob Table-ID 1 sichtbar ist, falls sie bewusst geteilt wurde; (2) mit dem Besitzerkonto optional `--table-id 1 --shares` testen, wobei 403 bei der Freigaben-API allein nicht als fehlendes Leserecht gilt; (3) vor Korbiva-Setup getrennt die richtige gemeinsam freigegebene Dateninstanz und ihre Spalten zuordnen; (4) WebDAV-Lock und Tables-Schreibzugriffe ausschließlich mit ausdrücklich vereinbarten isolierten Testdaten untersuchen. Keine produktiven Daten geändert.
