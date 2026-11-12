@@ -20,4 +20,5 @@ Native Android-Einkaufsapp mit gemeinsam genutzter Nextcloud-Datenhaltung für z
 - Keine Produktionsserver-/Nextcloud-Aktionen ohne explizite Zustimmung.
 - Änderungen zunächst über prüfbare Pull Requests mit Tests und knapper Zusammenfassung vornehmen.
 
+- **Optionale Geschäftslogos:** Website einmalig auf Favicon prüfen, geeignetes Icon nach sicherer Verarbeitung per Nextcloud Files/WebDAV im gemeinsamen Ordner persistieren; in Nextcloud Tables nur Datei-Referenz/Version, auf neuen Handys automatisch nachladen und lokal cachen. Kein permanenter Fremdwebsite-Abruf. Fallback bleibt das pastellfarbene Geschäftskürzel. Keine Änderung an eingefrorenen UI-Bereichen. Siehe `docs/UI-KONZEPT.md` und `docs/DATENMODELL.md`.
 - **Visuelles Review 12.11.2026:** Für die Korbiva-Startseite sind Kopfteil, Karte „Aktueller Einkauf“, mintfarbene Karte „Allgemein“ und Fußzeile/Bottom Navigation aus dem gezeigten farbigen Mockup **eingefroren**; nicht ungefragt umgestalten. Ausschließlich „Deine Geschäfte“ soll wieder **weiche Pastellfarben** erhalten (Kürzel links, diskrete farbige Einkaufswagen-Aktion rechts, große lesbare Vektor-Icons statt Emojis). Siehe `docs/UI-KONZEPT.md`.
