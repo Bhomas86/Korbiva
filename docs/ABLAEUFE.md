@@ -48,7 +48,7 @@ Stand: 11.11.2026. Funktionsspezifikation, keine bereits getestete Implementieru
 2. Tatsächlich gekaufte Artikel einschließlich ursprünglicher Listenherkunft und Mengen-/Einheitssnapshot ins datierte Archiv übernehmen.
 3. Nicht gekaufte Posten bleiben auf Allgemein oder ihrer Geschäftsliste; Merkliste bleibt.
 4. Archiv lässt Details und „Einkauf wiederherstellen“ zu.
-5. Wiederherstellen ist rückverfolgbar, idempotent, darf aktuelle Änderungen nicht still überschreiben und nicht die Kaufstatistiken duplizieren.
+5. **Festgelegt: „Einkauf wiederherstellen“ reaktiviert dieselbe gemeinsame Einkaufssitzung (`trip_uuid`)** mit den zuvor gekauften Artikeln weiterhin **abgehakt im gemeinsamen Einkaufswagen**. Die beim ursprünglichen Abschluss offenen Artikel bleiben auf ihren Listen offen; Kaufpositionen werden nicht pauschal zurück auf offene Posten gesetzt. Nach Reaktivierung können gekaufte Artikel einzeln wieder geöffnet, weitere Käufe hinzugefügt und der Einkauf erneut abgeschlossen werden. Die Wiederherstellung ist rückverfolgbar, idempotent, darf aktuelle Änderungen nicht still überschreiben und darf Kauf-/Lernstatistiken nicht doppelt zählen.
 
 ## G. Zusammenwirken der beiden Nutzer – kritisch zu testen
 - Zwei Nutzer fügen gleichzeitig denselben Artikel/dieselbe Menge in eine Liste ein.
