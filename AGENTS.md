@@ -5,7 +5,7 @@ Dieses Repository ist zunächst ein **Anforderungs- und Planungsprojekt**. Nicht
 
 ## Freigegebener, begrenzter Implementierungsschritt (12.11.2026)
 
-Der Nutzer hat ausdrücklich die **Vorbereitung der Nextcloud-API-Verbindung** beauftragt. Auf einem Entwicklungsbranch ist deshalb unter `api-client/` ein separater Kotlin/JVM-Client entstanden. Er ist **nur lesend** (mit POST ausschließlich für den offiziellen Login Flow v2), hat weder Android-UI noch serverseitige Schreiblogik. Details in `docs/API-ANBINDUNG.md`. Nicht ohne Freigabe allgemeine Android-Scaffolds, Produktivtabellen oder ungetestete PUT-/DELETE-Operationen ergänzen. Erste Aufgabe bei der Übernahme durch Codex: `gradle -p api-client test` und die reale Tables-Version prüfen.
+Der Nutzer hat ausdrücklich die **Vorbereitung der Nextcloud-API-Verbindung** beauftragt. Auf einem Entwicklungsbranch ist deshalb unter `api-client/` ein separater Kotlin/JVM-Client entstanden. Er ist **nur lesend** (mit POST ausschließlich für den offiziellen Login Flow v2), hat weder Android-UI noch serverseitige Schreiblogik. Details in `docs/API-ANBINDUNG.md`. Nicht ohne Freigabe allgemeine Android-Scaffolds, Produktivtabellen oder ungetestete PUT-/DELETE-Operationen ergänzen. Die Kotlin-/Gradle-Kompilierung und alle 18 simulierten Unit-Tests wurden über [GitHub Actions](https://github.com/Bhomas86/Korbiva/actions/runs/43280251867) am 12.11.2026 erfolgreich abgeschlossen. Codex muss weiterhin die **real installierte** Nextcloud-Tables-Version, echte API-Formate sowie zwei Konten/Freigaben prüfen; grünes CI bedeutet **nicht** fertige App oder validierte Schreibsperre.
 
 ## Tabellen-/Spaltenzuordnung (12.11.2026)
 
