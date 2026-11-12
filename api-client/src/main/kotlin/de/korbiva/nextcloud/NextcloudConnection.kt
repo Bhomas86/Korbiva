@@ -29,8 +29,7 @@ class NextcloudEndpoint private constructor(val baseUrl: String) {
 
     fun url(relativePath: String): String {
         require(relativePath.isNotBlank() && !relativePath.startsWith('/') &&
-            !relativePath.contains("..") && !relativePath.contains('?') &&
-            !relativePath.contains('#')) { "Ungültiger API-Pfad" }
+            !relativePath.contains("..") && !relativePath.contains('#')) { "Ungültiger API-Pfad" }
         return baseUrl + "/" + relativePath
     }
 
