@@ -160,3 +160,21 @@ Der Login, Tabellenzugriff und Zwei-Konten-/Schreibsperrtest bleiben bis zu eine
 **Einordnung:** Die ursprünglichen 401 bei OCS und Tables sind mit dem neu erstellten App-Passwort verschwunden. Damit sind **Basic-Auth-Verarbeitung und Tables-Lesezugriff für ein Nextcloud-Konto** praktisch bestätigt. Für diesen Weg ist aktuell keine Proxy-Konfigurationsänderung erforderlich. Der genaue Tabellenname und die Feldtypen von Table-ID 1 wurden vom Prüfskript noch nicht ausgegeben. **Nicht annehmen**, dass dies bereits eine Korbiva-Tabelle ist; das vorgesehene Korbiva-Schema mit zehn Tabellen ist noch nicht auf dem Zielserver nachgewiesen. Die Existenz einer sichtbaren Tables-Tabelle ist auch kein Test für Schreibrechte oder Zugang des zweiten Kontos. `Files-Locking: 1.0` und PROPFIND 207 beweisen **nicht** gegenseitiges WebDAV-LOCK/UNLOCK oder sicheren Schutz der Tables-Änderungen. Login Flow v2 wurde ebenfalls noch nicht live durchlaufen; getestet wurde App-Passwort/Basic Auth.
 
 **Nächste Schritte:** (1) mit zweitem Nextcloud-Testkonto denselben nur lesenden Check ausführen und vergleichen, ob Table-ID 1 sichtbar ist, falls sie bewusst geteilt wurde; (2) mit dem Besitzerkonto optional `--table-id 1 --shares` testen, wobei 403 bei der Freigaben-API allein nicht als fehlendes Leserecht gilt; (3) vor Korbiva-Setup getrennt die richtige gemeinsam freigegebene Dateninstanz und ihre Spalten zuordnen; (4) WebDAV-Lock und Tables-Schreibzugriffe ausschließlich mit ausdrücklich vereinbarten isolierten Testdaten untersuchen. Keine produktiven Daten geändert.
+
+## Live-Status 12.11.2026 – zweites Konto erfolgreich getestet
+
+**Zweiter identisch ausgeführter, nur lesender Test (Nextcloud-Testkonto „Test-User“):**
+
+| Prüfschritt | Ergebnis |
+| --- | --- |
+| Nextcloud `status.php` | HTTP 200, Nextcloud **34.0.5** |
+| OCS Capabilities | HTTP 200, Tables **2.4.0**, Files-Locking **1.0** |
+| Tables v1: Tabellenliste | HTTP 200, **eine sichtbare Tabelle mit ID 2** |
+| Tabellen-ID 2: Schema, 4 Spalten, 1 Zeile | jeweils HTTP 200 |
+| WebDAV PROPFIND Depth 0 | HTTP 207 |
+
+**Kontenvergleich:** Das zuvor geprüfte erste Nextcloud-Konto sah **Tabelle-ID 1** mit 4 Spalten und einer gelesenen Zeile; das zweite Konto sieht ausschließlich **Tabelle-ID 2** mit 4 Spalten und einer gelesenen Zeile. Daher ist **noch keine gemeinsam sichtbare Tabelle nachgewiesen**: Die ID ist serverweit für unterschiedliche Tabellen verschieden. Es kann sich um zwei benutzereigene, nicht geteilte Tabellen handeln. Der zugrundeliegende fachliche Tabelleninhalt wurde aus Datenschutzgründen nicht ausgegeben; keinesfalls von ähnlicher Spaltenzahl auf gemeinsamen Datenbestand schließen.
+
+**Bewertung:** API-Authentifizierung, die Tabellenlese-API und WebDAV sind nun **für beide Konten** praktisch bestätigt. Das ist **kein** Test für gemeinsam freigegebene Tables-Daten, Create/Update/Delete-Berechtigungen, WebDAV-LOCK/UNLOCK oder erfolgreiche Korbiva-Schemaerkennung. Der offizielle Android-Login-Flow-v2 wurde weiterhin nicht live getestet – das Prüfskript nutzt manuell erzeugte App-Passwörter.
+
+**Empfohlener nächster isolierter Test:** Eine **dedizierte, ungefährliche Testtabelle** durch ein Konto anlegen (erst nach bewusster Freigabe) und in Nextcloud Tables direkt mit dem zweiten Benutzer teilen, zunächst nur Leserecht. Das zweite Konto soll dann beim erneuten Skriptlauf **dieselbe neue Tabellen-ID** sehen; die vorhandenen Tabellen 1 und 2 bleiben unberührt. Optional den Test mit `--table-id <gemeinsame-id> --shares` auf dem Besitzerkonto prüfen. **Erst danach** in derselben isolierten Testumgebung Schreibrechte/Sperrkoordination untersuchen.
