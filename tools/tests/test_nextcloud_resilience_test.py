@@ -174,6 +174,7 @@ class ResilienceTests(unittest.TestCase):
             return 204
         with patch.object(sut.dav, "acquire", fake_acquire), \
              patch.object(sut.dav, "release", fake_release), \
+             patch.object(sut.dav, "props", return_value=(1060270, False)), \
              redirect_stdout(io.StringIO()):
             sut.lock_race(Client("A"), Client("B"), "a", "b", 10)
         self.assertFalse(state["locked"])
@@ -187,10 +188,46 @@ class ResilienceTests(unittest.TestCase):
             return 204
         with patch.object(sut.dav, "acquire", fake_acquire), \
              patch.object(sut.dav, "release", fake_release), \
+             patch.object(sut.dav, "current_uid", return_value="mock-user"), \
+             patch.object(sut, "lock_diagnostics", return_value="mock status"), \
              redirect_stdout(io.StringIO()):
             with self.assertRaisesRegex(RuntimeError, "Exklusivität"):
                 sut.lock_race(Client("A"), Client("B"), "a", "b", 1)
         self.assertEqual(set(unlocked), {"<token-A>", "<token-B>"})
+
+    def test_failed_race_unlock_reports_http_without_printing_token(self):
+        stream = io.StringIO()
+        with patch.object(sut.dav, "acquire", side_effect=[
+                (200, "<secret-123>"), (423, None)]):
+            with patch.object(sut.dav, "release", return_value=400):
+                with patch.object(sut.dav, "current_uid", return_value="mock-user"):
+                    with patch.object(sut, "lock_diagnostics",
+                                      return_value="Typ=2, Besitzer=eigenes Konto"):
+                        with redirect_stdout(stream):
+                            with self.assertRaisesRegex(
+                                    RuntimeError, "Thomas: UNLOCK HTTP 400"):
+                                sut.lock_race(Client("A"), Client("B"), "a", "b", 1)
+        out = stream.getvalue()
+        self.assertIn("UNLOCK Thomas: HTTP 400", out)
+        self.assertIn("Runde 1", out)
+        self.assertNotIn("secret-123", out)
+
+    def test_race_reports_stale_lock_even_after_204(self):
+        stream = io.StringIO()
+        with patch.object(sut.dav, "acquire", side_effect=[
+                (200, "<secret>"), (423, None)]):
+            with patch.object(sut.dav, "release", return_value=204):
+                with patch.object(sut.dav, "props", return_value=(1060270, True)):
+                    with patch.object(sut.dav, "current_uid",
+                                      return_value="mock-user"):
+                        with patch.object(sut, "lock_diagnostics",
+                                          return_value="Sperre=true"):
+                            with redirect_stdout(stream):
+                                with self.assertRaisesRegex(
+                                        RuntimeError, "weiterhin gesperrt"):
+                                    sut.lock_race(Client("A"), Client("B"),
+                                                  "a", "b", 1)
+        self.assertNotIn("<secret>", stream.getvalue())
 
     def test_refresh_and_exclusive_lock_both_directions(self):
         release = []
