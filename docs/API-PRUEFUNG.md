@@ -118,3 +118,13 @@ Diese URLs sind **konzeptionelle Routen**, keine bestehenden Nextcloud- oder Tab
 5. Nur bei bestandenen Tests Android-Schreiblogik als zuverlässig behandeln; bei Testfehlern vor Umsetzung eine andere Tables-basierte Konfliktstrategie entwickeln.
 
 **Einschränkung:** Keine Aussage über den tatsächlichen Installationsstatus der App Tables auf dem privaten Server; dafür ist ein Testzugang oder eine lokale Versions-/Konfigurationsprüfung erforderlich.
+
+## Fortsetzung am 12.11.2026 – lesender API-Smoke-Test vorbereitet
+
+**Verifiziert am öffentlichen Release-Quellcode:** Im Tag **v2.4.0** von `nextcloud/tables` wurden die tatsächlichen Routen in `appinfo/routes.php` erneut geprüft. Unter `/apps/tables/api/1` sind die Endpunkte für Tabellenliste, einzelnes Tabellenschema `/tables/{tableId}/scheme`, Spalten `/tables/{tableId}/columns`, paginierte Zeilen `/tables/{tableId}/rows` und Tabellenfreigaben `/tables/{tableId}/shares` vorgesehen. Zusätzlich existieren neuere API-v2-/OCS-Routen; v1 ist für den ersten minimalen Lesetest ausreichend. **Der tatsächlich installierte Tables-Stand ist weiterhin auf dem Nextcloud-LXC zu ermitteln.**
+
+**Fertiggestellt:** Ein kleiner **Python-3-Testclient mit Standardbibliothek** liegt unter [`tools/nextcloud_api_check.py`](../tools/nextcloud_api_check.py); Anleitung [`API-READONLY-TEST.md`](API-READONLY-TEST.md). Der Client fragt App-Passwörter verdeckt im Terminal ab, verifiziert HTTPS, folgt keinen Redirects und sendet ausschließlich GET bzw. optional PROPFIND. Er druckt keine Tabellenzellen und enthält keine fest eingebauten Servernamen, Benutzer oder Secrets. Der Test kann nacheinander für beide Konten durchgeführt werden.
+
+**Noch nicht durchgeführt:** Authentifizierte Requests gegen die private Nextcloud, tatsächliche Lese-/Freigaberechte für beide Konten, Speicherung/Änderung/Löschung von Testzeilen, Sperr- und Kollisionstests. Die neue Datei ist **kein Resultat eines Live-Tests**; die bisherigen Grenzen bei CAS/Transaktionen/Idempotenz bleiben bestehen.
+
+**Wichtig zum vorhandenen `files_lock`:** Laut Nextcloud-Dokumentation unterstützt die App native WebDAV-Token-Locks und liefert über OCS-Capabilities entsprechende Merkmale. Standardmäßig können Locks **unbegrenzt** bestehen bleiben (`lock_timeout = -1`), wenn kein abweichender Wert gesetzt wurde. Für eine spätere Korbiva-Sperre sind deshalb Token-Handling, Abbruch-/Recovery-Regeln und zwei echte Nutzerkonten erforderlich. Der rein lesende Probeclient testet bewusst **keinen** LOCK/UNLOCK. Quelle: https://github.com/nextcloud/files_lock/blob/main/README.md
