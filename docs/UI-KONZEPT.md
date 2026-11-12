@@ -423,3 +423,43 @@ Die typografische genaue Positionierung von Status-/Sortierzeile, Einkaufswagen 
 **Nicht mit dieser UI-Freigabe bestätigt:** Tatsächliche technische Zuverlässigkeit der noch ungetesteten Nextcloud-Schreibsperre, atomarer Abschluss oder die bereits implementierte App. Diese Punkte bleiben ausdrücklich offen.
 
 **Nächster UI-Bereich:** „Verlauf“ mit Einkaufsarchiv, Einkaufsdetails und sicherer Wiederherstellung.
+
+## Detailentwurf „Verlauf“ – Listenansicht und Archivdetails (12.11.2026)
+
+**Status:** UI-Vorschlag zur Abstimmung, **noch nicht freigegeben**. Farbgestaltung und Interaktionsstil orientieren sich an den angenommenen Start-, Vorbereitungs- und Einkaufsansichten. Die eingefrorenen Teile der Startseite bleiben unverändert.
+
+### Übersichtsseite
+
+- Grüne Kopfzeile mit „Verlauf“ und kurzer Beschreibung, darunter ein **kompakter Geschäftsfilter** („Alle Geschäfte“ als Standard).
+- Abgeschlossene Einkäufe **absteigend nach Abschlusszeit**, als einzelne kompakte abgerundete Karten: **Geschäft, Datum, Anzahl tatsächlich gekaufter sichtbarer Artikelgruppen**. Keine unübersichtlichen Produktlisten in der Übersicht.
+- Links das kleine **sanft pastellfarbene Geschäftskürzel**, später optional durch das **einmalig in Nextcloud Files gespeicherte und auf diesem Gerät gecachte Geschäftslogo** ersetzt. Alle Geschäfte nutzen die gleiche Kartenform.
+- Eine Zeile antippen öffnet **die Details des konkreten Einkaufsvorgangs**. Bei vielen Einträgen seitenweise laden statt komplette Historie ständig mit synchronisieren; Sortierung server-/lokalseitig konsistent halten.
+- Kein Preisvergleich, keine Produktkategorien, keine zusätzliche Filialhierarchie.
+- Untere Navigation im bekannten Design mit aktivem Tab „Verlauf“.
+
+### Einkaufsdetails
+
+- Kopf mit Geschäftsname oder später Logo, Datum, optional abschließendem Benutzer.
+- Status „Einkauf abgeschlossen“ und darunter **sämtliche tatsächlich gekauften Produkte mit Mengen und ursprünglicher Einheit**.
+- **Keine Herkunftshinweise im Normalzustand**; einzelne Eintragsdetails dürfen bei ausdrücklicher Nachfrage die Herkunft „Allgemein“ bzw. Geschäftsliste zeigen.
+- Summierte Produktgruppen können als eine Zeile erscheinen, intern müssen Quelle, Mengenanteile und gebuchter Kauf **unverändert nachverfolgbar** bleiben.
+- Langfristig Daten auch bei Gerätewechsel unverändert aus Nextcloud Tables lesen, keine lokale alleinige Archivspeicherung.
+
+### Versehentlichen Abschluss wiederherstellen
+
+- Im Detail eine nachrangige Aktion „Einkauf wiederherstellen“, **nicht** in jeder Verlaufszeile als prominent platzierter Schnellbutton.
+- Vor tatsächlicher Ausführung eine klare Bestätigung mit Hinweis auf mögliche Zwischenänderungen. App prüft aktuelle, möglicherweise anderweitig bearbeitete Posten und den Zustand der geschlossenen Sitzung.
+- **Keine stillen Überschreibungen, kein blindes Wiederaufrollen**: bei Kollisionen die konkrete Änderung verständlich zeigen und eine sichere Lösung verlangen, falls die technische Konfliktlogik sie nicht eindeutig bearbeiten kann.
+- Wiederherstellung muss idempotent und protokolliert sein, ohne doppelte Auswirkung auf Vorschlags-/Kaufstatistiken. Für Multirow-Operationen gelten Koordination und Journal-/Recovery-Regeln; Nextcloud Tables allein liefert keine transaktionale Garantie.
+- Kein Permanently Delete der Artikelstammdaten über diese Aktion.
+- **Noch UX-technisch zu entscheiden:** Soll die Wiederherstellung die alte gemeinsame Sitzung direkt neu öffnen oder die gekauften Artikel nur wieder in die Quelllisten bringen? Fachliche Wiederherstellbarkeit ist entschieden, aber die sichtbare Semantik des Buttons noch zu bestätigen.
+
+### Akzeptanzfälle
+
+1. Drei Einkäufe von Lidl, dm, Rewe → chronologisch, Geschäftsfilter zeigt nur gewählte Kette.
+2. Einzelnen Einkauf öffnen → alle tatsächlichen Käufe mit korrekter Menge und Einheit, ohne ungefragte Herkunftsangaben.
+3. Logo fehlt oder Netzwerk nicht erreichbar → Geschäftskürzel statt leerer/beschädigter Grafik.
+4. Einkauf versehentlich abgeschlossen, inzwischen Mengen geändert → Konflikt wird erkennbar, keine stillen Doppelbuchungen.
+5. Neues Smartphone → gleiche Archivdaten nach Nextcloud-Anmeldung und Logo-Dateifreigabe.
+
+**Offen zur visuellen Abnahme:** Kartenabstände, Detailkopf, Position des Geschäftsfilters und genaue Wiederherstellungsdarstellung.
