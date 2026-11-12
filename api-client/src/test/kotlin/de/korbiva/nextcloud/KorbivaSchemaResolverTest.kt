@@ -102,7 +102,7 @@ class KorbivaSchemaResolverTest {
         val issues = mutableListOf<SchemaIssue>()
         val columns = fullColumns(10, spec, 100).map { c ->
             if ((c["technicalName"] as JsonPrimitive).content == "active") {
-                column(10, 103, "active", FieldKind.CHECKBOX, subtypeOverride = "selection")
+                column(10, 104, "active", FieldKind.CHECKBOX, subtypeOverride = "selection")
             } else c
         }
         assertNull(KorbivaSchemaResolver.bindTable(spec, 10, columns, issues))
