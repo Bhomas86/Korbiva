@@ -7,7 +7,7 @@
 
 - Nur im **Einkaufsmodus für die ausgewählte Geschäftskette** werden die **allgemeinen** und die **dieser Kette zugeordneten** offenen Einträge gemeinsam angezeigt.
 - Einträge werden nach **derselben kanonischen `product_uuid`** gruppiert, nicht nach ähnlicher Schreibweise oder Suchalias. Vollmilch und Hafermilch bleiben getrennt; unterschiedliche benannte Produkte werden nicht automatisch zusammengelegt.
-- Von jeder `product_uuid` erscheint **eine sichtbare Einkaufszeile**. Die Quellposten bleiben als eigene Zeilen in `Einkaufsposten` mit eigener `entry_uuid`, `list_type`, `store_uuid`, Menge und Einheit.
+- Von jeder `product_uuid` erscheint **eine sichtbare Einkaufszeile**, ohne einen Hinweis auf die Listenherkunft. Die Zeile zeigt Artikelname und zusammengefasste Menge bzw. Mengenbestandteile. **Nur bei ausdrücklich geöffneten Artikeldetails** lassen sich die zugrunde liegenden Herkunftsposten ansehen. Die Quellposten bleiben als eigene Zeilen in `Einkaufsposten` mit eigener `entry_uuid`, `list_type`, `store_uuid`, Menge und Einheit.
 - Diese Anzeige-Zusammenführung ist **keine Datenmigration oder Listenverschiebung**. In der Planungsansicht bleiben allgemeine und geschäftsspezifische Liste getrennt; beim aktiven Verschieben/Zusammenlegen zwischen Listen gilt weiterhin die dafür vereinbarte Nachfrage.
 - Eine sortierte Einkaufsgruppe besitzt während der Einkaufssession eine stabile Gruppenzuordnung, z. B. `trip_uuid + product_uuid`, und bleibt nach Änderungen an derselben Stelle der Einkaufsliste. Keine Live-Umsortierung.
 
