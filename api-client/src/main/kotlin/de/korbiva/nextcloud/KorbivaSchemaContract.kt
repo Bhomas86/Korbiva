@@ -33,6 +33,8 @@ data class TableSpec(
 }
 
 object KorbivaSchemaContract {
+    const val VERSION: Int = 1
+
     private fun txt(name: String, required: Boolean = true) =
         FieldSpec(name, FieldKind.TEXT, required)
     private fun num(name: String, required: Boolean = true) =
