@@ -1,0 +1,43 @@
+name: Kotlin API Client Tests
+
+on:
+  push:
+    branches:
+      - feat/nextcloud-api-client
+  pull_request:
+    paths:
+      - 'api-client/**'
+      - '.github/workflows/api-client-tests.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Gradle unit tests (Java 17)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Set up Gradle 8.10.2
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.10.2'
+      - name: Run API client tests
+        run: gradle -p api-client test --no-daemon --stacktrace
+      - name: Upload JUnit test reports on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: api-client-test-reports
+          path: |
+            api-client/build/test-results/test
+            api-client/build/reports/tests/test
+          if-no-files-found: ignore
