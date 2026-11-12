@@ -607,6 +607,21 @@ def concurrent_journal_test(a, b, ua, ub, cid, run_id):
     ensure_empty(b)
 
 
+def confirmed_uid(client, label):
+    """Identify which account failed before touching the shared test file."""
+    try:
+        return dav.current_uid(client)
+    except RuntimeError as exc:
+        status = str(exc)
+        if "HTTP 401" in status:
+            raise RuntimeError(
+                label + ": HTTP 401 – Anmeldung abgewiesen. "
+                "Nextcloud-App-Passwort und Benutzerkennung prüfen; "
+                "keine LOCK-/Tabellenanfragen ausgeführt."
+            ) from exc
+        raise RuntimeError(label + ": " + status) from exc
+
+
 def main():
     p = argparse.ArgumentParser()
     p.add_argument("--execute", action="store_true",
@@ -630,7 +645,10 @@ def main():
         raise ValueError("Zwei verschiedene Konten und App-Passwörter erforderlich")
     a, b = dav.core.Client(base, an, ap), dav.core.Client(base, bn, bp)
     del ap, bp
-    ua_name, ub_name = dav.current_uid(a), dav.current_uid(b)
+    ua_name = confirmed_uid(a, "Thomas")
+    print("OK   Thomas: Nextcloud-Anmeldung bestätigt")
+    ub_name = confirmed_uid(b, "Test-User")
+    print("OK   Test-User: Nextcloud-Anmeldung bestätigt")
     if ua_name == ub_name:
         raise RuntimeError("Gleiche Nextcloud-Identität – Abbruch")
     def_file = "korbiva-lock-probe.txt"
