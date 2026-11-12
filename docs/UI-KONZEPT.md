@@ -271,3 +271,11 @@ Listen              Einkaufen           Verlauf
 - Gesamtbild soll auf Samsung S10 (kleineres Gerät) und S25 funktionieren. Keine riesigen Header-Illustrationen, die die Liste verdrängen.
 
 **Noch offen:** endgültige Farbauswahl, Grad an Pastell-/Sättigung, Material-3-Kartenstil und dunkle Variante. Erst weitere Designvarianten ansehen und abstimmen, nicht ungefragt als fertiges Marken-Design behandeln.
+
+## Designentscheidung aus dem visuellen Review (12.11.2026)
+
+**Verbindlich beibehalten – nicht mehr umgestalten:** Aus der zuletzt gezeigten farbigen Korbiva-Startseitenabbildung bleiben **Kopfteil** (grüner Verlauf, Korbiva-Branding, Profilsymbol, Sync-Anzeige), **„Aktueller Einkauf“** (warme gelbe Karte mit Fortsetzen), **Bereich „Allgemein“** (mintfarbene Allgemeine-Liste-Karte) und **Fußzeile / Bottom Navigation** in Layout, Farben und Stil unverändert. Bei weiteren Varianten **nur** den Bereich **„Deine Geschäfte“** bearbeiten, sofern nicht ausdrücklich eine Änderung an den festgelegten Teilen gewünscht wird.
+
+**Zu überarbeiten – „Deine Geschäfte“:** Die aktuelle Darstellung mit knallgrünen/roten/violetten Einkaufswagen und großen bunten Ladenfront-Icons gefällt nicht. Nutzer bevorzugt den **früheren weicheren Entwurf**: kompakte einzelne weiße Karten/Zeilen, kleine sanft-pastellfarbene quadratische/abgerundete Kürzel links (z. B. Lidl: mintgrünes „L“, Rewe: pfirsichfarbenes „R“, dm: fliederfarbenes „dm“). Einkaufswagen bleibt als **separater Button rechts** erhalten, aber mit sanfter farbiger Grundfläche statt hart gesättigtem Block; Einkaufswagen selbst als **klar gezeichnetes hochkontrastierendes Vektorsymbol**, keine Emoji-Grafik. Name und Artikelzahl mit großzügiger Lesbarkeit. Der Bereich „Geschäft hinzufügen“ darf sich optisch in die ruhigere Geschäfte-Sektion einfügen; Kopfteil, Aktueller Einkauf, Allgemein und Fußzeile dürfen davon nicht betroffen sein.
+
+Das ist eine **gezielte Korrektur einer ansonsten angenommenen Designrichtung**, nicht die Freigabe der gesamten restlichen Android-Oberfläche.
