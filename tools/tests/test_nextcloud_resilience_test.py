@@ -259,6 +259,32 @@ class ResilienceTests(unittest.TestCase):
                             ParentClient(), Client("B"), "urlA", "urlB"), "PASS")
         self.assertEqual(released, ["<worker-secret>", "<new-lock>"])
 
+    def test_simultaneous_same_operation_is_deduplicated(self):
+        backend = TableBackend()
+        lock = threading.Lock()
+
+        class ExclusiveLease:
+            def __init__(self, client, url, label):
+                self.client = client
+            def __enter__(self):
+                if not lock.acquire(blocking=False):
+                    raise RuntimeError("Transaktion: LOCK fehlgeschlagen HTTP 423")
+                return self
+            def verify(self):
+                return True
+            def __exit__(self, *args):
+                lock.release()
+                return False
+
+        with patch.object(sut, "safe_table_request", backend.request):
+            with patch.object(sut, "Lease", ExclusiveLease):
+                with redirect_stdout(io.StringIO()):
+                    sut.concurrent_journal_test(Client("A"), Client("B"),
+                                                "a", "b", 9, "simulated")
+        self.assertEqual(backend.rows, {})
+        self.assertEqual(len([x for x in backend.writes if x[1] == "POST"]), 2)
+        self.assertEqual(len([x for x in backend.writes if x[1] == "DELETE"]), 2)
+
     def test_simulated_abandoned_owner_is_labelled_and_cleaned(self):
         with patch.object(sut.dav, "acquire", side_effect=[
               (200, "<A>"), (423, None), (200, "<B>")]):
