@@ -407,3 +407,19 @@ Die typografische genaue Positionierung von Status-/Sortierzeile, Einkaufswagen 
 5. B schließt ab, während A die Sitzung offen hat → bei A Abschlussnachricht, keine zweite Archivierung.
 6. Offline/ungeklärter Schreibzustand → Abschluss nicht als erfolgreich darstellen.
 7. Viele offene und viele gekaufte Zeilen → Wagen bleibt kompakt und zugänglich.
+
+## Freigabe Einkaufswagen und Abschlussdialog (12.11.2026)
+
+**Vom Projektinhaber bestätigt:** Das zuletzt vorgestellte Einkaufswagen-Konzept **und** der kompakte Abschlussdialog passen und bilden die verbindliche UI-Grundlage für Korbiva.
+
+- **Einkaufswagen unter der offenen Liste**, standardmäßig eingeklappt; schmale Leiste mit dem etablierten, einheitlichen Einkaufswagen-Icon und Anzahl bestätigter gekaufter **Artikelgruppen**.
+- Tippen auf die Leiste klappt die gekauften Artikel auf; Tippen auf eine gekaufte Gruppe stellt diese einschließlich aller separat gespeicherten Herkunftsanteile wieder offen.
+- **„Einkauf abschließen“ direkt unter dem Einkaufswagen** als eigenständige, eindeutig erkennbare Aktion. Wagen und Button nicht als dauerhafte übergroße schwebende Leiste über den Einkaufsartikeln anordnen.
+- **Kompakter Bestätigungsdialog** mit gekauften Artikeln, weiterhin offenen Artikeln und Hinweis, dass offene Artikel auf den Listen bleiben; „Weiter einkaufen“ bzw. „Abschließen“.
+- **Ein gemeinsamer Abschluss für beide aktiven Benutzer**, kein zweites Bestätigen durch andere Person; parallele Aktionen und ggf. unvollständige Archivierung sicher behandeln, wie in den bestehenden fachlichen Dokumenten beschrieben.
+- **Vorläufige UX-Regel:** Abschlussbutton erst aktiv, wenn mindestens ein serverseitig bestätigter Kauf existiert. Der Nutzer bestätigte das insgesamt vorgestellte Konzept; ein gesonderter Workflow für vollständig leere Einkäufe ist nicht erforderlich, solange kein Anwendungsfall entsteht.
+- Das Farb- und Iconkonzept der bereits akzeptierten Ansichten wird beibehalten. Keine Listenherkunft in normalen Einkaufszeilen oder im Abschlussdialog.
+
+**Nicht mit dieser UI-Freigabe bestätigt:** Tatsächliche technische Zuverlässigkeit der noch ungetesteten Nextcloud-Schreibsperre, atomarer Abschluss oder die bereits implementierte App. Diese Punkte bleiben ausdrücklich offen.
+
+**Nächster UI-Bereich:** „Verlauf“ mit Einkaufsarchiv, Einkaufsdetails und sicherer Wiederherstellung.
