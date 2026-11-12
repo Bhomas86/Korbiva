@@ -501,6 +501,48 @@ def journal_test(a, b, ua, ub, cid, run_id):
     print("PASS  Testtabelle 3 wieder ohne Zeilen")
 
 
+
+def concurrent_journal_test(a, b, ua, ub, cid, run_id):
+    """Two devices submit identical logical operation concurrently, with LOCK retry."""
+    print("\n[7] Parallele identische Tabellenoperation, Sperr-Warteversuch")
+    op = PREFIX + run_id + "_RACE"
+    gate = threading.Barrier(3)
+
+    def worker(client, url):
+        gate.wait(timeout=12)
+        for attempt in range(24):
+            try:
+                return advance(client, url, cid, op)
+            except RuntimeError as exc:
+                # Only retry a strictly documented busy-lock, not failed writes
+                # or ambiguous HTTP results.
+                if "LOCK fehlgeschlagen HTTP 423" not in str(exc):
+                    raise
+                time.sleep(0.08 + min(attempt * 0.04, 0.4))
+        raise RuntimeError("Sperre nicht innerhalb begrenzter Versuche verfügbar")
+
+    try:
+        with concurrent.futures.ThreadPoolExecutor(max_workers=2) as pool:
+            fa, fb = pool.submit(worker, a, ua), pool.submit(worker, b, ub)
+            gate.wait(timeout=12)
+            sa, sb = fa.result(timeout=45), fb.result(timeout=45)
+        if (sa, sb) != ("DONE", "DONE"):
+            raise RuntimeError("Parallele Transaktionen nicht beide abgeschlossen")
+        state = classify_rows(a, cid, op)
+        if len(state["data"]) != 1 or len(state["done"]) != 1:
+            raise RuntimeError("Gleiche Operation wurde doppelt geschrieben")
+        print("PASS  Beide Clients DONE; exakt ein Eintrag und ein Journal")
+    finally:
+        try:
+            clean_op(a, ua, cid, op)
+        except RuntimeError as exc:
+            print("WARNUNG: Einträge zur Operation", op,
+                  "nicht bereinigt:", exc)
+            raise
+    ensure_empty(a)
+    ensure_empty(b)
+
+
 def main():
     p = argparse.ArgumentParser()
     p.add_argument("--execute", action="store_true",
@@ -563,8 +605,9 @@ def main():
     abandoned_owner_test(a, b, ua, ub)
     process_result = killed_process_test(a, b, ua, ub)
     journal_test(a, b, ua, ub, col_a, run_id)
+    concurrent_journal_test(a, b, ua, ub, col_a, run_id)
     print("\nGESAMTERGEBNIS:")
-    print("PASS Parallele LOCK-Exklusivität, Refresh, Abbruchsimulation, Journal-Replay")
+    print("PASS LOCK-Rennen, Refresh, Abbruchsimulation, Journal-Replay, Paralleloperation")
     print(process_result, "Kontrollierter Abbruch eines echten Clientprozesses")
     print(expiry_result, "Automatischer LOCK-Ablauf")
     print("NICHT GETESTET: echter Stromausfall, Netzpartition, nicht-kooperierende")
