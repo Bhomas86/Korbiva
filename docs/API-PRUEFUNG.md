@@ -275,3 +275,18 @@ Auf Branch `test/nextcloud-resilience-suite` ([Draft PR #4](https://github.com/B
 Testbereiche: (1) echte parallele LOCK-Anfragen mit 12 Wiederholungen, (2) tokenbasierter WebDAV-Refresh, (3) serverseitiger Ablauf nur bei nachweisbar endlicher Sperre innerhalb des maximalen Testfensters (sonst **SKIP**), (4) simuliertes Aufgeben ohne UNLOCK, (5) kontrolliertes Beenden eines echten **lokalen Test-Clientprozesses** mit Token-Aufbewahrung in der Testaufsicht und anschließender Freigabe, (6) einzeiliges Testjournal INTENT/DONE mit Abbruchinjektion und idempotenter Wiederaufnahme (3 Fälle), (7) gleichzeitige identische logische Tabellenoperation mit beschränktem Retry nach 423, keine Dublette. Keine Änderung anderer Tabellen/Dateien.
 
 **Die echten Ergebnisse liegen noch NICHT vor.** GitHub Actions hat **16 Offline-Tests** bestanden: [Workflow-Run](https://github.com/Bhomas86/Korbiva/actions/runs/43307737989). Eine erfolgreiche Skriptausführung beweist noch nicht Multi-Table-Transaktionsatomarität, verteilte Netzwerkpartition/Serverausfall oder die spätere Android-Recovery; diese Grenzen bleiben explizit bestehen. Ausführliche Anleitung in [`docs/RESILIENZTEST.md`](https://github.com/Bhomas86/Korbiva/blob/test/nextcloud-resilience-suite/docs/RESILIENZTEST.md).
+
+
+## 12.11.2026 – Resilienzsuite unter parallelem LOCK mit UNLOCK-Fehler gestoppt
+
+**Nutzerseitiger Live-Test:** Der aktualisierte Lesevorlauf von `tools/nextcloud_resilience_test.py` war zunächst erfolgreich: **dieselbe WebDAV-Testdatei fileid 1060270** in beiden Konten, **Tabelle 3 leer**, vorhandene Testspalte **ID 9**. `--execute` wurde mit `JA` bestätigt, stoppte jedoch schon in **Phase 1 „Paralleler exklusiver Sperrerwerb: 12 Runden“** mit:
+
+```
+ABBRUCH / SICHERHEITSSTOPP: Sperre nicht sicher bereinigt: UNLOCK fehlgeschlagen
+```
+
+**Wichtig:** Das alte Skript gab weder die Runde noch die HTTP-Codes der beiden konkurrierenden LOCK-Anfragen und des betroffenen UNLOCK aus. Deshalb lässt sich **nicht** entscheiden, ob ein echter Exclusivity Race (zwei erfolgreiche Locks), ein Problem mit Sperrtoken/Shared-URL, ein transienter Fehler oder ein alter anderer Lock vorlag. **Die Journal- und Tables-Schreibtests wurden in diesem Lauf nicht begonnen; keine Testzeilen geändert.** Ein möglicherweise verbliebener WebDAV-Dateilock auf der einzigen Testdatei ist bis zur sicheren Diagnose offen.
+
+**Sicherheitsvorgehen:** Keinen erneuten `--execute`-Versuch, keine pauschale Sperrenbereinigung und keine Deaktivierung des Files-Lockings. Auf dem Branch `test/nextcloud-resilience-suite` wurde `--lock-diagnostics` ergänzt, damit beide Konten den aktuellen Sperrtyp, Besitzerrolle, Editor und Timeout **ausschließlich per PROPFIND** lesen können, ohne Lock-Token und Benutzerkennungen auszugeben. Außerdem meldet `lock_race` nun Runden- und HTTP-Status, falls nach behobener Sperrsituation eine erneute, bewusst freigegebene Live-Prüfung gewünscht ist. Jede UNLOCK-Antwort wird nach einer künftigen Probe zusätzlich gegen den tatsächlichen Lock-Status geprüft.
+
+**Befundstatus:** WebDAV-Exklusivität **sequenziell** positiv (früherer Test); Exklusivität bei **gleichzeitigem** Erwerb und robuste Sperrenfreigabe derzeit **nicht bestätigt / problematisch**.
