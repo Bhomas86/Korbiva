@@ -22,6 +22,10 @@ gradle -p api-client test
 
 Das Modul hat bewusst **noch keinen Android-App-Scaffold und keinen Gradle-Wrapper**. Beim Erstellen wurden die Gradle-Tests **nicht ausgeführt**; deshalb bleibt der Branch ein prüfbarer Entwurf.
 
+## Bindung der Korbiva-Datenfelder
+
+Der neue [Schema-v1-Vertrag und seine Feldmatrix](TABLES-SPALTENMAPPING.md) definieren zehn fachliche Tabellen, Pflicht-/optionale Spalten sowie `technicalName`/`type`/`subtype`. `NextcloudTables.inspectKorbivaSchema()` fragt Schema-Kandidaten lesend ab; `NextcloudTables.mappedRows(...)` entschlüsselt die Zahlen-IDs der Zeilenzellen über den geprüften Vertrag. Fehlende/mehrdeutige Felder und inkompatible Datentypen blockieren die Zuordnung. Die letzte Auswahl der geteilten Instanz und ihre Freigaben erfordern weiterhin den echten Zwei-Konten-Test. Ein `null` bei Mengen ist korrekt und wird nicht zu 1. Der bisherige API-Client bleibt **ausschließlich lesend**.
+
 ## API-Endpunkte
 
 | Zweck | Methode / relativer Pfad |
