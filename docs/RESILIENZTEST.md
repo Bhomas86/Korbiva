@@ -1,3 +1,33 @@
+
+## Sicherheitsstopp vom 12. November 2026: WebDAV-LOCK nicht exklusiv
+
+**Nutzerseitig reproduziert, kritischer Befund (Datei-ID 1060270):**
+
+```text
+LOCK Thomas: HTTP 200, Token ja
+LOCK Test-User: HTTP 200, Token ja
+UNLOCK Thomas: HTTP 500
+UNLOCK Test-User: HTTP 204
+PROPFIND: Sperre=ja, Typ=2, Besitzer=Thomas, Timeout=120 Sek.
+```
+
+Das belegt eindeutig, dass **zwei parallele exklusive LOCK-Anforderungen gleichzeitig Erfolg melden konnten**. Ein Einzeltest hatte dagegen korrekt 200/423/204 ergeben. Nextcloud Tables 3 war vor dem Test leer, Phase 1 brach vor den Tabellen-Schreibphasen ab.
+
+**Der native WebDAV-Lock ist für Korbivas Cross-Account-Mutex damit aktuell nicht geeignet.** Die Testsuite sperrt `--execute` deshalb ab sofort schon **vor** dem Einlesen der Zugangsdaten; `--lock-diagnostics` ist weiterhin verfügbar.
+
+**Quellcode-Hinweis auf mögliche Race-Ursache:** `nextcloud/files_lock` prüft im `LockService::lock()` zuerst `getLockFromFileId()` und legt bei Nichtvorhandensein dann einen Datensatz an. In der ursprünglichen Datenbankmigration ist `file_id` über `addIndex` und **nicht** über `addUniqueIndex` abgesichert (lediglich `token` ist eindeutig). Zwei zeitgleiche Anfragen können möglicherweise beide den Nichtvorhandensein-Pfad nehmen und je einen Datensatz anlegen. `LocksRequest::getFromFileId()` liest anschließend nur einen der passenden Datensätze. Dieser Quellcodepfad ist eine **plausible Erklärung**, aber die exakte installierte `files_lock`-Version und die Datenbankeinträge auf dem Nutzer-Server müssen vor einer endgültigen Ursachenfeststellung geprüft werden. Keine manuellen SQL-Änderungen, Indexänderungen oder pauschalen Unlocks durchführen.
+
+**Sicheres Vorgehen:** Erst `python3 tools/nextcloud_resilience_test.py --lock-diagnostics` ausführen. Falls noch gesperrt, gezielt `occ files:lock 1060270 --status` auf dem echten Nextcloud-Server prüfen. Danach ggf. nach Rücksprache **ausschließlich diese Testdatei** entsperren; keine globale Datei- oder Tabellen-Sperrbereinigung.
+
+Offen: geeignete **serverseitig atomare** Exklusivität für zwei Android-Clients; mögliche Kandidaten erst nach konkretem Nachweis prüfen (beispielsweise eindeutiger datenbankseitiger Schlüssel, atomare `If-None-Match: *`-Dateierstellung, ein kleiner atomarer Koordinationsdienst). Keine dieser Alternativen ist auf diesem System bislang nachgewiesen.
+
+Quellcode:
+- https://github.com/nextcloud/files_lock/blob/main/lib/Service/LockService.php#L138-L168
+- https://github.com/nextcloud/files_lock/blob/main/lib/Db/LocksRequest.php#L41-L61
+- https://github.com/nextcloud/files_lock/blob/main/lib/Db/LocksRequest.php#L100-L108
+- https://github.com/nextcloud/files_lock/blob/main/lib/Migration/Version0001Date20191105000001.php#L79-L81
+
+
 # Korbiva – umfassender Resilienztest (Nextcloud 34 / Tables 2.4.0)
 
 **Status: Werkzeug implementiert und durch Offline-Mocktests geprüft. Es wurde NICHT auf dem Nextcloud-Server des Nutzers ausgeführt.**
