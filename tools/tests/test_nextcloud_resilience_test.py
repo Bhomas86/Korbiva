@@ -90,6 +90,20 @@ class ResilienceTests(unittest.TestCase):
                           return_value=sut.dav.Result(403, {}, b"")):
             self.assertIn("HTTP 403", sut.lock_diagnostics(Client("A"), "safe-url", "own"))
 
+    def test_401_reports_exact_account_without_touching_files(self):
+        with patch.object(sut.dav, "current_uid",
+                          side_effect=RuntimeError(
+                              "Nextcloud-Benutzer-ID nicht abrufbar: HTTP 401")):
+            with self.assertRaisesRegex(RuntimeError, "Thomas: HTTP 401"):
+                sut.confirmed_uid(Client("A"), "Thomas")
+            with self.assertRaisesRegex(RuntimeError, "Test-User: HTTP 401"):
+                sut.confirmed_uid(Client("B"), "Test-User")
+
+    def test_confirmed_uid_returns_actual_uid(self):
+        with patch.object(sut.dav, "current_uid", return_value="Thomas"):
+            self.assertEqual(sut.confirmed_uid(Client("A"), "Thomas"),
+                             "Thomas")
+
     def test_only_approved_table_and_rows(self):
         for method, route in (
             ("POST", "tables/1/rows"),
