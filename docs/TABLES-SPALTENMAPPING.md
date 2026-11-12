@@ -67,7 +67,7 @@ Die Prüfung erfolgt bei Ersteinrichtung und bei Schemaänderungen, **nicht bei 
 
 ## Tests / nächste Freigabe
 
-Es existieren synthetische Tests für abweichende Server-IDs, fehlende/doppelte/falsch typisierte Felder, falsche Tabellenzuordnung, Mengen mit `null`, Dezimalstellen und doppelte Zellen. **Die Gradle-Tests wurden noch nicht ausgeführt.** Es gibt noch keine Tabellen auf deiner privaten Nextcloud, deren tatsächliche IDs wir hier prüfen könnten.
+Es existieren synthetische Tests für abweichende Server-IDs, fehlende/doppelte/falsch typisierte Felder, falsche Tabellenzuordnung, Mengen mit `null`, Dezimalstellen und doppelte Zellen. **GitHub Actions hat am 12.11.2026 alle 18 Unit-Tests mit Java 17/Gradle 8.10.2 erfolgreich ausgeführt** ([Testlauf](https://github.com/Bhomas86/Korbiva/actions/runs/43280251867)). Es sind jedoch ausschließlich **simulierte API-Antworten**; die tatsächlich installierten Nextcloud-Tabellen und ihre IDs konnten noch nicht geprüft werden.
 
 Beim späteren Zugriff vom Rechner aus müssen wir mit **beiden** Nextcloud-Konten echte Schemaantworten, Freigaberechte und die gewählte gemeinsame Tables-Instanz validieren. Erst nach isolierten Sperr-/Konflikttests dürfen schreibende Funktionen implementiert werden.
 
