@@ -221,3 +221,28 @@ Der Nutzer hat ausdrücklich bestätigt, dass die **leere gemeinsame Testtabelle
 Ein separates Testwerkzeug wurde auf dem GitHub-Branch `test/nextcloud-tables3-crud` in [Pull Request #2](https://github.com/Bhomas86/Korbiva/pull/2) vorbereitet; vollständige Anleitung [`docs/TABLES-CRUD-TEST.md`](https://github.com/Bhomas86/Korbiva/blob/test/nextcloud-tables3-crud/docs/TABLES-CRUD-TEST.md). Es arbeitet **ausschließlich auf Tabelle 3**, setzt eine vorangehende Leereprüfung und explizite lokale Bestätigung voraus, legt optional eine harmlose Text-Testspalte an und prüft Create/Read/Update/Delete mit zwei unterschiedlich angemeldeten Nextcloud-Konten in beiden Richtungen. Neue Testzeilen werden per UUID-Marker kenntlich gemacht und nach Kontrolle wieder entfernt. Die Testspalte bleibt für weitere Prüfungen bestehen.
 
 **Noch kein Live-Schreibtest erfolgt:** Die Skriptentwicklung und die simulierten Unit-Tests sind von einer echten Ausführung gegen Nextcloud zu unterscheiden. Der zugehörige GitHub-Actions-Testlauf mit Python 3.12 war erfolgreich: [Workflow](https://github.com/Bhomas86/Korbiva/actions/runs/43291813946). Als nächste Handlung kann das Skript nach lokaler Nutzerbestätigung auf dem Nextcloud-LXC ausgeführt werden. Ein 403 vom Test-User bedeutet eventuell nur fehlende Create/Update/Delete-Rechte in der Tables-Freigabe. Die beiden großen nächsten Technikrisiken (konkurrierende Änderungen, WebDAV-LOCK und Journaling) bleiben **ungelöst**.
+
+## 12.11.2026 – gemeinsamer CRUD-Livetest erfolgreich
+
+**Nutzerseitig real durchgeführter, ausdrücklich autorisierter Test ausschließlich auf gemeinsamer Nextcloud-Tabelle ID 3:** Das Skript `tools/nextcloud_crud_test.py --execute` wurde mit den zwei getrennten Nextcloud-Konten Thomas und Test-User ausgeführt. Nach Bestätigung mit `JA` meldete es:
+
+| Prüfschritt | Resultat |
+| --- | --- |
+| Beide Konten sehen Tabelle 3 | OK |
+| Tabelle 3 vor dem Test ohne Zeilen | OK |
+| Bereits vorhandene Testspalte erkannt | OK |
+| Thomas legt eigene Testzeile **ID 17** an | OK |
+| Beide Konten lesen Zeile 17 | OK |
+| Test-User ändert Zeile 17; Thomas bestätigt neuen Wert | OK |
+| Test-User löscht Zeile 17 | OK |
+| Test-User legt neue Testzeile **ID 18** an | OK |
+| Beide Konten lesen Zeile 18 | OK |
+| Thomas ändert Zeile 18; Test-User bestätigt neuen Wert | OK |
+| Thomas löscht Zeile 18 | OK |
+| Test-Endergebnis | **Alle Tests erfolgreich** |
+
+**Einordnung:** Nachweis von **sequenziellem** Erstellen, Lesen, Ändern und Löschen durch beide Benutzer an derselben geteilten Tables-Tabelle. Die eigens für Testzwecke erstellten Zeilen 17 und 18 sind laut erfolgreicher Skriptprüfung gelöscht; die einzelne harmlose Testspalte bleibt bestehen. Tabellen 1 und 2 wurden nicht verändert. Keine realen Zugangsdaten wurden veröffentlicht.
+
+**Nicht getestet:** gleichzeitige konkurrierende Änderungen, atomare Versionskontrolle/CAS, mehrstufige Journaling-Recovery, tatsächliche WebDAV-LOCK/UNLOCK-Unterstützung und Wirksamkeit einer WebDAV-Dateisperre für Tables-Operationen. Die WebDAV-Sperre schützt **nicht von selbst** Schreibzugriffe auf Tables; nur ein von beiden Clients konsequent befolgtes und nachweislich exklusives Koordinationsprotokoll könnte diese serialisieren. Vor produktiven Korbiva-Schreibfunktionen müssen genau diese Punkte weiter abgesichert werden.
+
+Nächste isolierte Prüfung: WebDAV-Sperrverhalten auf **einer eigens angelegten, für beide Benutzer zugänglichen Testdatei**; Ergebnis entscheidet, ob ein gemeinsamer Lock-Prozess zuverlässig aufgebaut werden kann. Eine erfolgreiche einzelne Datei-LOCK-Anfrage reicht als Nachweis der Exklusivität nicht aus.
