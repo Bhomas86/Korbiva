@@ -42,6 +42,11 @@
 - `name` (Text: „Lidl“, „dm“, …)
 - `name_normalized` (Text: Such-/Vergleichsschlüssel)
 - `active` (Boolean/Checkbox)
+- `website_url` (optionale HTTPS-Website der Geschäftskette, vom Nutzer eingegeben)
+- `logo_file_path` (optional, relativer Pfad zur zentral freigegebenen Datei in Nextcloud Files, z. B. `Logos/<store_uuid>.png`; niemals lokale Android-Dateipfade oder öffentliche URLs)
+- `logo_revision` (optional, stabile Änderungskennung/Versionsnummer für den Cache der Geräte)
+- `logo_source_url` (optionale ursprüngliche Icon-URL nur als Herkunftsdokumentation; keine regulären Wiederabrufe)
+- `logo_updated_at` (optional)
 - `created_at` (Zeitpunkt)
 
 **Keine Filialen**. Die Lernreihenfolge ist pro `store_uuid`, nicht pro Standort.
