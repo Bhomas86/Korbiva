@@ -318,7 +318,8 @@ def lock_race(a, b, ua, ub, rounds):
             raise RuntimeError("Runde " + str(number) + ": Lock-Exklusivität " +
                                "NICHT bestätigt; weitere Tests gestoppt")
         # A successful UNLOCK response alone does not verify server state.
-        if dav.props(a, ua)[1] is True or dav.props(b, ub)[1] is True:
+        state_a, state_b = dav.props(a, ua)[1], dav.props(b, ub)[1]
+        if state_a is not False or state_b is not False:
             print("    Diagnose Thomas:   " + lock_diagnostics(a, ua, dav.current_uid(a)))
             print("    Diagnose Test-User: " + lock_diagnostics(b, ub, dav.current_uid(b)))
             raise RuntimeError("Runde " + str(number) +
@@ -647,10 +648,10 @@ def main():
         print("Test-User: " + lock_diagnostics(b, ub, ub_name))
         print("Keine LOCK-, UNLOCK-, PUT-, POST- oder DELETE-Anfragen gesendet.")
         return 0
-    if lock_a is True or lock_b is True:
+    if lock_a is not False or lock_b is not False:
         print("SPERRDIAGNOSE Thomas:   " + lock_diagnostics(a, ua, ua_name))
         print("SPERRDIAGNOSE Test-User: " + lock_diagnostics(b, ub, ub_name))
-        raise RuntimeError("Testdatei bereits gesperrt; kein LOCK/PUT durchgeführt.")
+        raise RuntimeError("Sperrstatus aktiv oder unklar; kein LOCK/PUT durchgeführt.")
     dav.get_probe(a, ua)
     dav.get_probe(b, ub)
     connect_tables(a)
