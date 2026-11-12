@@ -53,7 +53,7 @@ Listen          Einkaufen          Verlauf
 - Kopf: Name (`Allgemein`, `Lidl` ...), zurück zur Übersicht; Liste wechseln, ohne Texteingabe zu verlieren.
 - **Schnellerfassung** oben mit **Artikelfeld und separatem optionalem Mengenfeld**; Einheitenauswahl kontextabhängig. Suchvorschläge beim Tippen als Treffer **unter dem Feld**.
 - Treffer antippen **füllt nur das Artikelfeld**; erst Enter/Häkchen fügt hinzu. Kein implizites „1 Stück“. Tastatur kann für Folgeeinträge offen bleiben.
-- Darunter **kompakter Vorschlagsblock 3×2 Artikelchips** (bis zu 6), nach Nutzung auffüllen, keine bereits vorhandenen Artikel. **Wichtig: Anders als ein Suchtreffer fügt ein Tipp auf einen Artikelchip aus diesem proaktiven Block den Artikel direkt hinzu**, mit der zuletzt üblichen Menge/Einheit als nachvollziehbarem Vorschlag; ohne Mengenhistorie keine implizite 1. Kurze Undo-Möglichkeit. Ganze Vorschlagsfläche wegwischen, um sie nur für diese Planungsrunde auszublenden; wieder aufrufbar.
+- Darunter **kompakter Vorschlagsblock 3×2 Artikelchips** (bis zu 6), nach Übernahme nachfüllen, keine bereits vorhandenen Artikel. **Tipp auf einen Chip übernimmt den Artikel in die Eingabe, speichert ihn aber noch nicht**; Menge/Einheit können geprüft/angepasst werden. Erst Enter/Häkchen fügt hinzu. Ohne Menge keine implizite 1. Ganze Vorschlagsfläche wegwischen, um sie nur für diese Planungsrunde auszublenden; wieder aufrufbar.
 - Hauptbereich: offene Artikel der gewählten Liste; Name, optional Menge/Einheit **direkt in der Zeile bearbeitbar**. Für Mengenkorrekturen kein separater Bearbeitungsbildschirm.
 - Swipe auf **einzelne Listenzeile** entfernt den aktiven Posten mit kurzem Undo; unterscheidet sich von Swipe über gesamten Vorschlagsblock.
 - Weitere Aktionen am Eintrag (Kontextmenü): in andere Liste **verschieben**; selten kopieren/aufteilen. Bei Doppelanlage innerhalb derselben Liste kompatible Mengen automatisch addieren und Undo anbieten; zwischen Listen vorherige Zusammenlegefrage berücksichtigen.
@@ -78,7 +78,7 @@ Brot                          —         ...
 [Zum Einkauf]
 ```
 
-**Unterscheidung:** Treffer der **Suche** füllen beim Tippen nur das Artikelfeld und werden erst nach Enter/Häkchen gespeichert. Chips im **separaten proaktiven Sechser-Vorschlagsblock** fügen den Artikel dagegen per Tipp sofort zur ausgewählten Liste hinzu und ermöglichen kurzes Rückgängig. Ein Artikel wird dadurch natürlich nicht als gekauft markiert.
+**Speicherregel:** Treffer der Suche **und** Chips aus dem proaktiven Sechser-Vorschlagsblock füllen beim Tippen die Eingabe. **Beide werden erst mit Enter/Häkchen gespeichert**, damit vorgeschlagene Mengen/Einheiten vor dem Hinzufügen überprüft oder geändert werden können. Keine stille Speicherung und keine implizite Menge.
 
 ### Bildschirm 3 – Einkaufen (gemeinsame Sitzung)
 
@@ -289,3 +289,18 @@ Listen              Einkaufen           Verlauf
 **Zu überarbeiten – „Deine Geschäfte“:** Die aktuelle Darstellung mit knallgrünen/roten/violetten Einkaufswagen und großen bunten Ladenfront-Icons gefällt nicht. Nutzer bevorzugt den **früheren weicheren Entwurf**: kompakte einzelne weiße Karten/Zeilen, kleine sanft-pastellfarbene quadratische/abgerundete Kürzel links (z. B. Lidl: mintgrünes „L“, Rewe: pfirsichfarbenes „R“, dm: fliederfarbenes „dm“). Einkaufswagen bleibt als **separater Button rechts** erhalten, aber mit sanfter farbiger Grundfläche statt hart gesättigtem Block; Einkaufswagen selbst als **klar gezeichnetes hochkontrastierendes Vektorsymbol**, keine Emoji-Grafik. Name und Artikelzahl mit großzügiger Lesbarkeit. Der Bereich „Geschäft hinzufügen“ darf sich optisch in die ruhigere Geschäfte-Sektion einfügen; Kopfteil, Aktueller Einkauf, Allgemein und Fußzeile dürfen davon nicht betroffen sein.
 
 Das ist eine **gezielte Korrektur einer ansonsten angenommenen Designrichtung**, nicht die Freigabe der gesamten restlichen Android-Oberfläche.
+
+## Detailentwurf „Vorbereiten“ – Bildschirmgestaltung (12.11.2026)
+
+**Status:** neuer UI-Vorschlag, noch keine freigegebene endgültige Gestaltung. Feststehende UX-Funktionen und Farbidentität der angenommenen Startseite bleiben erhalten; deren eingefrorene Bereiche bleiben unverändert.
+
+1. Oben eine **kompakte grüne Kopfzeile** mit Zurück, Geschäft bzw. „Allgemein“ und Anzahl offener Posten.
+2. **Schnellerfassung gut sichtbar oben**, Name breit, Menge **separat und optional**, Einheit kontextabhängig, Hinzufügen über Häkchen/Enter. Kein implizites „1“.
+3. **Suchtreffer direkt unter dem Namenfeld**; Antippen vervollständigt das Feld, fügt nicht direkt hinzu. Gleiches für die sechs Chips: erst Enter/Häkchen speichert (siehe `docs/ABLAEUFE.md`). Falls ein vorgeschlagener Mengenwert übernommen wird, muss er vor Speichern editierbar bleiben.
+4. **Sechs intelligente Vorschläge in einer 3×2-Anordnung** auf sanfter mintfarbener Fläche, leicht ausblendbar durch Block-Wischgeste, nach bestätigter Übernahme auffüllen, keine bestehenden Dubletten. Das Ausblenden gilt nur für die aktuelle Planungssitzung.
+5. **Aktive Liste** in ruhigen, kompakten Einzelzeilen; Menge/Einheit auf Antippen direkt ändern, Kontextmenü für Verschieben, selten Kopieren/Aufteilen; Linkswisch auf **eine Zeile** entfernt Posten mit Undo, nie den Artikelstamm.
+6. Bei Geschäftslisten unten gut erreichbarer **„Bei [Geschäft] einkaufen“**-Einstieg. Bei Allgemein zunächst Geschäft wählen.
+7. Besonders bei kleineren Android-Handys dürfen Tastatur, Suchvorschläge und Chipbereich das Hinzufügen nicht verdecken; Inhalt scrollt, Eingabe bleibt erreichbar. Keine aufwendigen Produktkategorien, keine Logos für Artikel und keine unnötigen Dialoge.
+8. Die visuelle Gestaltung darf freundlich und farbig wirken, aber die **freigegebenen Elemente der Listenübersicht** sind davon nicht betroffen.
+
+**Noch zu prüfen:** Positionierung eines dauerhaften „Einkaufen“-Buttons gegenüber Bottom Navigation, Erfassungsverhalten bei geöffneter Tastatur und die genaue Einheiten-Popover-Gestaltung. Erst nach visueller Abstimmung als endgültige UI-Vorgabe behandeln.
