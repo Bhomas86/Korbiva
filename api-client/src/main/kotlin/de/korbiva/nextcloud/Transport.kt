@@ -1,16 +1,21 @@
 package de.korbiva.nextcloud
 
 import java.net.URL
+import java.io.ByteArrayOutputStream
 import javax.net.ssl.HttpsURLConnection
 
-data class WireRequest(
+class WireRequest(
     val method: String,
     val url: String,
     val headers: Map<String, String> = emptyMap(),
     val body: String? = null
-)
+) {
+    override fun toString(): String = "WireRequest(REDACTED)"
+}
 
-data class WireResponse(val status: Int, val body: String)
+class WireResponse(val status: Int, val body: String) {
+    override fun toString(): String = "WireResponse(status=" + status + ", body=REDACTED)"
+}
 
 /** Inject a fake in unit tests. HTTP redirects are disabled: never forward Basic Auth. */
 fun interface HttpTransport {
@@ -44,9 +49,17 @@ class UrlConnectionTransport(
             if (status !in 200..299) return WireResponse(status, "")
             val body = connection.inputStream.use { stream ->
                 val maxBytes = 2_097_152
-                val bytes = stream.readNBytes(maxBytes + 1)
-                if (bytes.size > maxBytes) throw NextcloudProtocolException("Serverantwort ist zu groß")
-                bytes.toString(Charsets.UTF_8)
+                val output = ByteArrayOutputStream()
+                val buffer = ByteArray(8192)
+                var size = 0
+                while (true) {
+                    val read = stream.read(buffer)
+                    if (read < 0) break
+                    size += read
+                    if (size > maxBytes) throw NextcloudProtocolException("Serverantwort ist zu groß")
+                    output.write(buffer, 0, read)
+                }
+                output.toString("UTF-8")
             }
             return WireResponse(status, body)
         } finally {
