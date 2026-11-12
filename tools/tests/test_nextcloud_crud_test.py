@@ -55,6 +55,40 @@ class TestCrudProbe(unittest.TestCase):
                 probe.do(None, "POST", route, {})
         self.assertEqual(probe.TABLE_ID, 3)
 
+    def test_connect_initializes_route_before_first_request(self):
+        class BareClient:
+            def __init__(self, base, username, password):
+                self.base = base
+
+        observed = []
+        def fake_do(client, method, route, payload=None):
+            observed.append((client.prefix, method, route))
+            return 200, [{"id": 3}]
+
+        with patch.object(probe.core, "Client", BareClient):
+            with patch.object(probe, "do", fake_do):
+                result = probe.connect("https://cloud.invalid", "alice", "secret")
+        self.assertEqual(result.prefix, "apps/tables/api/1")
+        self.assertEqual(observed, [("apps/tables/api/1", "GET", "tables")])
+
+    def test_connect_falls_back_only_on_404(self):
+        class BareClient:
+            def __init__(self, base, username, password):
+                self.base = base
+
+        observed = []
+        def fake_do(client, method, route, payload=None):
+            observed.append(client.prefix)
+            if len(observed) == 1:
+                return 404, None
+            return 200, [{"id": 3}]
+
+        with patch.object(probe.core, "Client", BareClient):
+            with patch.object(probe, "do", fake_do):
+                result = probe.connect("https://cloud.invalid", "alice", "secret")
+        self.assertEqual(result.prefix, "index.php/apps/tables/api/1")
+        self.assertEqual(len(observed), 2)
+
     def test_column_check(self):
         col = [{"id": 44, "tableId": 3, "technicalName": probe.FIELD,
                 "type": "text", "subtype": "line"}]
