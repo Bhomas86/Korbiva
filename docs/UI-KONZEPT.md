@@ -471,3 +471,87 @@ Die typografische genaue Positionierung von Status-/Sortierzeile, Einkaufswagen 
 **Wiederherstellung verbindlich:** Dieselbe gemeinsame Sitzung wird mit ihren bereits gekauften Artikeln im Einkaufswagen wieder geöffnet; kein pauschales Zurücklegen auf allgemeine/Geschäftslisten und keine doppelte Archivierung/Statistik. Bei Konflikten sichere Prüfung und Nutzerhinweis. Die technische Implementierung/Tests stehen weiterhin aus.
 
 Die visuelle Freigabe gilt für die Verlaufsansicht; nicht automatisch für alle noch nicht abgestimmten Einstellungen oder technischen Details.
+
+## Detailentwurf „Einstellungen“ und „Nextcloud verbinden“ (12.11.2026)
+
+**Status:** Gestaltungsvorschlag zur Abstimmung, **nicht vom Nutzer freigegeben**. Bestehende **Authentifizierungsregeln sind bereits fachlich entschieden** und gelten unverändert: [AUTHENTIFIZIERUNG.md](AUTHENTIFIZIERUNG.md).
+
+### Einstieg, Navigation und Design
+
+- Einstellungen über das **Profil-/Kontosymbol in der Kopfzeile** der Listenübersicht, kein zusätzlicher dauerhafter unterer Tab.
+- Bekanntes Korbiva-Design: grüne Kopfzeile mit „Einstellungen“, weiche Offwhite-/Mint-Hintergründe, ruhige abgerundete Karten, großzügige Touch-Ziele. **Keine Änderung** an den bereits eingefrorenen Elementen von Startseite, Vorbereitung, Einkauf, Einkaufswagen oder Verlauf.
+- Die Einstellungen sind nach tatsächlichen Aufgaben gegliedert und nicht nach technischen Tabellenstrukturen; fortgeschrittene Diagnoseoptionen sind nachrangig.
+
+### A. Einstellungsseite (verbundenes Smartphone)
+
+1. **Konto:** Avatar/Kürzel und tatsächlicher Nextcloud-Anzeigename, darunter Serveradresse (ggf. gekürzt). „Angemeldet“ nur wenn der Serverzugriff bestätigt wurde; reine lokale Tokenpräsenz reicht nicht aus.
+2. **Nextcloud & gemeinsame Daten:** Kleine Statuszeilen für Verbindung, **gemeinsam freigegebene Nextcloud-Tables-Daten** und – falls Logos aktiviert sind – **gemeinsamen Nextcloud-Files-Logoordner**. Pro Teilprüfung verständlicher Fehlerhinweis mit möglicher Aktion „Erneut prüfen“ oder „Freigabe prüfen“; nicht einfach leere Listen zeigen, wenn Rechte fehlen.
+3. **Synchronisierung:** Letzte **erfolgreiche** Datenabfrage mit Zeit; Klartext „Automatisch nur bei geöffneter App“ und „Offline nur ansehen“. Bei aktiver Ansicht übliches 3–5-Sekunden-Polling (technische Optimierung/Last später prüfen). Keine Hintergrund-Synchronisierung versprechen.
+4. **Geschäfte:** Nur ein **„Geschäfte verwalten“**-Einstieg, der zur bereits vorhandenen Verwaltung in der Listenübersicht bzw. zu den Geschäftseinstellungen führt. Website-Eingabe und **einmaliger Favicon-Import** als Unterfunktion je Geschäft; kein Duplikat der ganzen Geschäfte-UI in Einstellungen.
+5. **Darstellung:** „System“, „Hell“, „Dunkel“ als einfache Auswahl. Persönliche Präferenz lokal pro Smartphone, ändert keine gemeinsamen Nextcloud-Daten; dieselbe semantische Farbpalette im jeweiligen Modus.
+6. **Kontoaktionen:** „Verbindung erneut prüfen“, bei ungültigem Token „Erneut anmelden“, „Abmelden“ mit klarer Bestätigung. Abmelden nur **dieses Geräts** und dessen App-Token; serverseitige gemeinsamen Listen/Archivdaten **nicht löschen**, lokalen geschützten Token und persönlichen Cache aber entfernen. Bei Benutzerwechsel vorher lokalen Cache sicher leeren.
+7. **Appinfo/Diagnose** nachrangig: Versionsnummer und knappe Support-Diagnose (ohne Zugangsdaten).
+
+### B. Erstanmeldung / zweites Smartphone
+
+1. **Willkommensbildschirm** mit Korbiva-Identität und kurzem Satz „Mit deiner Nextcloud verbinden“.
+2. **HTTPS-Serveradresse manuell eingeben** (leeres Feld mit Beispiel-Platzhalter, z. B. `https://cloud.beispiel.de`; weder öffentliche noch private echte Adresse voreingestellt). Format prüfen und TLS-Zertifikat korrekt validieren; keine unsicheren Zertifikatsausnahmen.
+3. Button **„Mit Nextcloud anmelden“** startet den offiziellen **Login Flow v2** im Standardbrowser. Dort führt Nextcloud den Login samt optionaler 2FA durch; die App selbst fragt **kein Benutzerpasswort** ab.
+4. Nach autorisiertem Rückweg erhält die App ihr eigenes **gerätespezifisches App-Passwort**, speichert es Android-Keystore-geschützt und stellt in einem übersichtlichen Schritt den Datenzugriff fest.
+5. **Gemeinsame Einkaufsdaten finden/auswählen**: App prüft für das angemeldete Nextcloud-Konto die freigegebenen Korbiva-Tables-Strukturen. Sind mehrere passende Datensätze vorhanden, eine eindeutige Auswahl anbieten. Gibt es **keine gültigen Freigaben**, spezifisch auf fehlende Tabellenrechte oder nicht eingerichteten gemeinsamen Bereich hinweisen; **keine stillen leeren Beispieltabellen** oder neue private Datenbestände anlegen.
+6. **Logoordner/Freigabe separat** prüfen, sofern bereits vorhanden. Fehlende Logos sollen die fachliche Nutzung der Listen nicht verhindern: Kürzel-Fallback und Hinweis, falls die einmalige Logosynchronisation nicht verfügbar ist. Keine öffentlichen Share-Links.
+7. Nach bestandener Tabellenprüfung: **„Fertig – Listen öffnen“**; die **Listenübersicht** ist der Startbildschirm.
+8. **Zweitgerät/Handywechsel:** dieselbe Nextcloud-Adresse eingeben, **mit eigenem Nextcloud-Konto** anmelden und auf den bereits freigegebenen **gemeinsamen Datenbestand** zugreifen; aktiven Stand, Verlauf und optional Logos automatisch nachladen. Kein Datenexport/import und **keine gemeinsame Kennwortweitergabe**. Bei Geräteverlust/wenn altes Handy ausgemustert wird, den alten App-Token über Nextcloud widerrufen.
+9. Die **Freigabe/Tabellenzuordnung** und deren Discovery auf der konkret installierten Tables-Version müssen noch verifiziert werden; nicht von einer durch die öffentliche API garantierten vollautomatischen Erkennung ausgehen. Ein erst später einrichtbarer „Gemeinsamen Bereich verbinden“-Schritt ist dem Nutzer transparent zu zeigen, falls erforderlich; eine manuelle technische ID-Eingabe wird möglichst vermieden.
+
+### C. Fehler- und Sicherungsfälle
+
+- **Offline und gespeicherter Token:** Cache nur lesen; keine wiederholte Browseranmeldung und kein irreführendes „Verbindung okay“.
+- **Token ungültig / 401:** gezielte Reautorisierung des betroffenen Geräts ohne Löschen des Nextcloud-Datenbestands; lokale geschützte Anmeldedaten erneuern.
+- **Freigabe entzogen / 403:** nicht mit Passwortfehler verwechseln; persönliche lokal zwischengespeicherte, nicht mehr berechtigte Daten sicher entfernen.
+- **Manuelle Abmeldung:** Bestätigung „Nur dieses Gerät abmelden; gemeinsame Einkäufe bleiben auf Nextcloud“. Lokale Tokens/Caches entfernen, wenn möglich Gerätetoken serverseitig widerrufen; eventuelles Fehlschlagen der Remote-Widerrufsaktion kenntlich machen.
+- Keine Hintergrundarbeit bei geschlossener App, kein eigener Nextcloud-Serverdienst und keine separate Datenbank.
+- **Sicherheitsprüfung/Tests** vor Implementierungsfreigabe: zwei reale Nextcloud-Konten, 2FA, zweites Gerät, geteilte Tables-IDs und Dateiordner-Rechte, Browser-Rückweg, abgelaufener Token, Netzunterbrechung, Abmeldung.
+
+### D. Vereinfachter Mobildesign-Entwurf
+
+```text
+<       EINSTELLUNGEN                   ...
+        Konto und App verwalten
+
+[ A ] Angemeldet als Beispielnutzer
+      Nextcloud verbunden
+
+NEXTCLOUD
+[✓] Verbindung             [Prüfen]
+[✓] Gemeinsame Listen
+[✓] Logo-Ordner             (optional)
+    Letzter Abgleich: 15:32 Uhr
+    Nur bei geöffneter App
+
+EINKAUFSLISTEN
+[Geschäfte verwalten                    >]
+
+DARSTELLUNG
+[System]  [Hell]  [Dunkel]
+
+KONTO
+[Abmelden]
+```
+
+```text
+Korbiva
+
+Mit deiner Nextcloud verbinden
+[ https://cloud.beispiel.de               ]  <- Platzhalter, nicht vorbelegt
+[ Mit Nextcloud anmelden                   ]
+    Anmeldung und 2FA im sicheren Browser
+
+... nach Freigabe ...
+[✓] Nextcloud-Konto verbunden
+[✓] Gemeinsame Tabellen erreichbar
+[ ? ] Gemeinsame Logos (optional)
+[ Fertig – Listen öffnen                   ]
+```
+
+**Noch zur Freigabe:** Kartenreihenfolge, Beschriftungen und visuelle Abstände; insbesondere ob ein optionaler späterer „Gerät verbinden“-/QR-Komfortschritt nötig ist. QR darf **niemals Token oder Passwort** übertragen, höchstens die Serveradresse und eine nicht vertrauliche Zuordnung.
