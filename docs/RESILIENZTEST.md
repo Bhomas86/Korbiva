@@ -2,6 +2,10 @@
 
 **Status: Werkzeug implementiert und durch Offline-Mocktests geprüft. Es wurde NICHT auf dem Nextcloud-Server des Nutzers ausgeführt.**
 
+**Vorprüfung am 12.11.2026:** Der Nutzer erhielt `Testdatei schon gesperrt – erst klären`, bevor irgendwelche Testschritte ausgeführt wurden. Das neue Skript meldet bei einem solchen Abbruch nun mit **nur lesendem PROPFIND** für beide Accounts: `nc:lock`, `nc:lock-owner-type` (0 Benutzersperre / 1 App-/Editor-Sperre / 2 tokenbasierte Sperre), ob der gemeldete Besitzer das angemeldete Konto ist, mögliche Editor-App-ID und Timeout (0 = unbefristet). Es werden **weder Nutzer-IDs noch Sperrtokens** ausgegeben. Ohne geklärte Sperre niemals einen Schreibtest erneut starten oder Lockdatenbanken pauschal bereinigen.
+
+Bei Typ **1** die Datei in Nextcloud Text/Office auf allen Geräten schließen und den Status erneut prüfen. Bei Typ **0** kann eine manuelle Benutzersperre vorliegen. Typ **2** ist ein nativer WebDAV-Tokenlock und kann nach verlorenem Token bestehen bleiben. Für den unveränderten Testdatei-ID-Wert **1060270** kann ein Nextcloud-Administrator auf der passenden Nextcloud-Installation mit `occ files:lock 1060270 --status` gezielt den Status prüfen. Eine ggf. notwendige **gezielte** Freigabe der einzigen Testdatei ist erst nach Prüfung des Sperrbesitzers/der Editor-App sinnvoll; niemals ganze Tabellen oder generelle Nextcloud-Locking-Daten löschen. Dokumentation: https://github.com/nextcloud/files_lock#readme.
+
 Die bisherigen Live-Tests haben für Thomas und Test-User bestätigt:
 - Gemeinsame Tabelle **ID 3** ist für beide Konten les- und schreibbar; CRUD funktionierte in beide Richtungen.
 - Gemeinsame WebDAV-Testdatei **fileid 1060270**, Dateiname **korbiva-lock-probe.txt**.
