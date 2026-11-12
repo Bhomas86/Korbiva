@@ -289,20 +289,40 @@ def lock_race(a, b, ua, ub, rounds):
                 raise RuntimeError("Gleichzeitige LOCK-Aufrufe zeitlich nicht auswertbar") from exc
         good = ((ar[0] in (200, 201) and ar[1] and br[0] == 423) or
                 (br[0] in (200, 201) and br[1] and ar[0] == 423))
+        print("  Runde " + str(number) + ": LOCK Thomas HTTP " +
+              str(ar[0]) + " (Token " + ("ja" if ar[1] else "nein") +
+              "), Test-User HTTP " + str(br[0]) + " (Token " +
+              ("ja" if br[1] else "nein") + ")")
         # Always release every granted lock before reporting. Never print tokens.
         incomplete = []
-        for c, u, (status, token) in ((a, ua, ar), (b, ub, br)):
+        for label, client, url, (status, token) in (
+            ("Thomas", a, ua, ar), ("Test-User", b, ub, br)
+        ):
             if status in (200, 201):
                 if not token:
-                    incomplete.append("LOCK ohne Token")
-                elif dav.release(c, u, token) not in (200, 204):
-                    incomplete.append("UNLOCK fehlgeschlagen")
-        if incomplete:
-            raise RuntimeError("Sperre nicht sicher bereinigt: " + ", ".join(incomplete))
-        if not good:
-            raise RuntimeError("Runde " + str(number) + ": LOCK-Codes " +
-                               str(ar[0]) + "/" + str(br[0]) +
-                               "; Exklusivität nicht bestätigt")
+                    incomplete.append(label + ": LOCK ohne Token")
+                else:
+                    released = dav.release(client, url, token)
+                    print("    UNLOCK " + label + ": HTTP " + str(released))
+                    if released not in (200, 204):
+                        incomplete.append(label + ": UNLOCK HTTP " + str(released))
+        if incomplete or not good:
+            # Diagnostic only. Do not retry LOCK/UNLOCK or force-unlock.
+            print("    Diagnose Thomas:   " + lock_diagnostics(a, ua, dav.current_uid(a)))
+            print("    Diagnose Test-User: " + lock_diagnostics(b, ub, dav.current_uid(b)))
+            if incomplete:
+                raise RuntimeError("Runde " + str(number) +
+                                   ": Sperre nicht sicher bereinigt: " +
+                                   ", ".join(incomplete) +
+                                   "; keine weiteren Schreibtests durchführen")
+            raise RuntimeError("Runde " + str(number) + ": Lock-Exklusivität " +
+                               "NICHT bestätigt; weitere Tests gestoppt")
+        # A successful UNLOCK response alone does not verify server state.
+        if dav.props(a, ua)[1] is True or dav.props(b, ub)[1] is True:
+            print("    Diagnose Thomas:   " + lock_diagnostics(a, ua, dav.current_uid(a)))
+            print("    Diagnose Test-User: " + lock_diagnostics(b, ub, dav.current_uid(b)))
+            raise RuntimeError("Runde " + str(number) +
+                               ": Datei trotz bestätigtem UNLOCK weiterhin gesperrt")
     print("PASS  Genau ein exklusiver Inhaber, Gegenkonto HTTP 423 in allen Runden")
 
 
@@ -590,6 +610,8 @@ def main():
     p = argparse.ArgumentParser()
     p.add_argument("--execute", action="store_true",
                    help="Schreibtest erst nach zusätzlicher JA-Bestätigung")
+    p.add_argument("--lock-diagnostics", action="store_true",
+                   help="Nur lesen: Lock-Typ, Besitzerrolle und Timeout beider Konten")
     p.add_argument("--race-rounds", type=int, default=12)
     p.add_argument("--expiry-max-wait", type=int, default=90)
     args = p.parse_args()
@@ -619,6 +641,12 @@ def main():
     idb, lock_b = dav.props(b, ub)
     if ida != idb:
         raise RuntimeError("Verschiedene Datei-IDs: keine gemeinsame Sperrdatei")
+    if args.lock_diagnostics:
+        print("LOCK-DIAGNOSE – NUR LESEND für gemeinsame Datei-ID " + str(ida))
+        print("Thomas:   " + lock_diagnostics(a, ua, ua_name))
+        print("Test-User: " + lock_diagnostics(b, ub, ub_name))
+        print("Keine LOCK-, UNLOCK-, PUT-, POST- oder DELETE-Anfragen gesendet.")
+        return 0
     if lock_a is True or lock_b is True:
         print("SPERRDIAGNOSE Thomas:   " + lock_diagnostics(a, ua, ua_name))
         print("SPERRDIAGNOSE Test-User: " + lock_diagnostics(b, ub, ub_name))
