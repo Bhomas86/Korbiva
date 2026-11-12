@@ -323,3 +323,45 @@ Das ist eine **gezielte Korrektur einer ansonsten angenommenen Designrichtung**,
 - Keine neue Serverfunktion: bereits vorgesehenes Logo-Favicon per gemeinsamem WebDAV-Files-Ordner und Tables-Dateireferenz, geräteübergreifender Cache. Siehe Abschnitt „Spätere Geschäftslogos“.
 
 **Nicht beschlossen:** Dass der Rest der Android-App bereits endgültig gestaltet ist. Der Nutzer hat nur die Vorbereitungsansicht mit den genannten Anpassungen bestätigt.
+
+## Detailentwurf „Einkaufen“ – gemeinsame Einkaufsansicht (12.11.2026)
+
+**Status: Designvorschlag zur visuellen Abstimmung, noch nicht freigegeben.** Die bereits bestätigte Designlinie (grüne Kopfzeile, weiche Mint-/Pastellflächen, einheitliche Einkaufswagen-Vektorform, übersichtliche Zeilen) dient als Basis; Kopfteil, laufender Einkauf, Allgemein-Karte und Fußzeile der **Startseite** werden nicht verändert.
+
+### Bildschirmkomposition
+
+- **Kopfzeile:** Grün, Zurücknavigation und kleiner Modus-Titel „EINKAUFEN“. Geschäftsname anzeigen; wenn das zuvor einmalig importierte Website-Logo in Nextcloud Files vorhanden ist, das Logo **statt des ausgeschriebenen Geschäftstexts** darstellen (Textfallback, barrierefrei beschriftet). Rechts kompakte runde **Nutzerkürzel** der aktuell in dieser Einkaufsansicht im Vordergrund anwesenden Benutzer; Anwesenheit ≠ Schreibsperre.
+- **Sortierwahl:** Ruhige kompakte Umschaltung „Gewohnheit | Alphabetisch“. Der Wechsel erfolgt bewusst vom Benutzer; **keine automatische Neusortierung während des Einkaufs**.
+- **Offene Artikel:** Große, kompakte, einhändig antippbare Zeilen mit Checkbox-Symbol links, Name und Menge rechts. Einheit und Menge dürfen auch bei großen Android-Schriftgrößen vollständig lesbar bleiben. Identische Produkte aus Allgemein und Geschäft **eine sichtbare Zeile**, Mengen zusammenrechnen, Herkunft bei Bedarf dezenter Zusatztext („Allgemein + Lidl“).
+- **Primäraktion:** Tap auf gesamte Zeile markiert **alle Herkunftsanteile** als gekauft. **2 Sekunden lokal abhakbar/rückgängig**, erst danach aktuelle Quellposten unter gewählter Schreibkoordination abgleichen und nach Nextcloud Tables übertragen. Auf anderem Handy ausschließlich bestätigte Aktionen anzeigen.
+- **Einkaufswagen:** Alle bestätigten gekauften Artikel wandern in einen **standardmäßig eingeklappten Bereich** unter der offenen Liste. Eine Zeile/Schaltfläche zeigt „Einkaufswagen · N Artikel“ mit dem **gleichen Einkaufswagen-Icon wie in der bestätigten Startseite**. Aufklappen zeigt die gekauften Artikel; Tap auf gekaufte Gruppe = ihre Quellanteile wiederherstellen. Kein gesonderter Warenkorb pro Benutzer.
+- **Abschlussaktion:** Separater kräftiger, gut lesbarer Button unten „Einkauf abschließen“. Vor dem tatsächlichen Archivieren kompakte Bestätigung mit `X gekauft · Y offen`; klare Erklärung „Offene Artikel bleiben auf ihren Listen“. Ein Benutzer schließt die gemeinsame Session für beide; das andere Handy sieht danach den Abschluss durch diesen Benutzer.
+- **Teilmenge:** Seltene Zusatzaktion über das Kontextmenü einer Zeile, nicht per ständig sichtbarem Mengeneditor. Die priorisierte Herkunftszuordnung entspricht [ZUSAMMENGEFASSTE-ARTIKEL.md](ZUSAMMENGEFASSTE-ARTIKEL.md).
+- **Offline/Fehler:** Offline vorhandene Liste nur lesbar; keine scheinbare Bestätigung eines Kaufs. Bei zwischenzeitlicher Mengenänderung von anderer Person nach dem lokalen Haken aktualisierten Stand anzeigen und explizite Neubestätigung verlangen. Abgebrochener Abschluss aus Operationsjournal wiederaufnehmen, nicht doppelt archivieren.
+
+### Visueller Prototyp – bewusst keine Freigabe
+
+Farbwirkung: Grün in der Kopfzeile, Creme-/Offwhite-Fläche, sehr leichte mintfarbene Hintergründe für die Liste, gelb-oranger kleiner Akzent für den eingeklappten Einkaufswagen. Kein anderer Warenkorb-Stil als der bereits bestätigte. Beispiel-Daten (nicht echt):
+```text
+<  EINKAUFEN  |  Lidl             (A)(B)
+    Gewohnheit     Alphabetisch
+
+[ ] Milch                 3 Liter
+    Allgemein + Lidl
+[ ] Brot                   2 Stück
+[ ] Äpfel                  1 kg
+[ ] Butter                 250 g
+[ ] Kaffee
+
+[ 🛒 Einkaufswagen · 4 Artikel   v ]
+
+[ Einkauf abschließen ]
+```
+
+Die typografische genaue Positionierung von Status-/Sortierzeile, Einkaufswagen und Abschlussbutton ist zur Abstimmung offen; fachliches Verhalten ist in [GEMEINSAME-EINKAEUFE.md](GEMEINSAME-EINKAEUFE.md) und [ZUSAMMENGEFASSTE-ARTIKEL.md](ZUSAMMENGEFASSTE-ARTIKEL.md) bereits festgelegt.
+
+### Zu prüfen bei der UI-Abstimmung
+
+- Ob der kleine Herkunftshinweis unter einer zusammengefassten Artikelzeile dauerhaft sichtbar sein soll oder nur bei Antippen der Details.
+- Ob die Sortierwahl als kleine Segmentsteuerung sichtbar bleibt oder platzsparend ins Menü wandert.
+- Wie der eingeklappte Einkaufswagen und der Abschlussbutton auf sehr kleinen Bildschirmen mit vielen Artikeln erreichbar bleiben, ohne viel Platz für die Liste zu verlieren.
