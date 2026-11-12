@@ -178,3 +178,18 @@ Der Login, Tabellenzugriff und Zwei-Konten-/Schreibsperrtest bleiben bis zu eine
 **Bewertung:** API-Authentifizierung, die Tabellenlese-API und WebDAV sind nun **für beide Konten** praktisch bestätigt. Das ist **kein** Test für gemeinsam freigegebene Tables-Daten, Create/Update/Delete-Berechtigungen, WebDAV-LOCK/UNLOCK oder erfolgreiche Korbiva-Schemaerkennung. Der offizielle Android-Login-Flow-v2 wurde weiterhin nicht live getestet – das Prüfskript nutzt manuell erzeugte App-Passwörter.
 
 **Empfohlener nächster isolierter Test:** Eine **dedizierte, ungefährliche Testtabelle** durch ein Konto anlegen (erst nach bewusster Freigabe) und in Nextcloud Tables direkt mit dem zweiten Benutzer teilen, zunächst nur Leserecht. Das zweite Konto soll dann beim erneuten Skriptlauf **dieselbe neue Tabellen-ID** sehen; die vorhandenen Tabellen 1 und 2 bleiben unberührt. Optional den Test mit `--table-id <gemeinsame-id> --shares` auf dem Besitzerkonto prüfen. **Erst danach** in derselben isolierten Testumgebung Schreibrechte/Sperrkoordination untersuchen.
+
+## Live-Status 12.11.2026 – gemeinsam freigegebene Tabelle sichtbar
+
+**Nutzerseitiger neuer, nur lesender Test nach Anlage einer separaten gemeinsamen Testtabelle in Nextcloud Tables:**
+
+| Account | GET Tabellenliste (HTTP 200) | Tabellen |
+| --- | --- | --- |
+| Thomas | 2 sichtbare Tabellen | IDs **1, 3** |
+| Test-User | 2 sichtbare Tabellen | IDs **2, 3** |
+
+Beide Konten haben Nextcloud **34.0.5**, Tables **2.4.0** und Files-Locking Capability **1.0** gemeldet. OCS-Capabilities und Tables-Tabellenliste antworteten jeweils HTTP 200; bei beiden funktionierte WebDAV-PROPFIND am Server (207). **Gemeinsame Tabelle mit ID 3 wurde damit unter beiden Konten nachgewiesen** – erstmals dieselbe Tabellen-ID in der API-Liste. Die vorherigen benutzereigenen Tabellen ID 1 und ID 2 bleiben getrennt.
+
+**Wichtige Einschränkung:** Das Skript wählte ohne `--table-id` die jeweils erste sichtbare Tabelle und prüfte daher bisher nur Tabelle 1 (Thomas) bzw. 2 (Test-User) auf Schema/Spalten/Zeilen. Die konkrete Tabelle **3 wurde zwar aufgelistet, aber ihre Schema-/Zeilenleserechte wurden noch nicht separat geprüft**. Auch Rechte zum Anlegen, Bearbeiten und Löschen wurden nicht getestet. Bisher wurde **kein** Tabellen-Schreibvorgang und **kein** WebDAV-LOCK/UNLOCK durchgeführt. Diese Testtabelle ist nicht das fertige Korbiva-Schema (zehn geplante Tabellen).
+
+**Nächster sicherer Prüfaufruf mit beiden Konten:** `python3 nextcloud_api_check.py --table-id 3`. Für das besitzende Konto zusätzlich optional `--shares`; ein 403 beim Freigaben-Endpoint kann am getrennten Manage-Recht liegen. Danach erst gesonderte, autorisierte Schreib-/Sperrtests mit Testdaten planen. Die Tabellen-ID 3 ist eine **lokale Test-ID**, keine in Kotlin fest einzutragende Konstante.
