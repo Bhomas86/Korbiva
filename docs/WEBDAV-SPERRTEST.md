@@ -1,6 +1,6 @@
 # Korbiva – nativer WebDAV-Sperrtest mit zwei Nextcloud-Konten
 
-**Status:** Prüfskript vorbereitet, aber **noch nicht live auf deiner Nextcloud ausgeführt**. Keine Änderung an Tables 1, 2 oder 3.
+**Status (12.11.2026): Live-Test mit beiden Accounts erfolgreich.** Testdatei-ID 1060270; beide Accounts konnten ohne Sperre schreiben (HTTP 204). Jeweils exklusiver LOCK HTTP 200, gegnerischer LOCK und tokenloses PUT HTTP 423, UNLOCK HTTP 204. Die Sperre funktionierte in beiden Richtungen. Noch ungetestet: Ablauf, Refresh, Crash-Recovery, echte parallele Requests und Tables-Journal.
 
 ## Warum ein separater Test?
 
@@ -64,3 +64,7 @@ Die Passwörter der beiden Konten werden verdeckt eingegeben. **Nicht an ChatGPT
 Selbst ein positiver Sperrtest bedeutet **nicht**, dass Tables-v1-Updates von Nextcloud automatisch an diese Datei gebunden sind. Die Android-Clients müssen freiwillig und ausnahmslos dasselbe lockbare Dateiobjekt vor jeder logisch zusammengehörigen Tabellenänderung sperren, die betroffenen Tabellen neu lesen, ein wiederaufnehmbares Journal benutzen und nach verifiziertem Abschluss wieder freigeben. Ein Client, der den Dateilock umgeht, kann weiterhin Tables ändern. Deshalb sind später noch parallele Lasttests sowie Wiederanlauf-/Timeout-Prüfungen erforderlich.
 
 Das Skript und die zugehörigen Offline-Tests sind unter [PR #3](https://github.com/Bhomas86/Korbiva/pull/3) nachvollziehbar; es werden keine echten Nextcloud-Zugangsdaten gespeichert.
+
+## Live-Ergebnis und Grenzen
+
+Die reale Ausführung des Nutzers bestätigte die identische Dateifreigabe (fileid 1060270), erfolgreiche Grundschreibrechte für beide Accounts und die gegenseitige native exklusive Sperre. In beiden Richtungen: LOCK 200, konkurrierender LOCK 423, konkurrierender PUT ohne Token 423, UNLOCK 204. Dies belegt **nur** Sperre auf der gemeinsam geteilten Datei, nicht automatisch Transaktionssicherheit bei Nextcloud Tables. Die separate Testdatei wurde mit unverändertem Inhalt geschrieben, wodurch ggf. neue Dateiversionen entstanden sein können. Es wurden keine Tabellen geändert.
