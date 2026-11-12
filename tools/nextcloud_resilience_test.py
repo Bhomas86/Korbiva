@@ -157,6 +157,49 @@ def safe_delete_row(client, cid, item, lease, marker_prefix):
         raise RuntimeError("DELETE HTTP " + str(status))
 
 
+def lock_diagnostics(client, url, own_uid):
+    """Read-only Nextcloud file lock diagnostics, never query/print lock-token."""
+    body = ('<?xml version="1.0" encoding="utf-8"?>'
+            '<d:propfind xmlns:d="DAV:" xmlns:nc="http://nextcloud.org/ns">'
+            '<d:prop><nc:lock/><nc:lock-owner-type/><nc:lock-owner/>'
+            '<nc:lock-owner-editor/><nc:lock-time/><nc:lock-timeout/>'
+            '</d:prop></d:propfind>').encode("utf-8")
+    res = dav.request(client, "PROPFIND", url, body, {
+        "Depth": "0", "Content-Type": "application/xml; charset=utf-8"
+    })
+    if res.status != 207:
+        return "Sperrmetadaten nicht verfügbar (HTTP " + str(res.status) + ")"
+    try:
+        root = ET.fromstring(res.body)
+    except ET.ParseError:
+        return "Sperrmetadaten nicht lesbar"
+    props = {}
+    for sec in root.iter("{DAV:}propstat"):
+        status = sec.find("{DAV:}status")
+        if status is None or not status.text or " 200 " not in status.text:
+            continue
+        elem = sec.find("{DAV:}prop")
+        if elem is not None:
+            props.update({x.tag: (x.text or "").strip() for x in elem})
+    ns = "{http://nextcloud.org/ns}"
+    locked = props.get(ns + "lock", "?")
+    type_ = props.get(ns + "lock-owner-type", "?")
+    category = {"0": "Benutzersperre", "1": "App-/Editor-Sperre",
+                "2": "Tokenbasierte WebDAV-Sperre"}.get(type_, "unbekannter Typ")
+    owner = props.get(ns + "lock-owner", "")
+    owner_role = ("eigenes Konto" if owner == own_uid else
+                  "anderes Konto" if owner else "nicht ausgewiesen")
+    editor = props.get(ns + "lock-owner-editor", "")
+    editor = editor if re.fullmatch(r"[A-Za-z0-9_.-]{1,60}", editor) else "nicht angegeben"
+    timeout = props.get(ns + "lock-timeout", "?")
+    timeout_note = (timeout + " Sek." if timeout.isdecimal() and timeout != "0" else
+                    "unbefristet" if timeout == "0" else "unbekannt")
+    # Never print lock-owner identifier, raw response or lock-token.
+    return ("Sperre=" + locked + "; Typ=" + type_ + " (" + category + ")" +
+            "; Besitzer=" + owner_role + "; App=" + editor +
+            "; Timeout=" + timeout_note)
+
+
 def get_lock_timeout(client, url):
     """Use Nextcloud's actual lock-timeout property; zero means infinite."""
     body = ('<?xml version="1.0"?><d:propfind xmlns:d="DAV:" '
@@ -577,7 +620,9 @@ def main():
     if ida != idb:
         raise RuntimeError("Verschiedene Datei-IDs: keine gemeinsame Sperrdatei")
     if lock_a is True or lock_b is True:
-        raise RuntimeError("Testdatei schon gesperrt – erst klären")
+        print("SPERRDIAGNOSE Thomas:   " + lock_diagnostics(a, ua, ua_name))
+        print("SPERRDIAGNOSE Test-User: " + lock_diagnostics(b, ub, ub_name))
+        raise RuntimeError("Testdatei bereits gesperrt; kein LOCK/PUT durchgeführt.")
     dav.get_probe(a, ua)
     dav.get_probe(b, ub)
     connect_tables(a)
