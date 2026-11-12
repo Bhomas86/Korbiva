@@ -272,6 +272,16 @@ Listen              Einkaufen           Verlauf
 
 **Noch offen:** endgültige Farbauswahl, Grad an Pastell-/Sättigung, Material-3-Kartenstil und dunkle Variante. Erst weitere Designvarianten ansehen und abstimmen, nicht ungefragt als fertiges Marken-Design behandeln.
 
+## Spätere Geschäftslogos aus Website-Favicons (beschlossenes Konzept, noch nicht umgesetzt)
+
+- Geschäft erhält optional eine **Website-Adresse**. Bei Neuanlage oder einer ausdrücklich ausgelösten Aktion „Logo suchen/aktualisieren“ sucht die Android-App **einmalig** nach dem offiziellen Website-Favicon (`rel=icon`, `apple-touch-icon`, ggf. `/favicon.ico`). Wenn mehrere Bilder gefunden werden, bevorzugt sie ein ausreichend aufgelöstes quadratisches Icon; bei Unklarheit Auswahl anbieten.
+- Logo nach Typ-/Größenprüfung und sicherer Dekodierung in ein kleines PNG/WebP umwandeln und **einmalig per authentifiziertem Nextcloud-WebDAV in einen gemeinsamen, für beide Benutzer freigegebenen Ordner** speichern (z. B. `Korbiva/Logos/<store_uuid>.png`). Kein neuer Dienst, keine eigene Server-App, kein öffentlicher Sharing-Link. Die benötigte Freigabe/Berechtigung auf Nextcloud Files zusätzlich zu Tabellenfreigaben einrichten und später testen.
+- In **Nextcloud Tables → Geschäfte** nur Website, **stabile relative Dateireferenz** und Logo-Version speichern. Zweites Konto/Neugerät lädt die Datei automatisch bei erster Anzeige bzw. Versionsänderung aus Nextcloud und speichert einen lokalen Cache. **Keine Neusuche im Internet bei normalen App-Starts oder Polling**, keine background Sync bei geschlossener App.
+- Solange noch kein Logo gespeichert ist, der Download fehlschlägt oder die Verbindung fehlt, weiter das bisherige **sanft-pastellfarbene Kürzel** im quadratischen Symbolfeld darstellen. Logo ist optional und darf weder Einkauf noch Planung blockieren.
+- Logo wird **nur innerhalb des bisherigen Geschäfts-Iconfeldes links** statt des Buchstabens dargestellt. Kartenform, sanfte Farben, Namen, Artikelzahlen und separater Einkaufswagen rechts bleiben erhalten. Kopfteil, „Aktueller Einkauf“, „Allgemein“ und Fußzeile sind eingefroren.
+- **Sicherheitsregeln:** Nur HTTPS, Redirects begrenzen, keine internen/lokalen Host-Adressen, Dateigrößen- und Auflösungslimits, keine unkontrollierte Einbettung fremder SVG/HTML-Daten. App lädt nur verifizierte Bildtypen, schreibt nicht unter vom Webserver gelieferten Dateinamen.
+- **Noch zu implementieren und testen:** eindeutige Pfade und Auflösung bei geteilten WebDAV-Ordnern für zwei unterschiedliche Benutzer, Upload/Leserechte, gleichzeitiges Hochladen, Versionserkennung, Cache-Invalidierung und Folgerechte beim Gerätewechsel. Keine Behauptung einer bereits funktionierenden Serverintegration.
+
 ## Designentscheidung aus dem visuellen Review (12.11.2026)
 
 **Verbindlich beibehalten – nicht mehr umgestalten:** Aus der zuletzt gezeigten farbigen Korbiva-Startseitenabbildung bleiben **Kopfteil** (grüner Verlauf, Korbiva-Branding, Profilsymbol, Sync-Anzeige), **„Aktueller Einkauf“** (warme gelbe Karte mit Fortsetzen), **Bereich „Allgemein“** (mintfarbene Allgemeine-Liste-Karte) und **Fußzeile / Bottom Navigation** in Layout, Farben und Stil unverändert. Bei weiteren Varianten **nur** den Bereich **„Deine Geschäfte“** bearbeiten, sofern nicht ausdrücklich eine Änderung an den festgelegten Teilen gewünscht wird.
