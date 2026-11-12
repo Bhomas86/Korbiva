@@ -35,7 +35,7 @@
 Android: Kotlin/Jetpack Compose. **Entschieden: Nextcloud Tables bleibt die Datenspeicherung; kein eigenes Nextcloud-Backend für v1.** Eine zentrale Steuerungszeile mit je einem Schreibflag pro Benutzer soll konkurrierende App-Schreibzugriffe koordinieren. Dieses kooperative Sperrprotokoll und die Wiederherstellung bei Fehlern sind noch zu validieren; insbesondere ist ein mehrstufiger Einkaufsabschluss dadurch nicht automatisch atomar. [Spezifikation](docs/SCHREIBSPERRE.md).
 
 ## Nächster Schritt
-Die wesentlichen UI-Ansichten sind abgestimmt. Jetzt zuerst das eigenständige Kotlin-API-Modul bauen/testen und bei Gelegenheit die bereits vorbereiteten **nur lesenden** API-Live-Tests für beide Nextcloud-Konten durchführen. Danach isolierte Schreibkoordinations-/WebDAV-Tests und sichere Mutationen mit Journal, erst anschließend die Android-App an echte Tabellen anbinden. Keine Produktivinstallation ohne ausdrückliche Freigabe.
+Die wesentlichen UI-Ansichten sind abgestimmt. Das eigenständige Kotlin-API-Modul wurde in GitHub Actions mit **Java 17/Gradle 8.10.2** kompiliert; **18 isolierte Unit-Tests bestanden**. Als nächstes bei Gelegenheit die bereits vorbereiteten **nur lesenden** API-Live-Tests für beide Nextcloud-Konten durchführen. Danach isolierte Schreibkoordinations-/WebDAV-Tests und sichere Mutationen mit Journal, erst anschließend die Android-App an echte Tabellen anbinden. Keine Produktivinstallation ohne ausdrückliche Freigabe.
 
 ## Lizenz
 Noch nicht festgelegt.
