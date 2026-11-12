@@ -128,3 +128,17 @@ Diese URLs sind **konzeptionelle Routen**, keine bestehenden Nextcloud- oder Tab
 **Noch nicht durchgeführt:** Authentifizierte Requests gegen die private Nextcloud, tatsächliche Lese-/Freigaberechte für beide Konten, Speicherung/Änderung/Löschung von Testzeilen, Sperr- und Kollisionstests. Die neue Datei ist **kein Resultat eines Live-Tests**; die bisherigen Grenzen bei CAS/Transaktionen/Idempotenz bleiben bestehen.
 
 **Wichtig zum vorhandenen `files_lock`:** Laut Nextcloud-Dokumentation unterstützt die App native WebDAV-Token-Locks und liefert über OCS-Capabilities entsprechende Merkmale. Standardmäßig können Locks **unbegrenzt** bestehen bleiben (`lock_timeout = -1`), wenn kein abweichender Wert gesetzt wurde. Für eine spätere Korbiva-Sperre sind deshalb Token-Handling, Abbruch-/Recovery-Regeln und zwei echte Nutzerkonten erforderlich. Der rein lesende Probeclient testet bewusst **keinen** LOCK/UNLOCK. Quelle: https://github.com/nextcloud/files_lock/blob/main/README.md
+
+## Live-Status 12.11.2026 – erste nur lesende Prüfung
+
+**Nutzerseitig ausgeführter Test am echten Nextcloud-LXC:** Im Browser wird die App **Tables 2.4.0** angezeigt. Das nur lesende Skript `tools/nextcloud_api_check.py` meldet:
+
+| Schritt | HTTP | Ergebnis |
+| --- | --- | --- |
+| `GET status.php` | 200 | Nextcloud **34.0.5** bestätigt, **keine Anmeldung erforderlich** |
+| `GET ocs/v2.php/cloud/capabilities?format=json` | 401 | Authentifizierung nicht erfolgreich |
+| `GET apps/tables/api/1/tables` | 401 | Authentifizierung nicht erfolgreich; keine Aussage über Tabellenrechte/-inhalt möglich |
+
+**Diagnose:** 401 an mehreren authentifizierten Endpunkten deutet zunächst auf falschen Nextcloud-Anmeldenamen / fehlerhaftes oder widerrufenes App-Passwort bzw. einen nicht bis PHP durchgereichten `Authorization: Basic`-Header hin. Eine fehlende Tables-Freigabe oder fehlende Tabelle wird daraus **nicht** abgeleitet. Nächster Test: mit Nextcloud-Kontoname (nicht Linux-Benutzer) und frisch erzeugtem gerätespezifischen App-Passwort erneut durchführen. Bei weiterem 401 Nextcloud-Log auf Hinweise zu fehlendem Authorization-Header prüfen und ggf. Reverse-Proxy-/Webserver-Konfiguration diagnostizieren. **Keine Passwörter oder vollständigen Authorization-Header im Chat/Git protokollieren.**
+
+Der Login, Tabellenzugriff und Zwei-Konten-/Schreibsperrtest bleiben bis zu einem erfolgreichen authentifizierten GET offen. Es wurden keine Tabellen angelegt oder geändert.
