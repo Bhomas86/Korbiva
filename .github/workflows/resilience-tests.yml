@@ -1,0 +1,36 @@
+name: Korbiva resilience suite – offline checks
+
+on:
+  push:
+    branches:
+      - test/nextcloud-resilience-suite
+  pull_request:
+    paths:
+      - 'tools/nextcloud_resilience_test.py'
+      - 'tools/tests/test_nextcloud_resilience_test.py'
+      - '.github/workflows/resilience-tests.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  safety:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Python-Syntax prüfen
+        run: |
+          python3 -m py_compile tools/nextcloud_api_check.py \
+            tools/nextcloud_webdav_lock_test.py \
+            tools/nextcloud_resilience_test.py
+      - name: Isolierte Sicherheitstests ausführen
+        run: python3 -m unittest discover -s tools/tests -p 'test_nextcloud_resilience_test.py' -v
