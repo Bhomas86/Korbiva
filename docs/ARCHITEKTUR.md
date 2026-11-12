@@ -13,7 +13,7 @@ Native Android-App (Kotlin, Jetpack Compose) ↔ HTTPS/Nextcloud-Authentifizieru
 
 ## Entitäten – vorläufiges logisches Modell
 
-Das inzwischen ausgearbeitete **fachliche Tabellenmodell** ist in [DATENMODELL.md](DATENMODELL.md) dokumentiert. Es verwendet neun vorgeschlagene Tables-Tabellen einschließlich Operationsjournal; die Steuerungszeile für zwei Flags wäre eine **optionale** zusätzliche Tabelle. Die alternative WebDAV-Sperre wurde aktiviert vorgefunden, aber noch nicht praktisch getestet. Dieses Modell ist **noch nicht auf der Produktiv-Nextcloud angelegt** und bleibt bis zur Abstimmung offener Detailfragen ein Entwurf.
+Das inzwischen ausgearbeitete **fachliche Tabellenmodell** ist in [DATENMODELL.md](DATENMODELL.md) dokumentiert. Es verwendet **zehn** vorgeschlagene Tables-Tabellen einschließlich Operationsjournal und Teilnahme-/Präsenzstatus; die Steuerungszeile für zwei Flags wäre eine **optionale elfte** Tabelle. Die alternative WebDAV-Sperre wurde aktiviert vorgefunden, aber noch nicht praktisch getestet. Dieses Modell ist **noch nicht auf der Produktiv-Nextcloud angelegt** und bleibt bis zur Abstimmung offener Detailfragen ein Entwurf.
 - User (Nextcloud-Identität; keine separate Passwortdatenbank)
 - Store (Geschäftskette, keine Filiale)
 - Product (kanonischer Name; zusätzliche optionale Synonyme/Aliase)
@@ -36,6 +36,10 @@ Diese Namen sind **kein festgelegtes SQL-Schema**, sondern Grundlage für Normal
 - Zustandsübergänge von offen → gekauft → archiviert → wiederhergestellt nachvollziehbar; Undo/Wiederherstellung darf die Historienzählung nicht verfälschen.
 - **Beschlossen:** online-first, nur bei geöffneter aktiver App synchronisieren (3–5 Sekunden Abfrage oder bessere verifizierte Nextcloud-Methode), nach dem Schließen keinerlei Hintergrundsync; Offline v1 nur zuletzt geladene Ansicht **schreibgeschützt**. Für instabile Verbindungen dennoch sichere Retry-/Fehlersemantik. Alle Fallregeln: [Synchronisierung und Fehlerbehandlung](SYNCHRONISIERUNG.md).
 - Keine dynamische Umsortierung aktiver Einkaufslisten während einer Einkaufssession.
+
+## Vorbereiteter Kotlin-API-Client (12.11.2026)
+
+Der ausdrücklich beauftragte erste technische Implementierungsschritt liegt unter `api-client/` und ist in [API-Anbindung](API-ANBINDUNG.md) beschrieben: HTTPS-Verbindung ohne eingebettete Serverdaten, Nextcloud Login Flow v2 und nur lesende Tables-v1-Endpunkte. Keine Android-Oberfläche, keine persistente Credential-Ablage, keine CRUD-Mutationen. Erst nach isolierten Tests gegen die konkrete Installation weiterentwickeln.
 
 ## Android-Struktur – Vorschlag
 - UI (Compose) / ViewModel / Domain-Logik / Repository / Nextcloud-API-Client.
