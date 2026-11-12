@@ -4,7 +4,6 @@ on:
   push:
     branches:
       - main
-      - feat/nextcloud-api-client
   pull_request:
     paths:
       - 'api-client/**'
@@ -13,6 +12,10 @@ on:
 
 permissions:
   contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
 
 jobs:
   test:
