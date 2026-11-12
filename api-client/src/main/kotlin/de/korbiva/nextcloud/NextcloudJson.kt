@@ -51,5 +51,6 @@ internal fun expectArray(element: JsonElement, key: String): JsonArray {
     val root = unwrapOcs(element)
     if (root is JsonArray) return root
     val obj = root as? JsonObject ?: throw NextcloudProtocolException("Listenantwort erwartet")
-    return obj[key] as? JsonArray ?: throw NextcloudProtocolException("Feld " + key + " fehlt")
+    return (obj[key] as? JsonArray) ?: (obj["data"] as? JsonArray)
+        ?: throw NextcloudProtocolException("Feld " + key + " fehlt")
 }
