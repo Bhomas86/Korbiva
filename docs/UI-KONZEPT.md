@@ -452,7 +452,7 @@ Die typografische genaue Positionierung von Status-/Sortierzeile, Einkaufswagen 
 - **Keine stillen Überschreibungen, kein blindes Wiederaufrollen**: bei Kollisionen die konkrete Änderung verständlich zeigen und eine sichere Lösung verlangen, falls die technische Konfliktlogik sie nicht eindeutig bearbeiten kann.
 - Wiederherstellung muss idempotent und protokolliert sein, ohne doppelte Auswirkung auf Vorschlags-/Kaufstatistiken. Für Multirow-Operationen gelten Koordination und Journal-/Recovery-Regeln; Nextcloud Tables allein liefert keine transaktionale Garantie.
 - Kein Permanently Delete der Artikelstammdaten über diese Aktion.
-- **Noch UX-technisch zu entscheiden:** Soll die Wiederherstellung die alte gemeinsame Sitzung direkt neu öffnen oder die gekauften Artikel nur wieder in die Quelllisten bringen? Fachliche Wiederherstellbarkeit ist entschieden, aber die sichtbare Semantik des Buttons noch zu bestätigen.
+- **Entschieden:** „Einkauf wiederherstellen“ **öffnet dieselbe gemeinsame Einkaufssitzung erneut** (dieselbe `trip_uuid`), die zuvor gekauften Produkte erscheinen **weiterhin abgehakt im gemeinsamen Einkaufswagen**, die bei Abschluss nicht gekauften Produkte bleiben weiterhin offen. Die Aktion ist **keine pauschale Rückbuchung** der Käufe als offene Einträge. Im wieder geöffneten Einkauf können Artikel im Wagen einzeln zurückgesetzt, weitere Artikel gekauft und später erneut abgeschlossen werden. Die Historie darf dabei keine doppelt gezählten Käufe aus dem ersten Abschluss enthalten.
 
 ### Akzeptanzfälle
 
