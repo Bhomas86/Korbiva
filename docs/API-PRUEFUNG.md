@@ -193,3 +193,22 @@ Beide Konten haben Nextcloud **34.0.5**, Tables **2.4.0** und Files-Locking Capa
 **Wichtige Einschränkung:** Das Skript wählte ohne `--table-id` die jeweils erste sichtbare Tabelle und prüfte daher bisher nur Tabelle 1 (Thomas) bzw. 2 (Test-User) auf Schema/Spalten/Zeilen. Die konkrete Tabelle **3 wurde zwar aufgelistet, aber ihre Schema-/Zeilenleserechte wurden noch nicht separat geprüft**. Auch Rechte zum Anlegen, Bearbeiten und Löschen wurden nicht getestet. Bisher wurde **kein** Tabellen-Schreibvorgang und **kein** WebDAV-LOCK/UNLOCK durchgeführt. Diese Testtabelle ist nicht das fertige Korbiva-Schema (zehn geplante Tabellen).
 
 **Nächster sicherer Prüfaufruf mit beiden Konten:** `python3 nextcloud_api_check.py --table-id 3`. Für das besitzende Konto zusätzlich optional `--shares`; ein 403 beim Freigaben-Endpoint kann am getrennten Manage-Recht liegen. Danach erst gesonderte, autorisierte Schreib-/Sperrtests mit Testdaten planen. Die Tabellen-ID 3 ist eine **lokale Test-ID**, keine in Kotlin fest einzutragende Konstante.
+
+
+## Live-Status 12.11.2026 – gemeinsame Tabelle 3 direkt geprüft
+
+**Rückmeldung des Nutzers aus dem nur lesenden Prüfskript:** Beide Konten haben die zuvor geteilte **Testtabelle ID 3 direkt** mit `--table-id 3` erfolgreich abgefragt (Nextcloud 34.0.5, Tables 2.4.0).
+
+| Konkreter GET | Thomas | Test-User |
+| --- | --- | --- |
+| Sichtbare Tabellen | 1, 3 | 2, 3 |
+| Tabellenschema für ID 3 | HTTP 200 | HTTP 200 |
+| Spalten für ID 3 | HTTP 200, **0 Spalten** | HTTP 200, **0 Spalten** |
+| Zeilen für ID 3 | HTTP 200, **0 Zeilen** | HTTP 200, **0 Zeilen** |
+| Freigaben von ID 3 (`--shares`) | HTTP 200, **1 Freigabe** | nicht geprüft |
+
+**Fazit:** Der **gemeinsame Tabellen-Lesezugriff** ist für beide Konten praktisch bestätigt, und das Besitzerkonto kann die eine Freigabe über die API lesen. Die neue Tabelle ist derzeit vollständig **leer und spaltenlos**, deshalb können fachliche Feldzuordnung, Zellwerte und Schreibrechte daraus noch nicht geprüft werden. Der Test führte keine POST-/PUT-/DELETE-Anfragen und keine WebDAV-LOCK-/UNLOCK-Anfragen aus. `Files-Locking: 1.0` zeigt die Capability, aber nicht, dass der korrekte Schreibschutz in Korbiva funktioniert.
+
+**Nächster isolierter Test:** Auf der ausdrücklich als Test angelegten Tabelle 3 einen unkritischen technischen Textspaltennamen (beispielsweise `probe_value`, **nur in Tabelle 3**) einrichten; dann gezielt mit beiden Konten die Create/Update/Delete-Rechte anhand **eigens erstellter und wieder entfernbarer Testzeilen** prüfen. Vor tatsächlichen Schreibaufrufen den Testumfang ausdrücklich bestätigen. **Vorrangig für die Mehrbenutzer-Sicherheit** danach die alternative WebDAV-LOCK/UNLOCK-Koordination mit einer eigens geteilten Testdatei bei beiden Konten untersuchen. Vor einem solchen Nachweis keine produktiven Korbiva-Schreibfunktionen freigeben.
+
+**Keine produktiven Einkaufsdaten verändert.**
