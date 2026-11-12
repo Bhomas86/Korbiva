@@ -19,3 +19,5 @@ Native Android-Einkaufsapp mit gemeinsam genutzter Nextcloud-Datenhaltung für z
 - Sicherheit: Login Flow v2, Autorisierung pro API-Aufruf, TLS, Input-Validierung, geschützte Token, idempotente Mutationen, Konfliktprüfung, Testfälle für zwei gleichzeitig aktive Geräte.
 - Keine Produktionsserver-/Nextcloud-Aktionen ohne explizite Zustimmung.
 - Änderungen zunächst über prüfbare Pull Requests mit Tests und knapper Zusammenfassung vornehmen.
+
+- **Visuelles Review 12.11.2026:** Für die Korbiva-Startseite sind Kopfteil, Karte „Aktueller Einkauf“, mintfarbene Karte „Allgemein“ und Fußzeile/Bottom Navigation aus dem gezeigten farbigen Mockup **eingefroren**; nicht ungefragt umgestalten. Ausschließlich „Deine Geschäfte“ soll wieder **weiche Pastellfarben** erhalten (Kürzel links, diskrete farbige Einkaufswagen-Aktion rechts, große lesbare Vektor-Icons statt Emojis). Siehe `docs/UI-KONZEPT.md`.
