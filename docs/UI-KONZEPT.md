@@ -555,3 +555,19 @@ Mit deiner Nextcloud verbinden
 ```
 
 **Noch zur Freigabe:** Kartenreihenfolge, Beschriftungen und visuelle Abstände; insbesondere ob ein optionaler späterer „Gerät verbinden“-/QR-Komfortschritt nötig ist. QR darf **niemals Token oder Passwort** übertragen, höchstens die Serveradresse und eine nicht vertrauliche Zuordnung.
+
+## Freigabe Einstellungen und Nextcloud-Anmeldung (12.11.2026)
+
+**Vom Nutzer bestätigt:** Die zuletzt vorgestellten Einstellungen und der schlanke Nextcloud-Anmeldeablauf sind visuell und konzeptionell freigegeben.
+
+- Einstellungen über das Profil-Icon, kein vierter Tab; grüne Kopfzeile, weiche Farben und klare Karten.
+- Konto/Kürzel, Nextcloud-Verbindung, gemeinsame Tables-Daten und optionaler gemeinsamer Logoordner; unterschiedliche Fehlerzustände verständlich anzeigen.
+- Synchronisierung nur bei geöffneter App, offline nur lesen; letzter erfolgreicher Abgleich nachvollziehbar.
+- Geschäft verwalten als Einstieg; Logo-Suche später je Geschäft mit Speicherung in gemeinsamen Nextcloud-Dateien.
+- Darstellung lokal pro Smartphone: System, Hell, Dunkel.
+- Abmelden betrifft nur dieses Gerät: lokale App-Tokens/Caches löschen und bei Möglichkeit gerätespezifischen Token serverseitig widerrufen; gemeinsame Einkaufsdaten bleiben.
+- Erstanmeldung über manuell eingegebene HTTPS-Nextcloud-Adresse und offiziellen Login Flow v2 im Systembrowser, ggf. mit 2FA. Token gerätespezifisch sicher speichern, Tabellenfreigaben prüfen, dann Listenübersicht starten.
+- Zweites oder neues Smartphone mit eigenem Nextcloud-Konto anmelden und denselben freigegebenen Datenbestand laden. Keine Übergabe gemeinsamer Passwörter oder Tokens.
+- Visuelle Freigabe ist kein technischer Nachweis: automatische Datenbestandserkennung, Freigaben, Login-Rücksprung und der Logoordner sind noch real zu prüfen.
+
+**Stand:** Die Hauptansichten Listenübersicht, Vorbereitung, Einkauf, Einkaufswagen und Abschluss, Verlauf/Wiederherstellung sowie Einstellungen/Anmeldung sind konzeptionell abgestimmt. Vor Implementierung sollten API, gemeinsame Rechte und Schreibkoordination geprüft werden.
