@@ -7,6 +7,10 @@ Dieses Repository ist zunächst ein **Anforderungs- und Planungsprojekt**. Nicht
 
 Der Nutzer hat ausdrücklich die **Vorbereitung der Nextcloud-API-Verbindung** beauftragt. Auf einem Entwicklungsbranch ist deshalb unter `api-client/` ein separater Kotlin/JVM-Client entstanden. Er ist **nur lesend** (mit POST ausschließlich für den offiziellen Login Flow v2), hat weder Android-UI noch serverseitige Schreiblogik. Details in `docs/API-ANBINDUNG.md`. Nicht ohne Freigabe allgemeine Android-Scaffolds, Produktivtabellen oder ungetestete PUT-/DELETE-Operationen ergänzen. Erste Aufgabe bei der Übernahme durch Codex: `gradle -p api-client test` und die reale Tables-Version prüfen.
 
+## Tabellen-/Spaltenzuordnung (12.11.2026)
+
+Im API-Entwicklungsbranch wurden `KorbivaSchemaContract`, `KorbivaSchemaResolver` und `KorbivaRowDecoder` ergänzt. Die fachliche Schema-v1-Zuordnung für **zehn Tabellen** steht in `docs/TABLES-SPALTENMAPPING.md`. Erst echte Nextcloud-Tabellen-IDs, Spalten-IDs, `technicalName`, Datentyp und `tableId` prüfen; keine IDs oder Nutzerdaten hardcodieren, keine Feldzuordnung per anzeigbarem Spaltentitel raten. Schema-Pflichtspalte ist nicht gleich nicht-null in jeder Datenzeile (Mengen dürfen fehlen/null sein). Die echte gemeinsame Tabelleninstanz muss von beiden Konten eindeutig bestätigt werden. Keine Schreibmethoden oder Produktionsanlage freigeben, bevor der Sperrtest erfolgreich war.
+
 ## Ziel
 Native Android-Einkaufsapp mit gemeinsam genutzter Nextcloud-Datenhaltung für zwei Nutzer, später erweiterbar. Benutzerdefinierte Nextcloud-Adresse und eigener Nextcloud-Login; keine voreingestellten privaten Daten. Weder Zugangsdaten noch Serveradressen aus einem echten Haushalt in Quelltext, Build-Konfiguration, CI oder Tests ablegen.
 
