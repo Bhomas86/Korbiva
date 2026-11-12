@@ -9,6 +9,7 @@ import argparse
 import concurrent.futures
 import getpass
 import json
+import multiprocessing
 import re
 import sys
 import threading
@@ -344,6 +345,78 @@ def abandoned_owner_test(a, b, ua, ub):
     print("INFO  Das simuliert KEINEN echten Prozessabsturz oder einen Stromausfall")
 
 
+
+def child_lock_then_wait(pipe, base, auth, url):
+    """Isolated worker; never print the token or credentials."""
+    try:
+        client = dav.core.Client(base, "", "")
+        client.auth = auth
+        pipe.send(dav.acquire(client, url))
+        pipe.close()
+        while True:
+            time.sleep(5)
+    except BaseException:
+        try:
+            pipe.send((0, None))
+            pipe.close()
+        except BaseException:
+            pass
+
+
+def killed_process_test(a, b, ua, ub):
+    """Real client-process termination, parent retains token strictly in memory."""
+    print("\n[5] Tatsächlich beendeter Testprozess mit Sperre")
+    try:
+        ctx = multiprocessing.get_context("fork")
+    except ValueError:
+        print("SKIP  Separater Linux-Fork-Prozess hier nicht verfügbar")
+        return "SKIP"
+    recv, send = ctx.Pipe(duplex=False)
+    child = ctx.Process(target=child_lock_then_wait,
+                        args=(send, a.base, a.auth, ua), daemon=True)
+    token = None
+    child.start()
+    send.close()
+    try:
+        if not recv.poll(18):
+            raise RuntimeError("Unterprozess antwortet nicht; Testdatei auf Lock prüfen")
+        code, token = recv.recv()
+        if code not in (200, 201) or not token:
+            raise RuntimeError("LOCK des Unterprozesses fehlgeschlagen: HTTP " + str(code))
+        child.terminate()
+        child.join(timeout=8)
+        if child.is_alive():
+            child.kill()
+            child.join(timeout=5)
+        if child.is_alive():
+            raise RuntimeError("Test-Unterprozess ließ sich nicht beenden")
+        print("      Sperrhalter-Prozess beendet; Testserver läuft unverändert")
+        denied, extra = dav.acquire(b, ub)
+        if extra:
+            status = dav.release(b, ub, extra)
+            if status not in (200, 204):
+                raise RuntimeError("Unerwarteten Gegenlock nicht entfernt")
+        if denied != 423:
+            raise RuntimeError("Sperre überlebte den Prozessabbruch NICHT: HTTP " +
+                               str(denied))
+        print("PASS  Nach Prozessende ist die Datei weiter gesperrt (HTTP 423)")
+    finally:
+        if child.is_alive():
+            child.terminate()
+            child.join(timeout=5)
+        recv.close()
+        if token:
+            status = dav.release(a, ua, token)
+            if status not in (200, 204):
+                raise RuntimeError("Überwachungsprozess konnte Sperre nicht lösen: HTTP " +
+                                   str(status))
+    with Lease(b, ub, "Test-User"):
+        print("PASS  Mit gesichertem Token freigegeben; anderes Konto kann neu sperren")
+    print("INFO  Bei einem echten App-Absturz OHNE gesicherten Token kann ein")
+    print("      unbefristeter Lock bestehen bleiben; dies ist kein Recovery-Nachweis")
+    return "PASS"
+
+
 def classify_rows(client, cid, op):
     """Only the current operation's 0/1 journal and 0/1 item may exist."""
     items = all_rows(client)
@@ -394,7 +467,7 @@ def clean_op(client, url, cid, op):
 
 
 def journal_test(a, b, ua, ub, cid, run_id):
-    print("\n[5] Tabellen-Journal: Wiederaufnahme, Replay, Dublettenschutz")
+    print("\n[6] Tabellen-Journal: Wiederaufnahme, Replay, Dublettenschutz")
     scenarios = [
         ("Abbruch nach Intent", "after_intent", a, b, ua, ub),
         ("Unklare Antwort nach Daten-POST", "after_data", b, a, ub, ua),
@@ -488,9 +561,11 @@ def main():
     refresh_test(a, b, ua, ub)
     expiry_result = expiry_test(a, b, ua, ub, args.expiry_max_wait)
     abandoned_owner_test(a, b, ua, ub)
+    process_result = killed_process_test(a, b, ua, ub)
     journal_test(a, b, ua, ub, col_a, run_id)
     print("\nGESAMTERGEBNIS:")
     print("PASS Parallele LOCK-Exklusivität, Refresh, Abbruchsimulation, Journal-Replay")
+    print(process_result, "Kontrollierter Abbruch eines echten Clientprozesses")
     print(expiry_result, "Automatischer LOCK-Ablauf")
     print("NICHT GETESTET: echter Stromausfall, Netzpartition, nicht-kooperierende")
     print("  Tables-Clients und echte atomare Transaktionen über mehrere Tabellen.")
