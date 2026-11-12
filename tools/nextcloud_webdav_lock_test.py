@@ -134,11 +134,12 @@ def lock_token(res):
                 return token
     try:
         root = ET.fromstring(res.body)
-        href = root.find(".//" + DAV + "locktoken/" + DAV + "href")
-        if href is not None and href.text:
-            t = href.text.strip()
-            if t and all(c not in t for c in "\r\n<>"):
-                return "<" + t + ">"
+        for tag in (".//" + DAV + "locktoken/" + DAV + "href", ".//" + NC + "lock-token"):
+            href = root.find(tag)
+            if href is not None and href.text:
+                t = href.text.strip()
+                if t and all(c not in t for c in "\r\n<>"):
+                    return "<" + t + ">"
     except ET.ParseError:
         pass
     return None
@@ -180,6 +181,9 @@ def run_turn(holder, other, holder_url, other_url, content, holder_label, other_
         print("  LOCK anderes Konto: HTTP", denied)
         if denied != 423:
             print("  FEHLER: Zweite exklusive Sperre nicht eindeutig durch 423 abgewiesen.")
+            if denied in (200, 201) and not extra:
+                print("  WARNUNG: Zweite Sperre möglicherweise aktiv, ohne auslesbaren Token.")
+                print("  Dateisperren vor weiterer Nutzung in Nextcloud manuell prüfen.")
             return False
 
         write = same_content_put(other, other_url, content)
