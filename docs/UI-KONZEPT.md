@@ -332,7 +332,7 @@ Das ist eine **gezielte Korrektur einer ansonsten angenommenen Designrichtung**,
 
 - **Kopfzeile:** Grün, Zurücknavigation und kleiner Modus-Titel „EINKAUFEN“. Geschäftsname anzeigen; wenn das zuvor einmalig importierte Website-Logo in Nextcloud Files vorhanden ist, das Logo **statt des ausgeschriebenen Geschäftstexts** darstellen (Textfallback, barrierefrei beschriftet). Rechts kompakte runde **Nutzerkürzel** der aktuell in dieser Einkaufsansicht im Vordergrund anwesenden Benutzer; Anwesenheit ≠ Schreibsperre.
 - **Sortierwahl:** Ruhige kompakte Umschaltung „Gewohnheit | Alphabetisch“. Der Wechsel erfolgt bewusst vom Benutzer; **keine automatische Neusortierung während des Einkaufs**.
-- **Offene Artikel:** Große, kompakte, einhändig antippbare Zeilen mit Checkbox-Symbol links, Name und Menge rechts. Einheit und Menge dürfen auch bei großen Android-Schriftgrößen vollständig lesbar bleiben. Identische Produkte aus Allgemein und Geschäft **eine sichtbare Zeile**, Mengen zusammenrechnen, Herkunft bei Bedarf dezenter Zusatztext („Allgemein + Lidl“).
+- **Offene Artikel:** Große, kompakte, einhändig antippbare Zeilen mit Checkbox-Symbol links, Name und Menge rechts. Einheit und Menge dürfen auch bei großen Android-Schriftgrößen vollständig lesbar bleiben. Identische Produkte aus Allgemein und Geschäft **eine sichtbare Zeile**, Mengen zusammenrechnen. **Keine Listenherkunft im Einkaufsmodus anzeigen**, auch nicht als Unterzeile oder Badge; Herkunft ausschließlich in bei Bedarf geöffneten Artikeldetails. Die Ansicht konzentriert sich auf Name, Menge und Abhaken.
 - **Primäraktion:** Tap auf gesamte Zeile markiert **alle Herkunftsanteile** als gekauft. **2 Sekunden lokal abhakbar/rückgängig**, erst danach aktuelle Quellposten unter gewählter Schreibkoordination abgleichen und nach Nextcloud Tables übertragen. Auf anderem Handy ausschließlich bestätigte Aktionen anzeigen.
 - **Einkaufswagen:** Alle bestätigten gekauften Artikel wandern in einen **standardmäßig eingeklappten Bereich** unter der offenen Liste. Eine Zeile/Schaltfläche zeigt „Einkaufswagen · N Artikel“ mit dem **gleichen Einkaufswagen-Icon wie in der bestätigten Startseite**. Aufklappen zeigt die gekauften Artikel; Tap auf gekaufte Gruppe = ihre Quellanteile wiederherstellen. Kein gesonderter Warenkorb pro Benutzer.
 - **Abschlussaktion:** Separater kräftiger, gut lesbarer Button unten „Einkauf abschließen“. Vor dem tatsächlichen Archivieren kompakte Bestätigung mit `X gekauft · Y offen`; klare Erklärung „Offene Artikel bleiben auf ihren Listen“. Ein Benutzer schließt die gemeinsame Session für beide; das andere Handy sieht danach den Abschluss durch diesen Benutzer.
@@ -347,7 +347,6 @@ Farbwirkung: Grün in der Kopfzeile, Creme-/Offwhite-Fläche, sehr leichte mintf
     Gewohnheit     Alphabetisch
 
 [ ] Milch                 3 Liter
-    Allgemein + Lidl
 [ ] Brot                   2 Stück
 [ ] Äpfel                  1 kg
 [ ] Butter                 250 g
@@ -362,6 +361,6 @@ Die typografische genaue Positionierung von Status-/Sortierzeile, Einkaufswagen 
 
 ### Zu prüfen bei der UI-Abstimmung
 
-- Ob der kleine Herkunftshinweis unter einer zusammengefassten Artikelzeile dauerhaft sichtbar sein soll oder nur bei Antippen der Details.
+- **Entschieden:** Herkunftshinweise wie „Allgemein + Lidl“ werden **nicht** in der Einkaufszeile gezeigt. Nur bei Bedarf in Artikeldetails; sonst ausschließlich Name und Menge.
 - Ob die Sortierwahl als kleine Segmentsteuerung sichtbar bleibt oder platzsparend ins Menü wandert.
 - Wie der eingeklappte Einkaufswagen und der Abschlussbutton auf sehr kleinen Bildschirmen mit vielen Artikeln erreichbar bleiben, ohne viel Platz für die Liste zu verlieren.
