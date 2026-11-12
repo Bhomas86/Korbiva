@@ -85,6 +85,30 @@ class ResilienceTests(unittest.TestCase):
         self.assertNotIn("SENSITIVE_NEVER_LOG", output)
         self.assertNotIn("private-user-name", output)
 
+    def test_empty_nc_lock_is_reported_as_unlocked(self):
+        payload = b'''<d:multistatus xmlns:d="DAV:" xmlns:nc="http://nextcloud.org/ns">
+          <d:response><d:propstat>
+          <d:prop><nc:lock/><nc:lock-owner-type/><nc:lock-owner/>
+             <nc:lock-timeout/></d:prop>
+          <d:status>HTTP/1.1 200 OK</d:status>
+          </d:propstat></d:response></d:multistatus>'''
+        with patch.object(sut.dav, "request",
+                          return_value=sut.dav.Result(207, {}, payload)):
+            output = sut.lock_diagnostics(Client("A"), "safe-url", "owner-A")
+        self.assertIn("Sperre=nein", output)
+        self.assertIn("Typ=entfällt", output)
+
+    def test_missing_nc_lock_is_not_assumed_unlocked(self):
+        payload = b'''<d:multistatus xmlns:d="DAV:" xmlns:nc="http://nextcloud.org/ns">
+          <d:response><d:propstat>
+          <d:prop><nc:lock-owner/></d:prop>
+          <d:status>HTTP/1.1 200 OK</d:status>
+          </d:propstat></d:response></d:multistatus>'''
+        with patch.object(sut.dav, "request",
+                          return_value=sut.dav.Result(207, {}, payload)):
+            output = sut.lock_diagnostics(Client("A"), "safe-url", "owner-A")
+        self.assertIn("Sperre=unbekannt", output)
+
     def test_lock_diagnostics_unavailable_response(self):
         with patch.object(sut.dav, "request",
                           return_value=sut.dav.Result(403, {}, b"")):
