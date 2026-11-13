@@ -27,6 +27,6 @@ jobs:
         with:
           python-version: '3.12'
       - name: Syntax check
-        run: python3 -m py_compile worker/engine.py worker/processor.py worker/webdav.py
+        run: python3 -m py_compile worker/engine.py worker/processor.py worker/webdav.py worker/service.py
       - name: Worker core unit tests
         run: python3 -m unittest discover -s worker/tests -p 'test_*.py' -v
