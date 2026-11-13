@@ -55,7 +55,7 @@ class TransportTests(unittest.TestCase):
         self.assertEqual(self.dav._url("state", "current.json"),
                          "https://cloud.example" + ROOT + "/state/current.json")
     def test_device_listing_reads_only_direct_subfolders(self):
-        self.dav.queue(207, propfind(ROOT + "/inbox", [(DEVICE + "/", True)]))
+        self.dav.queue(207, propfind(ROOT + "/inbox", [(DEVICE + "/", True, None)]))
         self.assertEqual(self.dav.list_devices(), [DEVICE])
         self.assertEqual(self.dav.calls[0][0], "PROPFIND")
         self.assertEqual(self.dav.calls[0][3], {"Depth": "1"})
@@ -70,7 +70,7 @@ class TransportTests(unittest.TestCase):
         self.dav.queue(207, propfind(path, [(FILE, False, 1024)]))
         self.assertEqual(self.dav.list_operations(DEVICE), [FILE])
     def test_propfind_fails_on_child_from_different_tree(self):
-        data = propfind(ROOT + "/inbox", [("../other", True)])
+        data = propfind(ROOT + "/inbox", [("../other", True, None)])
         with self.assertRaises(SyncError):
             _children(_xml_entries(data), ROOT + "/inbox", required_folder=True)
     def test_get_state_missing_is_not_an_error(self):
