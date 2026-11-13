@@ -195,6 +195,8 @@ def parse_propfind(data):
         root = ET.fromstring(data)
     except ET.ParseError as exc:
         raise PilotError("PROPFIND-XML ungültig") from exc
+    if root.tag != "{DAV:}multistatus":
+        raise PilotError("PROPFIND liefert kein DAV multistatus")
     found = []
     for elem in root.findall("d:response", NS):
         href = elem.findtext("d:href", default="", namespaces=NS)
@@ -304,6 +306,32 @@ def open_db(path):
     return db
 
 
+def verify_remote_snapshot(owner, db):
+    """Prevent stale/newly created local DB from overwriting newer cloud state."""
+    status, data, _ = owner.get("state", "current.json")
+    if status == 404:
+        return
+    if status != 200 or len(data) > MAX_RESPONSE:
+        raise PilotError("Bestätigter Cloud-Datenstand nicht prüfbar: HTTP " +
+                         str(status))
+    try:
+        remote = json.loads(data)
+    except (ValueError, UnicodeDecodeError) as exc:
+        raise PilotError("Cloud-Snapshot ungültig, kein Überschreiben") from exc
+    if not isinstance(remote, dict) or remote.get("schema") != 1:
+        raise PilotError("Unbekanntes Cloud-Schema, kein Überschreiben")
+    rver = remote.get("version")
+    if type(rver) is not int or rver < 0:
+        raise PilotError("Cloud-Version unbekannt, kein Überschreiben")
+    local = json.loads(database_snapshot(db))
+    if rver > local["version"]:
+        raise PilotError("Cloud hat neueren Stand als lokale SQLite-DB; "
+                         "kein Überschreiben, Datenbank zuerst wiederherstellen")
+    if rver == local["version"] and remote != local:
+        raise PilotError("Gleiche Version mit abweichendem Inhalt – "
+                         "Snapshot-Konflikt; kein Überschreiben")
+
+
 def database_snapshot(db):
     ack = dict(db.execute("SELECT device,seq FROM cursors"))
     version, = db.execute("SELECT COALESCE(MAX(version),0) FROM commands").fetchone()
@@ -372,6 +400,7 @@ def process_inbox(owner, dbpath, fail_after_commit=False):
     with single_writer(dbpath):
         db = open_db(dbpath)
         try:
+            verify_remote_snapshot(owner, db)
             pending = []
             for device in ("a", "b"):
                 for filename in owner.list_files(device):
