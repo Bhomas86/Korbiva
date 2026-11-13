@@ -266,6 +266,24 @@ class CoreTests(unittest.TestCase):
             self.assertEqual(json.loads(p.database_snapshot(db))["ack"]["a"], 150)
         finally:
             db.close()
+    def test_refuses_unknown_existing_sqlite_database(self):
+        with sqlite3.connect(self.db) as conn:
+            conn.execute("CREATE TABLE private_data (secret TEXT)")
+        with self.assertRaisesRegex(p.PilotError, "keine Korbiva"):
+            p.open_db(self.db)
+        with sqlite3.connect(self.db) as conn:
+            self.assertIsNotNone(conn.execute(
+                "SELECT name FROM sqlite_master WHERE name='private_data'"
+            ).fetchone())
+
+    def test_pilot_sqlite_application_id_set(self):
+        db = p.open_db(self.db)
+        self.assertEqual(db.execute("PRAGMA application_id").fetchone()[0],
+                         1263684182)
+        db.close()
+        db2 = p.open_db(self.db)
+        db2.close()
+
     def test_only_one_worker_per_host(self):
         with p.single_writer(self.db):
             with self.assertRaisesRegex(p.PilotError, "anderer Pilot-Worker"):
