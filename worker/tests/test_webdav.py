@@ -76,6 +76,46 @@ class TransportTests(unittest.TestCase):
     def test_get_state_missing_is_not_an_error(self):
         self.dav.queue(404)
         self.assertIsNone(self.dav.read_state())
+    def test_etag_cache_avoids_repeat_snapshot_download(self):
+        raw = b'{"schema_version":1,"state_version":1}'
+        self.dav.queue(200, raw, {"ETag": '"version-one"'})
+        self.dav.queue(304)
+        first = self.dav.read_state()
+        second = self.dav.read_state()
+        self.assertEqual(first, second)
+        self.assertEqual(self.dav.calls[0][3], {})
+        self.assertEqual(self.dav.calls[1][3],
+                         {"If-None-Match": '"version-one"'})
+
+    def test_failed_conditional_get_keeps_last_valid_cache(self):
+        raw = b'{"schema_version":1}'
+        self.dav.queue(200, raw, {"ETag": '"a"'})
+        self.assertEqual(self.dav.read_state(), {"schema_version": 1})
+        self.dav.queue(403)
+        with self.assertRaisesRegex(SyncError, "HTTP 403"):
+            self.dav.read_state()
+        self.dav.queue(304)
+        self.assertEqual(self.dav.read_state(), {"schema_version": 1})
+
+    def test_200_get_replaces_old_etag_and_data(self):
+        self.dav.queue(200, b'{"state_version":1}', {"ETag": '"old"'})
+        self.dav.queue(200, b'{"state_version":2}', {"ETag": '"new"'})
+        self.assertEqual(self.dav.read_state()["state_version"], 1)
+        self.assertEqual(self.dav.read_state()["state_version"], 2)
+        self.assertEqual(self.dav._cached_state_etag, '"new"')
+
+    def test_put_invalidates_conditional_state_cache(self):
+        raw = b'{"state_version":3}'
+        self.dav.queue(200, b'{"state_version":2}', {"ETag": '"old"'})
+        self.dav.read_state()
+        self.dav.queue(201)
+        self.dav.queue(200, raw)
+        self.dav.publish_state(raw)
+        self.assertIsNone(self.dav._cached_state_etag)
+        self.dav.queue(200, raw, {"ETag": '"new"'})
+        self.assertEqual(self.dav.read_state()["state_version"], 3)
+        self.assertEqual(self.dav.calls[-1][3], {})
+
     def test_cloud_state_rejects_ambiguous_json(self):
         self.dav.queue(200, b'{"schema_version":1,"schema_version":1}')
         with self.assertRaisesRegex(SyncError, "mehrdeutiges"):
