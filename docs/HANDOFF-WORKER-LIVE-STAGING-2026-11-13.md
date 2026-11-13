@@ -49,9 +49,10 @@ Echte HTTP-WebDAV-Tests als `Test-User` mit App-Passwort bestätigten:
 8. **systemd read-only Check:** `korbiva-worker-check.service` → `devices=2, snapshot='vorhanden'`, sauberer Exit.
 9. **systemd once im Leerlauf:** `korbiva-worker-once.service` → `state_version=4, applied=0, cleaned=0, snapshot_published=False`.
 10. **systemd once mit neuem B-Auftrag, Sequenz 3:** → `state_version=5, applied=1, cleaned=1, rejected=0, duplicate=0, gaps=0, snapshot_published=True`.
-11. **Langlauf-Dienst:** `korbiva-worker.service` wurde manuell mit Modus `run` gestartet; `systemctl status` meldete am 13.11.2026 um **23:02 CET** `active (running)`, rund **12,3 MB RAM**, **disabled** (kein Autostart nach Boot). Noch **kein bestätigter Test**, dass der Langlaufdienst den nachfolgenden neuen Auftrag B/Sequenz 4 automatisch verarbeitet hat.
+11. **Langlauf-Dienst:** `korbiva-worker.service` wurde manuell mit Modus `run` gestartet; `systemctl status` meldete am 13.11.2026 um **23:02 CET** `active (running)`, rund **12,3 MB RAM**, **disabled** (kein Autostart nach Boot).
+12. **Echte automatische Verarbeitung im Dauerbetrieb:** Als `Test-User` wurde Auftrag B, Sequenz **4**, per WebDAV mit **HTTP 201** hochgeladen. **Ohne manuellen `once`-Aufruf** meldete `journalctl -u korbiva-worker.service` am 13.11.2026 um **23:06:44 CET**: `KORBIVA version=6 neu=1 abgelehnt=0 wiederholt=0 Lücken=0 bereinigt=1`. Anschließend `systemctl is-active korbiva-worker.service` → **`active`**.
 
-**Letzter explizit bestätigter Cloud-/DB-Stand:** `state_version=5`, A-Sequenz 2, B-Sequenz 3. Ein eventuell später durchgeführter B4-Test ist hier **nicht** vorweggenommen.
+**Letzter explizit bestätigter Worker-Stand:** `state_version=6`, A-Sequenz 2, B-Sequenz 4, laut erfolgreichen `run`-Journalmeldungen; **der vollständige SQLite↔Cloud-Vergleich wurde nach Version 6 noch nicht erneut ausgeführt**.
 
 ## D. Aktuelle Staging-Betriebsstruktur (auf dem Nextcloud-LXC, nicht im Repo)
 
@@ -69,6 +70,6 @@ Echte HTTP-WebDAV-Tests als `Test-User` mit App-Passwort bestätigten:
 
 **Codex kann unabhängig die Android-Anmeldung und den WebDAV-/Room-Sync-Transport auf `main` entwickeln**, unter dem verbindlichen `docs/SYNC-API-V1.md`-Vertrag. Die Worker-Live-Tests sind kein Hinweis, dass bereits ein fertiger Produktivserver oder die komplette Einkaufsdomäne verfügbar ist. Die Backend-Implementierung bleibt in **Draft PR #7 / Branch `feature/sync-v1-worker-core`**; Änderungen an Worker-Code/Vertrag bitte abstimmen, statt stillschweigend zu divergieren.
 
-Noch zu testen: automatische Verarbeitung eines neuen Auftrags durch den laufenden `run`-Dienst, kontrollierter Restart und vollständiger Prozesskill im Laufpfad, weitere Netzwerk-/HTTP-Ausfälle, echte zeitgleiche PUTs, Restore/Backup-Strategie, Log-/Retention-/Monitoring-Verhalten sowie End-to-End-Sync gegen die Android-App. Das frühe SQLite-Fachmodell unterstützt bislang nur `entry.add`, `entry.quantity.adjust`, `entry.quantity.set`, `entry.remove`; Produkt-/Geschäftsstammdaten, Einkaufsmodus, `trip.*`, Historie und Restore müssen noch implementiert werden. **PR #7 bleibt Draft, kein Merge/Produktionsbetrieb.**
+Noch zu testen: kontrollierter Restart und vollständiger Prozesskill im Laufpfad, weitere Netzwerk-/HTTP-Ausfälle, echte zeitgleiche PUTs, Restore/Backup-Strategie, Log-/Retention-/Monitoring-Verhalten sowie End-to-End-Sync gegen die Android-App. Das frühe SQLite-Fachmodell unterstützt bislang nur `entry.add`, `entry.quantity.adjust`, `entry.quantity.set`, `entry.remove`; Produkt-/Geschäftsstammdaten, Einkaufsmodus, `trip.*`, Historie und Restore müssen noch implementiert werden. **PR #7 bleibt Draft, kein Merge/Produktionsbetrieb.**
 
 **Für Codex' aktuelle Rückfrage:** *Ja, es gibt neuere Ergebnisse aus dem parallelen Strang, die nicht in main/PR-Quellcode enthalten waren. Sie sind in dieser Übergabedatei auf PR #7 dokumentiert; der relevante Branch ist `feature/sync-v1-worker-core`.*
