@@ -88,6 +88,21 @@ class CoreTests(unittest.TestCase):
             with self.subTest(label=wrong_filename):
                 with self.assertRaises(p.PilotError):
                     p.valid_command(wrong_device, wrong_filename, body)
+    def test_invalid_json_types_fail_as_pilot_errors(self):
+        fn, raw = self.command("a", 1, "Milch")
+        for field, value in (("schema", True), ("seq", True),
+                             ("item_id", 4), ("item_id", None),
+                             ("op_id", []), ("name", 2)):
+            with self.subTest(field=field, value=value):
+                obj = json.loads(raw)
+                obj[field] = value
+                with self.assertRaises(p.PilotError):
+                    p.valid_command("a", fn, p.canonical(obj))
+
+    def test_rejects_non_dav_xml_in_folder_probe(self):
+        with self.assertRaisesRegex(p.PilotError, "DAV multistatus"):
+            p.parse_propfind(b"<html/>")
+
     def test_db_add_and_replay(self):
         fn, raw = self.command("a", 1, "Milch")
         db = p.open_db(self.db)
