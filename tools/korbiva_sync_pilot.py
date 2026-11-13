@@ -252,11 +252,15 @@ def valid_command(device, filename, data):
     if not m or not isinstance(obj, dict) or set(obj) != {
             "schema", "device", "seq", "op_id", "type", "item_id", "name"}:
         raise PilotError("Auftragsformat nicht zulässig")
-    if obj["schema"] != 1 or obj["device"] != device or obj["seq"] != int(m[1]):
+    if (type(obj["schema"]) is not int or obj["schema"] != 1 or
+            obj["device"] != device or type(obj["seq"]) is not int or
+            obj["seq"] != int(m[1])):
         raise PilotError("Auftragskopf widerspricht Dateipfad")
-    if type(obj["seq"]) is not int or not (1 <= obj["seq"] <= 999_999_999_999):
+    if not 1 <= obj["seq"] <= 999_999_999_999:
         raise PilotError("Sequenznummer ungültig")
-    if obj["op_id"] != m[2] or not HEX.fullmatch(obj["item_id"]):
+    if (not isinstance(obj["op_id"], str) or obj["op_id"] != m[2] or
+            not isinstance(obj["item_id"], str) or
+            not HEX.fullmatch(obj["item_id"])):
         raise PilotError("Auftrags-ID oder Artikel-ID ungültig")
     if obj["type"] != "add" or not isinstance(obj["name"], str) or not (
             1 <= len(obj["name"].strip()) <= 80):
@@ -284,10 +288,8 @@ def open_db(path):
     if path.suffix != ".sqlite3":
         raise PilotError("SQLite-Datei muss auf .sqlite3 enden")
     path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
-    try:
-        os.chmod(path.parent, 0o700)
-    except OSError:
-        pass
+    if path.is_symlink():
+        raise PilotError("SQLite-Datenbank darf kein symbolischer Link sein")
     db = sqlite3.connect(str(path), timeout=5, isolation_level=None)
     db.execute("PRAGMA busy_timeout=5000")
     db.execute("PRAGMA journal_mode=WAL")
