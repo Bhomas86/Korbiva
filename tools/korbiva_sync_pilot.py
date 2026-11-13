@@ -284,13 +284,22 @@ def new_command(device, seq, item_name):
 
 
 def open_db(path):
-    path = Path(path).expanduser().resolve()
+    rawpath = Path(path).expanduser()
+    if rawpath.is_symlink():
+        raise PilotError("SQLite-Datenbank darf kein symbolischer Link sein")
+    path = rawpath.resolve()
     if path.suffix != ".sqlite3":
         raise PilotError("SQLite-Datei muss auf .sqlite3 enden")
     path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
-    if path.is_symlink():
-        raise PilotError("SQLite-Datenbank darf kein symbolischer Link sein")
+    existing = path.exists()
     db = sqlite3.connect(str(path), timeout=5, isolation_level=None)
+    app_id, = db.execute("PRAGMA application_id").fetchone()
+    if existing and app_id != 1263684182:
+        db.close()
+        raise PilotError("Vorhandene SQLite-Datei ist keine Korbiva-Pilotdatenbank")
+    if not existing:
+        db.execute("PRAGMA application_id=1263684182")
+        db.execute("PRAGMA user_version=1")
     db.execute("PRAGMA busy_timeout=5000")
     db.execute("PRAGMA journal_mode=WAL")
     db.execute("PRAGMA synchronous=FULL")
@@ -541,6 +550,7 @@ def main():
     parser.add_argument("--folder", default="Korbiva-Pilot")
     parser.add_argument("--db", default="~/Korbiva-PilotData/pilot.sqlite3")
     args = parser.parse_args()
+    os.umask(0o077)  # SQLite, WAL and lock files remain private to this OS user.
     if not UID.fullmatch(args.owner) or not UID.fullmatch(args.other):
         raise PilotError("Ungültige Benutzernamen")
     base = normalize_url(args.url or input("Nextcloud-HTTPS-Adresse: "))
