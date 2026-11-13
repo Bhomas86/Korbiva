@@ -3,6 +3,10 @@
 ## Projektphase
 **Implementierungsstart freigegeben (13.11.2026):** Codex darf jetzt die native Android-App (Kotlin/Jetpack Compose, Room, Login Flow v2 und SyncTransport) entwickeln. ZUERST `docs/SYNC-API-V1.md` und `docs/WORKER-SERVICE-KONZEPT.md` lesen, dann `docs/ANFORDERUNGEN.md`, `docs/ABLAEUFE.md`, `docs/ARCHITEKTUR.md`, `docs/SYNCHRONISIERUNG.md`, `docs/AUTHENTIFIZIERUNG.md` und die freigegebenen UI-Dokumente. Implementierungen als prüfbare PRs mit Tests, nicht direkt in die produktive Nextcloud installieren.
 
+## Freigegebene UI-Bildreferenz (verbindlich)
+
+**Die Originalgestaltung der Startseite liegt jetzt im Repository** als [Bildreferenz](docs/ui-references/korbiva-startseite-freigegeben.jpg) mit [Umsetzungshinweisen](docs/ui-references/README.md). **Codex muss dieses Bild vor der Umsetzung der Startseite ansehen**. Die grüne Kopfzeile, gelbe laufende Einkaufskarte, mintfarbene Allgemein-Karte und untere Navigation sind eingefroren; für Geschäftszeilen gelten die pastellfarbenen Kürzel mit **separater Einkaufswagen-Aktion**. Andere Seiten bleiben durch `docs/UI-KONZEPT.md` und Freigaben spezifiziert; nicht den Eindruck erwecken, es gäbe Bildreferenzen für jede Seite.
+
 ## Ziel
 Native Android-Einkaufsapp mit gemeinsam genutzter Nextcloud-Datenhaltung für zwei Nutzer, später erweiterbar. Benutzerdefinierte Nextcloud-Adresse und eigener Nextcloud-Login; keine voreingestellten privaten Daten. Weder Zugangsdaten noch Serveradressen aus einem echten Haushalt in Quelltext, Build-Konfiguration, CI oder Tests ablegen.
 
