@@ -11,6 +11,10 @@
 
 **Die Bildreferenz betrifft bisher nur die Startseite.** Details für Vorbereitung, Einkaufsmodus, Wagen, Abschluss, Historie und Einstellungen sind in diesem Dokument beschrieben; Codex soll diese auf Basis der dokumentierten Freigaben umsetzen, nicht auf noch fehlende Bilder warten. Die Referenz ist eine komprimierte Kopie des freigegebenen Mockups und dient Farb-/Layout-/Hierarchievergleich, nicht als pixelgenauer, hart kodierter Hintergrund.
 
+## Interaktive Vorschau der vereinbarten Oberflächen (13.11.2026)
+
+Unter [`docs/ui-references/demo/`](ui-references/demo/README.md) liegen jetzt **sieben miteinander verlinkte HTML-Beispielansichten**: Startseite, Vorbereitung, Einkaufen (einschließlich eingeklapptem Wagen und Abschlussdialog), Verlauf, Einkaufsdetails/Restore, Einstellungen und Nextcloud-Anmeldung. Gemeinsames CSS/JS, ausschließlich lokale Demo-Daten, keine Netzwerkanfragen. Der ursprüngliche ausführbare Chat-Vorschaucode steht nicht zur Verfügung; diese Ansichten wurden **aus dieser schriftlichen Spezifikation rekonstruiert**. Für bereits visuell angenommene Elemente gilt die Freigabe in diesem Dokument, für die Startseite zudem das [Originalbild](ui-references/korbiva-startseite-freigegeben.jpg). Neue Pixelwerte oder nicht abgestimmte Details aus dem HTML sind **keine eigenständige Designfreigabe**. Codex soll die Dateien als bedienbare Referenz nutzen und die Android-App nativ mit Jetpack Compose realisieren.
+
 ## Designziele
 
 - Native Android-App (Kotlin/Jetpack Compose, Material 3 als vorgeschlagene Grundlage).

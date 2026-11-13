@@ -26,3 +26,10 @@
 3. Farbklima, Abstände, Hierarchie und getrennte Warenkorb-Aktionen aus der Referenz übernehmen, aber Darstellung an Bildschirmbreiten, Touch-Ziele und Android-Systemleisten anpassen.
 4. Bereits freigegebene andere Ansichten (Vorbereitung, Einkaufsmodus, kompakter Wagen, Abschlussdialog, Verlauf/Restore, Einstellungen) **nicht neu erfinden**, sondern anhand der konkreten Dokumentation umsetzen. Dort fehlende Originalbilder bei Bedarf nachreichen.
 5. Die neue technische Zielarchitektur (WebDAV ↔ SQLite-Single-Writer) berührt **nicht** das freigegebene Oberflächenkonzept.
+
+## Interaktive Referenz (rekonstruiert)
+
+Zusätzlich zum **verbindlichen Originalbild der Startseite** liegen nun [sieben getrennte, bedienbare HTML-Ansichten](demo/README.md) im Unterordner [`demo/`](demo/index.html). Alle nutzen [`design.css`](demo/design.css) und [`preview.js`](demo/preview.js), funktionieren vollständig lokal und **führen keine Nextcloud-Anfragen aus**.
+
+Die alten ausführbaren Chat-Vorschauen wurden **nicht** originalgetreu als Quelltext wiederbeschafft. Die HTML-Dateien sind nach `docs/UI-KONZEPT.md` und den bestätigten UX-Regeln rekonstruierte Beispiele. Codex kann sie zur visuellen/Interaktionsorientierung nutzen, aber **nicht** als neue unkontrollierte Festlegung oder als produktiven Backendcode ansehen. Für die Startseite bleibt das [Originalbild](korbiva-startseite-freigegeben.jpg) maßgeblich.
+
