@@ -135,3 +135,34 @@ Wenn beide Konten die exakt gleichen zwei Artikel sehen und die Inbox wieder lee
 4. Gleichzeitige Änderungen an *demselben* Artikel, Ausfälle, Neustarts und Archiv-/Restore-Prozesse unabhängig testen.
 
 **Bis dahin: Prototyp, nicht für produktive Einkaufslisten verwenden.**
+
+
+## Live-Ergebnis: Zwei-Konten-Demo am 13.11.2026
+
+**Vom Nutzer auf der eigenen Nextcloud ausgeführt – alle für diese Demo vorgesehenen Schritte erfolgreich.** Die gemeinsamen Pilotordner wurden von beiden Konten mit identischer Datei-ID gesehen; vor Beginn waren Inbox und Pilot-DB leer.
+
+| Prüfschritt | Gemeldetes Live-Ergebnis |
+|---|---|
+| Zwei parallele Uploads aus Konto A und B | **PASS**, beide WebDAV-`PUT`-Neuerstellungen HTTP **201** |
+| SQLite verarbeitet neu eingereichte Änderungen | **2 neu**, **0 bekannt**, **0 Lücken** |
+| Kontrollierter Fehler nach SQLite-COMMIT, vor Veröffentlichung | **OK**, ausgelöst |
+| Nächster Worker-Durchlauf | **0 neu**, **2 bekannt**, **0 Lücken** |
+| Snapshot-Veröffentlichung | **Version 2**, **211 Byte**; durch GET verifiziert |
+| Auftragsbereinigung | **2** bestätigte Dateien bereinigt |
+| Beide Nextcloud-Konten lesen denselben Snapshot | **PASS**, die zwei Probeartikel enthalten |
+| Derselbe Auftrag von Gerät A nochmals eingereicht | **0 neu**, **1 bekannt**, **0 Lücken** |
+| Wiederholte Snapshot-Veröffentlichung und Bereinigung | **Version 2**, **211 Byte**, **1** Datei bereinigt |
+| Endprüfung: Keine doppelte Übernahme | **PASS** |
+| Lokale SQLite-Datei außerhalb Nextcloud Files | `~/Korbiva-PilotData/pilot.sqlite3` |
+
+**Interpretation:** Die grundlegende Mehrbenutzer-Pipeline „zwei getrennte JSON-Aufträge → ein SQLite-Writer → bestätigter gemeinsamer JSON-Zustand“ ist auf der konkreten Nextcloud im kontrollierten Versuch erfolgreich. Die Live-Prüfung ist stärker als die Offline-Unit-Tests, beweist aber **noch nicht** produktive Ausfallsicherheit oder vollständige Android-Synchronisierung. Der Fehler wurde *im selben Python-Prozess simuliert*, nicht durch echtes Beenden oder Crash des Servers. Der Server schreibt ausschließlich in die Pilot-DB und den vorher ausdrücklich angelegten Pilotordner; die früheren Nextcloud-Tables-Daten werden nicht verändert.
+
+**Vor Produktivsetzung weiterhin offen:**
+- echter Prozessneustart, Netzwerkverlust vor/nach PUT und unklare Serverantworten;
+- dauerhafter Single-Writer-Prozess (systemd), Secret-Speicherung und Monitoring;
+- Operationen `update`, `check`, `undo`, `delete`, Einkaufsabschluss, Historie/Restore, Konflikte bei demselben Artikel;
+- robuste gerätespezifische Queue/Sequenzen und Berechtigungstrennung (nur eigener Inbox-Schreibzugriff, Snapshot lesend);
+- Backups der SQLite-Datei inkl. WAL, Wiederherstellung, Journal-Retention, Nextcloud-Dateiversionen und Papierkorb-Wachstum.
+
+**Entscheidungsstatus:** Erfolgreicher Architektur-Pilot. Die bisher in `AGENTS.md` und `README.md` festgelegte Tables-Zielarchitektur wurde **noch nicht** überschrieben: Diese Umstellung auf einen eigenen kleinen Worker muss erst ausdrücklich als neue Projektentscheidung bestätigt werden.
+
