@@ -2,7 +2,7 @@
 
 **Stand: 13.11.2026. Status: NEUE TECHNISCHE ZIELARCHITEKTUR, fachliche Regeln weiterhin aus den bestehenden UX-Dokumenten.**
 
-> **Codex: Hier beginnen.** Dieses Dokument ist der verbindliche Integrationsvertrag für die Entwicklung der Android-App. Bei Widersprüchen mit früheren Tabellen- oder Sperrenentwürfen hat dieses Dokument Vorrang. Der bestehende [Pilot](SINGLE-WRITER-PILOT.md) demonstriert das Prinzip, ist **kein vollständiges API-v1-Produktprotokoll**.
+> **Codex: Hier beginnen.** Dieses Dokument ist der verbindliche Integrationsvertrag für die Entwicklung der Android-App. Bei Widersprüchen mit früheren Tabellen- oder Sperrenentwürfen hat dieses Dokument Vorrang. Der bestehende [Pilot auf Draft-PR #5](https://github.com/Bhomas86/Korbiva/blob/test/single-writer-webdav-pilot/docs/SINGLE-WRITER-PILOT.md) demonstriert das Prinzip, ist **kein vollständiges API-v1-Produktprotokoll**.
 
 ## A. Was beschlossen, bestätigt und noch zu entwickeln ist
 
@@ -204,7 +204,7 @@ UI-Aktion
 
 **Codex kann JETZT Android entwickeln**, unabhängig von der späteren Worker-Implementierung: Login Flow v2, Room-State/Outbox, versionierten SyncTransport, Fake-Transport + Contract-Fixtures, UI nach bestehenden Fach-/Design-Dokumenten, 2s-Undo, Konflikt-/Syncstatus. **Keinen direkten Nextcloud-Tables-Client implementieren**; auch nicht eigenmächtig den Pilot-Protokollcode übernehmen.
 
-**Worker (separater Entwicklungsstrang):** bestehender [Single-Writer-Pilot](../tools/korbiva_sync_pilot.py) auf dem Branch \`test/single-writer-webdav-pilot\` ist der technische Ausgangspunkt. Das vollständige v1-Format einschließlich Receipts, dynamischer Geräteordner, fachlicher Revisionen, Rechteisolation, systemd-Dauerbetrieb und tatsächlichem Prozess-Crash-Recovery muss dort als eigener prüfbarer PR entwickelt werden. Bis dahin **keine produktiven Server-/Nextcloud-Änderungen**.
+**Worker (separater Entwicklungsstrang):** bestehender [Single-Writer-Pilot im separaten GitHub-Branch](https://github.com/Bhomas86/Korbiva/blob/test/single-writer-webdav-pilot/tools/korbiva_sync_pilot.py) auf dem Branch \`test/single-writer-webdav-pilot\` ist der technische Ausgangspunkt. Das vollständige v1-Format einschließlich Receipts, dynamischer Geräteordner, fachlicher Revisionen, Rechteisolation, systemd-Dauerbetrieb und tatsächlichem Prozess-Crash-Recovery muss dort als eigener prüfbarer PR entwickelt werden. Bis dahin **keine produktiven Server-/Nextcloud-Änderungen**.
 
 ## J. Historische Unterlagen
 
