@@ -1,0 +1,33 @@
+name: Korbiva single-writer sync pilot – offline
+
+on:
+  push:
+    branches:
+      - test/single-writer-webdav-pilot
+  pull_request:
+    paths:
+      - 'tools/korbiva_sync_pilot.py'
+      - 'tools/tests/test_korbiva_sync_pilot.py'
+      - '.github/workflows/single-writer-pilot.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Python Syntax
+        run: python3 -m py_compile tools/nextcloud_api_check.py tools/korbiva_sync_pilot.py
+      - name: Offline unit tests
+        run: python3 -m unittest discover -s tools/tests -p 'test_korbiva_sync_pilot.py' -v
