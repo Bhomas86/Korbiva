@@ -1,7 +1,7 @@
 # Korbiva – Android-Oberflächenkonzept (Entwurf)
 
 **Stand:** 11.11.2026  
-**Status:** Erster UX-Entwurf zur gemeinsamen Abstimmung, **nicht** als endgültiges Layout beschlossen. **Entschieden: Die Listenübersicht ist vorerst der Startbildschirm.** Keine Android-Implementierung und kein neues Backend.
+**Status:** UX-Entwurf mit teilweise eingefrorenen/abgenommenen Abschnitten. **Entschieden: Die Listenübersicht ist Startbildschirm.** Der neue technische Backend-Vertrag vom 13.11.2026 steht in [SYNC-API-V1.md](SYNC-API-V1.md); die nachfolgenden technischen Tabellen-/Sperrbegriffe wurden abgelöst, ohne UI-Freigaben zu verändern.
 
 ## Designziele
 
@@ -85,7 +85,7 @@ Brot                          —         ...
 - Kopf: gewählte **Geschäftskette** (keine Filiale), **Nutzerkürzel** der genau hier im Vordergrund anwesenden Teilnehmer (etwa runde „A“ und „B“-Avatare).
 - Etwas darunter kompakter Schalter `Gewohnheit | Alphabetisch`; gewünschte Ordnung beim Eintritt festlegen und **während der Sitzung nicht dynamisch umsortieren**. Anderer Teilnehmer darf eigene Anzeigepräferenz haben, alle teilen denselben Kaufstatus.
 - Eine einzige sichtbare **Einkaufsliste** aus Geschäftsliste und Allgemein. Identische `product_uuid` als **eine Zeile**, addierbare Mengen zusammenrechnen; Herkunft weiterhin getrennt. Bei inkompatiblen Einheiten statt falscher Summe klaren zusammengesetzten Mengentext anzeigen.
-- **Großflächiger Tap auf die Zeile** = gesamter Artikel gekauft. **2 Sekunden** lokal abgehakt, erneuter Tap oder Undo hebt auf. Erst danach prüfen/gesichert an Tables übertragen; zweites Gerät sieht bestätigten Status nach Sync.
+- **Großflächiger Tap auf die Zeile** = gesamter Artikel gekauft. **2 Sekunden** lokal abgehakt, erneuter Tap oder Undo hebt auf. Erst danach als WebDAV-Mutationsauftrag an den Single-Writer senden und serverseitiges Receipt/Snapshot abwarten; zweites Gerät sieht bestätigten Status nach Sync.
 - Einkaufszeile zeigt grundsätzlich **kein offenes Mengeneingabefeld**; seltene Aktion „Teilmenge gekauft“ im diskreten Kontextmenü. Tap darf nicht durch ein Detail-Öffnen konkurriert werden.
 - Gekaufte Artikel verschwinden aus offenen Positionen und wandern in einen unten **eingeklappten kompakten Einkaufswagen** `Einkaufswagen · N`; dort Tap = gemeinsamen Kauf rückgängig, inklusive aller Herkunftsanteile.
 - Deutlich erreichbare, aber gegen Fehltaps geschützte Aktion `Einkauf abschließen` **unterhalb des Einkaufswagens**. Vor Abschluss eine kompakte Zusammenfassung `X gekauft · Y offen (bleiben auf Listen)`; dann bewusst bestätigen. Ein berechtigter Benutzer schließt für beide ab; der andere erhält Hinweis mit abschließender Person und kann die Sitzung nicht doppelt schließen.
@@ -275,8 +275,8 @@ Listen              Einkaufen           Verlauf
 ## Spätere Geschäftslogos aus Website-Favicons (beschlossenes Konzept, noch nicht umgesetzt)
 
 - Geschäft erhält optional eine **Website-Adresse**. Bei Neuanlage oder einer ausdrücklich ausgelösten Aktion „Logo suchen/aktualisieren“ sucht die Android-App **einmalig** nach dem offiziellen Website-Favicon (`rel=icon`, `apple-touch-icon`, ggf. `/favicon.ico`). Wenn mehrere Bilder gefunden werden, bevorzugt sie ein ausreichend aufgelöstes quadratisches Icon; bei Unklarheit Auswahl anbieten.
-- Logo nach Typ-/Größenprüfung und sicherer Dekodierung in ein kleines PNG/WebP umwandeln und **einmalig per authentifiziertem Nextcloud-WebDAV in einen gemeinsamen, für beide Benutzer freigegebenen Ordner** speichern (z. B. `Korbiva/Logos/<store_uuid>.png`). Kein neuer Dienst, keine eigene Server-App, kein öffentlicher Sharing-Link. Die benötigte Freigabe/Berechtigung auf Nextcloud Files zusätzlich zu Tabellenfreigaben einrichten und später testen.
-- In **Nextcloud Tables → Geschäfte** nur Website, **stabile relative Dateireferenz** und Logo-Version speichern. Zweites Konto/Neugerät lädt die Datei automatisch bei erster Anzeige bzw. Versionsänderung aus Nextcloud und speichert einen lokalen Cache. **Keine Neusuche im Internet bei normalen App-Starts oder Polling**, keine background Sync bei geschlossener App.
+- Logo nach Typ-/Größenprüfung und sicherer Dekodierung in ein kleines PNG/WebP umwandeln und **einmalig per authentifiziertem Nextcloud-WebDAV in einen gemeinsamen, für beide Benutzer freigegebenen Ordner** speichern (z. B. `Korbiva/Logos/<store_uuid>.png`). Der bereits beschlossene zentrale Single-Writer ist der einzige zuständige Backend-Dienst; keine zusätzliche Nextcloud-App und kein öffentlicher Sharing-Link. Die benötigte Freigabe/Berechtigung auf Nextcloud Files passend zu den neuen Worker-/Inbox-Schreibrechten einrichten und später testen.
+- Im vom Worker verwalteten **SQLite-Fachobjekt Geschäft** nur Website, **stabile relative Dateireferenz** und Logo-Version speichern. Zweites Konto/Neugerät lädt die Datei automatisch bei erster Anzeige bzw. Versionsänderung aus Nextcloud und speichert einen lokalen Cache. **Keine Neusuche im Internet bei normalen App-Starts oder Polling**, keine background Sync bei geschlossener App.
 - Solange noch kein Logo gespeichert ist, der Download fehlschlägt oder die Verbindung fehlt, weiter das bisherige **sanft-pastellfarbene Kürzel** im quadratischen Symbolfeld darstellen. Logo ist optional und darf weder Einkauf noch Planung blockieren.
 - Logo wird **nur innerhalb des bisherigen Geschäfts-Iconfeldes links** statt des Buchstabens dargestellt. Kartenform, sanfte Farben, Namen, Artikelzahlen und separater Einkaufswagen rechts bleiben erhalten. Kopfteil, „Aktueller Einkauf“, „Allgemein“ und Fußzeile sind eingefroren.
 - **Sicherheitsregeln:** Nur HTTPS, Redirects begrenzen, keine internen/lokalen Host-Adressen, Dateigrößen- und Auflösungslimits, keine unkontrollierte Einbettung fremder SVG/HTML-Daten. App lädt nur verifizierte Bildtypen, schreibt nicht unter vom Webserver gelieferten Dateinamen.
@@ -320,7 +320,7 @@ Das ist eine **gezielte Korrektur einer ansonsten angenommenen Designrichtung**,
 - Logo mit sicherem, nicht verzerrendem `ContentScale.Fit`, ausreichendem Kontrast/ruhigem Container und begrenzten Dimensionen anzeigen. Für Screenreader bleibt die Geschäftsbezeichnung als semantisches Label vorhanden.
 - Fehlt das Logo, ist es ungültig oder vorübergehend nicht geladen, bleibt **der Geschäftsname in Textform** sichtbar. Bei der allgemeinen Liste steht weiterhin „Allgemein“ bzw. „Allgemeine Liste“ als Text.
 - Die **untere Schaltfläche behält ausdrücklich ihren Text** „Bei [Geschäft] einkaufen“, auch wenn oben nur das Logo steht; neben dem Text das **einheitliche Einkaufswagen-Icon der Übersicht** verwenden.
-- Keine neue Serverfunktion: bereits vorgesehenes Logo-Favicon per gemeinsamem WebDAV-Files-Ordner und Tables-Dateireferenz, geräteübergreifender Cache. Siehe Abschnitt „Spätere Geschäftslogos“.
+- Keine neue Logo-Serverfunktion: bereits vorgesehenes Favicon per gemeinsamem WebDAV-Files-Ordner und SQLite-Fachobjekt-Dateireferenz, geräteübergreifender Cache. Siehe Abschnitt „Spätere Geschäftslogos“.
 
 **Nicht beschlossen:** Dass der Rest der Android-App bereits endgültig gestaltet ist. Der Nutzer hat nur die Vorbereitungsansicht mit den genannten Anpassungen bestätigt.
 
@@ -385,7 +385,7 @@ Die typografische genaue Positionierung von Status-/Sortierzeile, Einkaufswagen 
 - Ein separater, eindeutiger grüner Aktionsbutton **„Einkauf abschließen“**, nicht automatisch bei letzter Abhakung auslösen. Der Button darf nicht versehentlich über nahe Zeilen-Taps aktiviert werden.
 - Ein Tippen öffnet eine **kompakte Bestätigung** (z. B. Bottom Sheet); zeigt Geschäft, **X gekauft · Y noch offen**, und den ausdrücklichen Hinweis **„Offene Artikel bleiben auf ihren Listen“**. Keine technischen Begrifflichkeiten wie Tables, UUID oder Listenherkunft im normalen Dialog.
 - Aktionen **„Weiter einkaufen“** und **„Einkauf abschließen“**; die zweite startet tatsächlich Abschluss/Archivierung. Vor der finalen Aktion muss die App den letzten serverseitig bestätigten Stand prüfen.
-- Solange auf diesem oder einem anderen Gerät bestätigte Änderungen/Archivoperationen unterwegs sind, oder der aktuelle Zustand nicht sicher bestimmbar ist, **keinen scheinbar erfolgreichen Abschluss** melden. Bereits laufende serverseitige Schreibvorgänge unter derselben später zu prüfenden Schreibkoordination sequenziell fertigstellen. Lokale 2-Sekunden-Aktionen auf fremden Geräten sind nicht sichtbar; wenn die Session unterdessen geschlossen wurde, müssen sie dort deutlich als **nicht übernommen** erscheinen.
+- Solange auf diesem oder einem anderen Gerät bestätigte Änderungen/Archivoperationen unterwegs sind, oder der aktuelle Zustand nicht sicher bestimmbar ist, **keinen scheinbar erfolgreichen Abschluss** melden. Bereits laufende serverseitige Schreibvorgänge ausschließlich im Single-Writer sequenziell und transaktional abschließen. Lokale 2-Sekunden-Aktionen auf fremden Geräten sind nicht sichtbar; wenn die Session unterdessen geschlossen wurde, müssen sie dort deutlich als **nicht übernommen** erscheinen.
 - **Ein berechtigter Teilnehmer schließt für beide**; kein zusätzliches zweites OK. Der andere erhält beim nächsten Sync einen Hinweis „Einkauf von [Anzeigename/Kürzel] abgeschlossen“ und kann keine weiteren Käufe in die geschlossene Sitzung schreiben.
 - Bei 0 gekauften Artikeln zunächst nicht einfach eine leere Historie erzeugen: Rückfrage bzw. nicht abschließen, solange keine bestätigten Käufe vorhanden sind; stattdessen „Zurück zur Liste“ anbieten. **Diese letzte UX-Regel ist noch zur Abstimmung offen** und darf keine bestehende fachliche Regel stillschweigend übersteuern.
 - Bei technischem Fehler oder unvollständigem Archivierungsvorgang verständlichen Fehler-/Wiederaufnahmezustand zeigen; **keine doppelte Archivierung** oder heimliche Mengenänderung. Schreibjournal wie in [DATENMODELL.md](DATENMODELL.md).
@@ -420,7 +420,7 @@ Die typografische genaue Positionierung von Status-/Sortierzeile, Einkaufswagen 
 - **Vorläufige UX-Regel:** Abschlussbutton erst aktiv, wenn mindestens ein serverseitig bestätigter Kauf existiert. Der Nutzer bestätigte das insgesamt vorgestellte Konzept; ein gesonderter Workflow für vollständig leere Einkäufe ist nicht erforderlich, solange kein Anwendungsfall entsteht.
 - Das Farb- und Iconkonzept der bereits akzeptierten Ansichten wird beibehalten. Keine Listenherkunft in normalen Einkaufszeilen oder im Abschlussdialog.
 
-**Nicht mit dieser UI-Freigabe bestätigt:** Tatsächliche technische Zuverlässigkeit der noch ungetesteten Nextcloud-Schreibsperre, atomarer Abschluss oder die bereits implementierte App. Diese Punkte bleiben ausdrücklich offen.
+**Nicht mit dieser UI-Freigabe bestätigt:** produktive SQLite-Worker-Implementierung, fachlich atomarer Einkaufsabschluss und bereits fertige Android-App. Die neue WebDAV-/SQLite-Architektur ist in [SYNC-API-V1.md](SYNC-API-V1.md) spezifiziert; ein isolierter Live-Pilot war erfolgreich.
 
 **Nächster UI-Bereich:** „Verlauf“ mit Einkaufsarchiv, Einkaufsdetails und sicherer Wiederherstellung.
 
