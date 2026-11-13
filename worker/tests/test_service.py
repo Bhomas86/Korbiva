@@ -238,6 +238,13 @@ allow_writes = false
                 with WriterLock(self.db):
                     pass
 
+    def test_two_path_spellings_cannot_run_parallel_workers(self):
+        alias = str(self.root / "storage" / ".." / "storage" / "pilot.sqlite3")
+        with WriterLock(self.db):
+            with self.assertRaisesRegex(ConfigError, "Bereits ein Worker"):
+                with WriterLock(alias):
+                    pass
+
     def test_only_private_password_file_is_allowed(self):
         path = self.root / "password"
         path.write_text("not-real-secret\n", encoding="utf-8")
