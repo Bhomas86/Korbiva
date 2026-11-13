@@ -159,7 +159,9 @@ class AllowedTransport:
 class WriterLock:
     """Advisory single-host lock held across ALL DB and cloud publication."""
     def __init__(self, dbpath):
-        self.path = Path(str(dbpath) + ".worker-lock")
+        # Canonical path avoids multiple lockfiles for the same SQLite file
+        # when two process configs use different ../ or symlinked parents.
+        self.path = Path(str(Path(dbpath).expanduser().resolve()) + ".worker-lock")
         self.handle = None
 
     def __enter__(self):
