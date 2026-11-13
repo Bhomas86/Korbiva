@@ -30,3 +30,8 @@ jobs:
         run: python3 -m py_compile worker/engine.py worker/processor.py worker/webdav.py worker/service.py
       - name: Worker core unit tests
         run: python3 -m unittest discover -s worker/tests -p 'test_*.py' -v
+      - name: CLI entrypoint and systemd staging unit syntax
+        run: |
+          python3 -m worker.service --help
+          cp deploy/systemd/korbiva-worker.service.example /tmp/korbiva-worker.service
+          systemd-analyze verify /tmp/korbiva-worker.service
