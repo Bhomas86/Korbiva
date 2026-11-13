@@ -178,6 +178,24 @@ class NextcloudDav:
         expected = urllib.parse.urlsplit(self._url(*parts)).path
         return _children(_xml_entries(body), expected, required_folder=folders)
 
+    def verify_folder(self, *parts):
+        """Read-only Depth:0 check; never MKCOL or modify arbitrary folders."""
+        status, payload, _ = self._req(
+            "PROPFIND", parts, PROPFIND, {"Depth": "0"},
+            max_response=MAX_XML)
+        if status != 207:
+            raise SyncError("Erforderlicher DAV-Ordner nicht erreichbar: HTTP " +
+                            str(status))
+        expected = urllib.parse.urlsplit(self._url(*parts)).path.rstrip("/")
+        entries = _xml_entries(payload)
+        if len(entries) != 1:
+            raise SyncError("PROPFIND-Ordnerprüfung nicht eindeutig")
+        href, folder, _ = entries[0]
+        if (urllib.parse.unquote(urllib.parse.urlsplit(href).path.rstrip("/"))
+                != expected or not folder):
+            raise SyncError("Falscher Nextcloud-Ordner")
+        return True
+
     def list_devices(self):
         devices = self._list(("inbox",), folders=True)
         if any(not DEVICE.fullmatch(x) for x in devices):
@@ -233,9 +251,28 @@ class NextcloudDav:
         self._publish_verified(("state", "current.json"), data)
 
     def publish_receipt(self, device, filename, data):
+        """Receipts are immutable. Safe repeated publishing after a crash."""
         self._validate_device(device)
         self._validate_filename(filename)
-        self._publish_verified(("receipts", device, filename), data)
+        if not isinstance(data, bytes) or len(data) > MAX_COMMAND:
+            raise SyncError("Receipt zu groß")
+        parts = ("receipts", device, filename)
+        status, old, _ = self._req("GET", parts, max_response=MAX_COMMAND)
+        if status == 200:
+            if old != data:
+                raise SyncError("Bereits vorhandenes Receipt stimmt nicht überein")
+            return
+        if status != 404:
+            raise SyncError("Receipt-Status unklar: HTTP " + str(status))
+        code, _, _ = self._req(
+            "PUT", parts, data=data, headers={"If-None-Match": "*"},
+            max_response=0)
+        # HTTP 412 may be a competing/out-of-order publication. Verify it.
+        if code not in (201, 412):
+            raise SyncError("Receipt-Upload fehlgeschlagen: HTTP " + str(code))
+        check, received, _ = self._req("GET", parts, max_response=MAX_COMMAND)
+        if check != 200 or received != data:
+            raise SyncError("Receipt wurde nicht bytegenau bestätigt")
 
     def delete_processed(self, device, filename, expected):
         """Delete only exact expected bytes, conditionally on strong DAV ETag."""
