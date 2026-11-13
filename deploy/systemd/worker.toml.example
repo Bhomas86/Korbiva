@@ -1,0 +1,21 @@
+# STAGING ONLY. The Nextcloud folder must be dedicated to API-v1 tests.
+# This is NOT the old Korbiva-Pilot folder from the a/b schema test.
+[nextcloud]
+url = "https://cloud.example"
+username = "korbiva-worker"
+mount = "Korbiva-Worker-Test"
+# A manually executed check may use password_file = "/home/operator/.config/korbiva/password"
+# A systemd service instead reads CREDENTIALS_DIRECTORY/nextcloud-password.
+
+[worker]
+database = "/var/lib/korbiva/sync-v1.sqlite3"
+poll_seconds = 5
+# Device UUIDs, not Nextcloud usernames. Provision matching inbox/receipts dirs.
+devices = [
+  "aaaaaaaaaaaa4aaa8aaaaaaaaaaaaaaa",
+  "bbbbbbbbbbbb4bbb8bbbbbbbbbbbbbbb",
+]
+
+[safety]
+test_only = true
+allow_writes = false  # MUST remain false until the two accounts and DAV ACLs have been checked
