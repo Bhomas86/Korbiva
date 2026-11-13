@@ -70,6 +70,22 @@ Echte HTTP-WebDAV-Tests als `Test-User` mit App-Passwort bestätigten:
 
 **Codex kann unabhängig die Android-Anmeldung und den WebDAV-/Room-Sync-Transport auf `main` entwickeln**, unter dem verbindlichen `docs/SYNC-API-V1.md`-Vertrag. Die Worker-Live-Tests sind kein Hinweis, dass bereits ein fertiger Produktivserver oder die komplette Einkaufsdomäne verfügbar ist. Die Backend-Implementierung bleibt in **Draft PR #7 / Branch `feature/sync-v1-worker-core`**; Änderungen an Worker-Code/Vertrag bitte abstimmen, statt stillschweigend zu divergieren.
 
-Noch zu testen: kontrollierter Restart und vollständiger Prozesskill im Laufpfad, weitere Netzwerk-/HTTP-Ausfälle, echte zeitgleiche PUTs, Restore/Backup-Strategie, Log-/Retention-/Monitoring-Verhalten sowie End-to-End-Sync gegen die Android-App. Das frühe SQLite-Fachmodell unterstützt bislang nur `entry.add`, `entry.quantity.adjust`, `entry.quantity.set`, `entry.remove`; Produkt-/Geschäftsstammdaten, Einkaufsmodus, `trip.*`, Historie und Restore müssen noch implementiert werden. **PR #7 bleibt Draft, kein Merge/Produktionsbetrieb.**
+Noch zu testen: kontrollierter Restart und isolierter SQLite-Backup-/Restore-Test (**wird im parallelen Chat durchgeführt, noch nicht als bestanden dokumentieren**); danach durch Codex: vollständiger Prozesskill im Laufpfad, weitere Netzwerk-/HTTP-Ausfälle, echte zeitgleiche PUTs, automatisierte Sicherung/Restore, Log-/Retention-/Monitoring-Verhalten sowie End-to-End-Sync gegen die Android-App. Das frühe SQLite-Fachmodell unterstützt bislang nur `entry.add`, `entry.quantity.adjust`, `entry.quantity.set`, `entry.remove`; Produkt-/Geschäftsstammdaten, Einkaufsmodus, `trip.*`, Historie und Restore müssen noch implementiert werden. **PR #7 bleibt Draft, kein Merge/Produktionsbetrieb.**
 
 **Für Codex' aktuelle Rückfrage:** *Ja, es gibt neuere Ergebnisse aus dem parallelen Strang, die nicht in main/PR-Quellcode enthalten waren. Sie sind in dieser Übergabedatei auf PR #7 dokumentiert; der relevante Branch ist `feature/sync-v1-worker-core`.*
+
+
+## F. Vereinbarte Aufgabenverteilung ab 13.11.2026
+
+**Nutzer + paralleler Worker-Chat (abschließende manuelle Tests, noch ausstehend):**
+1. `sudo systemctl restart korbiva-worker.service` und anschließend `systemctl is-active`, Journal und `is-enabled` prüfen; kein Boot-Autostart.
+2. SQLite-Sicherung mittels `sqlite3.Connection.backup()` erstellen, dann **nur in einem unabhängigen Testpfad** aus der Sicherung wiederherstellen und Datenintegrität (`PRAGMA integrity_check`), `state_version`, Geräte-Sequenzen, Journaleinträge und fachliche Projektion prüfen. **Niemals die aktive SQLite-DB oder `state/current.json` für den Restore-Test überschreiben.** Ergebnisse nach Nutzerbestätigung hier ergänzen.
+
+**Ab dann vollständig Codex (kein weiterer manueller Ausbau im Worker-Chat geplant):**
+1. **Backend-Fachmodell in Draft PR #7:** Produktnamen/Produkte, Einheiten, Geschäfte, allgemeine und geschäftsspezifische Listen, sichere Listenverschiebungen, Konfliktbehandlung und Migrationen. UUIDs allein reichen für die Android-Oberfläche nicht.
+2. **Einkaufs-Workflow:** `trip.start`, `trip.check_group`, `trip.undo_group`, `trip.finish`, `trip.restore`, kompakter Einkaufswagen, Historie/Archiv/Restore. Bei semantischen Änderungen die API-v1-Dokumentation/Fixtures mit Android konsistent halten. Clientseitiger 2-Sekunden-Undo/Outbox-Delay bleibt Bestandteil des Android-Konzepts.
+3. **Android-Implementierung auf `main`:** Nextcloud Login Flow v2, WebDAV-Transport, Room-bestätigter Snapshot, unveränderliche Outbox pro Gerät, Receipts, ETag/HTTP-Retry, Sequenzen, Konflikt-/Offline-Status, Benutzeroberfläche. Kein direkter SQLite-Zugriff und keine zusätzliche API.
+4. **Ausfall-/Betriebssicherheit:** weitere Live- und automatisierte Tests (wirklich parallele Uploads, SIGKILL des vollständigen `run`-Workers an den Publikationsgrenzen, HTTP 401/403/429/5xx, Quarantäne, Backups/Restore-Prozedur, ACL-/Credentials-Review, Retention, ressourcenschonendes Monitoring und Logs), später kontrollierte Migration vom Staging. **GitHub Actions sparsam nutzen**, insbesondere nicht bei jeder kleinen Zwischenänderung.
+5. **End-to-End-Prüfung mit zwei echten Android-Geräten** und erst danach Vorschlag für produktive Freigabe/Merge. Kein `systemctl enable` oder Produktionsbetrieb ohne gesonderte Freigabe des Nutzers.
+
+**Koordination:** Normativer Sync-Vertrag bleibt `docs/SYNC-API-V1.md` auf `main`. Alle serverseitigen Änderungen zunächst im existierenden Draft PR #7 zusammenführen bzw. darauf aufbauen, nicht unkoordiniert eine zweite inkompatible Worker-Implementierung starten. Die lokale Staging-Synchronisation ist ein Integrationsnachweis, keine Produktivabnahme.
