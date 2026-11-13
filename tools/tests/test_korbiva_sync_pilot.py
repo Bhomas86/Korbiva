@@ -210,6 +210,35 @@ class CoreTests(unittest.TestCase):
         self.assertEqual(r["GAP"], 1)
         self.assertEqual(dav.list_files("a"), [fn2])
         self.assertEqual(json.loads(dav.files[("state", "current.json")])["version"], 0)
+    def test_new_local_db_never_overwrites_existing_cloud_snapshot(self):
+        dav = LocalDav()
+        dav.files[("state", "current.json")] = p.canonical({
+            "schema": 1, "version": 12, "ack": {"a": 7, "b": 5},
+            "items": []
+        })
+        with redirect_stdout(io.StringIO()):
+            with self.assertRaisesRegex(p.PilotError, "neueren Stand"):
+                p.process_inbox(dav, self.db)
+        self.assertEqual(json.loads(dav.files[("state", "current.json")])["version"], 12)
+
+    def test_same_version_different_state_is_rejected(self):
+        dav = LocalDav()
+        dav.files[("state", "current.json")] = p.canonical({
+            "schema": 1, "version": 0, "ack": {"a": 0, "b": 0},
+            "items": [{"id": "x", "name": "stale", "checked": False}]
+        })
+        with redirect_stdout(io.StringIO()):
+            with self.assertRaisesRegex(p.PilotError, "Snapshot-Konflikt"):
+                p.process_inbox(dav, self.db)
+
+    def test_invalid_remote_json_never_overwritten(self):
+        dav = LocalDav()
+        dav.files[("state", "current.json")] = b"unknown content"
+        with redirect_stdout(io.StringIO()):
+            with self.assertRaisesRegex(p.PilotError, "Snapshot ungültig"):
+                p.process_inbox(dav, self.db)
+        self.assertEqual(dav.files[("state", "current.json")], b"unknown content")
+
     def test_first_snapshot_is_constant_size_per_device(self):
         db = p.open_db(self.db)
         try:
