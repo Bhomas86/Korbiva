@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "operation_id": "11111111111141118111111111111111",
+  "device_id": "aaaaaaaaaaaa4aaa8aaaaaaaaaaaaaaa",
+  "sequence": 17,
+  "client_created_at": "2026-11-13T07:45:00Z",
+  "base_state_version": 112,
+  "operation": {
+    "type": "entry.quantity.adjust",
+    "entry_id": "bbbbbbbbbbbb4bbb8bbbbbbbbbbbbbbb",
+    "delta": "2",
+    "unit_id": "cccccccccccc4ccc8ccccccccccccccc"
+  }
+}

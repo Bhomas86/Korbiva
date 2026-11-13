@@ -1,7 +1,7 @@
 # Korbiva – Android-Oberflächenkonzept (Entwurf)
 
 **Stand:** 11.11.2026  
-**Status:** Erster UX-Entwurf zur gemeinsamen Abstimmung, **nicht** als endgültiges Layout beschlossen. **Entschieden: Die Listenübersicht ist vorerst der Startbildschirm.** Keine Android-Implementierung und kein neues Backend.
+**Status:** UX-Entwurf mit teilweise eingefrorenen/abgenommenen Abschnitten. **Entschieden: Die Listenübersicht ist Startbildschirm.** Der neue technische Backend-Vertrag vom 13.11.2026 steht in [SYNC-API-V1.md](SYNC-API-V1.md); die nachfolgenden technischen Tabellen-/Sperrbegriffe wurden abgelöst, ohne UI-Freigaben zu verändern.
 
 ## Designziele
 
@@ -85,7 +85,7 @@ Brot                          —         ...
 - Kopf: gewählte **Geschäftskette** (keine Filiale), **Nutzerkürzel** der genau hier im Vordergrund anwesenden Teilnehmer (etwa runde „A“ und „B“-Avatare).
 - Etwas darunter kompakter Schalter `Gewohnheit | Alphabetisch`; gewünschte Ordnung beim Eintritt festlegen und **während der Sitzung nicht dynamisch umsortieren**. Anderer Teilnehmer darf eigene Anzeigepräferenz haben, alle teilen denselben Kaufstatus.
 - Eine einzige sichtbare **Einkaufsliste** aus Geschäftsliste und Allgemein. Identische `product_uuid` als **eine Zeile**, addierbare Mengen zusammenrechnen; Herkunft weiterhin getrennt. Bei inkompatiblen Einheiten statt falscher Summe klaren zusammengesetzten Mengentext anzeigen.
-- **Großflächiger Tap auf die Zeile** = gesamter Artikel gekauft. **2 Sekunden** lokal abgehakt, erneuter Tap oder Undo hebt auf. Erst danach prüfen/gesichert an Tables übertragen; zweites Gerät sieht bestätigten Status nach Sync.
+- **Großflächiger Tap auf die Zeile** = gesamter Artikel gekauft. **2 Sekunden** lokal abgehakt, erneuter Tap oder Undo hebt auf. Erst danach als WebDAV-Mutationsauftrag an den Single-Writer senden und serverseitiges Receipt/Snapshot abwarten; zweites Gerät sieht bestätigten Status nach Sync.
 - Einkaufszeile zeigt grundsätzlich **kein offenes Mengeneingabefeld**; seltene Aktion „Teilmenge gekauft“ im diskreten Kontextmenü. Tap darf nicht durch ein Detail-Öffnen konkurriert werden.
 - Gekaufte Artikel verschwinden aus offenen Positionen und wandern in einen unten **eingeklappten kompakten Einkaufswagen** `Einkaufswagen · N`; dort Tap = gemeinsamen Kauf rückgängig, inklusive aller Herkunftsanteile.
 - Deutlich erreichbare, aber gegen Fehltaps geschützte Aktion `Einkauf abschließen` **unterhalb des Einkaufswagens**. Vor Abschluss eine kompakte Zusammenfassung `X gekauft · Y offen (bleiben auf Listen)`; dann bewusst bestätigen. Ein berechtigter Benutzer schließt für beide ab; der andere erhält Hinweis mit abschließender Person und kann die Sitzung nicht doppelt schließen.
@@ -204,7 +204,7 @@ Einträge ohne offene Posten bleiben sichtbar und aufrufbar. `0 Artikel` ist kei
 - Ein kompakter Hinweis **„Lidl – Einkauf läuft“** erscheint nur, wenn die Sitzung wirklich `active` und serverseitig bekannt ist; die aktuell aktive Teilnahme eines Nutzers ist dafür **nicht notwendig**.
 - Die Nutzerkürzel, die die **Anwesenheit im Einkaufsmodus** anzeigen, gehören primär in die **Einkaufsansicht**, nicht zwingend in die Listenübersicht. Bei späterer Anzeige auf der Übersicht dieselben Heartbeat-/Frischeregeln beachten, niemals aus der Existenz einer offenen Sitzung Aktivität ableiten.
 - „Fortsetzen“ führt ohne zusätzliche Nachfrage in genau dieselbe `trip_uuid`. Der Abschluss durch einen der Teilnehmer lässt den Hinweis beim nächsten Sync verschwinden.
-- Die App darf zwei parallele Sitzungs-Neuanlagen nicht allein durch UI-Vergabe von einem „Einkauf läuft“-Banner verhindern: Schreibkoordinations-Test und Wiederaufnahme-Logik bleiben erforderlich.
+- Die App darf zwei parallele Sitzungs-Neuanlagen nicht allein durch UI-Vergabe von einem „Einkauf läuft“-Banner verhindern: Der SQLite-Single-Writer muss `trip.start` atomar prüfen und dieselbe Sitzung zurückgeben.
 
 ### E. Leere Zustände, Fehler und Bedienbarkeit
 
@@ -275,8 +275,8 @@ Listen              Einkaufen           Verlauf
 ## Spätere Geschäftslogos aus Website-Favicons (beschlossenes Konzept, noch nicht umgesetzt)
 
 - Geschäft erhält optional eine **Website-Adresse**. Bei Neuanlage oder einer ausdrücklich ausgelösten Aktion „Logo suchen/aktualisieren“ sucht die Android-App **einmalig** nach dem offiziellen Website-Favicon (`rel=icon`, `apple-touch-icon`, ggf. `/favicon.ico`). Wenn mehrere Bilder gefunden werden, bevorzugt sie ein ausreichend aufgelöstes quadratisches Icon; bei Unklarheit Auswahl anbieten.
-- Logo nach Typ-/Größenprüfung und sicherer Dekodierung in ein kleines PNG/WebP umwandeln und **einmalig per authentifiziertem Nextcloud-WebDAV in einen gemeinsamen, für beide Benutzer freigegebenen Ordner** speichern (z. B. `Korbiva/Logos/<store_uuid>.png`). Kein neuer Dienst, keine eigene Server-App, kein öffentlicher Sharing-Link. Die benötigte Freigabe/Berechtigung auf Nextcloud Files zusätzlich zu Tabellenfreigaben einrichten und später testen.
-- In **Nextcloud Tables → Geschäfte** nur Website, **stabile relative Dateireferenz** und Logo-Version speichern. Zweites Konto/Neugerät lädt die Datei automatisch bei erster Anzeige bzw. Versionsänderung aus Nextcloud und speichert einen lokalen Cache. **Keine Neusuche im Internet bei normalen App-Starts oder Polling**, keine background Sync bei geschlossener App.
+- Logo nach Typ-/Größenprüfung und sicherer Dekodierung in ein kleines PNG/WebP umwandeln und **einmalig per authentifiziertem Nextcloud-WebDAV in einen gemeinsamen, für beide Benutzer freigegebenen Ordner** speichern (z. B. `Korbiva/Logos/<store_uuid>.png`). Der bereits beschlossene zentrale Single-Writer ist der einzige zuständige Backend-Dienst; keine zusätzliche Nextcloud-App und kein öffentlicher Sharing-Link. Die benötigte Freigabe/Berechtigung auf Nextcloud Files passend zu den neuen Worker-/Inbox-Schreibrechten einrichten und später testen.
+- Im vom Worker verwalteten **SQLite-Fachobjekt Geschäft** nur Website, **stabile relative Dateireferenz** und Logo-Version speichern. Zweites Konto/Neugerät lädt die Datei automatisch bei erster Anzeige bzw. Versionsänderung aus Nextcloud und speichert einen lokalen Cache. **Keine Neusuche im Internet bei normalen App-Starts oder Polling**, keine background Sync bei geschlossener App.
 - Solange noch kein Logo gespeichert ist, der Download fehlschlägt oder die Verbindung fehlt, weiter das bisherige **sanft-pastellfarbene Kürzel** im quadratischen Symbolfeld darstellen. Logo ist optional und darf weder Einkauf noch Planung blockieren.
 - Logo wird **nur innerhalb des bisherigen Geschäfts-Iconfeldes links** statt des Buchstabens dargestellt. Kartenform, sanfte Farben, Namen, Artikelzahlen und separater Einkaufswagen rechts bleiben erhalten. Kopfteil, „Aktueller Einkauf“, „Allgemein“ und Fußzeile sind eingefroren.
 - **Sicherheitsregeln:** Nur HTTPS, Redirects begrenzen, keine internen/lokalen Host-Adressen, Dateigrößen- und Auflösungslimits, keine unkontrollierte Einbettung fremder SVG/HTML-Daten. App lädt nur verifizierte Bildtypen, schreibt nicht unter vom Webserver gelieferten Dateinamen.
@@ -320,7 +320,7 @@ Das ist eine **gezielte Korrektur einer ansonsten angenommenen Designrichtung**,
 - Logo mit sicherem, nicht verzerrendem `ContentScale.Fit`, ausreichendem Kontrast/ruhigem Container und begrenzten Dimensionen anzeigen. Für Screenreader bleibt die Geschäftsbezeichnung als semantisches Label vorhanden.
 - Fehlt das Logo, ist es ungültig oder vorübergehend nicht geladen, bleibt **der Geschäftsname in Textform** sichtbar. Bei der allgemeinen Liste steht weiterhin „Allgemein“ bzw. „Allgemeine Liste“ als Text.
 - Die **untere Schaltfläche behält ausdrücklich ihren Text** „Bei [Geschäft] einkaufen“, auch wenn oben nur das Logo steht; neben dem Text das **einheitliche Einkaufswagen-Icon der Übersicht** verwenden.
-- Keine neue Serverfunktion: bereits vorgesehenes Logo-Favicon per gemeinsamem WebDAV-Files-Ordner und Tables-Dateireferenz, geräteübergreifender Cache. Siehe Abschnitt „Spätere Geschäftslogos“.
+- Keine neue Logo-Serverfunktion: bereits vorgesehenes Favicon per gemeinsamem WebDAV-Files-Ordner und SQLite-Fachobjekt-Dateireferenz, geräteübergreifender Cache. Siehe Abschnitt „Spätere Geschäftslogos“.
 
 **Nicht beschlossen:** Dass der Rest der Android-App bereits endgültig gestaltet ist. Der Nutzer hat nur die Vorbereitungsansicht mit den genannten Anpassungen bestätigt.
 
@@ -333,7 +333,7 @@ Das ist eine **gezielte Korrektur einer ansonsten angenommenen Designrichtung**,
 - **Kopfzeile:** Grün, Zurücknavigation und kleiner Modus-Titel „EINKAUFEN“. Geschäftsname anzeigen; wenn das zuvor einmalig importierte Website-Logo in Nextcloud Files vorhanden ist, das Logo **statt des ausgeschriebenen Geschäftstexts** darstellen (Textfallback, barrierefrei beschriftet). Rechts kompakte runde **Nutzerkürzel** der aktuell in dieser Einkaufsansicht im Vordergrund anwesenden Benutzer; Anwesenheit ≠ Schreibsperre.
 - **Sortierwahl:** Ruhige kompakte Umschaltung „Gewohnheit | Alphabetisch“. Der Wechsel erfolgt bewusst vom Benutzer; **keine automatische Neusortierung während des Einkaufs**.
 - **Offene Artikel:** Große, kompakte, einhändig antippbare Zeilen mit Checkbox-Symbol links, Name und Menge rechts. Einheit und Menge dürfen auch bei großen Android-Schriftgrößen vollständig lesbar bleiben. Identische Produkte aus Allgemein und Geschäft **eine sichtbare Zeile**, Mengen zusammenrechnen. **Keine Listenherkunft im Einkaufsmodus anzeigen**, auch nicht als Unterzeile oder Badge; Herkunft ausschließlich in bei Bedarf geöffneten Artikeldetails. Die Ansicht konzentriert sich auf Name, Menge und Abhaken.
-- **Primäraktion:** Tap auf gesamte Zeile markiert **alle Herkunftsanteile** als gekauft. **2 Sekunden lokal abhakbar/rückgängig**, erst danach aktuelle Quellposten unter gewählter Schreibkoordination abgleichen und nach Nextcloud Tables übertragen. Auf anderem Handy ausschließlich bestätigte Aktionen anzeigen.
+- **Primäraktion:** Tap auf gesamte Zeile markiert **alle Herkunftsanteile** als gekauft. **2 Sekunden lokal abhakbar/rückgängig**, erst danach `trip.check_group` als unveränderlichen WebDAV-Auftrag senden; erst nach Worker-Receipt und bestätigtem Snapshot auf dem anderen Handy anzeigen. Auf anderem Handy ausschließlich bestätigte Aktionen anzeigen.
 - **Einkaufswagen:** Alle bestätigten gekauften Artikel wandern in einen **standardmäßig eingeklappten Bereich** unter der offenen Liste. Eine Zeile/Schaltfläche zeigt „Einkaufswagen · N Artikel“ mit dem **gleichen Einkaufswagen-Icon wie in der bestätigten Startseite**. Aufklappen zeigt die gekauften Artikel; Tap auf gekaufte Gruppe = ihre Quellanteile wiederherstellen. Kein gesonderter Warenkorb pro Benutzer.
 - **Abschlussaktion:** Separater kräftiger, gut lesbarer Button unten „Einkauf abschließen“. Vor dem tatsächlichen Archivieren kompakte Bestätigung mit `X gekauft · Y offen`; klare Erklärung „Offene Artikel bleiben auf ihren Listen“. Ein Benutzer schließt die gemeinsame Session für beide; das andere Handy sieht danach den Abschluss durch diesen Benutzer.
 - **Teilmenge:** Seltene Zusatzaktion über das Kontextmenü einer Zeile, nicht per ständig sichtbarem Mengeneditor. Die priorisierte Herkunftszuordnung entspricht [ZUSAMMENGEFASSTE-ARTIKEL.md](ZUSAMMENGEFASSTE-ARTIKEL.md).
@@ -385,7 +385,7 @@ Die typografische genaue Positionierung von Status-/Sortierzeile, Einkaufswagen 
 - Ein separater, eindeutiger grüner Aktionsbutton **„Einkauf abschließen“**, nicht automatisch bei letzter Abhakung auslösen. Der Button darf nicht versehentlich über nahe Zeilen-Taps aktiviert werden.
 - Ein Tippen öffnet eine **kompakte Bestätigung** (z. B. Bottom Sheet); zeigt Geschäft, **X gekauft · Y noch offen**, und den ausdrücklichen Hinweis **„Offene Artikel bleiben auf ihren Listen“**. Keine technischen Begrifflichkeiten wie Tables, UUID oder Listenherkunft im normalen Dialog.
 - Aktionen **„Weiter einkaufen“** und **„Einkauf abschließen“**; die zweite startet tatsächlich Abschluss/Archivierung. Vor der finalen Aktion muss die App den letzten serverseitig bestätigten Stand prüfen.
-- Solange auf diesem oder einem anderen Gerät bestätigte Änderungen/Archivoperationen unterwegs sind, oder der aktuelle Zustand nicht sicher bestimmbar ist, **keinen scheinbar erfolgreichen Abschluss** melden. Bereits laufende serverseitige Schreibvorgänge unter derselben später zu prüfenden Schreibkoordination sequenziell fertigstellen. Lokale 2-Sekunden-Aktionen auf fremden Geräten sind nicht sichtbar; wenn die Session unterdessen geschlossen wurde, müssen sie dort deutlich als **nicht übernommen** erscheinen.
+- Solange auf diesem oder einem anderen Gerät bestätigte Änderungen/Archivoperationen unterwegs sind, oder der aktuelle Zustand nicht sicher bestimmbar ist, **keinen scheinbar erfolgreichen Abschluss** melden. Bereits laufende serverseitige Schreibvorgänge ausschließlich im Single-Writer sequenziell und transaktional abschließen. Lokale 2-Sekunden-Aktionen auf fremden Geräten sind nicht sichtbar; wenn die Session unterdessen geschlossen wurde, müssen sie dort deutlich als **nicht übernommen** erscheinen.
 - **Ein berechtigter Teilnehmer schließt für beide**; kein zusätzliches zweites OK. Der andere erhält beim nächsten Sync einen Hinweis „Einkauf von [Anzeigename/Kürzel] abgeschlossen“ und kann keine weiteren Käufe in die geschlossene Sitzung schreiben.
 - Bei 0 gekauften Artikeln zunächst nicht einfach eine leere Historie erzeugen: Rückfrage bzw. nicht abschließen, solange keine bestätigten Käufe vorhanden sind; stattdessen „Zurück zur Liste“ anbieten. **Diese letzte UX-Regel ist noch zur Abstimmung offen** und darf keine bestehende fachliche Regel stillschweigend übersteuern.
 - Bei technischem Fehler oder unvollständigem Archivierungsvorgang verständlichen Fehler-/Wiederaufnahmezustand zeigen; **keine doppelte Archivierung** oder heimliche Mengenänderung. Schreibjournal wie in [DATENMODELL.md](DATENMODELL.md).
@@ -420,7 +420,7 @@ Die typografische genaue Positionierung von Status-/Sortierzeile, Einkaufswagen 
 - **Vorläufige UX-Regel:** Abschlussbutton erst aktiv, wenn mindestens ein serverseitig bestätigter Kauf existiert. Der Nutzer bestätigte das insgesamt vorgestellte Konzept; ein gesonderter Workflow für vollständig leere Einkäufe ist nicht erforderlich, solange kein Anwendungsfall entsteht.
 - Das Farb- und Iconkonzept der bereits akzeptierten Ansichten wird beibehalten. Keine Listenherkunft in normalen Einkaufszeilen oder im Abschlussdialog.
 
-**Nicht mit dieser UI-Freigabe bestätigt:** Tatsächliche technische Zuverlässigkeit der noch ungetesteten Nextcloud-Schreibsperre, atomarer Abschluss oder die bereits implementierte App. Diese Punkte bleiben ausdrücklich offen.
+**Nicht mit dieser UI-Freigabe bestätigt:** produktive SQLite-Worker-Implementierung, fachlich atomarer Einkaufsabschluss und bereits fertige Android-App. Die neue WebDAV-/SQLite-Architektur ist in [SYNC-API-V1.md](SYNC-API-V1.md) spezifiziert; ein isolierter Live-Pilot war erfolgreich.
 
 **Nächster UI-Bereich:** „Verlauf“ mit Einkaufsarchiv, Einkaufsdetails und sicherer Wiederherstellung.
 
@@ -443,14 +443,14 @@ Die typografische genaue Positionierung von Status-/Sortierzeile, Einkaufswagen 
 - Status „Einkauf abgeschlossen“ und darunter **sämtliche tatsächlich gekauften Produkte mit Mengen und ursprünglicher Einheit**.
 - **Keine Herkunftshinweise im Normalzustand**; einzelne Eintragsdetails dürfen bei ausdrücklicher Nachfrage die Herkunft „Allgemein“ bzw. Geschäftsliste zeigen.
 - Summierte Produktgruppen können als eine Zeile erscheinen, intern müssen Quelle, Mengenanteile und gebuchter Kauf **unverändert nachverfolgbar** bleiben.
-- Langfristig Daten auch bei Gerätewechsel unverändert aus Nextcloud Tables lesen, keine lokale alleinige Archivspeicherung.
+- Langfristig Daten auch bei Gerätewechsel aus dem vom SQLite-Worker publizierten bestätigten Nextcloud-Snapshot lesen; keine lokale alleinige Archivspeicherung.
 
 ### Versehentlichen Abschluss wiederherstellen
 
 - Im Detail eine nachrangige Aktion „Einkauf wiederherstellen“, **nicht** in jeder Verlaufszeile als prominent platzierter Schnellbutton.
 - Vor tatsächlicher Ausführung eine klare Bestätigung mit Hinweis auf mögliche Zwischenänderungen. App prüft aktuelle, möglicherweise anderweitig bearbeitete Posten und den Zustand der geschlossenen Sitzung.
 - **Keine stillen Überschreibungen, kein blindes Wiederaufrollen**: bei Kollisionen die konkrete Änderung verständlich zeigen und eine sichere Lösung verlangen, falls die technische Konfliktlogik sie nicht eindeutig bearbeiten kann.
-- Wiederherstellung muss idempotent und protokolliert sein, ohne doppelte Auswirkung auf Vorschlags-/Kaufstatistiken. Für Multirow-Operationen gelten Koordination und Journal-/Recovery-Regeln; Nextcloud Tables allein liefert keine transaktionale Garantie.
+- Wiederherstellung muss idempotent und protokolliert sein, ohne doppelte Auswirkung auf Vorschlags-/Kaufstatistiken. Abschluss und Restore sind atomare Fachoperationen im SQLite-Worker samt idempotentem Operationsjournal, nicht viele direkte Tabellenupdates vom Android-Client.
 - Kein Permanently Delete der Artikelstammdaten über diese Aktion.
 - **Entschieden:** „Einkauf wiederherstellen“ **öffnet dieselbe gemeinsame Einkaufssitzung erneut** (dieselbe `trip_uuid`), die zuvor gekauften Produkte erscheinen **weiterhin abgehakt im gemeinsamen Einkaufswagen**, die bei Abschluss nicht gekauften Produkte bleiben weiterhin offen. Die Aktion ist **keine pauschale Rückbuchung** der Käufe als offene Einträge. Im wieder geöffneten Einkauf können Artikel im Wagen einzeln zurückgesetzt, weitere Artikel gekauft und später erneut abgeschlossen werden. Die Historie darf dabei keine doppelt gezählten Käufe aus dem ersten Abschluss enthalten.
 
@@ -485,7 +485,7 @@ Die visuelle Freigabe gilt für die Verlaufsansicht; nicht automatisch für alle
 ### A. Einstellungsseite (verbundenes Smartphone)
 
 1. **Konto:** Avatar/Kürzel und tatsächlicher Nextcloud-Anzeigename, darunter Serveradresse (ggf. gekürzt). „Angemeldet“ nur wenn der Serverzugriff bestätigt wurde; reine lokale Tokenpräsenz reicht nicht aus.
-2. **Nextcloud & gemeinsame Daten:** Kleine Statuszeilen für Verbindung, **gemeinsam freigegebene Nextcloud-Tables-Daten** und – falls Logos aktiviert sind – **gemeinsamen Nextcloud-Files-Logoordner**. Pro Teilprüfung verständlicher Fehlerhinweis mit möglicher Aktion „Erneut prüfen“ oder „Freigabe prüfen“; nicht einfach leere Listen zeigen, wenn Rechte fehlen.
+2. **Nextcloud & gemeinsame Daten:** Kleine Statuszeilen für Verbindung, **gemeinsame Nextcloud-WebDAV-Syncdaten** und – falls Logos aktiviert sind – **gemeinsamen Nextcloud-Files-Logoordner**. Pro Teilprüfung verständlicher Fehlerhinweis mit möglicher Aktion „Erneut prüfen“ oder „Freigabe prüfen“; nicht einfach leere Listen zeigen, wenn Rechte fehlen.
 3. **Synchronisierung:** Letzte **erfolgreiche** Datenabfrage mit Zeit; Klartext „Automatisch nur bei geöffneter App“ und „Offline nur ansehen“. Bei aktiver Ansicht übliches 3–5-Sekunden-Polling (technische Optimierung/Last später prüfen). Keine Hintergrund-Synchronisierung versprechen.
 4. **Geschäfte:** Nur ein **„Geschäfte verwalten“**-Einstieg, der zur bereits vorhandenen Verwaltung in der Listenübersicht bzw. zu den Geschäftseinstellungen führt. Website-Eingabe und **einmaliger Favicon-Import** als Unterfunktion je Geschäft; kein Duplikat der ganzen Geschäfte-UI in Einstellungen.
 5. **Darstellung:** „System“, „Hell“, „Dunkel“ als einfache Auswahl. Persönliche Präferenz lokal pro Smartphone, ändert keine gemeinsamen Nextcloud-Daten; dieselbe semantische Farbpalette im jeweiligen Modus.
@@ -498,11 +498,11 @@ Die visuelle Freigabe gilt für die Verlaufsansicht; nicht automatisch für alle
 2. **HTTPS-Serveradresse manuell eingeben** (leeres Feld mit Beispiel-Platzhalter, z. B. `https://cloud.beispiel.de`; weder öffentliche noch private echte Adresse voreingestellt). Format prüfen und TLS-Zertifikat korrekt validieren; keine unsicheren Zertifikatsausnahmen.
 3. Button **„Mit Nextcloud anmelden“** startet den offiziellen **Login Flow v2** im Standardbrowser. Dort führt Nextcloud den Login samt optionaler 2FA durch; die App selbst fragt **kein Benutzerpasswort** ab.
 4. Nach autorisiertem Rückweg erhält die App ihr eigenes **gerätespezifisches App-Passwort**, speichert es Android-Keystore-geschützt und stellt in einem übersichtlichen Schritt den Datenzugriff fest.
-5. **Gemeinsame Einkaufsdaten finden/auswählen**: App prüft für das angemeldete Nextcloud-Konto die freigegebenen Korbiva-Tables-Strukturen. Sind mehrere passende Datensätze vorhanden, eine eindeutige Auswahl anbieten. Gibt es **keine gültigen Freigaben**, spezifisch auf fehlende Tabellenrechte oder nicht eingerichteten gemeinsamen Bereich hinweisen; **keine stillen leeren Beispieltabellen** oder neue private Datenbestände anlegen.
+5. **Gemeinsame Einkaufsdaten finden/auswählen**: App prüft für das angemeldete Nextcloud-Konto die freigegebenen Korbiva-WebDAV-Syncordner und bestätigten Snapshot. Sind mehrere passende Datensätze vorhanden, eine eindeutige Auswahl anbieten. Gibt es **keine gültigen Freigaben**, spezifisch auf fehlende WebDAV-Lese-/Uploadrechte oder nicht eingerichteten gemeinsamen Bereich hinweisen; **keine stillen leeren Beispiel-Datenbestände** oder neue private Datenbestände anlegen.
 6. **Logoordner/Freigabe separat** prüfen, sofern bereits vorhanden. Fehlende Logos sollen die fachliche Nutzung der Listen nicht verhindern: Kürzel-Fallback und Hinweis, falls die einmalige Logosynchronisation nicht verfügbar ist. Keine öffentlichen Share-Links.
 7. Nach bestandener Tabellenprüfung: **„Fertig – Listen öffnen“**; die **Listenübersicht** ist der Startbildschirm.
 8. **Zweitgerät/Handywechsel:** dieselbe Nextcloud-Adresse eingeben, **mit eigenem Nextcloud-Konto** anmelden und auf den bereits freigegebenen **gemeinsamen Datenbestand** zugreifen; aktiven Stand, Verlauf und optional Logos automatisch nachladen. Kein Datenexport/import und **keine gemeinsame Kennwortweitergabe**. Bei Geräteverlust/wenn altes Handy ausgemustert wird, den alten App-Token über Nextcloud widerrufen.
-9. Die **Freigabe/Tabellenzuordnung** und deren Discovery auf der konkret installierten Tables-Version müssen noch verifiziert werden; nicht von einer durch die öffentliche API garantierten vollautomatischen Erkennung ausgehen. Ein erst später einrichtbarer „Gemeinsamen Bereich verbinden“-Schritt ist dem Nutzer transparent zu zeigen, falls erforderlich; eine manuelle technische ID-Eingabe wird möglichst vermieden.
+9. Die **Freigabe/Verzeichnispfade** und deren Discovery auf der konkreten Nextcloud-Version müssen noch verifiziert werden; nicht von einer durch die öffentliche API garantierten vollautomatischen Erkennung ausgehen. Ein erst später einrichtbarer „Gemeinsamen Bereich verbinden“-Schritt ist dem Nutzer transparent zu zeigen, falls erforderlich; eine manuelle technische ID-Eingabe wird möglichst vermieden.
 
 ### C. Fehler- und Sicherungsfälle
 
@@ -511,7 +511,7 @@ Die visuelle Freigabe gilt für die Verlaufsansicht; nicht automatisch für alle
 - **Freigabe entzogen / 403:** nicht mit Passwortfehler verwechseln; persönliche lokal zwischengespeicherte, nicht mehr berechtigte Daten sicher entfernen.
 - **Manuelle Abmeldung:** Bestätigung „Nur dieses Gerät abmelden; gemeinsame Einkäufe bleiben auf Nextcloud“. Lokale Tokens/Caches entfernen, wenn möglich Gerätetoken serverseitig widerrufen; eventuelles Fehlschlagen der Remote-Widerrufsaktion kenntlich machen.
 - Keine Hintergrundarbeit bei geschlossener App, kein eigener Nextcloud-Serverdienst und keine separate Datenbank.
-- **Sicherheitsprüfung/Tests** vor Implementierungsfreigabe: zwei reale Nextcloud-Konten, 2FA, zweites Gerät, geteilte Tables-IDs und Dateiordner-Rechte, Browser-Rückweg, abgelaufener Token, Netzunterbrechung, Abmeldung.
+- **Sicherheitsprüfung/Tests** vor Implementierungsfreigabe: zwei reale Nextcloud-Konten, 2FA, zweites Gerät, geteilte WebDAV-Datei-/Ordner-IDs und differenzierte Schreib-/Leserechte, Browser-Rückweg, abgelaufener Token, Netzunterbrechung, Abmeldung.
 
 ### D. Vereinfachter Mobildesign-Entwurf
 
@@ -561,7 +561,7 @@ Mit deiner Nextcloud verbinden
 **Vom Nutzer bestätigt:** Die zuletzt vorgestellten Einstellungen und der schlanke Nextcloud-Anmeldeablauf sind visuell und konzeptionell freigegeben.
 
 - Einstellungen über das Profil-Icon, kein vierter Tab; grüne Kopfzeile, weiche Farben und klare Karten.
-- Konto/Kürzel, Nextcloud-Verbindung, gemeinsame Tables-Daten und optionaler gemeinsamer Logoordner; unterschiedliche Fehlerzustände verständlich anzeigen.
+- Konto/Kürzel, Nextcloud-Verbindung, gemeinsamen WebDAV-Synczustand und optionaler gemeinsamer Logoordner; unterschiedliche Fehlerzustände verständlich anzeigen.
 - Synchronisierung nur bei geöffneter App, offline nur lesen; letzter erfolgreicher Abgleich nachvollziehbar.
 - Geschäft verwalten als Einstieg; Logo-Suche später je Geschäft mit Speicherung in gemeinsamen Nextcloud-Dateien.
 - Darstellung lokal pro Smartphone: System, Hell, Dunkel.
@@ -570,4 +570,4 @@ Mit deiner Nextcloud verbinden
 - Zweites oder neues Smartphone mit eigenem Nextcloud-Konto anmelden und denselben freigegebenen Datenbestand laden. Keine Übergabe gemeinsamer Passwörter oder Tokens.
 - Visuelle Freigabe ist kein technischer Nachweis: automatische Datenbestandserkennung, Freigaben, Login-Rücksprung und der Logoordner sind noch real zu prüfen.
 
-**Stand:** Die Hauptansichten Listenübersicht, Vorbereitung, Einkauf, Einkaufswagen und Abschluss, Verlauf/Wiederherstellung sowie Einstellungen/Anmeldung sind konzeptionell abgestimmt. Vor Implementierung sollten API, gemeinsame Rechte und Schreibkoordination geprüft werden.
+**Stand:** Die Hauptansichten Listenübersicht, Vorbereitung, Einkauf, Einkaufswagen und Abschluss, Verlauf/Wiederherstellung sowie Einstellungen/Anmeldung sind konzeptionell abgestimmt. Vor Produktivbetrieb müssen die Sync-API-v1-Implementierung, eindeutige Berechtigungen und der zentrale Worker geprüft werden.

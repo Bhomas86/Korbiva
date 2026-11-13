@@ -1,5 +1,5 @@
 # Korbiva – Nextcloud-Anmeldung und Rechte
-Stand 11.11.2026. **Fachlich vereinbart**; technische Details sind während der Implementierung mit der eingesetzten Nextcloud-Version zu validieren.
+Stand 13.11.2026. **Nextcloud Login Flow v2 bleibt beschlossen; Transport jetzt Nextcloud Files/WebDAV** statt Nextcloud Tables. Technische Details und genaue Freigabestruktur sind vor Produktivbetrieb zu verifizieren.
 
 ## Ziel
 Einmalig anmelden, anschließend ohne regelmäßige erneute Anmeldung die Einkaufsliste nutzen. Jedes Smartphone und jeder Nextcloud-Benutzer besitzt eigene Zugangsdaten, die serverseitig individuell widerrufen werden können. Korbiva enthält im Auslieferungszustand keine Nextcloud-Adresse, keine Benutzerkennung und keine Zugangsdaten.
@@ -30,6 +30,14 @@ Einmalig anmelden, anschließend ohne regelmäßige erneute Anmeldung die Einkau
 | Manuelle Abmeldung | Wenn online, eigenes App-Passwort serverseitig widerrufen; unabhängig vom Serverergebnis lokales Token und lokale Einkaufsdaten löschen; ggf. fehlgeschlagenen Serverwiderruf kenntlich machen |
 | Geräteverlust | Token kann in Nextcloud beim betreffenden Gerät widerrufen werden; verlorenes Gerät muss keinen physischen Zugriff mehr haben |
 | Benutzerwechsel am selben Handy | Alte Identität und deren lokale Daten bereinigen, dann neue Kontoautorisierung verlangen |
+
+## Berechtigungstrennung für neue Sync-API v1
+
+- Das eigene App-Passwort berechtigt das Handy zu **Nextcloud WebDAV**, nicht zum direkten Zugriff auf die SQLite-Datenbank. URLs/Dateipfade/Schema siehe [SYNC-API-V1.md](SYNC-API-V1.md).
+- **Jedes Gerät darf nur seine eigene Inbox beschreiben**, seinen gültigen Snapshots/Receipts lesen; **nur der Worker** darf bestätigte Snapshots und Receipts ändern. Diese Rechte müssen serverseitig über echte Freigaben/ACLs erzwungen werden. Eine bloße `device_id` im JSON ist **keine Authentifizierung**.
+- Der Worker bekommt eine **separate** Nextcloud-Identität oder dediziertes Worker-App-Passwort, das ausschließlich auf dem LXC in systemd Credential bzw. einer mit `0600` geschützten Datei gespeichert wird. Dieses Passwort niemals auf dem Android-Gerät hinterlegen oder mit Endnutzern teilen.
+- Ein einzelner gemeinsamer editierbarer Pilotordner funktioniert für Tests, erfüllt diese Anforderungen aber **nicht**. Keine Produktivfreigabe ohne nachgewiesene Identitäts-/Schreibrechte.
+- Session-Wechsel/Abmeldung muss den lokalen Cache, Account-spezifische Outbox und Gerätezuordnung getrennt bereinigen, damit nicht aus Versehen Aufträge unter einer neuen Identität neu verwendet werden.
 
 ## Sicherheit und Implementierung
 - Offiziellen Nextcloud Login Flow v2 verwenden, keine selbst gebaute Passwortabfrage.

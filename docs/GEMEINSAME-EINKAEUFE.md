@@ -1,6 +1,6 @@
 # Korbiva – gemeinsame Einkaufssitzung und Anwesenheit
 
-Stand: 11.11.2026. Status: **fachliche Festlegung**; technische Umsetzung und Nextcloud-Tables-Verhalten noch nicht getestet.
+Stand: 13.11.2026. Status: **fachliche Festlegung**; der frühere technische Tables-/Sperrenentwurf unten ist historisch. Die gültige Umsetzung verwendet [SYNC-API-V1.md](SYNC-API-V1.md): `trip.start`, `presence.update` und `trip.finish` werden vom **zentralen SQLite-Worker** seriell und jeweils in fachlichen SQLite-Transaktionen verarbeitet. UI-/Vordergrund- und Restaurierungsregeln bleiben bestehen.
 
 ## 1. Grundregel
 
@@ -17,9 +17,9 @@ Stand: 11.11.2026. Status: **fachliche Festlegung**; technische Umsetzung und Ne
 - Nach Verlassen des Einkaufsmodus möglichst sofort als abwesend melden; bei App-Hintergrund/Beenden keine Hintergrund-Synchronisierung starten. Plötzlicher Absturz oder Netzausfall wird durch zeitlichen Ablauf erkannt.
 - Anzeige ist ein **annähernder Anwesenheitsstatus**, kein Beweis, dass die Person physisch im Laden ist, und **keine Schreibberechtigung**.
 
-## 3. Anwesenheitsdaten in Nextcloud Tables
+## 3. Anwesenheit (historisches Tables-Datenmodell; jetzt workerbasierte SQLite-Projektion)
 
-**Zusätzliche kleine Tabelle `Teilnahmen`** empfohlen, weil pro Person eine eigene Zeile geschrieben wird. So überschreiben zwei parallele Heartbeats nicht dieselbe `Einkäufe`-Zeile; das ist bei der Tables-API ohne serverseitige Compare-and-Swap-Bedingungen wichtig.
+**Aktuelle Umsetzung:** Anwesenheit ist ein eigener flüchtiger, serverzeitbasierter Zustand im Worker/SQLite-Modell; kurze `presence.update`-Events über die WebDAV-Inbox statt einer direkt von Android veränderten Tables-Zeile. Pro Gerät/Trip eine eindeutig adressierbare Teilnahme, niemals als Schreibsperre verwenden. Das nachfolgende historische Feldkonzept dient nur als fachliche Referenz.
 
 Pro anwesendem Benutzer und Einkaufssitzung:
 - `presence_uuid` – stabile UUID dieser Teilnahme, nicht bei jedem Heartbeat neu anlegen
@@ -39,7 +39,7 @@ Jeder Client schreibt nur **seinen eigenen** Anwesenheitsdatensatz, nicht fremde
 ## 4. Sitzungsbeginn und Wiedereintritt
 
 1. Nutzer wählt z. B. Lidl und öffnet „Einkaufen“.
-2. Korbiva lädt bestehende aktive `Einkäufe`-Sitzung für Lidl; andernfalls koordiniert es die Erstellung über die noch zu testende gemeinsame Schreibsperre.
+2. Korbiva lädt die bestätigte aktive Sitzung aus dem Server-Snapshot; fehlt sie, sendet es `trip.start`. Der **Single-Writer** prüft atomar, ob bereits ein aktiver `trip_uuid` existiert, und übernimmt bzw. erzeugt die gemeinsame Sitzung ohne doppelten Trip.
 3. Ein bereits anwesender Nutzer und ein neuer Nutzer teilen **denselben `trip_uuid`**.
 4. Beim Wiedereintritt nach Verlassen oder App-Neustart wird eine **noch nicht abgeschlossene** gemeinsame Sitzung wieder aufgenommen. Kein automatisches Archivieren, nur weil beide die Ansicht geschlossen haben.
 5. Die vom Einkauf beim ersten Öffnen festgelegte Gewohnheits-/Alphabet-Sortierung bleibt stabil. Individuelle Darstellungseinstellungen dürfen hiervon abweichen, aber es werden keine separaten Einkaufszustände erzeugt.
@@ -50,7 +50,7 @@ Jeder Client schreibt nur **seinen eigenen** Anwesenheitsdatensatz, nicht fremde
 - Das bekannte **2-Sekunden-Undo** gilt **nur lokal**, erst danach geht der bestätigte Kauf an Nextcloud und dann ins 3–5s-Polling anderer aktiver Geräte.
 - Vor dem Schreiben stets aktuelle Einträge und Sitzungsstatus erneut laden; doppelte Käufe verhindern; gemeinsam eingeklappter Einkaufswagen.
 - Die abhakende Person kann pro Ereignis erfasst werden (`checked_by` im gekauften Anteil bzw. Ereignis), ohne mehrere Archiv-Käufe zu erzeugen. Lernstatistik zählt Artikel/Kaufgruppe einmal.
-- Anwesenheit und aktuelle Benutzerkürzel bleiben **Anzeigeinformationen**. Der Schreibschutz (WebDAV Lock oder Zwei-Flag) wird unabhängig davon vor Änderungen verwendet.
+- Anwesenheit und aktuelle Benutzerkürzel bleiben **Anzeigeinformationen**. Nur der SQLite-Worker schreibt, mit Revisionen und transaktionalen Fachoperationen; es wird **kein Client-Schreibschutz** verwendet.
 
 ## 6. Ein Nutzer schließt für beide ab
 
@@ -63,11 +63,11 @@ Jeder Client schreibt nur **seinen eigenen** Anwesenheitsdatensatz, nicht fremde
 
 ## 7. Technische Grenzen
 
-- **Nextcloud Tables bleibt das Backend**; keine neue Server-App, keine eigene Datenbank und kein separater Container.
-- WebDAV-Dateisperre wurde als Option erkannt (`files_lock: 34.0.1` ist installiert); Zwei-Flag-Protokoll als Alternative. Die praktischen Tests wurden auf Nutzerwunsch verschoben. Daher keine Behauptung atomarer Datentransaktionen.
+- **Abgelöste historische Aussage:** Nextcloud Tables ist nicht mehr das Backend. Ein zentraler serverlokaler SQLite-Worker und WebDAV-Transport sind beschlossen.
+- **Abgelöste historische Aussage:** Parallele native WebDAV-Sperren waren im Live-Test nicht exklusiv; die neue Architektur verwendet weder WebDAV LOCK noch Zwei-Flag-Sperren. Ein fachlicher Abschluss ist erst bei Worker-seitig atomarer SQLite-Operation bestätigt.
 - `Teilnahmen` sind **nicht** die Schreibsperre. Ein veralteter Anwesenheitsstatus darf weder zu Datenverlust noch zu einer blockierten Sperre führen.
 - Die Anforderung „**keine Hintergrundsynchronisierung bei geschlossener App**“ gilt auch für Heartbeats. Nach abgestürzter App verschwindet das Kürzel erst nach der Frist.
-- Ein mehrstufiger Abschluss über mehrere Tables-Zeilen bleibt mit Abbruchrisiko behaftet und muss über `Operationen` idempotent prüfbar/wiederaufnehmbar sein.
+- Die gesamte fachliche Operation `trip.finish` muss vom einzigen Worker innerhalb einer SQLite-Transaktion atomar mit dem Operationsjournal und dem finalen Receipt abgeschlossen werden.
 
 ## 8. Testfälle für die spätere Implementierung
 

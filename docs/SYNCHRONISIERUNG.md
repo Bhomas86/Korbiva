@@ -1,11 +1,13 @@
 # Korbiva – Synchronisierung und Fehlerverhalten
-Stand: 11.11.2026. **Fachliche Entscheidungen**; API-Umsetzbarkeit und konkrete Intervalle sind vor Implementierung zu validieren.
+Stand: 13.11.2026. **Fachliche Entscheidungen** unverändert; technische Transport-/Sperrarchitektur aktualisiert auf [SYNC-API-V1.md](SYNC-API-V1.md).
+
+> **Codex:** Der in früheren Dokumenten erwähnte direkte Nextcloud-Tables-Zugriff und die Zwei-Flag-Schreibsperre sind abgelöst. Maßgeblicher technischer Vertrag: `docs/SYNC-API-V1.md`. Android sendet **unveränderliche JSON-Aufträge** über WebDAV, ein **einziger SQLite-Worker** committet sie und publiziert Snapshot plus Receipt. Erst die Receipt-/Snapshot-Prüfung bestätigt eine Mutation.
 
 ## Beschlossene Grundregeln
-- **Nextcloud ist die maßgebliche Datenquelle** für beide Android-Nutzer.
+- **Die serverlokale SQLite-Datenbank ist die maßgebliche fachliche Datenquelle**. Android erhält den vom Worker publizierten bestätigten JSON-Datenstand über Nextcloud WebDAV; Nextcloud-Dateien sind Transport/Cache und nicht die Datenbank.
 - Nur die **geöffnete, aktiv verwendete App** synchronisiert. Ist sie geschlossen, erfolgt **keine Synchronisierung** und kein Hintergrund-Polling. Beim erneuten Öffnen/Zurückkehren werden Daten neu geladen.
 - Bei aktiver App und bestehender Verbindung werden neue Serveränderungen zunächst **alle 3–5 Sekunden** abgefragt; eine von Nextcloud empfohlene, geeignetere Methode (z. B. effizienter Änderungsabgleich) darf nach Prüfung bevorzugt werden. Nicht zwangsläufig die komplette Liste jedes Mal übertragen.
-- Eigene abgeschlossene Änderungen (Artikel hinzufügen, Mengenänderung, Verschieben usw.) **sofort** an Nextcloud senden; bestätigte Serverzustände übernehmen.
+- Eigene abgeschlossene Änderungen (Artikel hinzufügen, Mengenänderung, Verschieben usw.) **sofort nach lokalem Outbox-Commit** als unveränderlichen Einzelauftrag per Nextcloud-WebDAV hochladen; HTTP 201 heißt nur *übertragen*. Erst nach Receipt `applied` **und** verifiziertem ausreichend neuem Snapshot als *gespeichert* anzeigen.
 - **Abhaken** ist die Sonderregel: 2 Sekunden lokale Rückgängig-Frist. In dieser Zeit nur auf dem auslösenden Handy anzeigen. Erst danach senden und nach bestätigter Speicherung auf dem anderen Gerät sichtbar. Beim Abbrechen innerhalb der Frist **kein Serverereignis**.
 - Gewohnheitssortierung wird während eines Einkaufs **nicht laufend neu berechnet**.
 
@@ -26,7 +28,7 @@ Stand: 11.11.2026. **Fachliche Entscheidungen**; API-Umsetzbarkeit und konkrete 
 - Solange Nextcloud nicht erreichbar ist, **keine neuen Änderungen** annehmen oder fälschlich als gespeichert ausgeben; Eingabe- und Bearbeitungsaktionen temporär sperren.
 - Bei zurückkehrender Verbindung aktuelle Serverversion laden, anschließend normale Bearbeitung wieder erlauben.
 - **Keine vollwertige Offline-Schreibwarteschlange** in v1; Offline-Bearbeitung ist ein möglicher späterer Ausbau.
-- Wenn eine bereits gesendete Mutation wegen Timeout einen unklaren Ausgang hat, darf ein Wiederholungsversuch **nicht doppelt addieren oder archivieren**. Operation-ID/Idempotenz und serverseitige Statusabfrage vor erneuter Ausführung vorsehen. Ausstehende/unklare Vorgänge verständlich melden.
+- Wenn eine bereits **online** gesendete Mutation wegen Timeout einen unklaren Ausgang hat, hält Android exakt denselben Auftrag in einer **lokalen, persistenten Outbox**. Bei der nächsten **aktiven** App-Sitzung erst Receipt/Datei/Serverversion prüfen und ggf. mit identischer device-/operation-ID und Bytes erneut übertragen. Niemals doppelt addieren oder archivieren, nie bei App geschlossen im Hintergrund nachsenden. Unklare, noch nicht bestätigte Vorgänge als `pending` sichtbar lassen.
 
 ## Netzwerk- und Energieeffizienz
 - Polling nur während aktivem Vordergrundbetrieb; bei geschlossener oder pausierter App stoppen.
@@ -36,12 +38,20 @@ Stand: 11.11.2026. **Fachliche Entscheidungen**; API-Umsetzbarkeit und konkrete 
 - 3–5 Sekunden sind ein **Ausgangswert**; API-Spezifikation, Serverlast und Testmessungen können eine Anpassung nötig machen.
 
 ## Technische Nachweispflichten vor v1
-- **Produktentscheidung:** Nextcloud Tables verwenden, kein eigenes Backend. Für alle Schreibvorgänge den Entwurf der [kooperativen Zwei-Flag-Schreibsperre](SCHREIBSPERRE.md) validieren. Insbesondere Aktualität der Reads, Kollisionsbehandlung, Stale Flags und fehlertolerantes Operationsjournal testen; kein serverseitiger Transaktionsschutz durch die beiden Felder.
-- Wenn das Zwei-Flag-Protokoll die Testfälle nicht zuverlässig erfüllt, innerhalb der Tables-Architektur eine robustere, nachweisbare Lösung prüfen, bevor Produktivbetrieb erfolgt.
-- Echte Zwei-Geräte-Tests für Doppelklick, Konflikt, Netzunterbruch nach Absenden, Wiederholung derselben Operation und aufeinanderfolgende Archiv-Restores.
-- Zugangsdaten und API-Tokens nicht in Logs ausgeben. Serverseitige Rechte prüfen.
+
+- **Neue Produktentscheidung:** [Versionierte Sync-API](SYNC-API-V1.md) mit WebDAV-Dateiaufträgen, serverlokalem SQLite-Single-Writer, verifiziertem Snapshot und Einzeloperation-Receipt. **Kein direkter Nextcloud-Tables-Client, kein WebDAV-LOCK, keine Zwei-Flag-Sperre.** Fachlich bleiben die oben festgelegten Konfliktfälle verbindlich.
+- Der Live-Pilot beweist zwei unterschiedliche parallele PUT-Neuerstellungen, SQLite-Commit, simulierte Unterbrechung, idempotenten Replay und gemeinsamen Snapshot. Er beweist **noch nicht** den fertigen v1-Worker, die vollständigen Benutzerfälle, getrennte Uploadberechtigungen oder tatsächliche Android-Synchronisierung.
+- UI muss \`pending_upload\`, \`uploaded_unconfirmed\`, \`confirmed\`, \`rejected/conflict\`, \`offline_readonly\` unterscheiden. Beim Abhaken ist die 2-Sekunden-Frist davor nur lokal und wird bei Undo ohne HTTP-Request verworfen.
+- Echte Zwei-Geräte-Tests für Doppelklick, Mengen-Deltas, absolute Revision-Konflikte, gleiche Artikel in verschiedenen Quelllisten, Netzwerkunterbruch nach Absenden, Wiederholung derselben Operation und wiederholte Archiv-Restores.
+- Worker und App müssen identische JSON-Protokollversionen verstehen; serverseitige Identität und Rechte pro Upload prüfen. Testdateien/Dateiversionen/Papierkorb begrenzt bereinigen, Backup/Wiederherstellung gesondert testen.
+- Zugangsdaten und API-Tokens niemals in Logs, CI, APK oder Git ausgeben.
 
 ## Noch offen
-- Authentifizierung und Rechte fachlich in [AUTHENTIFIZIERUNG.md](AUTHENTIFIZIERUNG.md) entschieden; technische Prüfung auf Nextcloud-/API-Fehlermeldungen und sichere Cache-Bereinigung bleibt erforderlich.
-- Genaue sichtbare Fehler- und Wiederholungsaktionen für unklare, bereits abgesendete Mutationen.
-- Ob die konkrete Nextcloud-API Push/Change-Token-Mechanismen bietet; tatsächlich optimale Polling-Frequenz.
+
+- Endgültiges serverseitiges Fachschema, Statuscodes und implementierte Operationstypen gemäß [SYNC-API-V1.md](SYNC-API-V1.md).
+- Rechteisolation pro Gerät (Inboxes) und Worker-Only-Schreibzugriff auf Snapshot/Receipts mit Nextcloud-Freigaben.
+- Tatsächliche Polling-Frequenz vs. Serverlast; 3–5 Sekunden während aktiver App nur Ausgangswert, HTTP-ETag/304 bevorzugen.
+- Restore- und Konflikt-UX bei abgelehnten/unklaren, bereits abgesendeten Mutationen; alle Korbiva-Funktionen müssen dieselbe SQLite-Fachsemantik teilen.
+- Worker-Dauerbetrieb, Backups, Snapshot- und Receipt-Retention und sichere Migrationen.
+
+**Historische Quellen:** [SCHREIBSPERRE.md](SCHREIBSPERRE.md) und [API-PRUEFUNG.md](API-PRUEFUNG.md) erklären, weshalb das frühere Tables-Sperrkonzept verworfen wurde; sie geben keinen aktuellen Implementierungsauftrag.

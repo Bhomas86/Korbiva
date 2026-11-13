@@ -1,4 +1,9 @@
-# Korbiva – kooperative Schreibsperre über Nextcloud Tables
+# Korbiva – historische kooperative Schreibsperre über Nextcloud Tables
+
+**ARCHIV / ABGELÖST (13.11.2026):** Dies ist nur noch die Dokumentation eines verworfenen Koordinationsansatzes. **Codex darf weder die Zwei-Flag-Sperre noch den WebDAV-LOCK als Korbiva-Schreibprotokoll implementieren.** Der Live-Parallellocktest ergab **zwei HTTP-200-Sperren** und danach **UNLOCK HTTP 500** für eine Sperre. Verbindlich ist [SYNC-API-V1.md](SYNC-API-V1.md): separate WebDAV-Inbox-Dateien → zentraler SQLite-Single-Writer → bestätigte Snapshots/Receipts.
+
+---
+
 
 Stand: 11.11.2026  
 **Entscheidung des Projektinhabers:** Nextcloud Tables bleibt die Datenspeicherung. Zunächst **kein eigenes Nextcloud-Backend**.  

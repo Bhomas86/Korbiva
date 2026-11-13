@@ -1,8 +1,13 @@
-# Korbiva – Datenmodell für Nextcloud Tables
+# Korbiva – Datenmodell für Nextcloud Tables (historischer Fachentwurf)
+
+**Status ab 13.11.2026: HISTORISCHER TABLES-SCHEMAENTWURF – keine Implementierungsanweisung.** Fachliche Entitäten, UX-Regeln zu Herkunft/Menge, Trip/Restore und Lernen bleiben als Referenz gültig; Tabellenzählung, Tables-Row-IDs, Tables-Freigaben und Lock-/Flag-Logik sind durch [SYNC-API-V1.md](SYNC-API-V1.md) und [ARCHITEKTUR.md](ARCHITEKTUR.md) abgelöst. Die maßgebliche Persistenz ist eine **serverlokale, allein vom Worker beschriebene SQLite-Datenbank**. Android greift nur auf Nextcloud Files/WebDAV zu.
+
+---
+
 
 **Stand:** 11.11.2026  
-**Status:** **Vorschlag zur fachlichen Abstimmung**, noch keine Tabellen auf dem Nextcloud-Server angelegt und keine Android-Implementierung.  
-**Vorgaben:** Vorhandene **Nextcloud Tables** nutzen; **keine eigene Datenbank**, keine selbst entwickelte Nextcloud-App und kein zusätzlicher Container. Zwei eigene Nextcloud-Konten mit Tabellenfreigaben. Die Schreibkoordination (WebDAV-Dateisperre oder Zwei-Flag-Methode) bleibt bis zu späteren Tests offen.
+**Status bei Erstellung:** Fachentwurf vor der Entscheidung zum zentralen SQLite-Single-Writer; nicht als Nextcloud-Tables-Schema umsetzen.  
+**Damals geltende Vorgaben – abgelöst:** Nextcloud Tables, keine separate DB und Client-Schreibsperren. Siehe neue gültige Architektur oben.
 
 ## 1. Prinzipien
 
