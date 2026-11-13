@@ -28,6 +28,10 @@ PROPFIND = (
 SEGMENT = re.compile(r"^[A-Za-z0-9_.-]{1,64}$")
 
 
+class TransientDavError(SyncError):
+    """Retryable transport failure; SQLite journal makes retries idempotent."""
+
+
 class NoRedirect(urllib.request.HTTPRedirectHandler):
     def redirect_request(self, req, fp, code, msg, headers, newurl):
         return None
@@ -164,9 +168,11 @@ class NextcloudDav:
                 return response.status, content, dict(response.headers.items())
         except urllib.error.HTTPError as exc:
             # Never read or log server-side response bodies containing private data.
+            if exc.code in (408, 429, 500, 502, 503, 504):
+                raise TransientDavError("Vorübergehender WebDAV HTTP-Fehler") from exc
             return exc.code, b"", {}
         except (OSError, urllib.error.URLError, TimeoutError) as exc:
-            raise SyncError("WebDAV-Netzwerkfehler bei " + method) from exc
+            raise TransientDavError("WebDAV-Netzwerkfehler bei " + method) from exc
 
     def _list(self, parts, folders=False):
         status, body, _ = self._req(
