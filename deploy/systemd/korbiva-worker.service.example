@@ -1,0 +1,40 @@
+# KORBIVA STAGING ONLY - template, not automatically installed or enabled.
+# This service is intentionally disabled unless operator provisions test-only
+# DAV folders, an isolated Nextcloud account, a local DB and valid secrets.
+[Unit]
+Description=Korbiva isolated Nextcloud v1 SQLite single-writer (test only)
+Documentation=https://github.com/Bhomas86/Korbiva/blob/main/docs/SYNC-API-V1.md
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=simple
+User=korbiva
+Group=korbiva
+WorkingDirectory=/opt/korbiva
+StateDirectory=korbiva
+StateDirectoryMode=0700
+UMask=0077
+
+# No secrets on the command line or in EnvironmentFile:
+LoadCredential=nextcloud-password:/etc/korbiva/nextcloud-app-password
+ExecStart=/usr/bin/python3 -m worker.service --config /etc/korbiva/worker.toml --enable-writes run
+Restart=on-failure
+RestartSec=10s
+RestartPreventExitStatus=78
+TimeoutStopSec=20s
+KillSignal=SIGTERM
+
+NoNewPrivileges=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectSystem=strict
+ProtectHome=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+ReadWritePaths=/var/lib/korbiva
+
+[Install]
+WantedBy=multi-user.target
