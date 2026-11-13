@@ -47,9 +47,9 @@ def checked_files(names):
     return sorted(parsed)
 
 
-def cloud_state_is_not_newer(transport, db):
+def cloud_state_is_not_newer(transport, db, remote_state=None):
     """Reject stale DB or same-version conflicting projections before writes."""
-    remote = transport.read_state()
+    remote = remote_state
     if remote is None:
         return
     if not isinstance(remote, dict) or type(remote.get("schema_version")) is not int or remote["schema_version"] != 1:
@@ -102,7 +102,8 @@ def run_once(db, transport, clock=lambda: datetime.datetime.now(datetime.timezon
     All publication methods must verify GET readback before returning.
     Delete must verify full payload and use ETag-precondition.
     """
-    cloud_state_is_not_newer(transport, db)
+    remote_state = transport.read_state()
+    cloud_state_is_not_newer(transport, db, remote_state=remote_state)
     pending = []
     for device in checked_devices(transport.list_devices()):
         for seq, opid, filename in checked_files(transport.list_operations(device)):
@@ -132,12 +133,22 @@ def run_once(db, transport, clock=lambda: datetime.datetime.now(datetime.timezon
         else:
             outcome[rec["status"]] += 1
         acknowledged.append((device, filename, raw, rec))
-    snapshot = snapshot_for(db, clock)
-    transport.publish_state(canonical(snapshot))
+    # Never rewrite current.json on an idle poll: Nextcloud creates versions
+    # on PUT and an unmodified daemon would otherwise write ~29,000/day.
+    projection = state(db)
+    remote_projection = (
+        {k: v for k, v in remote_state.items() if k != "generated_at"}
+        if isinstance(remote_state, dict) else None
+    )
+    published = remote_projection != projection
+    if published:
+        snapshot = snapshot_for(db, clock)
+        transport.publish_state(canonical(snapshot))
     for device, filename, raw, rec in acknowledged:
         transport.publish_receipt(device, filename, canonical(rec))
     cleaned = 0
     for device, filename, raw, rec in acknowledged:
         if transport.delete_processed(device, filename, raw):
             cleaned += 1
-    return {"state_version": snapshot["state_version"], "cleaned": cleaned, **outcome}
+    return {"state_version": projection["state_version"],
+            "snapshot_published": published, "cleaned": cleaned, **outcome}
