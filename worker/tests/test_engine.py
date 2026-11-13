@@ -72,7 +72,7 @@ class CoreTests(unittest.TestCase):
             process(self.db,canonical(mutated),DEVICE_A,1,opid)
         self.assertEqual(state(self.db)["data"]["entries"][0]["quantity"],"1")
     def test_gaps_are_retained_without_advancing_ack(self):
-        opid, raw=envelope(DEVICE_A,2,add())
+        opid, raw=envelope(DEVICE_A,2,add(ITEM_2, scope="store", store=STORE))
         result,kind=process(self.db,raw,DEVICE_A,2,opid)
         self.assertIsNone(result)
         self.assertEqual(kind,"GAP")
