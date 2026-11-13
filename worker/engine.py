@@ -45,10 +45,17 @@ def canonical(obj):
 def parse(raw, device, seq, op_id):
     if not isinstance(raw, bytes) or not (0 < len(raw) <= LIMIT_BYTES):
         raise ProtocolError("Auftrag fehlt oder ist zu groß")
+    def unique_fields(pairs):
+        obj = {}
+        for key, value in pairs:
+            if key in obj:
+                raise ValueError("Doppelter JSON-Schlüssel")
+            obj[key] = value
+        return obj
     try:
-        obj = json.loads(raw)
+        obj = json.loads(raw, object_pairs_hook=unique_fields)
     except (ValueError, UnicodeError) as exc:
-        raise ProtocolError("Ungültiges JSON") from exc
+        raise ProtocolError("Ungültiges oder mehrdeutiges JSON") from exc
     if not isinstance(obj, dict) or set(obj) != API_FIELDS:
         raise ProtocolError("Ungültiger Envelope")
     if (obj["schema_version"] != 1 or type(obj["schema_version"]) is not int or
@@ -109,6 +116,10 @@ def sqlite_db(path):
     if existing and prior != APP_ID:
         db.close()
         raise ProtocolError("Keine Korbiva Worker-v1 SQLite-Datei")
+    db_version, = db.execute("PRAGMA user_version").fetchone()
+    if existing and db_version != 1:
+        db.close()
+        raise ProtocolError("Unbekannte Worker-SQLite-Schemaversion")
     if not existing:
         db.execute("PRAGMA application_id=" + str(APP_ID))
         db.execute("PRAGMA user_version=1")
@@ -266,15 +277,18 @@ def process(db, raw, device, seq, op_id):
             db.execute("ROLLBACK")
             return None, "GAP"
         version, = db.execute("SELECT state_version FROM metadata WHERE singleton=1").fetchone()
+        # SAVEPOINT protects against any future handler that rejects after partial writes.
+        db.execute("SAVEPOINT business_operation")
         try:
             revision = execute(db, item["operation"])
+            db.execute("RELEASE SAVEPOINT business_operation")
             status, code = "applied", None
             version += 1
             db.execute("UPDATE metadata SET state_version=? WHERE singleton=1",
                        (version,))
         except DomainRejection as err:
-            # Domain errors must be atomic: rollback any changes to this operation.
-            # EXECUTE validates before mutation; still use SAVEPOINT for future ops.
+            db.execute("ROLLBACK TO SAVEPOINT business_operation")
+            db.execute("RELEASE SAVEPOINT business_operation")
             status, code, revision = "rejected", err.code, None
         receipt = {
             "schema_version":1,"device_id":device, "sequence":seq,
