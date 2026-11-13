@@ -250,6 +250,11 @@ def main(argv=None):
         result = execute(cfg, args.mode, enable_writes=args.enable_writes)
         print("KORBIVA", result, flush=True)
         return 0
+    except TransientDavError:
+        # systemd restarts exit 75 after RestartSec; never busy-loop at startup.
+        print("KORBIVA: Nextcloud vorübergehend nicht erreichbar",
+              file=sys.stderr, flush=True)
+        return 75
     except (ConfigError, SyncError, ProtocolError, sqlite3.Error, OSError) as exc:
         print("KORBIVA Sicherheitsstopp:", str(exc), file=sys.stderr, flush=True)
         return 78
