@@ -9,8 +9,9 @@ from unittest.mock import patch
 
 from worker.engine import canonical
 from worker.service import (
-    ConfigError, STOP, WriterLock, execute, load_password, preflight, read_config
+    ConfigError, STOP, WriterLock, execute, load_password, main, preflight, read_config
 )
+from worker.webdav import TransientDavError
 from worker.processor import SyncError
 
 A = "aaaaaaaaaaaa4aaa8aaaaaaaaaaaaaaa"
@@ -253,6 +254,17 @@ allow_writes = false
         p.write_text("test-systemd-token\n", encoding="utf-8")
         with patch.dict(os.environ, {"CREDENTIALS_DIRECTORY": str(self.root)}):
             self.assertEqual(load_password(self.cfg), "test-systemd-token")
+
+    def test_startup_outage_is_retryable_exit_75(self):
+        with patch("worker.service.read_config", return_value=self.cfg), patch(
+                "worker.service.execute", side_effect=TransientDavError("offline")):
+            self.assertEqual(main(["--config", "test.toml",
+                                   "--enable-writes", "once"]), 75)
+
+    def test_invalid_configuration_is_non_retryable_exit_78(self):
+        with patch("worker.service.read_config",
+                   side_effect=ConfigError("Test-Konfiguration fehlt")):
+            self.assertEqual(main(["--config", "test.toml", "check"]), 78)
 
     def test_secret_does_not_allow_multiline(self):
         p = self.root / "nextcloud-password"
