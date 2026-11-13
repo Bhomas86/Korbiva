@@ -1,51 +1,82 @@
-# Korbiva – Architekturleitlinien und Prüfaufträge
-Stand 11.11.2026. **Vorschlag, technische Machbarkeit und Nextcloud-API noch zu verifizieren.**
+# Korbiva – Architektur (gültig ab 13.11.2026)
 
-## Leitbild
-Native Android-App (Kotlin, Jetpack Compose) ↔ HTTPS/Nextcloud-Authentifizierung ↔ Nextcloud-seitige Tabellen/API. Zwei eigenständige Nextcloud-Konten, gemeinsame Berechtigungen. Keine direkten Datenbankzugriffe vom Mobilgerät. Keine festen Nutzerdaten, Serveradresse oder Credentials in App, Testfixtures oder Repository.
+**Technische Entscheidung:** Ein zentraler Single-Writer verarbeitet Nextcloud-WebDAV-Aufträge in einer **lokalen SQLite-Datenbank auf dem Server**. Android (Kotlin/Jetpack Compose) nutzt Nextcloud **Files/WebDAV** als Austauschkanal, nicht Nextcloud Tables als Datenbank-API. Die bisherige Tables-Zwei-Flag-Sperre und native WebDAV-LOCKs sind **abgelöst**.
 
-## Backend-Auswahl
-- **Produktentscheidung nach API-Prüfung (11.11.2026):** Nextcloud Tables bleibt die Datenspeicherung, **kein eigenes Nextcloud-Backend**. Der Nutzer schlägt eine **kooperative Zwei-Flag-Schreibsperre** in einer zentralen Steuerungszeile vor. Technischer Entwurf: [Schreibsperre](SCHREIBSPERRE.md). Keine serverseitig erzwungene Transaktion; Funktion/Kollisionen/Fehler müssen real getestet werden. Bisherige API-Befunde bleiben in [API-Prüfung](API-PRUEFUNG.md) dokumentiert.
-- **Grenzen des gewählten Ansatzes:** Mehrere Tables-Schreibvorgänge sind nicht automatisch eine Transaktion. Die clientseitige Zwei-Flag-Sperre koordiniert ausschließlich kooperierende Korbiva-Apps. Für atomare Wiederholung/Abbruch beim Einkaufsabschluss ist ein Tables-basiertes Operationsjournal mit Wiederaufnahme erforderlich; Crash-/Timeoutfälle und veraltete Reads gesondert testen.
-- Nicht auf gleichzeitig bearbeitete XLSX-Datei setzen; Collabora-Locks und Office-Kollaboration liefern für mobile REST-Clients keine robuste atomare Einkaufslogik.
-- Berechtigungen einer **Tables-Freigabe** sind nicht gleich einer gewöhnlichen Dateiordnerfreigabe. Server prüft Rechte auf Datensatzebene, wo erforderlich.
-- Keine Notwendigkeit für zusätzliche separate PostgreSQL-/MySQL-Instanz, soweit Nextcloud-Backend genügt.
+**Verbindliche Primärquellen für Codex:**
+1. [SYNC-API-V1.md](SYNC-API-V1.md) – verbindlicher, versionierter Vertrag zwischen App und Worker.
+2. [WORKER-SERVICE-KONZEPT.md](WORKER-SERVICE-KONZEPT.md) – Dienst, Berechtigungen, SQLite-Transaktionen, Backup und Betrieb.
+3. [SYNCHRONISIERUNG.md](SYNCHRONISIERUNG.md) – festgelegtes App-Verhalten und Konflikterwartungen.
+4. [AUTHENTIFIZIERUNG.md](AUTHENTIFIZIERUNG.md) – Nextcloud Login Flow v2, Token-Lebenszyklus.
+5. [ANFORDERUNGEN.md](ANFORDERUNGEN.md), [ABLAEUFE.md](ABLAEUFE.md), [UI-KONZEPT.md](UI-KONZEPT.md), [ZUSAMMENGEFASSTE-ARTIKEL.md](ZUSAMMENGEFASSTE-ARTIKEL.md) – unveränderte Fach- und UI-Entscheidungen.
 
-## Entitäten – vorläufiges logisches Modell
+## Systemübersicht
 
-Das inzwischen ausgearbeitete **fachliche Tabellenmodell** ist in [DATENMODELL.md](DATENMODELL.md) dokumentiert. Es verwendet neun vorgeschlagene Tables-Tabellen einschließlich Operationsjournal; die Steuerungszeile für zwei Flags wäre eine **optionale** zusätzliche Tabelle. Die alternative WebDAV-Sperre wurde aktiviert vorgefunden, aber noch nicht praktisch getestet. Dieses Modell ist **noch nicht auf der Produktiv-Nextcloud angelegt** und bleibt bis zur Abstimmung offener Detailfragen ein Entwurf.
-- User (Nextcloud-Identität; keine separate Passwortdatenbank)
-- Store (Geschäftskette, keine Filiale)
-- Product (kanonischer Name; zusätzliche optionale Synonyme/Aliase)
-- Unit (normalisierter Name, ggf. Dimension/Konvertierungsfaktor)
-- ProductUnit (Produkt ↔ erlaubte Einheit, Standard)
-- ShoppingList (ein globaler Allgemein-Bereich + Geschäftsliste je Store)
-- ShoppingEntry (Produkt-ID, Listen-ID, optionale Menge, Einheit, Status, Version, Erstellungsmetadaten)
-- ShoppingTrip (konkreter Einkauf bei Store, Status, Zeitpunkte)
-- PurchasedEntry (Snapshot von Product-Name, gekaufter Menge/Einheit, ursprünglicher Listenherkunft, bestätigter Abhakreihenfolge)
-- EntryEvent (hinzugefügt / Mengenänderung / gekauft / Undo, Zeit, Nutzer, Listenkontext, eindeutige Operation-ID)
-- SuggestionHistory / abgeleitete Statistik (Ranking für Häufigkeit, Saison, Geschäft, Benutzer, Erfassungsreihenfolge; keine Kategorien)
-- Optional ParkedEntry über ShoppingEntry.status statt zusätzlicher Tabelle.
+\`\`\`text
+Android A                        Android B
+Kotlin / Jetpack Compose         Kotlin / Jetpack Compose
+Room Cache + Outbox              Room Cache + Outbox
+  │ Login Flow v2, WebDAV          │ Login Flow v2, WebDAV
+  └──────────────┬─────────────────┘
+                 │
+      Nextcloud-Dateifreigaben / Sync-v1
+      inbox/<deviceid>  (unveränderliche Requests)
+      state/current.json (bestätigter gemeinsamer Zustand)
+      receipts/<deviceid> (Ergebnis je Operation)
+                 │
+         ein zentraler Worker
+         (Python, geplantes systemd)
+                 │
+         lokale SQLite-Datenbank
+         nur Server, nur Writer
+\`\`\`
 
-Diese Namen sind **kein festgelegtes SQL-Schema**, sondern Grundlage für Normalisierung und Transaktionen. Artikel↔Geschäft ist durch wiederverwendbare Einkaufslisten/Einträge möglich, ohne eine unkontrollierte n:m-Autoabgleichlogik.
+**Live-Basis:** Im [Pilot-PR #5](https://github.com/Bhomas86/Korbiva/pull/5) wurden auf der privaten Nextcloud gleichzeitige *verschiedene* Datei-Neuerstellungen aus beiden Konten, ein SQLite-COMMIT, ein kontrollierter Abbruch vor Publikation, idempotenter Replay und ein identischer 211-Byte-Snapshot erfolgreich getestet. **Noch kein fertiger Dauerbetrieb oder Produkt-v1-Protokoll.**
 
-## Konsistenz und Nebenläufigkeit
-- Konfliktvermeidung über [kooperative clientseitige Zwei-Flag-Schreibsperre](SCHREIBSPERRE.md) (Entwurf), neueste Zeile unter bestätigtem Lock lesen; kein stilles „letzter Schreibzugriff gewinnt“. Keine serverseitige Garantiezusage ohne Tests und keine sichere automatische Sperrfreigabe bei abgestürztem Client.
-- Idempotenzschlüssel je Mutation; Wiederholungsversuche dürfen weder die Menge doppelt erhöhen noch doppelt archivieren.
-- Zweistufiges Abhaken: lokale 2s Rückgängig-Frist, dann Mutation senden. Zweitgerät erhält nur bestätigte Serverzustände. Ausstehende Mutationen erkennbar, Fehler offen anzeigen.
-- Zustandsübergänge von offen → gekauft → archiviert → wiederhergestellt nachvollziehbar; Undo/Wiederherstellung darf die Historienzählung nicht verfälschen.
-- **Beschlossen:** online-first, nur bei geöffneter aktiver App synchronisieren (3–5 Sekunden Abfrage oder bessere verifizierte Nextcloud-Methode), nach dem Schließen keinerlei Hintergrundsync; Offline v1 nur zuletzt geladene Ansicht **schreibgeschützt**. Für instabile Verbindungen dennoch sichere Retry-/Fehlersemantik. Alle Fallregeln: [Synchronisierung und Fehlerbehandlung](SYNCHRONISIERUNG.md).
-- Keine dynamische Umsortierung aktiver Einkaufslisten während einer Einkaufssession.
+## Datenhaltung und Konsistenz
 
-## Android-Struktur – Vorschlag
-- UI (Compose) / ViewModel / Domain-Logik / Repository / Nextcloud-API-Client.
-- Für Login Nextcloud Login Flow v2, HTTPS und geschützte Token-Ablage (Android Keystore-basierte Lösungen). Serveradresse durch Nutzer erfassen.
-- Keine sensitive Daten in Crash-/HTTP-Logs, keine geheimen Werte im Git, keine produktiven Accounts in Tests.
-- Modularisierung des Rankings: zunächst deterministische lokale Regeln; Tests mit unterschiedlichen Jahreszeiten, Reihenfolgen und Geschäften.
-- Automatisierte Tests für Normalisierung, Dublettenfälle, Einheiten, Undo, Teilmengen, Sortierung und konkurrierende Änderungen.
-- Codex vor Implementierung zuerst API-Fähigkeiten der konkreten Nextcloud-/Tables-Version prüfen und Befunde dokumentieren. Keine Produktionsinstallation ohne explizite Freigabe.
+- Die serverlokale SQLite-DB ist die einzige maßgebliche fachliche Datenquelle; Nextcloud transportiert Schreibaufträge und publiziert nur vom Worker erzeugte bestätigte Snapshots.
+- Nur der Worker ändert SQLite; SQLite-Transaktionen kapseln fachlich zusammengehörige Operationen, z. B. Gruppen-Abhaken, Abschluss, Archiv und Restore.
+- Jede eingehende Mutation hat unveränderliche \`operation_id\`, \`device_id\`, pro Gerät aufsteigende Sequenznummer und Payload-Hash. SQLite-Journal führt Mutationen und Endergebnisse atomar; identischer Replay erzeugt **keine Dublette**, geänderter Replay ist ein Konflikt.
+- \`PUT\`/HTTP 201 bestätigt nur den Upload, nicht den fachlichen Schreibvorgang. Das Android-Gerät wartet auf das passende **Receipt** und einen ausreichend aktuellen **Snapshot**.
+- Ein serverseitiger \`state_version\` und fachliche Objekt-\`revision\` unterscheiden transportierte, angewandte, abgelehnte und konkurrierende Änderungen. Delta-Mengen seriell anwenden; absolute Werte mit \`expected_revision\` prüfen. Kein stilles „last-write-wins“.
+- Für ein Gerät sind Reihenfolge und begrenzte Wiederholungen erforderlich; die andere Device-Queue darf bei einer einzelnen Sequenzlücke weiter verarbeitet werden.
+- Hintergrundloses Android-Verhalten bleibt **beschlossen**: App aktiv = Sync (ca. 3–5s Startwert), App im Hintergrund/geschlossen = kein Sync/Heartbeat. Offline v1 ist zuletzt bestätigte Ansicht **schreibgeschützt**, nur bereits online eingereichte unbestätigte Operationen werden bei App-Resume mit identischer ID wiederhergestellt.
 
-## Abgrenzung
-- v1: online-first, Android, gemeinsame Listen, Archiv, Schnellerfassung, Vorschläge, Sortierung, sicheres Mehrbenutzerverhalten.
-- später: Offline-Queue, Widget, Barcode, Preise, UI-Feinschliff.
-- Der Name **Korbiva** ist gewählt; eine rechtliche Markenfreigabe ist damit nicht belegt.
+## Fachliche Entitäten – nicht an Tables gekoppelt
+
+Das historische [DATENMODELL.md](DATENMODELL.md) beschreibt die Fachobjekte, **aber seine Tables-Tabellen, Row-IDs und Verwaltungs-API gelten nicht mehr als Speicherschema**. Der neue SQLite-Entwurf wird an den Fachregeln ausgerichtet:
+
+- **Geschäftskette** (keine Filialverwaltung), **Produktstamm**, Synonyme, **Einheiten** und Produkt-Einheiten-Zuordnung.
+- **Einkaufsposten** mit \`product_id\`, \`list_scope=general|store\`, optional \`store_id\`, Menge/Einheit, Status, Revision und Tombstone. Allgemein und Laden bleiben **separate Quellposten**.
+- **Einkaufssitzung** (\`trip_uuid\`), **gekaufte Quellposten und Archiv-Snapshot**, **Ereignisse** zur Lernstatistik, **Präsenz** (nur Vordergrund), **Operationsjournal** und **Geräte-Sequenzstände**.
+- Die Android-Einkaufsansicht aggregiert identische Produkte aus Allgemein + Geschäft in **eine sichtbare Zeile**; in der DB wird diese Herkunft nicht versehentlich zusammengeführt. Gruppen-Abhaken ist eine atomare fachliche Operation. Die Herkunft erscheint nur bei expliziten Details.
+- **Einkauf wiederherstellen** reaktiviert dieselbe \`trip_uuid\`; bereits gekaufte Artikel bleiben abgehakt im gemeinsamen Einkaufswagen; offene Posten bleiben offen. Lern-/Kaufstatistik zählt ausschließlich den aktuell finalen Abschluss.
+- Intelligente Vorschläge bleiben lokal deterministisch berechnet, aus serverbestätigten Historien/Metadaten; keine Kategorien. Sortierung wird beim Beginn einer Einkaufssitzung eingefroren, nicht dynamisch umgeordnet.
+
+## Android – jetzt von Codex umsetzen
+
+**Empfohlene Modulgrenzen:**
+- UI (Jetpack Compose) ↔ ViewModel ↔ Use Cases ↔ Repository.
+- Room für lokale **bestätigte** Snapshot-Projektion, Einstellungen, persistierte Outbox und Syncstatus.
+- \`SyncTransport\` abstrahiert \`getSnapshot(ifNoneMatch)\`, \`submitImmutableOperation\`, \`getReceipt\`, \`inspectUpload\`; initial \`FakeSyncTransport\` für UI-Tests, später \`NextcloudDavTransport\`.
+- \`SyncEngine\` verwaltet one-at-a-time Sync je Identität, Versionsprüfung, Backoff, Crash-/Retry-Zustand, 2s lokale Undo-Frist, sichtbare Pending-/Conflict-Zustände. **Nicht direkt Tables-GET/PUT aus den ViewModels**.
+- Login Flow v2 nutzt nutzerdefinierte HTTPS-Adresse und gerätespezifisches Nextcloud-App-Passwort, Keystore-basierte Speicherung, sichere Abmeldung. Kein hart kodierter Server, Account oder Token; keine produktiven Secrets in Tests/Git.
+- Die App startet mit dem vereinbarten UI-Konzept: Startliste, geschäftsspezifische Wagen-Aktion, kompakte Vorschläge, zusammengeführte Einkaufszeilen, eingeklappter Wagen, Abschluss-/Restore-Dialog, Historie und Einstellungen.
+
+**Codex-Arbeitsfolge:** Erst Interfaces + JSON-Fixtures + Room + FakeSyncTransport + Unit-Tests; danach UI und Backend-Integration in eigener PR. Fehlende Worker-Funktionen nicht vortäuschen; bis zu deren Implementierung Fake-/Unsupported-Zustand klar kennzeichnen.
+
+## Worker – parallel, nicht als Android-Abhängigkeit
+
+- Ein dauerhaft laufender Python-Dienst (systemd bevorzugt), kein zusätzlicher öffentlich erreichbarer Dienstport.
+- SQLite-WAL auf lokalem Dateisystem, ein Host/Writer, \`BEGIN IMMEDIATE\`, eindeutige Operations-/Geräte-Sequenzen und fachliche Revisionen; neu zu implementierende Receipt-/Snapshot-Logik gemäß [SYNC-API-V1.md](SYNC-API-V1.md).
+- Separate Berechtigungen pro Nextcloud-Inbox und Nur-Lesezugriff der mobilen Clients auf bestätigte \`state\`-/\`receipts\`-Artefakte. Ein breit beschreibbarer Pilotordner ist keine sichere Autorisierungsarchitektur.
+- DB-Backups mit SQLite-Backup-API inklusive Wiederherstellungsprüfung, Secrets nicht im Sourcecode, Prozess-Monitoring, Backoff und ETag-geprüfte Bereinigung.
+- Stufenweises Entwickeln anhand des bestätigten Piloten, noch **kein Produktiv-Deploy**.
+
+## Historische Technik (nicht mehr implementieren)
+
+- [SCHREIBSPERRE.md](SCHREIBSPERRE.md): frühere **Zwei-Flag-Sperre** in Nextcloud Tables – verworfen.
+- [API-PRUEFUNG.md](API-PRUEFUNG.md): historische CRUD-/WebDAV-Tests – insbesondere zweimal HTTP 200 bei exakt gleichzeitigem exklusivem LOCK und nachfolgendem UNLOCK HTTP 500. Konsequenz: **keine** globale Client-WebDAV-Sperre im neuen Design.
+- [DATENMODELL.md](DATENMODELL.md): weiter gültig als Fachmodell, **nicht** als Tabellen-API- oder Datenbank-Migrationsplan.
+
+Änderungen an der Schnittstelle müssen API-versioniert und beidseitig (Codex-App/Worker) getestet werden. Neue Hintergrunddienste, Serverordner, Rechteänderungen oder Datentransfers auf produktive Daten erfordern separate Freigabe.
