@@ -1,0 +1,44 @@
+name: Korbiva Sync-API-v1 contract
+
+on:
+  push:
+    branches:
+      - docs/single-writer-api-v1
+      - main
+    paths:
+      - 'contracts/sync-v1/**'
+      - 'tools/tests/test_sync_api_contract.py'
+      - 'docs/SYNC-API-V1.md'
+      - 'docs/ARCHITEKTUR.md'
+      - 'docs/SYNCHRONISIERUNG.md'
+      - 'AGENTS.md'
+      - 'README.md'
+      - '.github/workflows/sync-contract.yml'
+  pull_request:
+    paths:
+      - 'contracts/sync-v1/**'
+      - 'tools/tests/test_sync_api_contract.py'
+      - 'docs/**'
+      - 'AGENTS.md'
+      - 'README.md'
+      - '.github/workflows/sync-contract.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  contract:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Check sync-v1 JSON contract fixtures and Codex guidance
+        run: python3 -m unittest discover -s tools/tests -p 'test_sync_api_contract.py' -v
