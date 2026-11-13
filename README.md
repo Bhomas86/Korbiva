@@ -14,6 +14,12 @@
 - Einkauf pro Geschäft abschließen, Historie/Archiv und sichere Wiederherstellung.
 - Offline-Bearbeitung kann später ergänzt werden.
 
+## Freigegebenes Startseiten-Design
+
+![Korbiva-Startseite (freigegebene visuelle Referenz)](docs/ui-references/korbiva-startseite-freigegeben.jpg)
+
+Die [Bildreferenz und verbindlichen Umsetzungshinweise](docs/ui-references/README.md) sind für Codex maßgeblich. Sie ergänzen die detaillierte [UI-Spezifikation](docs/UI-KONZEPT.md); Beispielzahlen und Namen im Mockup sind keine fest codierten App-Daten.
+
 ## Projektdokumentation
 1. [Vereinbarte Anforderungen](docs/ANFORDERUNGEN.md)
 2. [Benutzerabläufe und Sonderfälle](docs/ABLAEUFE.md)
