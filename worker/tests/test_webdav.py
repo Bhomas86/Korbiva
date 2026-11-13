@@ -95,10 +95,46 @@ class TransportTests(unittest.TestCase):
             self.dav.publish_state(b'{"schema_version":1}')
     def test_receipt_put_and_verify(self):
         raw = b'{"status":"applied"}'
+        self.dav.queue(404)
         self.dav.queue(201)
         self.dav.queue(200, raw)
         self.dav.publish_receipt(DEVICE, FILE, raw)
-        self.assertEqual(self.dav.calls[0][1], ("receipts", DEVICE, FILE))
+        self.assertEqual([x[0] for x in self.dav.calls], ["GET", "PUT", "GET"])
+        self.assertEqual(self.dav.calls[1][1], ("receipts", DEVICE, FILE))
+        self.assertEqual(self.dav.calls[1][3], {"If-None-Match": "*"})
+
+    def test_identical_receipt_is_not_uploaded_again(self):
+        raw = b'{"status":"applied"}'
+        self.dav.queue(200, raw)
+        self.dav.publish_receipt(DEVICE, FILE, raw)
+        self.assertEqual([x[0] for x in self.dav.calls], ["GET"])
+
+    def test_conflicting_existing_receipt_is_never_overwritten(self):
+        self.dav.queue(200, b'{"status":"rejected"}')
+        with self.assertRaisesRegex(SyncError, "nicht überein"):
+            self.dav.publish_receipt(DEVICE, FILE, b'{"status":"applied"}')
+        self.assertEqual([x[0] for x in self.dav.calls], ["GET"])
+
+    def test_receipt_put_412_requires_identical_readback(self):
+        raw = b'{"status":"applied"}'
+        self.dav.queue(404)
+        self.dav.queue(412)
+        self.dav.queue(200, raw)
+        self.dav.publish_receipt(DEVICE, FILE, raw)
+        self.assertEqual([x[0] for x in self.dav.calls], ["GET", "PUT", "GET"])
+
+    def test_receipt_put_412_conflict_fails_closed(self):
+        self.dav.queue(404)
+        self.dav.queue(412)
+        self.dav.queue(200, b'{"status":"other"}')
+        with self.assertRaisesRegex(SyncError, "nicht bytegenau"):
+            self.dav.publish_receipt(DEVICE, FILE, b'{"status":"applied"}')
+
+    def test_propfound_directory_read_only(self):
+        self.dav.queue(207, propfind(ROOT + "/state", []))
+        self.assertTrue(self.dav.verify_folder("state"))
+        self.assertEqual(self.dav.calls[0][0], "PROPFIND")
+        self.assertEqual(self.dav.calls[0][3], {"Depth": "0"})
     def test_delete_requires_matching_bytes_and_strong_etag(self):
         raw = b'{"x":1}'
         self.dav.queue(200, raw, {"ETag": '"abc"'})
