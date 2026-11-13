@@ -3,6 +3,14 @@
 **Stand:** 11.11.2026  
 **Status:** UX-Entwurf mit teilweise eingefrorenen/abgenommenen Abschnitten. **Entschieden: Die Listenübersicht ist Startbildschirm.** Der neue technische Backend-Vertrag vom 13.11.2026 steht in [SYNC-API-V1.md](SYNC-API-V1.md); die nachfolgenden technischen Tabellen-/Sperrbegriffe wurden abgelöst, ohne UI-Freigaben zu verändern.
 
+## Visuelle Originalreferenz der freigegebenen Startseite (13.11.2026)
+
+**Verbindlich für Codex:** [Freigegebenes Startseiten-Mockup](ui-references/korbiva-startseite-freigegeben.jpg) und [Bildbeschreibung/Umsetzungshinweise](ui-references/README.md). Es ist die letzte bevorzugte pastellfarbene Variante, **nicht** die ältere weiße Geschäftslisten-Variante mit Ladenfront-Icons.
+
+![Korbiva-Startseite – zuletzt abgestimmte Gestaltung](ui-references/korbiva-startseite-freigegeben.jpg)
+
+**Die Bildreferenz betrifft bisher nur die Startseite.** Details für Vorbereitung, Einkaufsmodus, Wagen, Abschluss, Historie und Einstellungen sind in diesem Dokument beschrieben; Codex soll diese auf Basis der dokumentierten Freigaben umsetzen, nicht auf noch fehlende Bilder warten. Die Referenz ist eine komprimierte Kopie des freigegebenen Mockups und dient Farb-/Layout-/Hierarchievergleich, nicht als pixelgenauer, hart kodierter Hintergrund.
+
 ## Designziele
 
 - Native Android-App (Kotlin/Jetpack Compose, Material 3 als vorgeschlagene Grundlage).
