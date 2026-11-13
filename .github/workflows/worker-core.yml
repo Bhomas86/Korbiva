@@ -1,0 +1,32 @@
+name: Korbiva sync-v1 worker core tests
+
+on:
+  push:
+    branches:
+      - feature/sync-v1-worker-core
+  pull_request:
+    paths:
+      - 'worker/**'
+      - '.github/workflows/worker-core.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Syntax check
+        run: python3 -m py_compile worker/engine.py
+      - name: Worker core unit tests
+        run: python3 -m unittest discover -s worker/tests -p 'test_engine.py' -v
