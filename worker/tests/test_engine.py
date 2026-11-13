@@ -4,7 +4,9 @@ import sqlite3
 import tempfile
 from pathlib import Path
 import unittest
+from unittest.mock import patch
 
+import worker.engine as engine
 from worker.engine import (
     ProtocolError, canonical, parse, process, receipt, sqlite_db, state
 )
@@ -140,6 +142,36 @@ class CoreTests(unittest.TestCase):
         with self.assertRaises(ProtocolError):
             process(self.db,canonical(obj),DEVICE_A,1,opid)
         self.assertEqual(state(self.db)["processed_sequences"],{})
+    def test_json_duplicate_keys_rejected_as_ambiguous(self):
+        with self.assertRaisesRegex(ProtocolError, "mehrdeutiges"):
+            parse(b'{"schema_version":1,"schema_version":1}',
+                  DEVICE_A,1,"11111111111141118111111111111111")
+
+    def test_rejection_rolls_back_partial_business_changes(self):
+        opid, raw = envelope(DEVICE_A,1,add())
+        def broken_handler(db, operation):
+            db.execute(
+                "INSERT INTO entries(entry_id,product_id,list_scope,store_id,"
+                "quantity,unit_id,revision) VALUES (?,?,?,?,?,?,1)",
+                (ITEM,PRODUCT,"general",None,"999",UNIT)
+            )
+            raise engine.DomainRejection("TEST_REJECT")
+        with patch("worker.engine.execute", broken_handler):
+            result, kind = process(self.db,raw,DEVICE_A,1,opid)
+        self.assertEqual((result["status"],result["code"]),
+                         ("rejected","TEST_REJECT"))
+        self.assertEqual(kind,"NEW")
+        self.assertEqual(state(self.db)["data"]["entries"],[])
+        self.assertEqual(state(self.db)["state_version"],0)
+        self.assertEqual(state(self.db)["processed_sequences"][DEVICE_A],1)
+
+    def test_wrong_schema_version_is_rejected_before_writes(self):
+        self.db.execute("PRAGMA user_version=9")
+        self.db.close()
+        with self.assertRaisesRegex(ProtocolError,"Schemaversion"):
+            sqlite_db(self.path)
+        self.db=sqlite3.connect(self.path)
+
     def test_foreign_db_is_never_reused(self):
         with tempfile.TemporaryDirectory() as td:
             p=Path(td)/"other.sqlite3"
