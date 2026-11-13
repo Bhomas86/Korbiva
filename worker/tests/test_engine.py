@@ -145,7 +145,7 @@ class CoreTests(unittest.TestCase):
             p=Path(td)/"other.sqlite3"
             with sqlite3.connect(p) as db:
                 db.execute("CREATE TABLE private_personal_data(id int)")
-            with self.assertRaisesRegex(ProtocolError,"keine Korbiva"):
+            with self.assertRaisesRegex(ProtocolError,"Keine Korbiva"):
                 sqlite_db(p)
             with sqlite3.connect(p) as db:
                 rows=db.execute("SELECT name FROM sqlite_master WHERE name='private_personal_data'").fetchall()
