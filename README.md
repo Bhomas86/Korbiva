@@ -2,7 +2,7 @@
 
 **Korbiva** ist eine geplante native Android-Einkaufslisten-App mit gemeinsam genutzten Daten auf einer selbst gehosteten Nextcloud.
 
-> **Projektstand (11. November 2026): Funktionsplanung.** Es gibt noch keine fertiggestellte oder getestete Android-App. Die früher diskutierte Nextcloud-Demo ist **nicht** die Codebasis dieses neuen Projekts.
+> **Projektstand (13. November 2026): Android-Implementierung freigegeben, neue Sync-Architektur entschieden.** Es gibt noch keine fertiggestellte Android-App. Ein isolierter Live-Pilot mit zwei Konten, Nextcloud WebDAV und lokalem SQLite-Single-Writer war erfolgreich; das vollständige v1-Sync-Protokoll und der Dauerbetrieb sind noch zu implementieren.
 
 ## Konzept
 - Zwei oder mehr Benutzer mit eigenen Nextcloud-Konten, ohne eingebettete Zugangsdaten oder feste Serveradresse.
@@ -18,21 +18,28 @@
 1. [Vereinbarte Anforderungen](docs/ANFORDERUNGEN.md)
 2. [Benutzerabläufe und Sonderfälle](docs/ABLAEUFE.md)
 3. [Architekturvorschlag und technische Prüfaufträge](docs/ARCHITEKTUR.md)
-   - [Datenmodell für Nextcloud Tables (Entwurf)](docs/DATENMODELL.md)
+   - [Fachliches Datenmodell (historischer Tables-Entwurf)](docs/DATENMODELL.md)
    - [Zusammengefasste Artikel im Einkaufsmodus](docs/ZUSAMMENGEFASSTE-ARTIKEL.md)
    - [Gemeinsame Einkaufssitzungen und Nutzerkürzel](docs/GEMEINSAME-EINKAEUFE.md)
    - [Android-Oberflächenkonzept (Entwurf)](docs/UI-KONZEPT.md)
    - [Prüfbericht zur Nextcloud-Tables-API](docs/API-PRUEFUNG.md)
-   - [Entwurf: Schreibsperre über zwei Nextcloud-Tables-Felder](docs/SCHREIBSPERRE.md)
+   - [Historischer Entwurf: Zwei-Flag-Schreibsperre (abgelöst)](docs/SCHREIBSPERRE.md)
 4. [Synchronisierung und Fehlerverhalten](docs/SYNCHRONISIERUNG.md)
 5. [Anmeldung, Langzeit-App-Token und Zugriffsrechte](docs/AUTHENTIFIZIERUNG.md)
 6. [Arbeitsanweisungen für Codex](AGENTS.md)
 
-## Technische Richtung (noch zu validieren)
-Android: Kotlin/Jetpack Compose. **Entschieden: Nextcloud Tables bleibt die Datenspeicherung; kein eigenes Nextcloud-Backend für v1.** Eine zentrale Steuerungszeile mit je einem Schreibflag pro Benutzer soll konkurrierende App-Schreibzugriffe koordinieren. Dieses kooperative Sperrprotokoll und die Wiederherstellung bei Fehlern sind noch zu validieren; insbesondere ist ein mehrstufiger Einkaufsabschluss dadurch nicht automatisch atomar. [Spezifikation](docs/SCHREIBSPERRE.md).
+## Technische Richtung (verbindlich ab 13.11.2026)
+
+**Android (Kotlin/Jetpack Compose + Room) ↔ Nextcloud Files/WebDAV ↔ ein zentraler SQLite-Single-Writer.** Jedes Gerät erstellt separate, unveränderliche JSON-Änderungsaufträge. Nur der Worker schreibt in eine lokale SQLite-Datenbank **außerhalb** des Nextcloud-Dateiordners und veröffentlicht bestätigte Snapshots und Receipts. Dadurch ist keine konkurrierende Schreibsperre zwischen Android-Geräten erforderlich.
+
+- **[Sync-API v1 – für Codex verbindlich](docs/SYNC-API-V1.md)**: Protokoll, Pfade, Nachrichten, Pending/Receipt, Konflikte und Android-Aufgaben.
+- **[Worker-Dienstkonzept](docs/WORKER-SERVICE-KONZEPT.md)**: SQLite-Transaktionen, systemd-Betrieb, Secret-Speicherung, Berechtigungen, Backup und Tests.
+- **[Live-Pilot und Code (Draft PR #5)](https://github.com/Bhomas86/Korbiva/pull/5)**: Zwei Accounts, parallele PUTs, Replay und Crash-Simulation erfolgreich. **Das Pilot-JSON ist nicht das API-v1-Produktformat.**
+- Frühere Entwürfe zu **Nextcloud Tables, WebDAV LOCK und Zwei-Flag-Sperren sind historisch**; keine neue App-Funktion gegen diese APIs implementieren.
 
 ## Nächster Schritt
-Fachlichen Tabellenentwurf und die noch offenen Einkaufsszenarien abstimmen, danach UI-Konzeption. Der Funktions- und Sperrtest erfolgt erst später vor produktiver Nutzung. Keine Produktivinstallation ohne ausdrückliche Freigabe.
+
+**Codex beginnt mit der Android-App** nach `AGENTS.md`: Login Flow v2, Room-Cache und persistente Outbox, abstrahiertes `SyncTransport` mit Fake/Fixtures, dann das freigegebene UI. Der Worker wird parallel in einem getrennten PR auf die API v1 erweitert. Keine Produktivinstallation oder Umschaltung der realen Daten ohne explizite Freigabe.
 
 ## Lizenz
 Noch nicht festgelegt.
