@@ -61,9 +61,24 @@ def cloud_state_is_not_newer(transport, db):
     if remote_version > local["state_version"]:
         raise SyncError("Cloud ist neuer als lokale SQLite; Backup wiederherstellen")
     if remote_version == local["state_version"]:
-        stripped = {k: v for k, v in remote.items() if k != "generated_at"}
-        if stripped != local:
+        # Rejected operations advance processed_sequences without incrementing
+        # state_version. A crash between their COMMIT and snapshot publication
+        # leaves an older cloud ACK but the same state_version. This is safe
+        # only when business data match exactly and every remote ACK <= local.
+        if remote.get("data") != local["data"]:
             raise SyncError("Snapshot-Konflikt bei gleicher Version")
+        cloud_ack = remote.get("processed_sequences")
+        if not isinstance(cloud_ack, dict):
+            raise SyncError("Cloud-Sequenzen fehlen")
+        local_ack = local["processed_sequences"]
+        for device, seq in cloud_ack.items():
+            if (not isinstance(device, str) or not DEVICE.fullmatch(device)
+                    or type(seq) is not int or seq < 0
+                    or seq > local_ack.get(device, -1)):
+                raise SyncError("Cloud-Sequenz neuer oder unzulässig")
+        if set(remote) != {"schema_version", "state_version", "generated_at",
+                           "processed_sequences", "data"}:
+            raise SyncError("Unbekannte Cloud-Snapshot-Felder")
 
 
 def snapshot_for(db, clock):
