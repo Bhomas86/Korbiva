@@ -1,5 +1,5 @@
 # Korbiva – vereinbarte Benutzerabläufe
-Stand: 11.11.2026. Funktionsspezifikation, keine bereits getestete Implementierung.
+Stand: 13.11.2026. Funktionsspezifikation; technische Backend-Zielrichtung: [SYNC-API-V1.md](SYNC-API-V1.md). Das UI-Verhalten bleibt freigegeben, eine Android-App ist noch nicht fertig.
 
 ## A. Ersteinrichtung
 1. App ohne vordefinierte Serveradresse/Benutzer starten.
@@ -38,7 +38,7 @@ Stand: 11.11.2026. Funktionsspezifikation, keine bereits getestete Implementieru
 3. Sortierung Alphabetisch oder Gewohnheit auswählen. Startreihenfolge stabil halten.
 4. Tap markiert **sämtliche Herkunftsanteile einer zusammengefassten Artikelzeile** und zeigt sie erledigt **lokal 2 Sekunden**; erneuter Tap in dieser Zeit macht den Gruppenvorgang rückgängig.
 5. Nach 2 Sekunden persistieren und an Zweitgerät synchronisieren; Artikel verlässt offene Liste und erscheint nur im eingeklappten Einkaufswagen.
-6. Wagen aufklappen und Tap auf erledigte Gruppe = **alle darunterliegenden Herkunftsanteile** rückgängig (nach Sperrkoordination und Prüfung über die Tables-API synchronisieren).
+6. Wagen aufklappen und Tap auf erledigte Gruppe = **alle darunterliegenden Herkunftsanteile** rückgängig. Diese `trip.undo_group`-Operation wird vom SQLite-Worker atomar verarbeitet und erst mit Receipt + Snapshot bestätigt.
 7. Selten: „Teilmenge gekauft“, tatsächliche Menge erfassen; Rest bleibt offen.
 8. Andere Geräte sehen nur bestätigte Abhakergebnisse, keine vorläufigen 2-Sekunden-Zustände.
 9. Abhakfolge je **Geschäftskette** aufzeichnen. Nur bestätigte Einkäufe lernen, nicht Zwischenfehler. Während Einkauf keine dynamische Positionssprünge.
@@ -63,8 +63,8 @@ Stand: 11.11.2026. Funktionsspezifikation, keine bereits getestete Implementieru
 - Exakte UX der 2-Sekunden- und Rückgängig-Aktion, Gesten und Darstellung (Design folgt).
 - **Entschieden:** Identische Artikel aus Allgemein und Geschäft werden im Einkaufsmodus **visuell als eine Position mit addierbarer Menge** zusammengefasst. Intern bleiben sämtliche Herkunftsanteile getrennt; vollständige Regeln in [ZUSAMMENGEFASSTE-ARTIKEL.md](ZUSAMMENGEFASSTE-ARTIKEL.md).
 - **Entschieden:** Beide Nutzer können dieselbe aktive Einkaufssitzung einer Geschäftskette gleichzeitig bearbeiten, werden bei aktiver Einkaufsansicht durch Kürzel angezeigt und eine Person kann für beide abschließen. [Detailablauf](GEMEINSAME-EINKAEUFE.md).
-- Konfliktstrategie und API-Unterstützung für atomare Updates/Archivierung, ggf. Notwendigkeit eines eigenen Nextcloud-Backends.
-- Technische Validierung des festgelegten Synchronisierungsansatzes aus [SYNCHRONISIERUNG.md](SYNCHRONISIERUNG.md): 3–5 Sekunden nur bei aktiver App, keine Synchronisierung bei geschlossener App, Offline nur lesbar. Genaue Umsetzung/Abweichungen gemäß Nextcloud-API und Sitzungsverhalten noch zu testen.
+- Technische Umsetzung der fachlichen Konfliktstrategie über serverseitige SQLite-Transaktionen, Objekt-Revisionen und Receipts nach [SYNC-API-V1.md](SYNC-API-V1.md). Ein eigener **kleiner Worker** ist entschieden, keine Nextcloud-Server-App.
+- Technische Validierung der [Sync-API v1](SYNC-API-V1.md): WebDAV-Inbox/Snapshot/Receipts, 3–5 Sekunden nur bei aktiver App, keine Synchronisierung bei geschlossener App, offline nur lesbar; konkrete Integration noch zu testen.
 - Detailregeln für Einheitenumrechnung und Nachfragen.
 - Archiv-Restore bei parallelen Änderungen und Lernstatistik bei Undo.
 - Optional später Offline-Queue, Widgets, Preis-/Barcodefunktionen.
