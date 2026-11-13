@@ -137,6 +137,9 @@ class NextcloudDav:
         self.authorization = "Basic " + base64.b64encode(
             (uid + ":" + app_password).encode("utf-8")).decode("ascii")
         self.opener = urllib.request.build_opener(NoRedirect())
+        # Read-only ETag cache: avoid re-downloading full state on idle polls.
+        self._cached_state_raw = None
+        self._cached_state_etag = None
 
     def _url(self, *parts):
         all_parts = (self.uid,) + self.mount + parts
@@ -235,12 +238,29 @@ class NextcloudDav:
         return body
 
     def read_state(self):
-        status, body, _ = self._req("GET", ("state", "current.json"))
+        headers = {}
+        if self._cached_state_raw is not None and self._cached_state_etag:
+            headers["If-None-Match"] = self._cached_state_etag
+        status, body, response_headers = self._req(
+            "GET", ("state", "current.json"), headers=headers)
+        if status == 304:
+            if self._cached_state_raw is None:
+                raise SyncError("HTTP 304 ohne verifizierten lokalen Zustand")
+            return _unique_json(self._cached_state_raw)
         if status == 404:
+            self._cached_state_raw = None
+            self._cached_state_etag = None
             return None
         if status != 200:
             raise SyncError("Cloud-Snapshot nicht lesbar: HTTP " + str(status))
-        return _unique_json(body)
+        parsed = _unique_json(body)
+        etag = next((v for k, v in response_headers.items()
+                     if k.lower() == "etag"), None)
+        self._cached_state_raw = body
+        self._cached_state_etag = (
+            etag if isinstance(etag, str) and
+            re.fullmatch(r'(?:W/)?"[^"]+"', etag) else None)
+        return parsed
 
     def _publish_verified(self, parts, payload):
         if not isinstance(payload, bytes) or len(payload) > MAX_GET:
@@ -255,6 +275,9 @@ class NextcloudDav:
 
     def publish_state(self, data):
         self._publish_verified(("state", "current.json"), data)
+        # A previous ETag is no longer valid after this worker's own PUT.
+        self._cached_state_raw = None
+        self._cached_state_etag = None
 
     def publish_receipt(self, device, filename, data):
         """Receipts are immutable. Safe repeated publishing after a crash."""
