@@ -1,0 +1,36 @@
+name: Korbiva HTML UI references – offline
+
+on:
+  push:
+    branches:
+      - docs/interaktive-ui-referenzen
+    paths:
+      - 'docs/ui-references/demo/**'
+      - '.github/workflows/ui-preview.yml'
+  pull_request:
+    paths:
+      - 'docs/ui-references/demo/**'
+      - '.github/workflows/ui-preview.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  ui-preview:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Syntax der gemeinsamen Vorschau
+        run: node --check docs/ui-references/demo/preview.js
+      - name: Lokale Oberflächen und Interaktionen
+        run: node docs/ui-references/demo/test-preview.cjs
+      - name: Alle sieben Seiten vorhanden
+        run: |
+          for page in index vorbereiten einkaufen verlauf einkaufsdetails einstellungen anmelden; do
+            test -f "docs/ui-references/demo/${page}.html"
+          done
