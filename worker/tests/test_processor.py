@@ -184,6 +184,32 @@ class ProcessorTests(unittest.TestCase):
         self.assertEqual(receipt["status"], "rejected")
         self.assertEqual(receipt["code"], "UNSUPPORTED_OPERATION")
         self.assertEqual(json.loads(self.dav.snapshot)["processed_sequences"][A], 1)
+    def test_rejected_operation_crash_can_recover_same_state_version(self):
+        # Start with version 0 snapshot (no accepted business changes).
+        self.go()
+        name, raw = operation(A, 1, ITEM_A)
+        obj = json.loads(raw)
+        obj["operation"]["type"] = "trip.finish"
+        self.dav.inbox[A][name] = canonical(obj)
+        self.dav.fail_on = "before_state"
+        with self.assertRaises(SyncError):
+            self.go()
+        self.assertEqual(state(self.db)["state_version"], 0)
+        self.assertEqual(state(self.db)["processed_sequences"], {A: 1})
+        # Remote snapshot is still version 0, but ACK A is missing.
+        self.assertEqual(json.loads(self.dav.snapshot)["processed_sequences"], {})
+        recovered = self.go()
+        self.assertEqual((recovered["duplicate"], recovered["cleaned"]), (1, 1))
+        self.assertEqual(json.loads(self.dav.snapshot)["processed_sequences"], {A: 1})
+
+    def test_remote_ack_ahead_same_version_fails_closed(self):
+        self.go()
+        snapshot = json.loads(self.dav.snapshot)
+        snapshot["processed_sequences"][A] = 3
+        self.dav.snapshot = canonical(snapshot)
+        with self.assertRaisesRegex(SyncError, "Cloud-Sequenz neuer"):
+            self.go()
+
     def test_reopen_sqlite_after_commit_failure(self):
         self.dav.add(A, 1, ITEM_A)
         self.dav.fail_on = "before_state"
