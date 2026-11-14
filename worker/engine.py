@@ -77,17 +77,17 @@ def parse(raw, device, seq, op_id):
     return obj
 
 
-def decimal_value(value, allow_none=False, allow_negative=False):
+def decimal_value(value, allow_none=False, allow_negative=False, internal=False):
     if value is None and allow_none:
         return None
-    if not isinstance(value, str) or not DECIMAL.fullmatch(
+    if not isinstance(value, str) or len(value)>64 or not DECIMAL.fullmatch(
             value.lstrip("-") if allow_negative else value):
         raise DomainRejection("INVALID_QUANTITY")
     try:
         d = Decimal(value)
     except InvalidOperation as exc:
         raise DomainRejection("INVALID_QUANTITY") from exc
-    if not d.is_finite() or abs(d) > Decimal("1000000000"):
+    if not d.is_finite() or d.as_tuple().exponent < -9 or abs(d) > Decimal("999999999000" if internal else "1000000000"):
         raise DomainRejection("INVALID_QUANTITY")
     if not allow_negative and d <= 0:
         raise DomainRejection("INVALID_QUANTITY")
@@ -97,7 +97,8 @@ def decimal_value(value, allow_none=False, allow_negative=False):
 def str_decimal(d):
     if d is None:
         return None
-    return format(d.normalize(), "f")
+    text = format(d, "f")
+    return text.rstrip("0").rstrip(".") if "." in text else text
 
 
 def sqlite_db(path):
@@ -153,6 +154,14 @@ def sqlite_db(path):
       CREATE INDEX IF NOT EXISTS entries_current
         ON entries(product_id,list_scope,store_id,unit_id,removed);
     """)
+    # Additive, idempotent migration; no alteration of old entries or receipts.
+    from worker.domain import migrate
+    db.execute("BEGIN IMMEDIATE")
+    try:
+        migrate(db)
+        db.execute("COMMIT")
+    except Exception:
+        db.execute("ROLLBACK"); db.close(); raise
     return db
 
 
@@ -180,6 +189,17 @@ def require_revision(value):
 
 def execute(db, op):
     kind = op["type"]
+    from worker import domain
+    if kind.startswith("trip."):
+        return domain.session(db, op)
+    if kind.startswith(("store.", "product.", "unit.", "catalog.")):
+        return domain.execute(db, op)
+    if domain.active(db) and kind == "planning.undo":
+        return domain.undo_planning(db, op)
+    if domain.active(db) and kind == "entry.move":
+        return domain.transfer(db, op)
+    if domain.active(db) and kind in ("entry.add", "entry.quantity.set", "entry.quantity.adjust"):
+        return domain.entry(db, op)
     if kind == "entry.add":
         require_keys(op, "entry_id", "product_id", "list_scope",
                      "store_id", "quantity", "unit_id")
@@ -280,16 +300,47 @@ def process(db, raw, device, seq, op_id):
         # SAVEPOINT protects against any future handler that rejects after partial writes.
         db.execute("SAVEPOINT business_operation")
         try:
-            revision = execute(db, item["operation"])
-            db.execute("RELEASE SAVEPOINT business_operation")
+            from worker import domain
+            before_entries = domain.entries(db)
+            before_purchases={p['id'] for p in domain.objects(db,'purchased_entries')}
+            owner=db.execute('SELECT uid FROM device_owners WHERE device_id=?',(device,)).fetchone()
+            actor=owner[0] if owner else None
+            if item['operation']['type']=='planning.undo':
+                original=domain.get(db,'history',item['operation'].get('operation_id'))
+                if original.get('device_id')!=device and (actor is None or original.get('actor_user_id')!=actor):
+                    raise DomainRejection('PERMISSION_DENIED')
+            operation = dict(item["operation"])
+            if operation['type']=='entry.add' and 'planning_session_id' in operation:
+                require_id(operation.pop('planning_session_id'))
+            revision = execute(db, operation)
+            for purchase in domain.objects(db,'purchased_entries'):
+                if purchase['id'] not in before_purchases:
+                    purchase['checked_by']=actor;domain.put(db,'purchased_entries',purchase)
+            if operation['type']=='entry.remove' or (operation['type']=='entry.move' and operation.get('mode')=='move'):
+                domain.put(db,'entry_lifecycle',dict(id=operation['entry_id'],reason='deleted' if operation['type']=='entry.remove' else 'moved'))
+            domain.end_empty_trips(db)
             status, code = "applied", None
+            # Server timestamp and device provenance, never an asserted client user.
+            from datetime import datetime, timezone
+            if domain.active(db):
+                before={e['entry_id']:e for e in before_entries}
+                after={e['entry_id']:e for e in domain.entries(db)}
+                changed={k for k in set(before)|set(after) if before.get(k)!=after.get(k)}
+                domain.put(db, "history", dict(id=op_id, record_type="operation", device_id=device,
+                actor_user_id=actor, operation=item["operation"], state_version=version+1,
+                planning_session_id=item["operation"].get("planning_session_id"),
+                planning_capture=item["operation"]["type"]=="entry.add",
+                before_entries=[before[k] for k in sorted(changed) if k in before],
+                after_entries=[after[k] for k in sorted(changed) if k in after],
+                at=datetime.now(timezone.utc).isoformat()))
+            db.execute("RELEASE SAVEPOINT business_operation")
             version += 1
             db.execute("UPDATE metadata SET state_version=? WHERE singleton=1",
                        (version,))
-        except DomainRejection as err:
+        except (DomainRejection, TypeError, KeyError, ValueError, ArithmeticError) as err:
             db.execute("ROLLBACK TO SAVEPOINT business_operation")
             db.execute("RELEASE SAVEPOINT business_operation")
-            status, code, revision = "rejected", err.code, None
+            status, code, revision = "rejected", err.code if isinstance(err, DomainRejection) else "INVALID_OPERATION", None
         receipt = {
             "schema_version":1,"device_id":device, "sequence":seq,
             "operation_id":op_id, "status":status,
@@ -303,7 +354,7 @@ def process(db, raw, device, seq, op_id):
                    (device,seq))
         db.execute("COMMIT")
         return receipt, "NEW"
-    except (sqlite3.Error, ProtocolError, DomainRejection):
+    except Exception:
         if db.in_transaction:
             db.execute("ROLLBACK")
         raise
@@ -315,19 +366,20 @@ def state(db):
     rows = db.execute(
         "SELECT entry_id,product_id,list_scope,store_id,quantity,unit_id,revision,removed "
         "FROM entries ORDER BY entry_id").fetchall()
+    from worker.domain import objects, active
     return {
         "schema_version":1,
         "state_version":version,
         "processed_sequences":ack,
         # generated_at must be supplied by the worker's publication adapter.
         "data":{
-            "stores":[],"products":[],"units":[],
+            "stores":objects(db,"stores"),"products":objects(db,"products"),"units":objects(db,"units"),
             "entries":[{
                 "entry_id":entry, "product_id":product, "list_scope":scope,
                 "store_id":store, "quantity":quantity, "unit_id":unit,
                 "revision":rev, "removed":bool(removed),
             } for entry,product,scope,store,quantity,unit,rev,removed in rows],
-            "trips":[],"purchased_entries":[],"history":[],"presence":[],
+            "trips":objects(db,"trips"),"purchased_entries":objects(db,"purchased_entries"),"history":((objects(db,"metadata") if active(db) else []) + objects(db,"history")),"presence":[],
         }
     }
 
