@@ -247,6 +247,18 @@ class ProbeTests(unittest.TestCase):
         with self.assertRaises(probe.ProbeError):
             client.upload(item)
 
+    def test_failed_get_identifies_account_resource_and_http_status_without_body(self):
+        from unittest.mock import Mock
+        client = object.__new__(probe.Client); client.label = 'B'; client.dav = Mock()
+        client.dav._req.return_value = (403, b'PRIVATE-SECRET-BODY', {})
+        with self.assertRaises(probe.DiagnosticFailure) as failure:
+            client.read(('state', 'current.json'))
+        self.assertEqual(failure.exception.stage, 'account_B.read_state')
+        self.assertEqual(failure.exception.error_code, 'read-not-confirmed-http-403')
+        self.assertNotIn('PRIVATE', str(failure.exception))
+        client.dav._req.return_value = (404, b'', {})
+        self.assertIsNone(client.read(('inbox', probe.DEVICES[1], 'missing.json')))
+
     def test_database_permission_error_is_located_before_passwords_and_uploads(self):
         with tempfile.TemporaryDirectory() as root:
             server = FakeServer(root); output = io.StringIO()

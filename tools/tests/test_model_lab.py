@@ -291,3 +291,21 @@ class ModelLabTests(unittest.TestCase):
             result = json.loads(output.getvalue())
             self.assertEqual(result['nextcloud_relative_mount'], lab['child'])
             self.assertTrue(result['devices_preserved'])
+
+    def test_read_denied_after_two_commits_keeps_pending_product_and_resumes_once(self):
+        with tempfile.TemporaryDirectory() as root:
+            server, directory, lab, clients, worker = self.fixture(root)
+            self.activate_fixture(server, lab, clients, worker)
+            original = clients[0].read
+            def denied(parts):
+                if len(server.puts) == 2 and parts[0] == 'receipts':
+                    raise probe.DiagnosticFailure('account_A.read_receipts', probe.ProbeError('read-not-confirmed-http-403'))
+                return original(parts)
+            with probe.Ledger(directory / 'client') as store:
+                with patch.object(clients[0], 'read', side_effect=denied):
+                    with self.assertRaises(probe.DiagnosticFailure): labtool.test(lab, clients, store)
+                saved = store.load()
+                self.assertEqual(saved['index'], 1); self.assertEqual(saved['pending']['step'], 'product')
+                product_raw = probe.canonical(saved['pending']['item'])
+                self.assertTrue(labtool.test(lab, clients, store)['passed'])
+                self.assertEqual(server.puts.count(product_raw), 1)

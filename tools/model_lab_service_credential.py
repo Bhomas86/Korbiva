@@ -139,14 +139,86 @@ def dav_diagnose(lab, client):
                 app_write_ready=False, old_service_actions=[], client_deletes=0)
 
 
+def client_diagnose(directory):
+    """Read only the existing resume record and own account resources, never PUT."""
+    from worker.webdav import PROPFIND
+    from worker.engine import parse
+    lab = labtool.read_lab(directory)
+    record_path = directory / 'client' / 'run.json'
+    labtool.require(record_path.is_file() and not record_path.is_symlink(), 'model-client-record-missing-do-not-reset')
+    with probe.Ledger(directory / 'client') as store:
+        record = store.load()
+        labtool.require(record is not None, 'model-client-record-missing-do-not-reset')
+        expected = probe.digest([lab['id'], lab['code_hash'], lab['dataset_id']])
+        labtool.require(record.get('binding') == expected, 'model-resume-binding-mismatch')
+        index = record['index']
+        labtool.require(type(index) is int and 0 <= index <= len(labtool.cases.STEPS), 'model-client-index-invalid')
+        pending = record.get('pending')
+        if pending is not None:
+            item = pending['item']; owner = pending['device']
+            labtool.require(type(owner) is int and owner in (0, 1) and index < len(labtool.cases.STEPS), 'model-pending-device-invalid')
+            labtool.require(pending['step'] == labtool.cases.STEPS[index]
+                            and item['operation_id'] == labtool.cases.ident(lab, 'operation-' + pending['step'])
+                            and item['device_id'] == lab['config']['worker']['devices'][owner], 'model-pending-identity-invalid')
+            parse(probe.canonical(item), item['device_id'], item['sequence'], item['operation_id'])
+        checks = []
+        for number, role in enumerate(['A', 'B']):
+            client = labtool.authenticate(lab, role)
+            labtool.require(client.uid == lab['config']['worker']['device_owners'][lab['config']['worker']['devices'][number]], 'model-client-identity-changed')
+            device = lab['config']['worker']['devices'][number]
+            targets = [('snapshot', 'GET', ('state', 'current.json'), [200]),
+                       ('own_inbox_folder', 'PROPFIND', ('inbox', device), [207]),
+                       ('own_receipts_folder', 'PROPFIND', ('receipts', device), [207])]
+            if pending is not None and owner == number:
+                filename = probe.operation_filename(item['sequence'], item['operation_id'])
+                targets += [('pending_receipt', 'GET', ('receipts', device, filename), [200, 404]),
+                            ('pending_inbox_file', 'GET', ('inbox', device, filename), [200, 404])]
+            for target, method, parts, accepted in targets:
+                row = dict(account=role, target=target, method=method, passed=False)
+                try:
+                    status, raw, _ = client.dav._req(method, parts, PROPFIND if method == 'PROPFIND' else None,
+                                                    {'Depth': '0'} if method == 'PROPFIND' else None)
+                    row.update(http_status=status, passed=status in accepted)
+                    if target == 'snapshot' and status == 200:
+                        state = probe.projection(probe.strict(raw)); probe.validate_snapshot(state)
+                        row['state_version'] = state['state_version']
+                    if target == 'pending_receipt' and status == 200:
+                        value = probe.strict(raw)
+                        row['matches_pending_operation'] = all(value.get(k) == item[k] for k in ('device_id', 'sequence', 'operation_id'))
+                        row['known_receipt_status'] = value.get('status') in ('applied', 'rejected')
+                        row['passed'] = row['matches_pending_operation'] and row['known_receipt_status']
+                    if target == 'pending_inbox_file' and status == 200:
+                        row['matches_saved_bytes'] = raw == probe.canonical(item)
+                        row['passed'] = row['matches_saved_bytes']
+                except Exception as error:
+                    row.update(passed=False, error_type=type(error).__name__)
+                checks.append(row)
+    return dict(test='korbiva-model-lab-client-access', passed=all(c['passed'] for c in checks),
+                confirmed_steps=index, pending_step=pending['step'] if pending else None, checks=checks,
+                writes_performed=False, client_record_changed=False, worker_required=False,
+                app_write_ready=False, old_service_actions=[], client_deletes=0)
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('action', choices=['check', 'worker', 'diagnose', 'dav-diagnose', 'credential-path'])
+    parser.add_argument('action', choices=['check', 'worker', 'diagnose', 'dav-diagnose', 'credential-path', 'client-diagnose'])
     parser.add_argument('--lab', default=None)
     parser.add_argument('--use-sudo', action='store_true', help='Nur falls nötig: einzelnen geschützten Credential-Lesezugriff über sudo erlauben')
     args, forwarded = parser.parse_known_args(argv)
     if args.lab is not None:
         forwarded.extend(['--lab', args.lab])
+    if args.action == 'client-diagnose':
+        try:
+            directory = Path(args.lab or labtool.DEFAULT_LAB).expanduser().resolve()
+            result = client_diagnose(directory)
+        except (Exception, KeyboardInterrupt) as error:
+            result = dict(test='korbiva-model-lab-client-access', passed=False, writes_performed=False,
+                          error_code=str(error) if isinstance(error, probe.ProbeError) else type(error).__name__,
+                          app_write_ready=False, old_service_actions=[])
+            if isinstance(error, probe.DiagnosticFailure):
+                result.update(error_code=error.error_code, failed_stage=error.stage)
+        print(json.dumps(result, ensure_ascii=False, indent=2))
+        return 0 if result['passed'] else 2
     try:
         path = probe.diagnosed('worker.discover_existing_credential', source_path)
     except probe.DiagnosticFailure as error:

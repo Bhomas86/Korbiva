@@ -170,3 +170,55 @@ class ServiceCredentialTests(unittest.TestCase):
             code = helper.main(['dav-diagnose', '--use-sudo'])
         self.assertEqual(code, 0); normal.assert_not_called()
         self.assertTrue(json.loads(stream.getvalue())['worker_ocs_authenticated'])
+
+    def client_fixture(self, root):
+        from tools.tests.test_model_lab import ModelLabTests
+        from worker.tests.test_webdav import FakeDav
+        fixture = ModelLabTests()
+        server, directory, lab, _, worker = fixture.fixture(root)
+        from tools.tests.test_model_lab import LabClient
+        clients = [LabClient(server, str(i)) for i in range(2)]
+        lab['verified'] = True; lab['started'] = True; lab['dataset_id'] = 'c' * 32
+        devices = lab['config']['worker']['devices']
+        lab['config']['worker']['device_owners'] = dict(zip(devices, ['0', '1']))
+        with probe.Ledger(directory) as store: store.save(lab)
+        item = dict(schema_version=1, device_id=devices[0], sequence=2, operation_id=labtool.cases.ident(lab, 'operation-product'),
+                    client_created_at='2026-11-14T00:00:00Z', base_state_version=1,
+                    operation=dict(type='product.create', id=labtool.cases.ident(lab, 'product'), name='Test',
+                                   unit_ids=[labtool.cases.ident(lab, 'unit')], default_unit_id=labtool.cases.ident(lab, 'unit')))
+        record = dict(binding=probe.digest([lab['id'], lab['code_hash'], lab['dataset_id']]), index=1,
+                      pending=dict(step='product', device=0, item=item))
+        with probe.Ledger(directory / 'client') as store: store.save(record)
+        for client in clients: client.dav = FakeDav()
+        state = clients[0].snapshot(); state['state_version'] = 2
+        for client in clients:
+            client.dav.queue(200, probe.canonical(state))
+            client.dav.queue(207, b'')
+            client.dav.queue(207, b'')
+        clients[0].dav.queue(403, b'SECRET-DENIAL')
+        clients[0].dav.queue(404, b'')
+        return directory, clients
+
+    def test_client_diagnosis_locates_forbidden_receipt_and_preserves_recovery_record(self):
+        with tempfile.TemporaryDirectory() as root:
+            directory, clients = self.client_fixture(root)
+            before = (directory / 'client/run.json').read_bytes()
+            with patch.object(labtool, 'authenticate', side_effect=clients):
+                report = helper.client_diagnose(directory)
+            self.assertFalse(report['passed']); self.assertEqual(report['pending_step'], 'product')
+            self.assertEqual(report['confirmed_steps'], 1)
+            denied = [c for c in report['checks'] if not c['passed']]
+            self.assertEqual([(c['account'], c['target'], c['http_status']) for c in denied], [('A', 'pending_receipt', 403)])
+            self.assertEqual((directory / 'client/run.json').read_bytes(), before)
+            self.assertNotIn('SECRET', json.dumps(report)); self.assertNotIn(root, json.dumps(report))
+            self.assertTrue(all(c[0] in ('GET', 'PROPFIND') for client in clients for c in client.dav.calls))
+
+    def test_client_diagnosis_never_uses_service_credential_or_source_discovery(self):
+        with tempfile.TemporaryDirectory() as root:
+            directory, clients = self.client_fixture(root); output = io.StringIO()
+            with patch.object(labtool, 'authenticate', side_effect=clients), \
+                    patch.object(helper, 'source_path') as discovery, \
+                    patch.object(helper, 'load_existing') as service_secret, contextlib.redirect_stdout(output):
+                code = helper.main(['client-diagnose', '--lab', str(directory)])
+            self.assertEqual(code, 2); discovery.assert_not_called(); service_secret.assert_not_called()
+            self.assertFalse(json.loads(output.getvalue())['writes_performed'])

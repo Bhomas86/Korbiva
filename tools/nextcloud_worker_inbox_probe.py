@@ -155,7 +155,7 @@ class Client:
         if status == 404:
             return None
         if status != 200:
-            raise ProbeError('read-not-confirmed')
+            raise DiagnosticFailure(self.stage('read_' + role), ProbeError('read-not-confirmed-http-' + str(status)))
         return body
 
     def snapshot(self):

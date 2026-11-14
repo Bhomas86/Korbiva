@@ -157,7 +157,19 @@ Ein veralteter Produktauftrag wird ebenfalls bytegleich wiederholt. Insgesamt 28
 
 ## Abbruch und Abschluss
 
+**Erster echter Lauf teilweise ausgeführt:** [Nutzerlogs](test-results/model-lab-first-run-2026-11-14.md) zeigen Version 0 sowie zwei angewandte Aufträge bis Version 2, dann Clientfehler `read-not-confirmed`; der Worker wurde geordnet mit Strg+C beendet. Die gesamte Fachfolge ist noch nicht bestanden. Konto, Ressourcenrolle und HTTP-Status werden in der aktualisierten Clientbibliothek bei fehlgeschlagenem GET genannt; diese reine Diagnoseänderung lässt die gepinnten Worker-/Szenarien-/Labordateien und vorhandene Aufträge unverändert.
+
+Zum Eingrenzen **vor einem weiteren Schreibversuch** den gespeicherten offenen Auftrag und beide Konten nur lesen:
+
+```bash
+python3 tools/model_lab_service_credential.py client-diagnose
+```
+
+Das fragt A/B lokal verdeckt ab, benötigt **kein** Dienstpasswort/sudo und keinen laufenden Worker. Es prüft die Snapshots, eigenen Inbox-/Receipt-Ordner sowie Receipt und Inbox-Datei des bereits gespeicherten offenen Auftrags ausschließlich als dessen Eigentümer. Ausgabe: bestätigte Schrittzahl, festes Schrittlabel, HTTP-Status, Snapshotversionen und Identitäts-/Bytegleichheit als Boolesche Werte. Keine Serverinhalte, UUIDs, Kontonamen oder privaten Pfade im Bericht, kein Upload/DELETE und keine Änderung der Client-Laufdatei. HTTP 404 für noch nicht vorhandenes Receipt/entfernte Inbox-Datei ist ein erlaubter Lesezustand, kein fachlicher Erfolg. Ein bestandener Diagnosebericht ist kein bestandener Gesamttest.
+
 Bei Netzfehler/Abbruch denselben `test`-Befehl erneut verwenden. Keine neue Planung, kein anderer Laborpfad und kein Zurücksetzen von IDs/Sequenzen. Die ursprünglichen Guards eines unklaren Vorgangs werden aus dem gespeicherten Vorherzustand rekonstruiert und geprüft; sie werden nicht durch einen neueren Remote-Stand ersetzt. Auch ein verlorenes Antwortpaket nach finalem Commit erzeugt keinen neuen logischen Abschluss. Die private Auftragsdatei liegt unter `model-lab/client/run.json`.
+
+Bei Wiederaufnahme muss der eigene Vordergrundworker während des Clienttests laufen. Dieselbe DB wird fortgesetzt; Version 0 ist dabei nicht erneut zu erwarten, ein unveränderter Leerlauf kann ohne neue Protokollzeile bleiben. Nach der aktuellen Lesediagnose und Klärung eines tatsächlichen Zugriffsfehlers Worker in Terminal 1 starten und denselben Test in Terminal 2 fortsetzen. Zwischen Worker und Client keinen Codewechsel durchführen; die hier ergänzten Diagnosefunktionen ändern keine Codehash-pflichtige Fachdatei.
 
 Erfolgreiches erneutes Aufrufen bestätigt den gespeicherten Endzustand ohne neue Uploads. Eine fremde Änderung des Laborbestands führt zum Stopp. Cloud-Testdaten/Receipts/Journal und lokale Labor-DB bleiben als Nachweis erhalten; keine automatische Bereinigung. Neuer Kandidatencode nach einer zwischenzeitlichen Änderung erfordert einen gezielten Planabgleich; ein Code-Hashwechsel wird gesperrt, nicht durch eine neue Planung übergangen.
 
