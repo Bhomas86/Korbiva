@@ -2,6 +2,8 @@
 
 Stand 14.11.2026, API-A–D und AP-10–14. **Zugelassenes Denkmodell: GPT-6.1 Sol · hoch (`high`)**, in dieser Sitzung bestätigt. Alle 43 Prüffälle sind in [catalog.json](catalog.json) mit Reihenfolge, Voraussetzungen, Schritten, Soll-Ergebnis und benötigtem Nachweis hinterlegt. Enthalten sind sämtliche 26 verbindlichen V1-Abnahmefälle. Vorbereitung bedeutet nicht bestanden; die Aufgabenpakete bleiben bis zu ihren echten Nachweisen offen.
 
+**Aktuellster echter Nachweis:** [Modell-1-Labor, 28 Schritte bestanden](../test-results/model-lab-passed-2026-11-14.json), vom Nutzer am 14.11.2026 auf dem LXC ausgeführt. T-07 sowie der sequenzielle Fachteil von T-08 sind nachgewiesen: zwei Kontoakteure, Revisionskonflikte, gemeinsame Sitzung, Herkunft bei Teilkauf/Undo, Restore/Wagen, erneuter Abschluss, Umbenennung und Replay. T-08 insgesamt bleibt wegen fehlender echter paralleler Fachmutationen offen; T-09–14 und Android sind dadurch nicht vollständig bestanden. Scope cloud-only, Journal nicht direkt geprüft, App-Schreiben weiterhin gesperrt. Den erfolgreichen Laborlauf nicht routinemäßig wiederholen oder neu planen.
+
 Lokaler Nachweis dieses Pakets: [164 Prüfungen bestanden](../test-results/test-suite-offline-2026-11-14.json), keine Fehler oder übersprungenen Fälle, keine Live-Aufrufe. Auch im getrennten Download-Worktree geprüft; keine neuen Android-/Nextcloud-Nachweise daraus ableiten.
 
 Nach Ergänzung der Cloud-Fehlerbehandlung und des Modell-Labors: [aktueller Paketstand 186 Offline-Prüfungen bestanden](../test-results/model-lab-offline-2026-11-14.json). Historische Ergebnisse behalten ihren jeweiligen Code-/Prüfumfang; der neue lokale Erfolg ist kein ausgeführter Labor-Livetest.
@@ -51,8 +53,8 @@ Für eine neue private Ergebnisdatei optional `--report-file /freier/pfad/ergebn
 | 1 | T-01–03 | Offline-Suite; Last, Replay, echter Prozessabbruch, WAL-Backup/Restore | Jetzt ausführbar; nur temporäre Testressourcen |
 | 2 | T-04–05 | Readiness und Kandidaten-Kopientest | Nutzerberichte vom 14.11.2026 bereits erfolgreich; keine routinemäßige Wiederholung |
 | 3 | T-06 | `--phase current` | [Echter Cloud-Nachweis bestanden](../test-results/worker-live-inbox-replay-2026-11-14.json), inklusive zeitlich überlappender Uploads und bytegleichem Replay; kein zusätzlicher SQLite-/Journalnachweis |
-| 4 | T-07 | [Laborplan erzeugen und prüfen](../WORKER-MODEL-LAB.md), eigener Vordergrundworker auf neuem Mount/neuer DB | Nextcloud-Unterordner/ACLs durch Betreiber einrichten; alter Testdienst unverändert |
-| 5 | T-08–10, T-13 | [28 ausführbare Fachprüfschritte](../WORKER-MODEL-LAB.md), weitere Rechte-/Protokoll-/HTTP-Ausfälle nach Betriebsanleitung | Neuer Fachbestand; echte parallele Fachmutationen und native Wiederaufnahme bleiben separat |
+| 4 | T-07 | [Isoliertes Labor eingerichtet, Modell 1 für beide Konten bestätigt](../test-results/model-lab-passed-2026-11-14.json) | Bestanden; bestehende DB/Plan/IDs erhalten, keine erneute Einrichtung |
+| 5 | T-08–10, T-13 | [28 sequenzielle Fachprüfschritte bestanden](../test-results/model-lab-passed-2026-11-14.json), weitere Rechte-/Protokoll-/HTTP-Ausfälle nach Betriebsanleitung | Als Nächstes echter paralleler Teil von T-08; weitere Prüfungen/native Wiederaufnahme separat offen |
 | 6 | T-11–12, T-14 | Echte Dienstabbrüche, externer Restore, Live-Last und Betriebsmessung | Ausschließlich disponierbare Testinstanz und bestätigtes Wartungs-/Lastfenster |
 | 7 | T-15 | Echte Browseranmeldung/Lesen auf beiden Handys | Installierbare verbundene APK; nichtleere Fachansicht erst mit Modell 1 |
 | 8 | V1-01–26, T-16 | [Android-Abnahme](ANDROID-ABNAHME.md), inklusive Presence/Lernen und Outbox-Recovery | Lokale UI kann vorab geprüft werden; echter Schreibnachweis wartet auf Repository-/UI-/Presence-Anbindung |

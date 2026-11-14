@@ -1,0 +1,20 @@
+{
+  "test": "korbiva-isolated-model-v1",
+  "passed": true,
+  "steps_completed": 28,
+  "model_version": 1,
+  "two_account_actors_verified": true,
+  "revision_conflicts_rejected": true,
+  "shared_trip": true,
+  "origin_preserving_partial_and_undo": true,
+  "restore_keeps_cart": true,
+  "one_trip_two_finalizations": true,
+  "archived_amounts_preserved_on_rename": true,
+  "applied_and_rejected_replay_verified": true,
+  "parallel_mutations_tested": false,
+  "verification_scope": "cloud-only",
+  "journal_verified": false,
+  "app_write_ready": false,
+  "old_service_actions": [],
+  "client_deletes": 0
+}
