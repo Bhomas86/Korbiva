@@ -61,6 +61,8 @@ Standardmäßig wird je Phase bis zu 90 Sekunden auf die Bestätigungen gewartet
 
 ## Ergebnis
 
+**Am 14.11.2026 vom Nutzer auf dem LXC bestanden:** [Originalbericht](test-results/worker-live-inbox-replay-2026-11-14.json). Beide initialen Uploads und beide Replays mit jeweils zwei neu erstellten Dateien und überlappenden HTTP-Request-Intervallen. Zwei verschiedene bestätigte UIDs, beide erwarteten Ablehnungen mit ENTITY_NOT_FOUND, bytegleiche Receipts, Inboxes leer. Cloud-Fachdaten/Version 6 unverändert, beide Snapshots identisch. Scope ausschließlich cloud-only; keine direkte Journalzahl oder neue SQLite-/Cloud-Gleichheit nachgewiesen. Den erfolgreichen Lauf nicht ohne Anlass wiederholen oder dafür ein neues Laufverzeichnis anlegen. Keine Dienstaktion oder Änderung von Zugriffsrechten durch das Prüfprogramm.
+
 Die JSON-Ausgabe hier zurückmelden. Erwartet im Standardlauf: `verification_scope=cloud-only`, zwei verschiedene UIDs, zwei abgelehnte Receipts mit `ENTITY_NOT_FOUND`, unveränderte Cloud-Fachdaten/Version, bytegleiche Receipts beim Replay, leere Inboxes und identische Snapshots für beide Konten. Journalzahl und SQLite-/Cloud-Vergleich bleiben ohne Zusatzprüfung ausdrücklich ungeprüft. `initial_uploads` und `replay_uploads` berichten die tatsächlichen Upload-Ergebnisse und zeitliche Überschneidung. Nach einer Wiederaufnahme kann der Client mehr als zwei tatsächliche Requests je Phase gesendet haben; IDs und Bytes bleiben dabei identisch.
 
 Lokale Tests des Programms ersetzen diesen Live-Bericht nicht. Die Test-Journalzeilen und Receipts werden aufbewahrt; keine automatische Nachbereinigung.

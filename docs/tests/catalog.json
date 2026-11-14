@@ -137,7 +137,14 @@
       "source": [
         "docs/WORKER-LIVE-INBOX-TEST.md"
       ],
-      "command": "python3 tools/nextcloud_test_suite.py --phase current"
+      "command": "python3 tools/nextcloud_test_suite.py --phase current",
+      "last_evidence": {
+        "date": "2026-11-14",
+        "status": "passed",
+        "scope": "cloud-only",
+        "source": "docs/test-results/worker-live-inbox-replay-2026-11-14.json",
+        "note": "Nutzerbericht; keine direkte Journal-/SQLiteprüfung."
+      }
     },
     {
       "id": "T-07",
