@@ -9,6 +9,8 @@ Stand 14.11.2026, API-A–D und AP-10–14. **Zugelassenes Denkmodell: GPT-6.1 S
 
 **Aktueller T-09-Teilnachweis:** [Leseaudit auf dem LXC bestanden](../test-results/acl-audit-passed-2026-11-14.json), 14.11.2026, Code `b2b6867`. Alle sichtbaren Rechte nach Betreiberkorrektur passend, beide eigenen Geräte-Inboxes Read/Create; drei verborgene B-Ressourcen und HTTP-Negativproben weiter offen. Erfolgreichen Leseaudit nicht ohne Anlass wiederholen; vollständigen T-09-Fall nicht als erledigt markieren.
 
+**T-09 vollständig ausführbar vorbereitet:** [Folgetest](../WORKER-T09-COMPLETE.md), `nextcloud_t09.py --use-sudo --operator-sudo`: Standard-occ `/var/www/nextcloud/occ` und `www-data` vom Nutzer bestätigt, Groupfolder-ID aus dem verifizierten Mount lesen, drei effektive Denials serverseitig prüfen, 55 HTTP-Schritte nur an neuen reservierten Dateien. Eigener Laborworker muss pausieren; ursprüngliche DB/IDs/Clientdateien bleiben erhalten. Drei neue unveränderliche Nachweisdateien bleiben in State/Receipts, zwei eigene Inbox-Proben werden vom Worker-Konto gezielt entfernt. Echte Ausführung weiterhin ausstehend.
+
 Lokaler Nachweis dieses Pakets: [164 Prüfungen bestanden](../test-results/test-suite-offline-2026-11-14.json), keine Fehler oder übersprungenen Fälle, keine Live-Aufrufe. Auch im getrennten Download-Worktree geprüft; keine neuen Android-/Nextcloud-Nachweise daraus ableiten.
 
 Nach Ergänzung der Cloud-Fehlerbehandlung und des Modell-Labors: [aktueller Paketstand 186 Offline-Prüfungen bestanden](../test-results/model-lab-offline-2026-11-14.json). Historische Ergebnisse behalten ihren jeweiligen Code-/Prüfumfang; der neue lokale Erfolg ist kein ausgeführter Labor-Livetest.

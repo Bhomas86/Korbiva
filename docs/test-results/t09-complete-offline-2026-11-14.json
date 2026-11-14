@@ -1,0 +1,23 @@
+{
+  "test": "korbiva-t09-complete-offline",
+  "status": "passed",
+  "tests": 80,
+  "new_t09_tests": 20,
+  "modules": [
+    "tools.tests.test_t09",
+    "tools.tests.test_acl_audit",
+    "tools.tests.test_service_credential",
+    "tools.tests.test_parallel_lab",
+    "tools.tests.test_test_suite"
+  ],
+  "failures": [],
+  "errors": [],
+  "prepared_operator_read_checks": 3,
+  "prepared_http_steps": 55,
+  "live_requests": 0,
+  "service_actions": [],
+  "pinned_lab_and_existing_client_files_unchanged": true,
+  "actual_full_t09_live_evidence": false,
+  "app_write_ready": false,
+  "scope": "Synthetic ACL metadata, conditional DAV file operations and simulated lost replies; no live Nextcloud or occ evidence"
+}

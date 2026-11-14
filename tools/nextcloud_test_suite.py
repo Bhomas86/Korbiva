@@ -21,7 +21,7 @@ GROUPS = {
     'diagnostics': ['tools.tests.test_worker_readiness', 'tools.tests.test_worker_candidate',
                     'tools.tests.test_worker_inbox_probe', 'tools.tests.test_test_suite', 'tools.tests.test_model_lab',
                     'tools.tests.test_service_credential', 'tools.tests.test_parallel_lab',
-                    'tools.tests.test_acl_audit'],
+                    'tools.tests.test_acl_audit', 'tools.tests.test_t09'],
 }
 MANUAL = {
     'isolated-live': {'isolated-live'},

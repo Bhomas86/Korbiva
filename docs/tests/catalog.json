@@ -227,13 +227,16 @@
         "T-07",
         "Betreiber kann effektive ACLs lesen",
         "Ausdrücklich disponierbare Datei im isolierten Test-Mount",
-        "Bestandener T-08-Paralleltest und unveränderter gespeicherter Endstand"
+        "Bestandener T-08-Paralleltest und unveränderter gespeicherter Endstand",
+        "Eigener Laborworker geordnet pausiert; alter Dienst bleibt unverändert",
+        "Lesender occ-Zugang /var/www/nextcloud/occ als www-data; Groupfolder-ID wird am Laborroot ermittelt"
       ],
       "steps": [
-        "Zuerst nextcloud_acl_audit.py --use-sudo lesen lassen: drei OCS-Rollen/33 Ressourcenansichten, keine Cloud-Writes. Verborgene 403/404-Ressourcen und fehlende DAV-Properties ausdrücklich ungeprüft lassen; t09_complete=false.",
-        "Rechtematrix aus BETRIEBSTESTS für beide Konten und Worker lesen und dokumentieren.",
-        "Neue eigene Datei create-only hochladen, Änderungs-/Löschversuche ausschließlich an dieser Testdatei prüfen.",
-        "Keine PUT-Probe über current.json/Receipts und keine ungeprüfte fremde Inbox benutzen."
+        "Vollständigen Ablauf WORKER-T09-COMPLETE verwenden; nur eigenen Vordergrund-Laborworker pausieren.",
+        "nextcloud_t09.py --use-sudo --operator-sudo führt zuerst sichtbare Rechte und drei feste occ --test-Auswertungen für verborgene B-Ressourcen lesend aus.",
+        "55 HTTP-Schritte mit positiven Kontrollen an neuen reservierten Dateien ausführen; bestehende Mutationen, Snapshot und echte Receipts ausschließlich lesen.",
+        "Worker entfernt genau zwei neue Inbox-Proben. Drei neue State-/Receipt-Nachweisdateien bleiben bestehen, keine globale Bereinigung.",
+        "Bei Fehler identisch wiederaufnehmen und Worker angehalten lassen; bei unerwartetem Zugriff manuelle Prüfung statt Reset/Reparatur. Worker erst nach passed=true und safe_to_restart_lab_worker=true starten."
       ],
       "expected": "B darf nur eigene Inbox anlegen; kein fremdes Lesen/Erstellen, kein State-/Receipt-Schreiben; Worker nur erforderliche Rechte. A-Admin-Ausnahme getrennt dokumentiert.",
       "evidence_required": [
@@ -243,9 +246,11 @@
       "source": [
         "docs/tests/BETRIEBSTESTS.md",
         "docs/WORKER-ACL-AUDIT.md",
-        "tools/nextcloud_acl_audit.py"
+        "tools/nextcloud_acl_audit.py",
+        "docs/WORKER-T09-COMPLETE.md",
+        "tools/nextcloud_t09.py"
       ],
-      "command": "python3 tools/nextcloud_acl_audit.py --use-sudo",
+      "command": "python3 tools/nextcloud_t09.py --use-sudo --operator-sudo",
       "last_evidence": {
         "date": "2026-11-14",
         "status": "partial",

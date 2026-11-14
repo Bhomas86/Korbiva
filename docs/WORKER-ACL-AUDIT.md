@@ -4,6 +4,8 @@
 
 T-09 insgesamt bleibt offen: drei für B verborgene Ressourcen brauchen einen effektiven Operator-ACL-Nachweis; negative HTTP-Schreibproben wurden noch nicht ausgeführt. Der Leseerfolg ersetzt diese Nachweise nicht. `t09_complete=false` und `app_write_ready=false` sind weiterhin korrekt. Keine weitere allgemeine Rechtekorrektur aus den historischen Fehlversuchen ableiten.
 
+**Vollständiger Folgetest jetzt ausführbar vorbereitet:** [WORKER-T09-COMPLETE](WORKER-T09-COMPLETE.md), `python3 tools/nextcloud_t09.py --use-sudo --operator-sudo`. Er ergänzt genau diese offenen Punkte mit drei lesenden occ-Prüfungen und 55 HTTP-Schritten. Dafür nur den eigenen Laborworker pausieren, bestehende Nachweise/DB/IDs erhalten. Noch kein echter vollständiger T-09-Bericht.
+
 [60 betroffene lokale Tests bestanden](test-results/acl-audit-offline-2026-11-14.json), davon 14 neue ACL-Tests: Rechtezuordnung, fehlende/mehrdeutige Properties, falscher Pfad/Dateityp, Entity-XML, unerlaubte Rechte, Mountroot-Sonderfall, Identität/Endstand, gleichzeitige Worker-/Client-Sperren und Secret-Redaktion. Kein echter Nextcloud-Nachweis daraus ableiten.
 
 ## Jetzt ausführen
