@@ -309,3 +309,28 @@ class ModelLabTests(unittest.TestCase):
                 product_raw = probe.canonical(saved['pending']['item'])
                 self.assertTrue(labtool.test(lab, clients, store)['passed'])
                 self.assertEqual(server.puts.count(product_raw), 1)
+
+    def test_real_client_read_retry_survives_lock_during_second_operation_cleanup(self):
+        with tempfile.TemporaryDirectory() as root:
+            server, directory, lab, clients, worker = self.fixture(root)
+            self.activate_fixture(server, lab, clients, worker)
+            from unittest.mock import Mock
+            reader = object.__new__(probe.Client); reader.label = 'A'; reader.dav = Mock()
+            seen = []; locked = [False]
+            def get(method, parts):
+                self.assertEqual(method, 'GET'); seen.append(parts)
+                if parts[0] == 'inbox' and len(server.puts) == 2 and not locked[0]:
+                    locked[0] = True
+                    return 423, b'PRIVATE LOCK BODY', {}
+                if parts[0] == 'inbox': return 404, b'', {}
+                raw = server.receipts.get((parts[1], parts[2]))
+                return (200, raw, {}) if raw is not None else (404, b'', {})
+            reader.dav._req.side_effect = get
+            with probe.Ledger(directory / 'client') as store, \
+                    patch.object(clients[0], 'read', side_effect=reader.read), patch.object(probe.time, 'sleep') as delay:
+                report = labtool.test(lab, clients, store)
+            self.assertTrue(locked[0]); self.assertTrue(report['passed'])
+            self.assertEqual([call.args[0] for call in delay.call_args_list if call.args[0] != 0.005], [0.25])
+            self.assertEqual(len(server.puts), 30)
+            product = [raw for raw in server.puts if json.loads(raw)['operation']['type'] == 'product.create']
+            self.assertEqual(len(product), 1)

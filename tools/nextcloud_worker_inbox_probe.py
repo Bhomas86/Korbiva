@@ -23,6 +23,8 @@ from worker.webdav import NextcloudDav
 from worker.processor import operation_filename
 
 DEVICES = ('aaaaaaaaaaaa4aaa8aaaaaaaaaaaaaaa', 'bbbbbbbbbbbb4bbb8bbbbbbbbbbbbbbb')
+# Six identical GET attempts at most; a locked read never triggers another PUT.
+READ_LOCK_DELAYS = (0.25, 0.5, 1.0, 2.0, 4.0)
 
 
 class ProbeError(Exception):
@@ -151,7 +153,11 @@ class Client:
 
     def read(self, parts):
         role = parts[0] if parts[0] in ('state', 'receipts', 'inbox') else 'unknown'
-        status, body, _ = diagnosed(self.stage('read_' + role), self.dav._req, 'GET', parts)
+        for attempt in range(len(READ_LOCK_DELAYS) + 1):
+            status, body, _ = diagnosed(self.stage('read_' + role), self.dav._req, 'GET', parts)
+            if status != 423 or attempt == len(READ_LOCK_DELAYS):
+                break
+            time.sleep(READ_LOCK_DELAYS[attempt])
         if status == 404:
             return None
         if status != 200:

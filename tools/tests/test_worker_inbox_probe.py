@@ -259,6 +259,48 @@ class ProbeTests(unittest.TestCase):
         client.dav._req.return_value = (404, b'', {})
         self.assertIsNone(client.read(('inbox', probe.DEVICES[1], 'missing.json')))
 
+    def test_locked_inbox_get_retries_same_path_until_worker_cleanup_is_visible(self):
+        from unittest.mock import Mock
+        client = object.__new__(probe.Client); client.label = 'A'; client.dav = Mock()
+        parts = ('inbox', probe.DEVICES[0], 'same-operation.json')
+        client.dav._req.side_effect = [(423, b'PRIVATE', {}), (404, b'', {})]
+        with patch.object(probe.time, 'sleep') as sleep:
+            self.assertIsNone(client.read(parts))
+        self.assertEqual([call.args for call in client.dav._req.call_args_list], [('GET', parts), ('GET', parts)])
+        sleep.assert_called_once_with(0.25)
+
+    def test_locked_receipt_get_returns_exact_bytes_after_bounded_backoff(self):
+        from unittest.mock import Mock
+        client = object.__new__(probe.Client); client.label = 'A'; client.dav = Mock()
+        parts = ('receipts', probe.DEVICES[0], 'same-operation.json')
+        client.dav._req.side_effect = [(423, b'', {}), (423, b'', {}), (200, b'exact receipt bytes', {})]
+        with patch.object(probe.time, 'sleep') as sleep:
+            self.assertEqual(client.read(parts), b'exact receipt bytes')
+        self.assertEqual([call.args[0] for call in sleep.call_args_list], [0.25, 0.5])
+        self.assertTrue(all(call.args == ('GET', parts) for call in client.dav._req.call_args_list))
+
+    def test_persistent_locked_read_stops_with_context_and_never_sends_a_write(self):
+        from unittest.mock import Mock
+        client = object.__new__(probe.Client); client.label = 'B'; client.dav = Mock()
+        client.dav._req.return_value = (423, b'PRIVATE LOCK BODY', {})
+        with patch.object(probe.time, 'sleep') as sleep:
+            with self.assertRaises(probe.DiagnosticFailure) as failure:
+                client.read(('state', 'current.json'))
+        self.assertEqual(client.dav._req.call_count, 6); self.assertEqual(sleep.call_count, 5)
+        self.assertEqual(failure.exception.error_code, 'read-not-confirmed-http-423')
+        self.assertEqual(failure.exception.stage, 'account_B.read_state')
+        self.assertNotIn('PRIVATE', str(failure.exception))
+        self.assertTrue(all(call.args[0] == 'GET' for call in client.dav._req.call_args_list))
+
+    def test_authentication_and_permission_errors_are_not_retried_as_locks(self):
+        from unittest.mock import Mock
+        for status in [401, 403]:
+            client = object.__new__(probe.Client); client.label = 'A'; client.dav = Mock()
+            client.dav._req.return_value = (status, b'', {})
+            with patch.object(probe.time, 'sleep') as sleep:
+                with self.assertRaises(probe.DiagnosticFailure): client.read(('state', 'current.json'))
+            sleep.assert_not_called(); self.assertEqual(client.dav._req.call_count, 1)
+
     def test_database_permission_error_is_located_before_passwords_and_uploads(self):
         with tempfile.TemporaryDirectory() as root:
             server = FakeServer(root); output = io.StringIO()
