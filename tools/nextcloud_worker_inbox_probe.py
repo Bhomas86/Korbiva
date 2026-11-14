@@ -84,7 +84,7 @@ def permission_summary(path):
 
 def filesystem_summary(args, cfg):
     resources = dict(configuration=permission_summary(args.config))
-    if cfg is not None:
+    if cfg is not None and args.verify_local_db:
         database = Path(cfg['worker']['database'])
         resources.update(database=permission_summary(database), database_parent=permission_summary(database.parent))
     directory = Path(args.run_dir).expanduser()
@@ -102,6 +102,28 @@ def digest(value):
 
 def projection(value):
     return {k: v for k, v in value.items() if k != 'generated_at'}
+
+
+def validate_snapshot(value):
+    from worker.engine import valid_hex32
+    arrays = {'stores', 'products', 'units', 'entries', 'trips', 'purchased_entries', 'history', 'presence'}
+    if (not isinstance(value, dict) or set(value) != {'schema_version', 'state_version', 'processed_sequences', 'data'}
+            or type(value['schema_version']) is not int or value['schema_version'] != 1
+            or type(value['state_version']) is not int or value['state_version'] < 0
+            or not isinstance(value['processed_sequences'], dict)
+            or any(not valid_hex32(d) or type(s) is not int or s < 0 for d, s in value['processed_sequences'].items())
+            or not isinstance(value['data'], dict) or set(value['data']) != arrays
+            or any(not isinstance(rows, list) for rows in value['data'].values())):
+        raise ProbeError('invalid-cloud-snapshot')
+    ids = []
+    for entry in value['data']['entries']:
+        if (not isinstance(entry, dict) or not valid_hex32(entry.get('entry_id'))
+                or type(entry.get('revision')) is not int or entry['revision'] < 1
+                or type(entry.get('removed')) is not bool):
+            raise ProbeError('invalid-cloud-entry')
+        ids.append(entry['entry_id'])
+    if len(ids) != len(set(ids)):
+        raise ProbeError('duplicate-cloud-entry')
 
 
 @at_stage('sqlite.read_journal')
@@ -245,26 +267,34 @@ def preflight(cfg, clients):
         raise ProbeError('writable-test-configuration-required')
 
 
-def prepare(cfg, clients, store):
+def prepare(cfg, clients, store, verify_local_db=True):
     current = store.load()
     key = binding(cfg, clients)
     if current is not None:
         if current.get('binding') != key:
             raise ProbeError('resume-binding-mismatch')
         validate_record(current)
+        if verify_local_db and current.get('journal_hash') is None:
+            raise ProbeError('local-journal-baseline-not-available')
         return current
     if any(c.pending(d) for c, d in zip(clients, DEVICES)):
         raise ProbeError('inbox-not-empty')
     before = clients[0].snapshot()
-    local, summary = local_state(cfg['worker']['database'])
-    if summary['integrity'] != 'ok' or any(c.snapshot() != before for c in clients) or local != before:
+    validate_snapshot(before)
+    if any(c.snapshot() != before for c in clients):
         raise ProbeError('initial-snapshot-not-identical')
-    if summary['model_marker'] or any(before['data'][k] for k in before['data'] if k != 'entries'):
+    if any(before['data'][k] for k in before['data'] if k != 'entries'):
         raise ProbeError('legacy-test-only')
-    prior_hash, _ = journal(cfg['worker']['database'])
-    after, after_summary = local_state(cfg['worker']['database'])
-    if after != before or after_summary != summary:
-        raise ProbeError('initial-database-moving')
+    prior_hash = None; journal_count = None
+    if verify_local_db:
+        local, summary = local_state(cfg['worker']['database'])
+        if summary['integrity'] != 'ok' or local != before:
+            raise ProbeError('initial-snapshot-not-identical')
+        prior_hash, _ = journal(cfg['worker']['database'])
+        after, after_summary = local_state(cfg['worker']['database'])
+        if after != before or after_summary != summary:
+            raise ProbeError('initial-database-moving')
+        journal_count = summary['journal_operations']
     used = {e['entry_id'] for e in before['data']['entries']}
     items = []
     for device in DEVICES:
@@ -279,7 +309,7 @@ def prepare(cfg, clients, store):
                           entry_id=entry, quantity=None, unit_id=None, expected_revision=1)))
     record = dict(binding=key, phase='initial', items=items, data_hash=digest(before['data']),
                   version=before['state_version'], ack=before['processed_sequences'],
-                  journal_count=summary['journal_operations'], journal_hash=prior_hash)
+                  journal_count=journal_count, journal_hash=prior_hash)
     validate_record(record)
     store.save(record)  # durable IDs, sequences and exact payload BEFORE any PUT
     return record
@@ -301,8 +331,34 @@ def validate_record(record):
         raise ProbeError('invalid-resume-targets')
 
 
-def check_safe_resume(cfg, clients, record):
+def check_safe_resume(cfg, clients, record, verify_local_db=True):
     """Detect other writers or changed targets before sending a saved operation."""
+    if not verify_local_db:
+        expected_ack = dict(record['ack'])
+        expected_ack.update({i['device_id']: i['sequence'] for i in record['items']})
+        targets = {i['operation']['entry_id'] for i in record['items']}
+        for client, item in zip(clients, record['items']):
+            remote = client.snapshot()
+            validate_snapshot(remote)
+            if remote['state_version'] != record['version'] or digest(remote['data']) != record['data_hash']:
+                raise ProbeError('cloud-business-state-changed')
+            if targets & {e['entry_id'] for e in remote['data']['entries']}:
+                raise ProbeError('test-target-now-exists')
+            ack = remote['processed_sequences']
+            if any(d not in ack for d in record['ack']) or any(
+                    not record['ack'].get(d, 0) <= s <= expected_ack.get(d, -1) for d, s in ack.items()):
+                raise ProbeError('cloud-sequence-not-compatible')
+            filename = operation_filename(item['sequence'], item['operation_id'])
+            if any(name != filename for name in client.pending(item['device_id'])):
+                raise ProbeError('unrelated-pending-operation')
+            raw = client.read(('receipts', item['device_id'], filename))
+            if raw is not None:
+                validate_receipt(strict(raw), item, record['version'])
+            elif ack.get(item['device_id'], 0) == item['sequence']:
+                pending = client.read(('inbox', item['device_id'], filename))
+                if pending != canonical(item):
+                    raise ProbeError('ack-without-own-operation-evidence')
+        return
     state, summary = local_state(cfg['worker']['database'])
     if summary['integrity'] != 'ok' or state['state_version'] != record['version'] or digest(state['data']) != record['data_hash']:
         raise ProbeError('business-state-changed')
@@ -368,7 +424,7 @@ def upload_pair(clients, items):
                 request_intervals_overlap=max(r['start'] for r in results) < min(r['end'] for r in results))
 
 
-def await_confirmation(cfg, clients, record, timeout):
+def await_confirmation(cfg, clients, record, timeout, verify_local_db=True):
     deadline = time.monotonic() + timeout
     while True:
         ready = True; receipts = []
@@ -382,40 +438,56 @@ def await_confirmation(cfg, clients, record, timeout):
             if client.read(('inbox', item['device_id'], filename)) is not None:
                 ready = False
         if ready:
-            check_safe_resume(cfg, clients, record)
-            local, summary = local_state(cfg['worker']['database'])
+            check_safe_resume(cfg, clients, record, verify_local_db)
             expected = dict(record['ack'])
             expected.update({i['device_id']: i['sequence'] for i in record['items']})
-            if (local['processed_sequences'] == expected and summary['journal_operations'] == record['journal_count'] + 2
-                    and all(c.snapshot() == local for c in clients)):
+            snapshots = [c.snapshot() for c in clients]
+            for snapshot in snapshots:
+                validate_snapshot(snapshot)
+            complete = (snapshots[0] == snapshots[1] and snapshots[0]['processed_sequences'] == expected
+                        and snapshots[0]['state_version'] == record['version']
+                        and digest(snapshots[0]['data']) == record['data_hash'])
+            if verify_local_db:
+                local, summary = local_state(cfg['worker']['database'])
+                complete = (complete and local == snapshots[0]
+                            and summary['journal_operations'] == record['journal_count'] + 2)
+            if complete:
                 return receipts
         if time.monotonic() >= deadline:
             raise ProbeError('confirmation-timeout-resume-same-run')
         time.sleep(2)
 
 
-def execute(cfg, clients, store, timeout=90):
+def execute(cfg, clients, store, timeout=90, verify_local_db=True):
     preflight(cfg, clients)
-    record = prepare(cfg, clients, store)
-    check_safe_resume(cfg, clients, record)
+    record = prepare(cfg, clients, store, verify_local_db)
+    check_safe_resume(cfg, clients, record, verify_local_db)
     if record['phase'] == 'done':
-        return record['report']
+        receipts = await_confirmation(cfg, clients, record, timeout, verify_local_db)
+        if receipts != record['receipts']:
+            raise ProbeError('receipt-bytes-changed-on-replay')
+        replay = record['report']['replay_uploads']
     if record['phase'] == 'initial':
         record['initial_uploads'] = upload_pair(clients, record['items'])
-        receipts = await_confirmation(cfg, clients, record, timeout)
+        receipts = await_confirmation(cfg, clients, record, timeout, verify_local_db)
         record.update(phase='replay', receipts=receipts)
         store.save(record)
-    check_safe_resume(cfg, clients, record)
-    replay = upload_pair(clients, record['items'])
-    receipts = await_confirmation(cfg, clients, record, timeout)
+    if record['phase'] != 'done':
+        check_safe_resume(cfg, clients, record, verify_local_db)
+        replay = upload_pair(clients, record['items'])
+        receipts = await_confirmation(cfg, clients, record, timeout, verify_local_db)
     if receipts != record['receipts']:
         raise ProbeError('receipt-bytes-changed-on-replay')
     result = dict(test='korbiva-live-inbox-replay', passed=True, app_write_ready=False,
                   two_distinct_uids=True, initial_uploads=record['initial_uploads'], replay_uploads=replay,
-                  rejected_receipts=2, rejection_code='ENTITY_NOT_FOUND', journal_operations_added=2,
+                  rejected_receipts=2, rejection_code='ENTITY_NOT_FOUND',
+                  journal_operations_added=2 if verify_local_db else None, journal_verified=verify_local_db,
                   business_data_preserved=True, state_version=record['version'],
                   byte_identical_receipts_on_replay=True, inboxes_empty=True,
-                  sqlite_cloud_identical_for_both_accounts=True, live_database_open_mode='ro',
+                  snapshots_identical_for_both_accounts=True,
+                  sqlite_cloud_identical_for_both_accounts=True if verify_local_db else None,
+                  live_database_open_mode='ro' if verify_local_db else 'not_opened',
+                  verification_scope='cloud-and-local-sqlite' if verify_local_db else 'cloud-only',
                   service_actions=[], client_deletes=0)
     record.update(phase='done', report=result); store.save(record)
     return result
@@ -428,6 +500,7 @@ def main(argv=None):
     parser.add_argument('--user-a', default='Thomas'); parser.add_argument('--user-b', default='Test-User')
     parser.add_argument('--password-file-a'); parser.add_argument('--password-file-b')
     parser.add_argument('--timeout', type=int, default=90)
+    parser.add_argument('--verify-local-db', action='store_true', help='Optionaler zusätzlicher SQLite-/Journalvergleich; braucht vorhandenes lokales Leserecht')
     args = parser.parse_args(argv)
     cfg = None
     upload_event = threading.Event()
@@ -435,8 +508,8 @@ def main(argv=None):
         if not 5 <= args.timeout <= 300:
             raise ProbeError('timeout-out-of-range')
         cfg = diagnosed('configuration.read', config, args.config)
-        # Diagnose local read access BEFORE asking for passwords or making uploads.
-        diagnosed('preflight.local_database', local_state, cfg['worker']['database'])
+        if args.verify_local_db:
+            diagnosed('preflight.local_database', local_state, cfg['worker']['database'])
         with Ledger(args.run_dir) as store:
             store.load()  # an unreadable existing resume record must not trigger login prompts
             clients = []
@@ -450,7 +523,8 @@ def main(argv=None):
                     clients.append(client)
                 finally:
                     del secret
-            result = diagnosed('probe.execute', execute, cfg, clients, store, args.timeout)
+            result = diagnosed('probe.execute', execute, cfg, clients, store, args.timeout,
+                               verify_local_db=args.verify_local_db)
         print(json.dumps(result, ensure_ascii=False, indent=2)); return 0
     except (Exception, KeyboardInterrupt) as error:
         result = dict(test='korbiva-live-inbox-replay', passed=False, app_write_ready=False,

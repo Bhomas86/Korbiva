@@ -101,3 +101,16 @@ class TestSuiteTests(unittest.TestCase):
         with patch.object(suite, 'offline', return_value=dict(status='passed')), patch.object(suite, 'current', return_value=dict(status='passed')):
             code, result = self.invoke(['--phase', 'available'])
         self.assertEqual(code, 0); self.assertFalse(result['all_acceptance_passed']); self.assertFalse(result['app_write_ready'])
+
+    def test_local_database_verification_is_explicit_and_forwarded_only_when_requested(self):
+        from tools import nextcloud_worker_inbox_probe as inbox
+        received = []
+        def fake(arguments):
+            received.append(arguments)
+            print(json.dumps(dict(passed=True)))
+            return 0
+        with patch.object(inbox, 'main', side_effect=fake):
+            self.invoke(['--phase', 'current'])
+            self.invoke(['--phase', 'current', '--verify-local-db'])
+        self.assertNotIn('--verify-local-db', received[0])
+        self.assertIn('--verify-local-db', received[1])

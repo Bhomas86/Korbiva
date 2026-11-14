@@ -129,7 +129,7 @@
         "Gemeinsamen Einstieg mit --phase current ausführen.",
         "Bei Abbruch denselben Befehl mit derselben privaten Laufdatei wiederholen."
       ],
-      "expected": "Zwei ENTITY_NOT_FOUND-Receipts, genau zwei zusätzliche Journalzeilen und je ein ACK; Fachdaten/Version unverändert; Replay bytegleich, beide Inboxes leer. HTTP-Intervallüberschneidung separat bewerten.",
+      "expected": "Cloud-only: zwei ENTITY_NOT_FOUND-Receipts, je ein ACK-Fortschritt, Cloud-Fachdaten/Version unverändert, Replay bytegleich und Inboxes leer; Snapshots für beide Konten identisch. HTTP-Intervallüberschneidung separat bewerten. Journalzahl/SQLite-Gleichheit ohne optionales --verify-local-db ausdrücklich ungeprüft.",
       "evidence_required": [
         "Datum und geprüfter Commit/APK-Hash",
         "Ergebnis und anonymisierter Nachweis"

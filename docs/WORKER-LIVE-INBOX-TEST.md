@@ -8,7 +8,9 @@ Nächster AP-11-Umgebungstest, **GPT-6.1 Sol · hoch**, vom Nutzer am 14.11.2026
 
 Zwei gültige v1-Aufträge werden aus zwei Threads mit gemeinsamer Startbarriere als die beiden Nutzer in deren eigene Inboxes hochgeladen. `PUT` ausschließlich mit `If-None-Match: *`. Beide referenzieren zufällig erzeugte, zuvor als nicht vorhanden geprüfte Eintrags-IDs. Die Fachoperation ist eine Mengenänderung; sie muss für beide mit `rejected / ENTITY_NOT_FOUND` quittiert werden. Bestehende Einkaufsdaten und `state_version` müssen unverändert bleiben.
 
-Der laufende Worker legt dabei **zwei dauerhafte Journal-/Receipt-Einträge** an und erhöht die verarbeiteten Geräte-Sequenzen jeweils um eins. Das ist der beabsichtigte Schreibumfang dieses Tests. Nach bestätigtem Ergebnis und entfernter Inbox-Datei lädt das Programm dieselben Bytes erneut hoch: keine weiteren Journaloperationen, unveränderte Receipts und weiterhin identische SQLite-/Cloud-Projektion für beide Konten. Nur der bereits laufende Worker entfernt die verarbeiteten Uploads nach seinem bestehenden Protokoll; das Testprogramm führt kein DELETE aus.
+Der laufende Worker soll dabei **zwei dauerhafte Journal-/Receipt-Einträge** anlegen und die verarbeiteten Geräte-Sequenzen jeweils um eins erhöhen. Das ist der beabsichtigte Schreibumfang dieses Tests. Nach bestätigtem Ergebnis und entfernter Inbox-Datei lädt das Programm dieselben Bytes erneut hoch: unveränderte Receipts, ACKs, Fachversion und Cloud-Projektion für beide Konten. Nur der bereits laufende Worker entfernt die verarbeiteten Uploads nach seinem bestehenden Protokoll; das Testprogramm führt kein DELETE aus.
+
+Der Standardlauf verwendet wie die App ausschließlich Nextcloud. Er öffnet die Dienst-SQLite nicht und kann deren Journalzahl daher nicht direkt nachweisen: `journal_verified=false`, `journal_operations_added=null`, `sqlite_cloud_identical_for_both_accounts=null`, `live_database_open_mode=not_opened`. Ein erfolgreicher Cloud-Test ist kein zusätzlicher SQLite-/Journalnachweis.
 
 Dieser Test belegt bei Erfolg den Transport-/Ablehnungs-/Replay-Pfad. Er belegt noch keine angewandte Fachänderung, Namenskonflikte, neue Katalog-/Trip-Operationen, Android-Synchronisierung oder vollständige ACL-Isolation. Die gemessenen Request-Intervalle zeigen, ob sich die beiden HTTP-Aufrufe im Client zeitlich überschnitten haben; eine Startbarriere allein ist dafür kein Beleg.
 
@@ -29,13 +31,17 @@ Falls Git wegen lokaler Änderungen anhält, diese bewahren und den Hinweis zur�
 
 Standardkonfiguration `/etc/korbiva/worker-run.toml`; abweichend `--config /vollstaendiger/pfad.toml`. Erforderlich sind `test_only=true`, `allow_writes=true`, ein ausdrücklich als Test bezeichneter Mount und exakt die beiden dokumentierten Geräte-IDs. Eine optionale vertrauenswürdige Geräte-/UID-Zuordnung muss mit OCS übereinstimmen. Konto-Logins können per `--user-a` und `--user-b` angepasst werden, die Geräte-Zuordnung bleibt A/B. Vorhandene private Passwortdateien sind alternativ per `--password-file-a`/`--password-file-b` möglich.
 
-Das Programm öffnet die aktive SQLite ausschließlich read-only. Es führt keine Migration, keinen Dienststart/-neustart, kein `systemctl enable`, keine MKCOL-, ACL-, Bestands- oder Secret-Änderung aus und verwendet keine ältere DB-Kopie als Writer. Die vorhandenen sechs Produktreferenzen/eine Einheitenreferenz bleiben unverändert unaufgelöst.
+Optional kann ein bereits zum Lesen der Dienst-SQLite berechtigter Betreiber `--verify-local-db` ergänzen. Nur dann wird die aktive SQLite zusätzlich read-only mit Journalvergleich geprüft. Das ist keine Voraussetzung für den normalen Nextcloud-Test; keine Dateirechte dafür ändern. Eine bereits mit lokalem Journalbaseline angelegte Laufdatei kann mit denselben Aufträgen über Nextcloud fortgesetzt werden. Für einen ursprünglich reinen Cloud-Lauf ist eine nachträgliche Behauptung des damaligen Journalbaseline nicht zulässig.
+
+Das Programm führt keine Migration, keinen Dienststart/-neustart, kein `systemctl enable`, keine MKCOL-, ACL-, Bestands- oder Secret-Änderung aus und verwendet keine ältere DB-Kopie als Writer. Die vorhandenen sechs Produktreferenzen/eine Einheitenreferenz bleiben unverändert unaufgelöst.
 
 ## Diagnose bei Zugriffsfehlern
 
 Der erste Nutzerlauf der Gesamtsuite hat alle 164 Offline-Prüfungen bestanden, die Live-Phase aber nur mit `PermissionError` beendet ([Originalbericht](test-results/test-suite-lxc-2026-11-14-initial.json)). Der damalige Bericht nennt keine Fehlerstelle und belegt deshalb weder einen fehlgeschlagenen Nextcloud-Login noch den genauen betroffenen Dateizugriff. Auch ob vor diesem Fehler bereits Uploads erfolgt sind, lässt sich daraus nicht ableiten.
 
-Die aktualisierte Diagnose prüft die lokale SQLite und eine vorhandene Laufdatei vor Passwortabfragen. `failed_stage` unterscheidet SQLite-Lesen, Laufdatei lesen/schreiben, OCS-Anmeldung A/B und DAV-Zugriffe. `errno` und `filesystem` zeigen nur Rechte-Metadaten und Ressourcenrollen, keine privaten Pfade, Konten, Inhalte oder Secrets. `upload_attempted_this_invocation` beschreibt ausschließlich den neuen Aufruf, nicht frühere Versuche.
+Der Folgebericht hat den Fehler konkret lokalisiert: `sqlite.read_snapshot`, EACCES 13, Datenbank-Elternverzeichnis 0700 gehört nicht dem ausführenden Nutzer und ist für ihn nicht betretbar ([Bericht](test-results/test-suite-lxc-2026-11-14-database-permission.json)). Der Aufruf hat keinen Upload versucht; keine Laufdatei vorhanden. Diese geschützte Dienstablage bleibt unverändert. Der Test hatte unnötigerweise lokalen Datenbankzugriff vorausgesetzt; der normale Ablauf ist jetzt auf den App-Zugriffsweg über Nextcloud umgestellt.
+
+Eine vorhandene Laufdatei wird vor Passwortabfragen geprüft; die lokale SQLite nur bei ausdrücklichem `--verify-local-db`. `failed_stage` unterscheidet Laufdatei, OCS-Anmeldung A/B und DAV-Zugriffe sowie den optionalen SQLite-Schritt. `errno` und `filesystem` zeigen nur Rechte-Metadaten und Ressourcenrollen, keine privaten Pfade, Konten, Inhalte oder Secrets. `upload_attempted_this_invocation` beschreibt ausschließlich den neuen Aufruf, nicht frühere Versuche.
 
 Nach Aktualisierung nur die Live-Phase wiederaufnehmen; die bereits erfolgreichen Offline-Tests müssen dafür nicht erneut laufen:
 
@@ -55,6 +61,6 @@ Standardmäßig wird je Phase bis zu 90 Sekunden auf die Bestätigungen gewartet
 
 ## Ergebnis
 
-Die JSON-Ausgabe hier zurückmelden. Erwartet: zwei verschiedene UIDs, zwei abgelehnte Receipts mit `ENTITY_NOT_FOUND`, genau zwei zusätzliche Journaloperationen, unveränderte Fachdaten/Version, bytegleiche Receipts beim Replay, leere Inboxes und SQLite/Cloud für beide Konten identisch. `initial_uploads` und `replay_uploads` berichten die tatsächlichen Upload-Ergebnisse und zeitliche Überschneidung. Nach einer Wiederaufnahme kann der Client mehr als zwei tatsächliche Requests je Phase gesendet haben; IDs und Bytes bleiben dabei identisch.
+Die JSON-Ausgabe hier zurückmelden. Erwartet im Standardlauf: `verification_scope=cloud-only`, zwei verschiedene UIDs, zwei abgelehnte Receipts mit `ENTITY_NOT_FOUND`, unveränderte Cloud-Fachdaten/Version, bytegleiche Receipts beim Replay, leere Inboxes und identische Snapshots für beide Konten. Journalzahl und SQLite-/Cloud-Vergleich bleiben ohne Zusatzprüfung ausdrücklich ungeprüft. `initial_uploads` und `replay_uploads` berichten die tatsächlichen Upload-Ergebnisse und zeitliche Überschneidung. Nach einer Wiederaufnahme kann der Client mehr als zwei tatsächliche Requests je Phase gesendet haben; IDs und Bytes bleiben dabei identisch.
 
 Lokale Tests des Programms ersetzen diesen Live-Bericht nicht. Die Test-Journalzeilen und Receipts werden aufbewahrt; keine automatische Nachbereinigung.

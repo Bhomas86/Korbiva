@@ -29,6 +29,8 @@ Zuerst isolierte Offline-Prüfungen, danach ausschließlich bei Erfolg der berei
 
 Die Offline-Prüfungen umfassen Fachregeln, Parser, HTTP/ETag, Versions-/ACK-Konflikte, Gerätesperren, Migration, Recovery und vier tatsächliche SIGKILL-Kindprozesse auf temporären Testdateien. Zusätzlich vorbereitet: 1000 exakte Deltas über zwei SQLite-Verbindungen mit jeweils bytegleichem Replay sowie WAL-Backup/Restore inklusive Schutz gegen Zurückschreiben eines älteren Standes. Das ist kein Live-Netz-, Stromausfall- oder Handy-Nachweis.
 
+Nach Diagnose des geschützten Dienstverzeichnisses ist die Live-Phase standardmäßig **cloud-only**, ohne Zugriff auf die aktive SQLite. Beide Snapshots/Receipts/ACKs und unveränderte Fachdaten werden über Nextcloud geprüft. Direkter Journal-/SQLite-Vergleich bleibt ungeprüft; optional `--verify-local-db` nur bei bereits vorhandenem Leserecht. Keine Rechteänderung nötig.
+
 Einzeln ausführbar:
 
 ```bash
@@ -46,7 +48,7 @@ Für eine neue private Ergebnisdatei optional `--report-file /freier/pfad/ergebn
 | --- | --- | --- | --- |
 | 1 | T-01–03 | Offline-Suite; Last, Replay, echter Prozessabbruch, WAL-Backup/Restore | Jetzt ausführbar; nur temporäre Testressourcen |
 | 2 | T-04–05 | Readiness und Kandidaten-Kopientest | Nutzerberichte vom 14.11.2026 bereits erfolgreich; keine routinemäßige Wiederholung |
-| 3 | T-06 | `--phase current` | Erster echter Lauf mit `PermissionError` nicht bestanden; aktualisierte Fehlerstufen zur Eingrenzung bereit, gleiche Laufdatei erhalten |
+| 3 | T-06 | `--phase current` | EACCES am geschützten Dienstverzeichnis lokalisiert; normaler Test jetzt cloud-only, echter Folgebericht noch offen, gleiche Laufdatei erhalten |
 | 4 | T-07 | Separaten Fachtestbestand nach [Betriebsanleitung](BETRIEBSTESTS.md) bereitstellen | Betreiber muss konkrete neue Mount-/DB-/Geräte-Zuordnung bestätigen; keine automatische Umstellung |
 | 5 | T-08–10, T-13 | Positive Mehrgeräte-Mutationen, Konflikte, Rechte, Protokoll-/HTTP-Ausfälle | Neuer Fachbestand; native Wiederaufnahme erst mit vollständigem Schreibclient |
 | 6 | T-11–12, T-14 | Echte Dienstabbrüche, externer Restore, Live-Last und Betriebsmessung | Ausschließlich disponierbare Testinstanz und bestätigtes Wartungs-/Lastfenster |

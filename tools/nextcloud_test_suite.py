@@ -66,6 +66,8 @@ def current(args):
     from tools import nextcloud_worker_inbox_probe as inbox
     arguments = ['--config', args.config, '--run-dir', args.run_dir, '--timeout', str(args.timeout),
                  '--user-a', args.user_a, '--user-b', args.user_b]
+    if args.verify_local_db:
+        arguments.append('--verify-local-db')
     for name in ['password_file_a', 'password_file_b']:
         value = getattr(args, name)
         if value:
@@ -139,6 +141,7 @@ def main(argv=None):
     parser.add_argument('--user-a', default='Thomas'); parser.add_argument('--user-b', default='Test-User')
     parser.add_argument('--password-file-a'); parser.add_argument('--password-file-b')
     parser.add_argument('--timeout', type=int, default=90)
+    parser.add_argument('--verify-local-db', action='store_true', help='Optionaler lokaler SQLite-/Journalvergleich zusätzlich zur normalen Nextcloud-Prüfung')
     args = parser.parse_args(argv)
     try:
         value = catalog()

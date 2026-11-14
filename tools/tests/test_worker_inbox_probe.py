@@ -10,6 +10,7 @@ import unittest
 from unittest.mock import patch
 
 from tools import nextcloud_worker_inbox_probe as probe
+from tools.nextcloud_worker_readiness import local_state as server_local_state
 from worker import engine
 
 
@@ -53,7 +54,7 @@ class FakeClient:
         return list(self.extra_pending)
 
     def snapshot(self):
-        return probe.local_state(self.server.path)[0]
+        return server_local_state(self.server.path)[0]
 
     def read(self, parts):
         if parts[0] == 'inbox':
@@ -254,7 +255,7 @@ class ProbeTests(unittest.TestCase):
                     patch.object(probe, '_local_state', side_effect=error), \
                     patch.object(probe, 'password_file') as password, \
                     patch.object(probe, 'Client') as client, contextlib.redirect_stdout(output):
-                code = probe.main(['--run-dir', str(Path(root) / 'run')])
+                code = probe.main(['--run-dir', str(Path(root) / 'run'), '--verify-local-db'])
             report = json.loads(output.getvalue())
             self.assertEqual(code, 2); self.assertEqual(report['failed_stage'], 'sqlite.read_snapshot')
             self.assertEqual(report['error_code'], 'PermissionError'); self.assertEqual(report['errno'], 13)
@@ -303,6 +304,70 @@ class ProbeTests(unittest.TestCase):
             self.assertEqual(code, 2); self.assertEqual(result['failed_stage'], 'account_B.ocs')
             self.assertFalse(result['upload_attempted_this_invocation'])
             self.assertNotIn('SECRET', output.getvalue()); self.assertEqual(server.puts, [])
+
+    def test_default_cli_succeeds_without_any_local_database_or_journal_access(self):
+        with tempfile.TemporaryDirectory() as root:
+            server = FakeServer(root); output = io.StringIO()
+            server.cfg['worker']['database'] = '/private/not-readable/worker.sqlite3'
+            with patch.object(probe, 'config', return_value=server.cfg), \
+                    patch.object(probe, 'password_file', return_value='SECRET'), \
+                    patch.object(probe, 'Client', side_effect=server.clients), \
+                    patch.object(probe, 'local_state', side_effect=AssertionError('no direct DB access')) as database, \
+                    patch.object(probe, 'journal', side_effect=AssertionError('no direct journal access')) as journal, \
+                    contextlib.redirect_stdout(output):
+                code = probe.main(['--run-dir', str(Path(root) / 'run')])
+            report = json.loads(output.getvalue())
+            self.assertEqual(code, 0); self.assertTrue(report['passed'])
+            self.assertEqual(report['verification_scope'], 'cloud-only')
+            self.assertEqual(report['live_database_open_mode'], 'not_opened')
+            self.assertFalse(report['journal_verified']); self.assertIsNone(report['journal_operations_added'])
+            self.assertIsNone(report['sqlite_cloud_identical_for_both_accounts'])
+            database.assert_not_called(); journal.assert_not_called()
+            self.assertEqual(server_local_state(server.path)[1]['journal_operations'], 2)
+
+    def test_cloud_resume_after_partial_upload_keeps_original_operation_ids_and_bytes(self):
+        with tempfile.TemporaryDirectory() as root:
+            server = FakeServer(root); server.fail_device = probe.DEVICES[1]
+            with probe.Ledger(Path(root) / 'run') as store:
+                with self.assertRaises(OSError):
+                    probe.execute(server.cfg, server.clients, store, verify_local_db=False)
+                saved = store.load(); server.fail_device = None
+                with patch.object(probe, 'local_state', side_effect=AssertionError('no DB access')):
+                    result = probe.execute(server.cfg, server.clients, store, verify_local_db=False)
+                self.assertTrue(result['passed']); self.assertEqual(store.load()['items'], saved['items'])
+                self.assertEqual(server_local_state(server.path)[1]['journal_operations'], 2)
+
+    def test_existing_local_record_can_resume_via_cloud_without_creating_new_operations(self):
+        with tempfile.TemporaryDirectory() as root:
+            server = FakeServer(root)
+            with probe.Ledger(Path(root) / 'run') as store:
+                saved = probe.prepare(server.cfg, server.clients, store)
+                with patch.object(probe, 'local_state', side_effect=AssertionError('no DB access')):
+                    report = probe.execute(server.cfg, server.clients, store, verify_local_db=False)
+                self.assertEqual(saved['items'], store.load()['items'])
+                self.assertTrue(report['passed']); self.assertFalse(report['journal_verified'])
+
+    def test_cloud_mode_rejects_ack_without_matching_receipt_or_pending_bytes(self):
+        with tempfile.TemporaryDirectory() as root:
+            server = FakeServer(root)
+            with probe.Ledger(Path(root) / 'run') as store:
+                saved = probe.prepare(server.cfg, server.clients, store, verify_local_db=False)
+                item = dict(saved['items'][0]); item['operation_id'] = 'f' * 32
+                server.apply(item)
+                before = list(server.puts)
+                with self.assertRaisesRegex(probe.ProbeError, 'ack-without-own'):
+                    probe.execute(server.cfg, server.clients, store, verify_local_db=False)
+                self.assertEqual(server.puts, before)
+
+    def test_cloud_mode_rejects_incomplete_snapshot_before_persisting_operations(self):
+        with tempfile.TemporaryDirectory() as root:
+            server = FakeServer(root)
+            snapshot = server.clients[0].snapshot(); snapshot['data'].pop('entries')
+            with probe.Ledger(Path(root) / 'run') as store:
+                with patch.object(server.clients[0], 'snapshot', return_value=snapshot):
+                    with self.assertRaisesRegex(probe.ProbeError, 'invalid-cloud-snapshot'):
+                        probe.execute(server.cfg, server.clients, store, verify_local_db=False)
+                self.assertIsNone(store.load()); self.assertEqual(server.puts, [])
 
 
 if __name__ == '__main__':
