@@ -1,0 +1,29 @@
+{
+  "test": "korbiva-candidate-preview",
+  "live_database_open_mode": "ro",
+  "cloud_requests": 0,
+  "service_actions": [],
+  "app_write_ready": false,
+  "copied_database": {
+    "state_version": 6,
+    "entries": 6,
+    "journal_operations": 6,
+    "integrity": "ok",
+    "projection_preserved": true,
+    "journal_preserved": true,
+    "model_active": false,
+    "unresolved_products": 6,
+    "unresolved_units": 1,
+    "missing_unit_references": 0,
+    "unresolved_stores": 0
+  },
+  "synthetic_checks": {
+    "model_marker": true,
+    "source_preserving_undo": true,
+    "restore_keeps_cart": true,
+    "duplicate_finish_rejected": true,
+    "catalog_revision_conflict": true,
+    "replay_once": true
+  },
+  "temporary_copies_removed": true
+}

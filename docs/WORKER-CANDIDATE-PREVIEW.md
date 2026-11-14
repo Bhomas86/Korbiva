@@ -11,10 +11,12 @@ cd ~/Korbiva-Git
 git fetch origin test/worker-domain-preview
 git worktree add --detach ../Korbiva-worker-preview FETCH_HEAD
 cd ../Korbiva-worker-preview
-sudo python3 tools/nextcloud_worker_candidate.py
+python3 tools/nextcloud_worker_candidate.py
 ```
 
 Falls der Zielordner bereits existiert, nicht überschreiben oder löschen: stattdessen einen neuen freien Zielnamen wählen. Die Standardkonfiguration ist `/etc/korbiva/worker-run.toml`; bei Bedarf explizit `--config /vollstaendiger/pfad.toml` verwenden. Es muss eine Testkonfiguration mit `test_only=true` sein.
+
+Auf dem Test-LXC werden Python-Dateien laut Nutzer ohne `sudo` ausgeführt; keine Rechteanpassung erforderlich.
 
 ## Was geprüft wird
 

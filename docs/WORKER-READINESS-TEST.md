@@ -17,7 +17,7 @@ Kein Branch-Wechsel und kein Merge erforderlich. Das Programm importiert keinen 
 ## Zuerst lokal und ohne Passwörter prüfen
 
 ```bash
-sudo python3 tools/nextcloud_worker_readiness.py
+python3 tools/nextcloud_worker_readiness.py
 ```
 
 Standardkonfiguration: `/etc/korbiva/worker-run.toml`. Bei abweichender Datei `--config /vollstaendiger/pfad.toml` angeben. Aus ihr liest das Programm Serverbasis, Test-Mount und DB-Pfad; es gibt diese privaten Werte nicht aus. Erforderlich ist `test_only=true`. Es öffnet ausschließlich eine bereits existierende Korbiva-DB im Read-only-Modus. Eine fehlende DB wird nicht angelegt.
@@ -27,7 +27,7 @@ Bericht enthält Dienst-/Autostartstatus, SQLite-Integrität, Zustandsversion, P
 ## Zusätzlich beide Testkonten lesen
 
 ```bash
-sudo python3 tools/nextcloud_worker_readiness.py --accounts
+python3 tools/nextcloud_worker_readiness.py --accounts
 ```
 
 Konto A/B: standardmäßig `Thomas`/`Test-User`, bei Bedarf mit `--user-a`/`--user-b` überschreiben. Je ein eigenes Nextcloud-App-Passwort vor Ort unsichtbar eingeben. Kein App-Passwort in Chat, Git oder Kommandozeile schreiben. Das Dienstkonto-Passwort wird hierfür nicht benötigt: Die zwei Nutzer lesen ihren gemeinsamen Snapshot selbst.
@@ -41,7 +41,7 @@ Optional können bereits vorhandene private reguläre Dateien über `--password-
 Die JSON-Ausgabe kann hier eingefügt werden. Sie enthält keine Passwörter, Tokens, Serveradresse, privaten Dateipfade, Artikelinhalte oder tatsächlichen UIDs. Optional selbst als Bericht speichern:
 
 ```bash
-sudo python3 tools/nextcloud_worker_readiness.py --accounts | tee korbiva-readiness-report.json
+python3 tools/nextcloud_worker_readiness.py --accounts | tee korbiva-readiness-report.json
 ```
 
 Exitcode 0: die angeforderten lesenden Prüfungen sind konsistent. 2: lokale Konfiguration/DB nicht lesbar oder nicht unterstützt. 3: nicht bestätigter Kontozugriff, Integritätsfehler oder abweichende/bewegte Momentaufnahme. Bei `moving-snapshot-repeat-later` später erneut lesen; keine automatische Reparatur. Bei `different-inspect-before-upgrade` erst prüfen, nicht die aktive DB/Cloud überschreiben.
