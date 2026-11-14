@@ -20,6 +20,8 @@ Erwartung: ausschließlich die neue Testinstanz verändert sich. Nach ersten Fac
 
 ## T-08: positive Mutation, Delta und Revisionskonflikt
 
+**Ausführbarer Parallelteil:** [Anleitung](../WORKER-PARALLEL-LAB.md), `python3 tools/nextcloud_parallel_lab.py test`. Er setzt den bestandenen 28-Schritt-Test voraus und verwendet eine eigene dauerhafte Wiederaufnahme im selben Labor. Erfolgsbedingung sind tatsächlich überlappende ursprüngliche Uploadintervalle für sieben Paare; Gewinner bei Revisionen nicht vorgeben. Der Client führt keine neue Änderung mit automatisch erneuerter Revision aus. Die bewusste Konfliktentscheidung in der App bleibt separater UI-Fall.
+
 Die [28 Laborprüfschritte](../WORKER-MODEL-LAB.md) automatisieren die positive Fachfolge, Namenskonflikte mit festgehaltener Revision, gemeinsame Sitzung, Teilkäufe, Undo, Abschluss und Restore für zwei Konten. Fachmutationen erfolgen darin gezielt nacheinander; die echte Parallelprüfung der folgenden Schritte ist damit noch nicht erledigt. Kein Android-Schreibnachweis aus dem Python-Client ableiten.
 
 1. Beide Konten legen jeweils einen eigenen künstlichen Posten an. IDs/Sequenzen/Payloads vor Upload dauerhaft speichern; HTTP 201 allein noch nicht als Anwendung werten. Erst Applied-Receipt und ausreichend neuer Snapshot bestätigen den Auftrag.

@@ -159,6 +159,8 @@ Ein veralteter Produktauftrag wird ebenfalls bytegleich wiederholt. Insgesamt 28
 
 ## Abbruch und Abschluss
 
+**Aktueller Abschluss:** [Alle 28 Schritte auf dem LXC bestanden](test-results/model-lab-passed-2026-11-14.json). Die folgenden Fehlerdiagnosen sind historisch. Nächster ausführbarer Test ist das [Parallellabor](WORKER-PARALLEL-LAB.md); keine Wiederholung oder Neueinrichtung dieses abgeschlossenen Laufs.
+
 **Erster echter Lauf teilweise ausgeführt:** [Nutzerlogs](test-results/model-lab-first-run-2026-11-14.md) zeigen Version 0 sowie zwei angewandte Aufträge bis Version 2, dann Clientfehler `read-not-confirmed`; der Worker wurde geordnet mit Strg+C beendet. Die gesamte Fachfolge ist noch nicht bestanden. Konto, Ressourcenrolle und HTTP-Status werden in der aktualisierten Clientbibliothek bei fehlgeschlagenem GET genannt; diese reine Diagnoseänderung lässt die gepinnten Worker-/Szenarien-/Labordateien und vorhandene Aufträge unverändert.
 
 Zum Eingrenzen **vor einem weiteren Schreibversuch** den gespeicherten offenen Auftrag und beide Konten nur lesen:

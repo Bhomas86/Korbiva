@@ -187,13 +187,14 @@
         "Bestätigter echter Schreib-/Receipt-Client"
       ],
       "steps": [
+        "Nach bestandenem 28-Schritt-Labor nextcloud_parallel_lab.py test bei weiterhin laufendem Laborworker ausführen; eigener persistenter Parallel-Lauf, ursprünglichen Nachweis behalten.",
         "A/B legen verschiedene Testposten an und lesen ihre applied-Receipts.",
         "A/B erhöhen denselben bezifferten Posten parallel um 1 und 2.",
-        "Beide öffnen Produkt-/Geschäftsname Revision r, A benennt um, B sendet Revision r.",
-        "B entscheidet bewusst zwischen Neuladen und neuem Entwurf.",
-        "Die 28 sequenziellen Labor-Fachschritte sind ausführbar; echte parallel konkurrierende Fachmutationen zusätzlich nachweisen."
+        "Produkt-/Geschäftsname und Produkteinheiten: beide senden konkurrierende Änderungen mit derselben Ausgangsrevision; genau ein beliebiger Gewinner.",
+        "Ursprüngliche erfolgreiche PUT-Intervalle jedes Paars müssen überlappen. Alle Aufträge bytegleich wiederholen, Receipts und unveränderten Fachstand prüfen.",
+        "Keine automatische neue Revision für den Verlierer; bewusste Neuladen-/Entwurfswahl bleibt Android-UI-Nachweis."
       ],
-      "expected": "Beide Anlagen erhalten; Summe +3, jede Mutation einmal. B erhält VERSION_CONFLICT; A-Name bleibt bis zur bewussten neuen Änderung bestehen.",
+      "expected": "14 neue Aufträge: 11 applied, drei VERSION_CONFLICT, plus 14 bytegleiche Replays. Summe von 2 auf 5, zweiter Posten 1. Jeder Konflikt hat genau einen Gewinner, keine stillen Überschreibungen oder Einheitenumdeutungen. Ursprüngliche Request-Intervalle beider Konten überlappen, Archiv unverändert. Cloud-only, Journal ungeprüft, Android-UI separat.",
       "evidence_required": [
         "Datum und geprüfter Commit/APK-Hash",
         "Ergebnis und anonymisierter Nachweis"
@@ -202,9 +203,11 @@
         "docs/tests/BETRIEBSTESTS.md",
         "docs/KATALOGREVISIONEN-AP11.md",
         "docs/WORKER-MODEL-LAB.md",
+        "docs/WORKER-PARALLEL-LAB.md",
+        "tools/nextcloud_parallel_lab.py",
         "tools/model_test_cases.py"
       ],
-      "command": null
+      "command": "python3 tools/nextcloud_parallel_lab.py test"
     },
     {
       "id": "T-09",

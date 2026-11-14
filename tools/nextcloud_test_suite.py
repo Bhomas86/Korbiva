@@ -20,7 +20,7 @@ GROUPS = {
     'contract': ['tools.tests.test_sync_api_contract'],
     'diagnostics': ['tools.tests.test_worker_readiness', 'tools.tests.test_worker_candidate',
                     'tools.tests.test_worker_inbox_probe', 'tools.tests.test_test_suite', 'tools.tests.test_model_lab',
-                    'tools.tests.test_service_credential'],
+                    'tools.tests.test_service_credential', 'tools.tests.test_parallel_lab'],
 }
 MANUAL = {
     'isolated-live': {'isolated-live'},
