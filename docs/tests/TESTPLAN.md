@@ -4,6 +4,8 @@ Stand 14.11.2026, API-A–D und AP-10–14. **Zugelassenes Denkmodell: GPT-6.1 S
 
 Lokaler Nachweis dieses Pakets: [164 Prüfungen bestanden](../test-results/test-suite-offline-2026-11-14.json), keine Fehler oder übersprungenen Fälle, keine Live-Aufrufe. Auch im getrennten Download-Worktree geprüft; keine neuen Android-/Nextcloud-Nachweise daraus ableiten.
 
+Nach Ergänzung der Cloud-Fehlerbehandlung und des Modell-Labors: [aktueller Paketstand 186 Offline-Prüfungen bestanden](../test-results/model-lab-offline-2026-11-14.json). Historische Ergebnisse behalten ihren jeweiligen Code-/Prüfumfang; der neue lokale Erfolg ist kein ausgeführter Labor-Livetest.
+
 ## Einmal laden
 
 Im bereits angelegten Testworktree, ohne dessen lokale Änderungen zu überschreiben:
@@ -49,14 +51,14 @@ Für eine neue private Ergebnisdatei optional `--report-file /freier/pfad/ergebn
 | 1 | T-01–03 | Offline-Suite; Last, Replay, echter Prozessabbruch, WAL-Backup/Restore | Jetzt ausführbar; nur temporäre Testressourcen |
 | 2 | T-04–05 | Readiness und Kandidaten-Kopientest | Nutzerberichte vom 14.11.2026 bereits erfolgreich; keine routinemäßige Wiederholung |
 | 3 | T-06 | `--phase current` | [Echter Cloud-Nachweis bestanden](../test-results/worker-live-inbox-replay-2026-11-14.json), inklusive zeitlich überlappender Uploads und bytegleichem Replay; kein zusätzlicher SQLite-/Journalnachweis |
-| 4 | T-07 | Separaten Fachtestbestand nach [Betriebsanleitung](BETRIEBSTESTS.md) bereitstellen | Betreiber muss konkrete neue Mount-/DB-/Geräte-Zuordnung bestätigen; keine automatische Umstellung |
-| 5 | T-08–10, T-13 | Positive Mehrgeräte-Mutationen, Konflikte, Rechte, Protokoll-/HTTP-Ausfälle | Neuer Fachbestand; native Wiederaufnahme erst mit vollständigem Schreibclient |
+| 4 | T-07 | [Laborplan erzeugen und prüfen](../WORKER-MODEL-LAB.md), eigener Vordergrundworker auf neuem Mount/neuer DB | Nextcloud-Unterordner/ACLs durch Betreiber einrichten; alter Testdienst unverändert |
+| 5 | T-08–10, T-13 | [28 ausführbare Fachprüfschritte](../WORKER-MODEL-LAB.md), weitere Rechte-/Protokoll-/HTTP-Ausfälle nach Betriebsanleitung | Neuer Fachbestand; echte parallele Fachmutationen und native Wiederaufnahme bleiben separat |
 | 6 | T-11–12, T-14 | Echte Dienstabbrüche, externer Restore, Live-Last und Betriebsmessung | Ausschließlich disponierbare Testinstanz und bestätigtes Wartungs-/Lastfenster |
 | 7 | T-15 | Echte Browseranmeldung/Lesen auf beiden Handys | Installierbare verbundene APK; nichtleere Fachansicht erst mit Modell 1 |
 | 8 | V1-01–26, T-16 | [Android-Abnahme](ANDROID-ABNAHME.md), inklusive Presence/Lernen und Outbox-Recovery | Lokale UI kann vorab geprüft werden; echter Schreibnachweis wartet auf Repository-/UI-/Presence-Anbindung |
 | 9 | T-17 | Bedienbarkeit, Sicherheit, Folge-APK/Signatur | Ausgewählte Testgeräte und installierbare Folgeversion |
 
-Die Zukunftsphasen sind als **manuelle Testfälle vollständig beschrieben**; sie sind keine bereits implementierten automatischen Remote-Programme. Sie lassen sich ohne Seiteneffekte anzeigen:
+Die weiteren Phasen lassen sich ohne Seiteneffekte anzeigen. T-07 und die sequenziellen Fach-/Konflikt-/Einkaufsschritte aus T-08 besitzen jetzt zusätzlich das [ausführbare Laborprogramm](../WORKER-MODEL-LAB.md). Einrichtung der Nextcloud-Unterordner und effektive ACL-Prüfung bleiben Betreiberaktionen; weitere Betriebs-/Handyfälle sind manuelle Testfälle:
 
 ```bash
 python3 tools/nextcloud_test_suite.py --phase isolated-live

@@ -4,6 +4,8 @@ Vorbereitete Prüfschritte T-07–14, **GPT-6.1 Sol · hoch**. Kein Test hier is
 
 ## T-07: eindeutige Testinstanz und Fachbestand
 
+Konkretes ausführbares Paket liegt jetzt vor: [Laborprogramm und Einrichtungsfolge](../WORKER-MODEL-LAB.md). `prepare` erzeugt einen privaten Plan für einen neuen Unterordner des bestehenden Test-Mounts, neue Geräte und eine eigene DB. `check` arbeitet lesend; `worker --enable-writes` startet ausschließlich den geplanten neuen Vordergrundworker. Die unten beschriebenen Betreiber-/ACL-Voraussetzungen bleiben bestehen.
+
 Vor der realen Bereitstellung diese Zuordnung **privat außerhalb Git** ausfüllen und vom Betreiber bestätigen: unbenutzter separater Nextcloud-Test-Mount, neue lokale SQLite-Datei außerhalb Nextcloud Files, Kandidaten-Commit, genau ein Prozess, eigene zwei Geräte-UUIDs und deren nach OCS bestätigte Nutzer-UIDs, Inbox-/Receipt-Pfade, zuständiger Operator und Rückkehrplan. Keine der beiden bisherigen A/B-Geräte-IDs als zweite konkurrierende App-Installation wiederverwenden. Der bestehende Legacy-Worker und seine SQLite/Mount-Zuordnung bleiben erhalten.
 
 1. Leere neue Testverzeichnisse mit erforderlichen ACLs provisionieren; keinerlei private Daten hinein kopieren. Den bestehenden Gruppenordner nicht als Ziel einer frischen unabhängigen DB verwenden.
@@ -15,6 +17,8 @@ Vor der realen Bereitstellung diese Zuordnung **privat außerhalb Git** ausfüll
 Erwartung: ausschließlich die neue Testinstanz verändert sich. Nach ersten Fachmutationen kein Code-Downgrade auf Legacy. Soll ein bestehender Bestand später übernommen werden, braucht das einen eigenen exakten Katalog-/Sicherungs-/Migrationsplan.
 
 ## T-08: positive Mutation, Delta und Revisionskonflikt
+
+Die [28 Laborprüfschritte](../WORKER-MODEL-LAB.md) automatisieren die positive Fachfolge, Namenskonflikte mit festgehaltener Revision, gemeinsame Sitzung, Teilkäufe, Undo, Abschluss und Restore für zwei Konten. Fachmutationen erfolgen darin gezielt nacheinander; die echte Parallelprüfung der folgenden Schritte ist damit noch nicht erledigt. Kein Android-Schreibnachweis aus dem Python-Client ableiten.
 
 1. Beide Konten legen jeweils einen eigenen künstlichen Posten an. IDs/Sequenzen/Payloads vor Upload dauerhaft speichern; HTTP 201 allein noch nicht als Anwendung werten. Erst Applied-Receipt und ausreichend neuer Snapshot bestätigen den Auftrag.
 2. Ein bezifferter gemeinsamer Posten hat 2 l. A sendet Delta +1 l, B +2 l mit unterschiedlichen Operations-IDs. Beide dürfen einmal angewandt werden; danach exakt 5 l. Bytegleiche Wiederholung jedes Auftrags ändert weder Menge noch Journalzahl.

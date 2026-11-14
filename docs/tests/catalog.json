@@ -157,6 +157,7 @@
         "Kandidatenbereitstellung ausdrücklich freigegeben; kein Autostart"
       ],
       "steps": [
+        "Privaten konkreten Laborplan mit prepare erzeugen; dann dessen neue Nextcloud-Unterordner/ACLs einrichten und check --acl-checked ausführen. Alter Dienst bleibt unverändert.",
         "Unbenutzten separaten Test-Mount, neue SQLite und eigene Geräte-IDs zuordnen.",
         "Ein-Worker-Zuordnung und Konto-/Inbox-ACLs prüfen; alten Testworker unverändert lassen.",
         "Katalog auf neuem Bestand anlegen und catalog.activate mit aktueller Version ausführen.",
@@ -169,9 +170,11 @@
       ],
       "source": [
         "docs/FACHVERTRAG-V1.md",
-        "docs/tests/BETRIEBSTESTS.md"
+        "docs/tests/BETRIEBSTESTS.md",
+        "docs/WORKER-MODEL-LAB.md",
+        "tools/nextcloud_model_lab.py"
       ],
-      "command": null
+      "command": "python3 tools/nextcloud_model_lab.py prepare"
     },
     {
       "id": "T-08",
@@ -187,7 +190,8 @@
         "A/B legen verschiedene Testposten an und lesen ihre applied-Receipts.",
         "A/B erhöhen denselben bezifferten Posten parallel um 1 und 2.",
         "Beide öffnen Produkt-/Geschäftsname Revision r, A benennt um, B sendet Revision r.",
-        "B entscheidet bewusst zwischen Neuladen und neuem Entwurf."
+        "B entscheidet bewusst zwischen Neuladen und neuem Entwurf.",
+        "Die 28 sequenziellen Labor-Fachschritte sind ausführbar; echte parallel konkurrierende Fachmutationen zusätzlich nachweisen."
       ],
       "expected": "Beide Anlagen erhalten; Summe +3, jede Mutation einmal. B erhält VERSION_CONFLICT; A-Name bleibt bis zur bewussten neuen Änderung bestehen.",
       "evidence_required": [
@@ -196,7 +200,9 @@
       ],
       "source": [
         "docs/tests/BETRIEBSTESTS.md",
-        "docs/KATALOGREVISIONEN-AP11.md"
+        "docs/KATALOGREVISIONEN-AP11.md",
+        "docs/WORKER-MODEL-LAB.md",
+        "tools/model_test_cases.py"
       ],
       "command": null
     },

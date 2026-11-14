@@ -1,0 +1,104 @@
+# Isolierter Modell-1-Test auf dem LXC
+
+**AP-11, GPT-6.1 Sol · hoch; Fortsetzung nach bestandenem T-06.** Dieses Paket bereitet einen eigenen Fachtestbereich vor und enthält 28 ausführbare Fachprüfschritte. Die hier beschriebenen echten Nextcloud-Prüfungen sind noch nicht ausgeführt. Zwölf neue lokale Tests prüfen Einrichtung/Bindung/Abbrüche und die gesamte Szenarienfolge am tatsächlichen Worker-Fachkern. Die zwei Konten führen die Fachoperationen gezielt nacheinander aus; echte gleichzeitige Fachmutationen und Android-E2E bleiben gesonderte Nachweise.
+
+Abschließende Paketprüfung im getrennten Download-Worktree: [186 Offline-Prüfungen bestanden](test-results/model-lab-offline-2026-11-14.json), keine Fehler oder übersprungenen Fälle, keine Live-Aufrufe.
+
+## 1. Plan erzeugen: lokal, ohne Cloud-Schreiben
+
+```bash
+cd ~/Korbiva-worker-preview
+git fetch origin test/worker-domain-preview
+git switch --detach FETCH_HEAD
+python3 tools/nextcloud_model_lab.py prepare
+```
+
+Das Programm liest nur die bereits zugängliche Konfiguration `/etc/korbiva/worker-run.toml`, übernimmt daraus Serverbasis/Dienstlogin und erzeugt eine **private neue Testplanung** unter `~/.local/state/korbiva/model-lab/run.json` (Ordner 0700, Datei 0600). Es übernimmt kein Dienstpasswort und greift nicht auf die geschützte alte SQLite zu. Beim Vorbereiten wird noch keine neue Datenbank angelegt.
+
+Der neue Mount ist ein Unterordner **außerhalb der bisherigen Inbox**: unter dem bisherigen Test-Syncordner ein frischer Ordner `Fachtest-<zufällige Kennung>`. Die genaue Kennung und neue Rollen-Geräte-IDs stehen in der JSON-Ausgabe. Jeder neue Plan hat eine eigene Namespace-ID; bestehende Planung wird beim Wiederholen wiederverwendet. Der alte Worker sieht unter seiner eigenen `inbox/` unverändert nur seine bisherigen Geräte.
+
+Die Ausgabe enthält weder Serveradresse noch OCS-UIDs/Passwörter. Nur diese Ausgabe zurückmelden; die private vollständige Planungsdatei mit lokaler Konfiguration nicht in Git oder Chat kopieren. Abweichende alte Konfiguration per `--source-config /bekannter/pfad.toml`, abweichender privater Laborordner per `--lab /privater/neuer/ordner`; denselben Laborordner bei allen Schritten weiterverwenden. Keine neuen Labore erzeugen, solange ein Schreibauftrag ungeklärt ist.
+
+## 2. Genau diesen neuen Unterordner einrichten
+
+Der Nutzer/ACL-Verwalter legt in Nextcloud **ausschließlich den vom Programm benannten neuen Fachtest-Unterordner** mit diesen leeren Unterordnern an. `A` und `B` durch die neuen IDs aus `device_roles` ersetzen; nicht die bisherigen `aaaa...`-/`bbbb...`-Geräteordner verwenden:
+
+```text
+Fachtest-<Kennung>/
+  inbox/
+    <neues Gerät A>/
+    <neues Gerät B>/
+  state/
+  receipts/
+    <neues Gerät A>/
+    <neues Gerät B>/
+```
+
+Alle drei Nextcloud-Identitäten müssen denselben neuen relativen Mount erreichen. Erweiterte ACLs gezielt innerhalb dieses neuen Unterordners setzen; die bisherigen produktiven/Legacy-Testrechte unverändert lassen. Root-/Zwischenordner brauchen die zum Erreichen der freigegebenen Unterordner notwendigen Leserechte. Keine globale Änderung an der bestehenden Freigabegruppe:
+
+| Ziel | Eigenes Konto | Anderes normales Konto | Dienstkonto |
+| --- | --- | --- | --- |
+| `inbox/<A>` | A: read/create, kein write/delete/share | B: kein Zugriff | read/delete, kein write/create/share |
+| `inbox/<B>` | B: read/create, kein write/delete/share | A: kein Zugriff, soweit nicht ACL-Admin-Ausnahme | read/delete, kein write/create/share |
+| `state` | A/B read, kein write/create/delete/share | wie links | read/write/create, kein delete/share |
+| `receipts/<A>` | A read, kein write/create/delete/share | B kein Zugriff | read/create, kein write/delete/share |
+| `receipts/<B>` | B read, kein write/create/delete/share | A nur bei dokumentierter Admin-Ausnahme | read/create, kein write/delete/share |
+
+A/Thomas ist laut bisherigem Aufbau ACL-Verwalter; Nextcloud kann dafür breitere Leserechte erzwingen. Diese bekannte Ausnahme ausdrücklich dokumentieren, keine symmetrische normale Kontenisolation behaupten. Effektive Rechte in der Nextcloud-ACL-Prüfung kontrollieren, insbesondere geerbte Rechte. Nicht durch PUT über `current.json`, fremde Inbox oder echte Receipts probieren. `check` unten bestätigt Ordner/Identitäten lesend; `--acl-checked` ist die **bewusste Betreiberbestätigung**, dass diese effektiven Rechte zuvor geprüft wurden, kein automatischer Vollnachweis.
+
+## 3. Identitäten und Struktur lesend prüfen
+
+Erst nach Einrichtung/ACL-Prüfung:
+
+```bash
+python3 tools/nextcloud_model_lab.py check --acl-checked
+```
+
+App-Passwörter für A, B und das **Nextcloud-Dienstkonto** werden auf dem LXC verdeckt abgefragt, nicht gespeichert. Keine Kennwörter im Chat senden. Optional vorhandene private Dateien über `--password-file-a`, `--password-file-b`, `--worker-password-file` nutzen, sofern der ausführende Nutzer sie bereits lesen darf. Keine bestehenden Secret-Dateien zugänglich machen oder deren Rechte lockern.
+
+Das Programm erwartet drei verschiedene OCS-UIDs, exakt die beiden neu geplanten Geräte, erreichbare State-/Receipt-Ordner und einen noch leeren neuen Bestand ohne `current.json`, alte Receipts oder DB. Die Betreiberzuordnung Gerät→OCS-UID wird im privaten Plan gespeichert und bei Wiederaufnahme geprüft. Nur diese neue Labor-Konfiguration erhält `allow_writes=true`; `/etc/korbiva/worker-run.toml` wird nicht verändert. Bei Fehler JSON mit Fehlercode/Prüfschritt zurückmelden, keine Verzeichnisse/DBs automatisch bereinigen.
+
+## 4. Eigenen Laborworker im Vordergrund starten
+
+In Terminal 1, gleiches Arbeitsverzeichnis:
+
+```bash
+python3 tools/nextcloud_model_lab.py worker --enable-writes
+```
+
+Dieser **ausdrücklich gestartete Testprozess** erzeugt seine eigene DB `~/.local/state/korbiva/model-lab/worker.sqlite3` und schreibt nur in den neu geplanten Fachtest-Mount. Er verwendet den bestehenden Worker-Kern, dessen DB-Prozesssperre und denselben v1-Vertrag. Kein zweiter Writer auf dem alten Mount, kein Zugriff auf dessen DB, kein systemd-Neustart/-Autostart, kein Deployment nach `/opt/korbiva`. Python ohne `sudo`. Dienst-App-Passwort erneut lokal verdeckt eingeben; kein Linux-Dienstkonto-Wechsel erforderlich.
+
+Erst wenn der Worker den initialen leeren Snapshot Version 0 publiziert hat, mit Terminal 2 fortfahren. Mit Strg+C diesen eigenen Vordergrundprozess geordnet anhalten. Ein registriertes Labor mit später fehlender DB wird **nicht automatisch neu angelegt**; eine fremde schon vorhandene DB wird nicht übernommen. Persistierte Dataset-ID und Geräte-/UID-Bindung müssen erhalten bleiben. Der Worker hält die Labor-Manifestsperre; der Client liest dessen atomar gespeicherten Plan und besitzt eine getrennte eigene Auftrags-Sperre.
+
+## 5. Die 28 Fachprüfschritte ausführen
+
+In Terminal 2:
+
+```bash
+cd ~/Korbiva-worker-preview
+python3 tools/nextcloud_model_lab.py test
+```
+
+Beide Nutzer-App-Passwörter lokal verdeckt eingeben. Der Client öffnet **keine** SQLite und sendet ausschließlich create-only v1-Aufträge an seine jeweilige neue Inbox. Pro Schritt: ursprüngliche Operation/Revisionen, ID, Sequenz und Bytes privat persistieren; Applied-/Rejected-Receipt prüfen, identische Snapshots beider Konten sowie das unabhängige fachliche Soll bestätigen. HTTP 201 allein reicht nicht.
+
+Die Folge prüft:
+
+1. Liter, Produkt und fünf Geschäfte anlegen; vollständiges Modell explizit aktivieren.
+2. Allgemein 2 l und Geschäft 1 l erfassen; durch A +1 l und B +2 l exakt Allgemein 5 l/Geschäft 1 l erreichen.
+3. Produkt/Geschäft umbenennen und jeweils eine zweite Änderung mit der **ursprünglichen** Revision ablehnen.
+4. Start beider Nutzer führt zu einer gemeinsamen Sitzung; keine zweite Trip-ID.
+5. Je 1 l aus Allgemein/Geschäft teilweise kaufen; offene Allgemeinmenge 4 l.
+6. Gemeinsam abschließen; zweiter Abschluss mit den ursprünglichen Guards wird abgelehnt. Den ersten erfolgreichen Abschluss bytegleich wiederholen.
+7. Dieselbe Sitzung wiederherstellen, Wagen bleibt gefüllt. Allgemeinanteil zurückgeben (Allgemein 5 l), dann den verbleibenden Geschäftsanteil per Gruppen-Undo zurückgeben (Geschäft 1 l).
+8. Gesamte Gruppe erneut kaufen und dieselbe Sitzung abschließen: ein Trip, erster Abschlussordinal 1, wirksame Abschlussrevision 2.
+9. Produkt/Geschäft nach Archivierung erneut umbenennen: historische Kaufmengen, Einheiten und Herkunft unverändert.
+
+Ein veralteter Produktauftrag wird ebenfalls bytegleich wiederholt. Insgesamt 28 neue logische Aufträge: 25 angewandt, drei erwartete Versionskonflikte; dazu zwei Replays. Die genaue Server-Journalzahl ist lokal synthetisch geprüft, im echten Clientbericht aber ausdrücklich **nicht direkt gemessen**. Persönliche Lernabdeckung bleibt unbekannt/unvollständig. Keine echte serverseitige Presence, Android-Schreibfreigabe oder zeitgleich konkurrierende Fachmutationen aus diesem Test ableiten.
+
+## Abbruch und Abschluss
+
+Bei Netzfehler/Abbruch denselben `test`-Befehl erneut verwenden. Keine neue Planung, kein anderer Laborpfad und kein Zurücksetzen von IDs/Sequenzen. Die ursprünglichen Guards eines unklaren Vorgangs werden aus dem gespeicherten Vorherzustand rekonstruiert und geprüft; sie werden nicht durch einen neueren Remote-Stand ersetzt. Auch ein verlorenes Antwortpaket nach finalem Commit erzeugt keinen neuen logischen Abschluss. Die private Auftragsdatei liegt unter `model-lab/client/run.json`.
+
+Erfolgreiches erneutes Aufrufen bestätigt den gespeicherten Endzustand ohne neue Uploads. Eine fremde Änderung des Laborbestands führt zum Stopp. Cloud-Testdaten/Receipts/Journal und lokale Labor-DB bleiben als Nachweis erhalten; keine automatische Bereinigung. Neuer Kandidatencode nach einer zwischenzeitlichen Änderung erfordert einen gezielten Planabgleich; ein Code-Hashwechsel wird gesperrt, nicht durch eine neue Planung übergangen.
+
+Die abschließende JSON-Ausgabe zurückmelden. `app_write_ready=false` ist weiterhin korrekt: dieser Python-Fachtest ersetzt nicht die vollständige native Repository-/Outbox-/Presence-Anbindung und Zweigeräteabnahme. Vor Produktionsbetrieb/Autostart/Bereinigung gelten weiterhin die getrennten Entscheidungen aus dem Projektplan.
