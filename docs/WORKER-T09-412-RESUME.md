@@ -1,8 +1,10 @@
 # Bestehenden T-09-Lauf nach HTTP 412 fortsetzen
 
+**Inzwischen erfolgreich abgeschlossen:** [Vollständiger Livebericht vom 14.11.2026](test-results/t09-complete-passed-2026-11-14.json) bestätigt T-09, alle 55 logischen Prüfungen und vier getrennte 404-Denialproben für B/PUT/DELETE auf receipt_A und inbox_A. Inhalt und ETag blieben erhalten, ursprüngliche Bedingungen und Code unverändert. Der eigene Laborworker darf wieder starten; keine Wiederholung oder weitere Korrektur nötig. Die folgenden Schritte dokumentieren die bereits bestandene Wiederaufnahme. `app_write_ready=false`/`journal_verified=false` bleiben korrekt.
+
 **AP-11 · GPT-6.1 Sol · hoch (`high`), weiterhin bestätigt.** [Echter Nutzerbericht](test-results/t09-receipt-a-412-2026-11-14.json): `t09.probe.B.put.receipt_A`, HTTP 412 statt beobachtetem Denial. Die ursprüngliche bedingte Probe liefert damit noch keinen Berechtigungsnachweis. Bei einem unsichtbaren Ziel kann die Vorbedingung scheitern, bevor die eigentliche Zugriffsprüfung einen 403/404 liefert; die genaue Serverursache ist durch den Status allein nicht bewiesen.
 
-[90 betroffene lokale Prüfungen bestanden](test-results/t09-412-resume-offline-2026-11-14.json), davon zehn neue Regressionen: nachgestellte Vorbedingungsprüfung vor Zugriffskontrolle, exakt erhaltener Originallauf, Antwort-/Speicherabbruch, unerwartete Freigabe, unveränderte Bytes/ETags, keine Guard-Entfernung bei Creates/positiven Operationen, unbekannte Quellversionen gesperrt und weiterhin kein 412 als Erfolg. Echter Folgebericht bleibt ausstehend.
+[90 betroffene lokale Prüfungen bestanden](test-results/t09-412-resume-offline-2026-11-14.json), davon zehn neue Regressionen: nachgestellte Vorbedingungsprüfung vor Zugriffskontrolle, exakt erhaltener Originallauf, Antwort-/Speicherabbruch, unerwartete Freigabe, unveränderte Bytes/ETags, keine Guard-Entfernung bei Creates/positiven Operationen, unbekannte Quellversionen gesperrt und weiterhin kein 412 als Erfolg. Der erfolgreiche echte Folgebericht ist oben verlinkt.
 
 ## Jetzt ausführen
 

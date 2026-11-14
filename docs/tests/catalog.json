@@ -256,12 +256,12 @@
       "command": "python3 tools/nextcloud_t09.py --use-sudo --operator-sudo",
       "last_evidence": {
         "date": "2026-11-14",
-        "status": "partial",
-        "read_audit_passed": true,
-        "scope": "DAV-permission-metadata-and-read-visibility",
-        "source": "docs/test-results/acl-audit-passed-2026-11-14.json",
-        "code_commit": "b2b6867",
-        "note": "Nutzerbericht: sichtbare Rechte passend nach Betreiberkorrektur der Parent- und eigenen Inbox-Rechte. Drei verborgene B-Ressourcen und negative HTTP-Schreibproben ungeprüft; T-09 insgesamt offen."
+        "status": "passed",
+        "scope": "Isoliertes Labor: effektive ACLs und reservierte HTTP-Proben",
+        "source": "docs/test-results/t09-complete-passed-2026-11-14.json",
+        "code_commit": "875e244",
+        "original_code_commit": "ee06cca",
+        "note": "Nutzerbericht: drei effektive Denials, 55 logische HTTP-Prüfungen plus vier getrennte Denialproben nach 412. Originalbedingungen/Code, Fachstand/ACKs/echte Receipts erhalten. Zwei neue Inbox-Dateien vom Worker entfernt; drei neue State-/Receipt-Prüfdateien bleiben. Kein direkter Journal-/Androidnachweis."
       },
       "resume_command": "python3 tools/nextcloud_t09_resume.py --use-sudo --operator-sudo"
     },

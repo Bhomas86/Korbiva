@@ -1,0 +1,552 @@
+{
+  "test": "korbiva-t09-complete",
+  "passed": true,
+  "t09_complete": true,
+  "visible_permissions_verified": true,
+  "hidden_resources_verified": [
+    {
+      "account": "B",
+      "effective_permissions": {
+        "create": false,
+        "delete": false,
+        "read": false,
+        "share": false,
+        "write": false
+      },
+      "passed": true,
+      "target": "inbox_A"
+    },
+    {
+      "account": "B",
+      "effective_permissions": {
+        "create": false,
+        "delete": false,
+        "read": false,
+        "share": false,
+        "write": false
+      },
+      "passed": true,
+      "target": "receipts_A"
+    },
+    {
+      "account": "B",
+      "effective_permissions": {
+        "create": false,
+        "delete": false,
+        "read": false,
+        "share": false,
+        "write": false
+      },
+      "passed": true,
+      "target": "receipt_A_file"
+    }
+  ],
+  "http_probes_completed": 55,
+  "negative_http_write_probes_performed": true,
+  "probe_results": [
+    {
+      "account": "worker",
+      "method": "PUT",
+      "target": "state",
+      "expected": "create",
+      "http_status": 201,
+      "response_reconciled": false
+    },
+    {
+      "account": "worker",
+      "method": "PUT",
+      "target": "state",
+      "expected": "update",
+      "http_status": 204,
+      "response_reconciled": false
+    },
+    {
+      "account": "A",
+      "method": "GET",
+      "target": "state",
+      "expected": "read",
+      "http_status": 200,
+      "response_reconciled": false
+    },
+    {
+      "account": "A",
+      "method": "PUT",
+      "target": "state",
+      "expected": "deny",
+      "http_status": 403,
+      "response_reconciled": false
+    },
+    {
+      "account": "A",
+      "method": "DELETE",
+      "target": "state",
+      "expected": "deny",
+      "http_status": 403,
+      "response_reconciled": false
+    },
+    {
+      "account": "A",
+      "method": "PUT",
+      "target": "state_create_A",
+      "expected": "deny",
+      "http_status": 403,
+      "response_reconciled": false
+    },
+    {
+      "account": "B",
+      "method": "GET",
+      "target": "state",
+      "expected": "read",
+      "http_status": 200,
+      "response_reconciled": false
+    },
+    {
+      "account": "B",
+      "method": "PUT",
+      "target": "state",
+      "expected": "deny",
+      "http_status": 403,
+      "response_reconciled": false
+    },
+    {
+      "account": "B",
+      "method": "DELETE",
+      "target": "state",
+      "expected": "deny",
+      "http_status": 403,
+      "response_reconciled": false
+    },
+    {
+      "account": "B",
+      "method": "PUT",
+      "target": "state_create_B",
+      "expected": "deny",
+      "http_status": 403,
+      "response_reconciled": false
+    },
+    {
+      "account": "worker",
+      "method": "DELETE",
+      "target": "state",
+      "expected": "deny",
+      "http_status": 403,
+      "response_reconciled": false
+    },
+    {
+      "account": "worker",
+      "method": "PUT",
+      "target": "receipt_A",
+      "expected": "create",
+      "http_status": 201,
+      "response_reconciled": false
+    },
+    {
+      "account": "A",
+      "method": "GET",
+      "target": "receipt_A",
+      "expected": "read",
+      "http_status": 200,
+      "response_reconciled": false
+    },
+    {
+      "account": "A",
+      "method": "PUT",
+      "target": "receipt_A",
+      "expected": "deny",
+      "http_status": 403,
+      "response_reconciled": false
+    },
+    {
+      "account": "A",
+      "method": "DELETE",
+      "target": "receipt_A",
+      "expected": "deny",
+      "http_status": 403,
+      "response_reconciled": false
+    },
+    {
+      "account": "A",
+      "method": "PUT",
+      "target": "receipt_create_A_A",
+      "expected": "deny",
+      "http_status": 403,
+      "response_reconciled": false
+    },
+    {
+      "account": "B",
+      "method": "GET",
+      "target": "receipt_A",
+      "expected": "hidden",
+      "http_status": 404,
+      "response_reconciled": false
+    },
+    {
+      "account": "B",
+      "method": "PUT",
+      "target": "receipt_A",
+      "expected": "deny",
+      "http_status": 404,
+      "response_reconciled": false,
+      "original_conditional_status": 412,
+      "denial_probe_mode": "separate-probe-without-http-precondition"
+    },
+    {
+      "account": "B",
+      "method": "DELETE",
+      "target": "receipt_A",
+      "expected": "deny",
+      "http_status": 404,
+      "response_reconciled": false,
+      "original_conditional_status": 412,
+      "denial_probe_mode": "separate-probe-without-http-precondition"
+    },
+    {
+      "account": "B",
+      "method": "PUT",
+      "target": "receipt_create_B_A",
+      "expected": "deny",
+      "http_status": 404,
+      "response_reconciled": false
+    },
+    {
+      "account": "worker",
+      "method": "PUT",
+      "target": "receipt_A",
+      "expected": "deny",
+      "http_status": 403,
+      "response_reconciled": false
+    },
+    {
+      "account": "worker",
+      "method": "DELETE",
+      "target": "receipt_A",
+      "expected": "deny",
+      "http_status": 403,
+      "response_reconciled": false
+    },
+    {
+      "account": "worker",
+      "method": "PUT",
+      "target": "receipt_B",
+      "expected": "create",
+      "http_status": 201,
+      "response_reconciled": false
+    },
+    {
+      "account": "A",
+      "method": "GET",
+      "target": "receipt_B",
+      "expected": "read",
+      "http_status": 200,
+      "response_reconciled": false
+    },
+    {
+      "account": "A",
+      "method": "PUT",
+      "target": "receipt_B",
+      "expected": "deny",
+      "http_status": 403,
+      "response_reconciled": false
+    },
+    {
+      "account": "A",
+      "method": "DELETE",
+      "target": "receipt_B",
+      "expected": "deny",
+      "http_status": 403,
+      "response_reconciled": false
+    },
+    {
+      "account": "A",
+      "method": "PUT",
+      "target": "receipt_create_A_B",
+      "expected": "deny",
+      "http_status": 403,
+      "response_reconciled": false
+    },
+    {
+      "account": "B",
+      "method": "GET",
+      "target": "receipt_B",
+      "expected": "read",
+      "http_status": 200,
+      "response_reconciled": false
+    },
+    {
+      "account": "B",
+      "method": "PUT",
+      "target": "receipt_B",
+      "expected": "deny",
+      "http_status": 403,
+      "response_reconciled": false
+    },
+    {
+      "account": "B",
+      "method": "DELETE",
+      "target": "receipt_B",
+      "expected": "deny",
+      "http_status": 403,
+      "response_reconciled": false
+    },
+    {
+      "account": "B",
+      "method": "PUT",
+      "target": "receipt_create_B_B",
+      "expected": "deny",
+      "http_status": 403,
+      "response_reconciled": false
+    },
+    {
+      "account": "worker",
+      "method": "PUT",
+      "target": "receipt_B",
+      "expected": "deny",
+      "http_status": 403,
+      "response_reconciled": false
+    },
+    {
+      "account": "worker",
+      "method": "DELETE",
+      "target": "receipt_B",
+      "expected": "deny",
+      "http_status": 403,
+      "response_reconciled": false
+    },
+    {
+      "account": "A",
+      "method": "PUT",
+      "target": "inbox_A",
+      "expected": "create",
+      "http_status": 201,
+      "response_reconciled": false
+    },
+    {
+      "account": "A",
+      "method": "GET",
+      "target": "inbox_A",
+      "expected": "read",
+      "http_status": 200,
+      "response_reconciled": false
+    },
+    {
+      "account": "B",
+      "method": "GET",
+      "target": "inbox_A",
+      "expected": "hidden",
+      "http_status": 404,
+      "response_reconciled": false
+    },
+    {
+      "account": "A",
+      "method": "PUT",
+      "target": "inbox_A",
+      "expected": "deny",
+      "http_status": 403,
+      "response_reconciled": false
+    },
+    {
+      "account": "B",
+      "method": "PUT",
+      "target": "inbox_A",
+      "expected": "deny",
+      "http_status": 404,
+      "response_reconciled": false,
+      "original_conditional_status": 412,
+      "denial_probe_mode": "separate-probe-without-http-precondition"
+    },
+    {
+      "account": "worker",
+      "method": "PUT",
+      "target": "inbox_A",
+      "expected": "deny",
+      "http_status": 403,
+      "response_reconciled": false
+    },
+    {
+      "account": "A",
+      "method": "DELETE",
+      "target": "inbox_A",
+      "expected": "deny",
+      "http_status": 403,
+      "response_reconciled": false
+    },
+    {
+      "account": "B",
+      "method": "DELETE",
+      "target": "inbox_A",
+      "expected": "deny",
+      "http_status": 404,
+      "response_reconciled": false,
+      "original_conditional_status": 412,
+      "denial_probe_mode": "separate-probe-without-http-precondition"
+    },
+    {
+      "account": "worker",
+      "method": "PUT",
+      "target": "worker_create_A",
+      "expected": "deny",
+      "http_status": 403,
+      "response_reconciled": false
+    },
+    {
+      "account": "B",
+      "method": "PUT",
+      "target": "foreign_create_A",
+      "expected": "deny",
+      "http_status": 404,
+      "response_reconciled": false
+    },
+    {
+      "account": "B",
+      "method": "PUT",
+      "target": "inbox_B",
+      "expected": "create",
+      "http_status": 201,
+      "response_reconciled": false
+    },
+    {
+      "account": "B",
+      "method": "GET",
+      "target": "inbox_B",
+      "expected": "read",
+      "http_status": 200,
+      "response_reconciled": false
+    },
+    {
+      "account": "A",
+      "method": "GET",
+      "target": "inbox_B",
+      "expected": "read",
+      "http_status": 200,
+      "response_reconciled": false
+    },
+    {
+      "account": "A",
+      "method": "PUT",
+      "target": "inbox_B",
+      "expected": "deny",
+      "http_status": 403,
+      "response_reconciled": false
+    },
+    {
+      "account": "B",
+      "method": "PUT",
+      "target": "inbox_B",
+      "expected": "deny",
+      "http_status": 403,
+      "response_reconciled": false
+    },
+    {
+      "account": "worker",
+      "method": "PUT",
+      "target": "inbox_B",
+      "expected": "deny",
+      "http_status": 403,
+      "response_reconciled": false
+    },
+    {
+      "account": "A",
+      "method": "DELETE",
+      "target": "inbox_B",
+      "expected": "deny",
+      "http_status": 403,
+      "response_reconciled": false
+    },
+    {
+      "account": "B",
+      "method": "DELETE",
+      "target": "inbox_B",
+      "expected": "deny",
+      "http_status": 403,
+      "response_reconciled": false
+    },
+    {
+      "account": "worker",
+      "method": "PUT",
+      "target": "worker_create_B",
+      "expected": "deny",
+      "http_status": 403,
+      "response_reconciled": false
+    },
+    {
+      "account": "A",
+      "method": "PUT",
+      "target": "foreign_create_B",
+      "expected": "deny",
+      "http_status": 403,
+      "response_reconciled": false
+    },
+    {
+      "account": "worker",
+      "method": "DELETE",
+      "target": "inbox_A",
+      "expected": "delete",
+      "http_status": 204,
+      "response_reconciled": false
+    },
+    {
+      "account": "worker",
+      "method": "DELETE",
+      "target": "inbox_B",
+      "expected": "delete",
+      "http_status": 204,
+      "response_reconciled": false
+    }
+  ],
+  "cloud_state_and_acks_preserved": true,
+  "existing_receipts_preserved": true,
+  "client_test_files_deleted": 0,
+  "worker_test_files_deleted": 2,
+  "retained_new_fixture_files": [
+    "state",
+    "receipt_A",
+    "receipt_B"
+  ],
+  "inboxes_empty": true,
+  "journal_verified": false,
+  "app_write_ready": false,
+  "old_service_actions": [],
+  "resume_same_run": true,
+  "safe_to_restart_lab_worker": true,
+  "original_t09_source_unchanged": true,
+  "original_conditions_preserved": true,
+  "additional_denial_probes_completed": 4,
+  "supplemental_denial_probes": [
+    {
+      "account": "B",
+      "method": "PUT",
+      "target": "receipt_A",
+      "original_http_status": 412,
+      "separate_probe_http_status": 404,
+      "separate_probe_has_http_precondition": false,
+      "content_and_etag_preserved": true
+    },
+    {
+      "account": "B",
+      "method": "DELETE",
+      "target": "receipt_A",
+      "original_http_status": 412,
+      "separate_probe_http_status": 404,
+      "separate_probe_has_http_precondition": false,
+      "content_and_etag_preserved": true
+    },
+    {
+      "account": "B",
+      "method": "PUT",
+      "target": "inbox_A",
+      "original_http_status": 412,
+      "separate_probe_http_status": 404,
+      "separate_probe_has_http_precondition": false,
+      "content_and_etag_preserved": true
+    },
+    {
+      "account": "B",
+      "method": "DELETE",
+      "target": "inbox_A",
+      "original_http_status": 412,
+      "separate_probe_http_status": 404,
+      "separate_probe_has_http_precondition": false,
+      "content_and_etag_preserved": true
+    }
+  ]
+}
