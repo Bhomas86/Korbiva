@@ -1,5 +1,7 @@
 # Zwei Konten: echte Inbox, Ablehnung und Replay
 
+Dieser Test ist auch Bestandteil des [Gesamttestpakets](tests/TESTPLAN.md): `python3 tools/nextcloud_test_suite.py --phase available` führt erst die Offline-Prüfungen und anschließend diesen Test mit derselben gespeicherten Laufdatei aus.
+
 Nächster AP-11-Umgebungstest, **GPT-6.1 Sol · hoch**, vom Nutzer am 14.11.2026 angefordert. Verwendet den bereits laufenden Legacy-Testworker und die vorhandenen zwei Geräte-Inboxes. Kein Kandidaten-Deployment und kein zweiter Worker.
 
 ## Umfang

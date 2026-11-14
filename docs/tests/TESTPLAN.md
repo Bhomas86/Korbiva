@@ -1,0 +1,82 @@
+# Korbiva: vorbereitetes Gesamttestpaket
+
+Stand 14.11.2026, API-A–D und AP-10–14. **Zugelassenes Denkmodell: GPT-6.1 Sol · hoch (`high`)**, in dieser Sitzung bestätigt. Alle 43 Prüffälle sind in [catalog.json](catalog.json) mit Reihenfolge, Voraussetzungen, Schritten, Soll-Ergebnis und benötigtem Nachweis hinterlegt. Enthalten sind sämtliche 26 verbindlichen V1-Abnahmefälle. Vorbereitung bedeutet nicht bestanden; die Aufgabenpakete bleiben bis zu ihren echten Nachweisen offen.
+
+Lokaler Nachweis dieses Pakets: [164 Prüfungen bestanden](../test-results/test-suite-offline-2026-11-14.json), keine Fehler oder übersprungenen Fälle, keine Live-Aufrufe. Auch im getrennten Download-Worktree geprüft; keine neuen Android-/Nextcloud-Nachweise daraus ableiten.
+
+## Einmal laden
+
+Im bereits angelegten Testworktree, ohne dessen lokale Änderungen zu überschreiben:
+
+```bash
+cd ~/Korbiva-worker-preview
+git fetch origin test/worker-domain-preview
+git switch --detach FETCH_HEAD
+python3 tools/nextcloud_test_suite.py --list
+```
+
+Python 3.11+ ohne Zusatzpakete und ohne `sudo`. Dieser Diagnosebranch enthält den Worker-/Python-Teststand und die vollständigen Prüfanleitungen, **keinen neu installierten Worker und keine fertige App-Schreibversion**. Android-Befehle gehören in den später geprüften vollständigen App-Checkout. Kein Actions-Lauf wird durch diese Befehle gestartet.
+
+## Jetzt ausführbar
+
+Alle derzeit automatisierbaren Prüfungen auf dem LXC zusammen:
+
+```bash
+python3 tools/nextcloud_test_suite.py --phase available
+```
+
+Zuerst isolierte Offline-Prüfungen, danach ausschließlich bei Erfolg der bereits vorbereitete echte [Inbox-/Receipt-/Replay-Test](../WORKER-LIVE-INBOX-TEST.md). Zwei App-Passwörter werden nur vor Ort verdeckt abgefragt. Der laufende Testworker bleibt unverändert. Die Live-Phase erzeugt zwei **abgelehnte** Journal-/Receipt-Einträge und erhöht beide Geräte-ACKs um eins; Einkaufsdaten und Fachversion müssen unverändert bleiben. Kein zweiter Writer, kein Deployment, keine ACL-Änderung oder Client-DELETE.
+
+Die Offline-Prüfungen umfassen Fachregeln, Parser, HTTP/ETag, Versions-/ACK-Konflikte, Gerätesperren, Migration, Recovery und vier tatsächliche SIGKILL-Kindprozesse auf temporären Testdateien. Zusätzlich vorbereitet: 1000 exakte Deltas über zwei SQLite-Verbindungen mit jeweils bytegleichem Replay sowie WAL-Backup/Restore inklusive Schutz gegen Zurückschreiben eines älteren Standes. Das ist kein Live-Netz-, Stromausfall- oder Handy-Nachweis.
+
+Einzeln ausführbar:
+
+```bash
+python3 tools/nextcloud_test_suite.py --phase offline
+python3 tools/nextcloud_test_suite.py --phase current
+```
+
+`current` verwendet **dieselbe** private Laufdatei wie `nextcloud_worker_inbox_probe.py`. Bei Abbruch denselben Befehl mit gleichem `--run-dir` wiederholen; keine neue Laufdatei/IDs erzeugen und ungeklärte Dateien nicht löschen. Abgeschlossene Läufe erzeugen keine neuen Uploads. Vorhandene Ergebnisse aus Readiness und Kopientest werden aufbewahrt und nicht ohne Anlass erneut ausgeführt. Ausgabe als JSON hier zurückmelden.
+
+Für eine neue private Ergebnisdatei optional `--report-file /freier/pfad/ergebnis.json`; vorhandene Dateien werden nie überschrieben. Keine Secrets oder reale Hosts als Argumente in Befehlsverläufen hinterlegen. `--config`, Konto-Logins und private Passwortdateien entsprechen dem Inbox-Einzelprogramm. Keine Testgeräte-IDs gleichzeitig in weiteren Clients verwenden.
+
+## Geplante Reihenfolge aller weiteren Prüfungen
+
+| Reihenfolge | Fälle | Vorbereitung und Ausführung | Voraussetzung / heutige Grenze |
+| --- | --- | --- | --- |
+| 1 | T-01–03 | Offline-Suite; Last, Replay, echter Prozessabbruch, WAL-Backup/Restore | Jetzt ausführbar; nur temporäre Testressourcen |
+| 2 | T-04–05 | Readiness und Kandidaten-Kopientest | Nutzerberichte vom 14.11.2026 bereits erfolgreich; keine routinemäßige Wiederholung |
+| 3 | T-06 | `--phase current` | Vorbereitet, echter Bericht noch ausstehend |
+| 4 | T-07 | Separaten Fachtestbestand nach [Betriebsanleitung](BETRIEBSTESTS.md) bereitstellen | Betreiber muss konkrete neue Mount-/DB-/Geräte-Zuordnung bestätigen; keine automatische Umstellung |
+| 5 | T-08–10, T-13 | Positive Mehrgeräte-Mutationen, Konflikte, Rechte, Protokoll-/HTTP-Ausfälle | Neuer Fachbestand; native Wiederaufnahme erst mit vollständigem Schreibclient |
+| 6 | T-11–12, T-14 | Echte Dienstabbrüche, externer Restore, Live-Last und Betriebsmessung | Ausschließlich disponierbare Testinstanz und bestätigtes Wartungs-/Lastfenster |
+| 7 | T-15 | Echte Browseranmeldung/Lesen auf beiden Handys | Installierbare verbundene APK; nichtleere Fachansicht erst mit Modell 1 |
+| 8 | V1-01–26, T-16 | [Android-Abnahme](ANDROID-ABNAHME.md), inklusive Presence/Lernen und Outbox-Recovery | Lokale UI kann vorab geprüft werden; echter Schreibnachweis wartet auf Repository-/UI-/Presence-Anbindung |
+| 9 | T-17 | Bedienbarkeit, Sicherheit, Folge-APK/Signatur | Ausgewählte Testgeräte und installierbare Folgeversion |
+
+Die Zukunftsphasen sind als **manuelle Testfälle vollständig beschrieben**; sie sind keine bereits implementierten automatischen Remote-Programme. Sie lassen sich ohne Seiteneffekte anzeigen:
+
+```bash
+python3 tools/nextcloud_test_suite.py --phase isolated-live
+python3 tools/nextcloud_test_suite.py --phase android
+python3 tools/nextcloud_test_suite.py --phase operations
+python3 tools/nextcloud_test_suite.py --phase release
+```
+
+Diese Befehle geben nur Schritte/Voraussetzungen aus, starten keine Installation, keinen Dienstabbruch und keine Geräteaktion. Fehlende Presence, vollständige Lernabdeckung und native Schreibanbindung sind Implementierungsaufgaben; Testvorbereitung hebt diese Grenzen nicht auf. Neue Gruppenordner, Benutzer, Freigaben, Produktionsbetrieb, Autostart oder Bereinigung werden aus diesem Testplan nicht automatisch angelegt.
+
+## Gemeinsames Ergebnisprotokoll
+
+Für die spätere gesamte Abnahme eine neue Datei erstellen:
+
+```bash
+python3 tools/nextcloud_test_suite.py --make-report ~/korbiva-abnahme.json
+```
+
+Jeder Fall beginnt mit `not_run`. Nach der jeweiligen tatsächlichen Prüfung `passed`, `failed` oder `blocked` eintragen. Für passed/failed sind Datum, geprüfter Commit/APK-Stand, anonymisierter Nachweis und beobachtetes Ergebnis Pflicht; blocked braucht einen Grund. In `device_android` für Handytests das konkrete Gerät/Android eintragen. Alte Nutzerberichte dürfen mit ihrem tatsächlichen Datum/Stand referenziert werden; kein Übertragen eines lokalen Erfolgs auf eine Live-Prüfung.
+
+```bash
+python3 tools/nextcloud_test_suite.py --validate-report ~/korbiva-abnahme.json
+```
+
+Die Validierung prüft Vollständigkeit der Angaben, **nicht** die Wahrheit eingetragener Ergebnisse. Auch bei formal vollständigem Bericht wird keine Schreib-/Produktivfreigabe automatisch erteilt. Originalberichte erhalten, Secrets/URLs/UIDs/Artikelinhalte nicht in das weitergegebene Ergebnisprotokoll übernehmen. Wiederholungen nur bei betroffenen Änderungen, Fehlern oder tatsächlichem neuem Prüfstand.

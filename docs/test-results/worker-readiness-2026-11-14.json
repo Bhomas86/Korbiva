@@ -1,0 +1,13 @@
+{
+  "test": "korbiva-readonly-readiness",
+  "writes_performed": false,
+  "app_write_ready": false,
+  "service": {"is-active": "active", "is-enabled": "disabled"},
+  "account_checks": [
+    {"account": "A", "ocs": "ok", "snapshot_read": "ok", "comparison": "identical", "sqlite": {"integrity": "ok", "state_version": 6, "entries": 6, "journal_operations": 6, "model_marker": false}},
+    {"account": "B", "ocs": "ok", "snapshot_read": "ok", "comparison": "identical", "sqlite": {"integrity": "ok", "state_version": 6, "entries": 6, "journal_operations": 6, "model_marker": false}}
+  ],
+  "limitations": ["Keine Inbox-Uploads oder ACL-Schreibproben", "Kein Deployment, Neustart, Cleanup oder Produktivnachweis"],
+  "sqlite": {"integrity": "ok", "state_version": 6, "entries": 6, "journal_operations": 6, "model_marker": false},
+  "two_distinct_uids": true
+}
