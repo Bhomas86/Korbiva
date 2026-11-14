@@ -32,4 +32,6 @@ Die JSON-Ausgabe enthält nur Prüfstatus/Zähler, keine Datenbankinhalte, Serve
 
 ## Danach
 
+Der Nutzerbericht vom 14.11.2026 bestätigt den Kopientest. Der nächste gezielte Schritt ist der [Zwei-Konten-Inbox-/Receipt-/Replay-Test](WORKER-LIVE-INBOX-TEST.md) mit absichtlich abgelehnten Aufträgen; er benötigt noch keinen neuen Fachtestbestand und ändert keine Einkaufsdaten.
+
 Erst anhand des Berichts einen konkreten isolierten Live-Testaufbau auswählen: neuen separaten Testbestand aufbauen oder ausdrücklich zugeordnete Legacy-Testposten übernehmen. Dabei Konto-/Geräte-ACLs und persistierte Geräte-IDs beachten. Keine aktive DB austauschen, keine unbekannten Katalogreferenzen automatisch umdeuten, kein `systemctl enable`, keine Inbox-Schreibprobe und kein Upload aus diesem Programm. `app_write_ready` bleibt bewusst false.
