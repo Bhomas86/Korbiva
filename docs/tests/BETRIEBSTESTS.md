@@ -4,6 +4,8 @@ Vorbereitete Prüfschritte T-07–14, **GPT-6.1 Sol · hoch**. Kein Test hier is
 
 **Echter Folgestand 14.11.2026:** [Separates Modell-1-Labor vollständig durchlaufen](../test-results/model-lab-passed-2026-11-14.json), 28 Schritte bestanden. T-07 und sequenzieller Fachteil von T-08 nachgewiesen; Legacy-Bestand unverändert. Nächster offener Teil ist echte Parallelität in T-08. Der Bericht ersetzt weder vollständige ACL-Abnahme noch Journal-/Betriebs-/Android-Prüfungen. Bestehenden Laborstand als Nachweis erhalten, keine Neueinrichtung aus den folgenden historischen Schritten ableiten.
 
+**Aktueller Abschluss T-08:** [Parallel-Livetest ebenfalls bestanden](../test-results/parallel-lab-passed-2026-11-14.json): sieben tatsächlich überlappende ursprüngliche Uploadpaare, 14 Aufträge, Mengensumme 5, zweiter Posten 1, drei Konflikte, Kontoakteure/Archiv/Replay erfolgreich. Damit ist der oben noch offene Python-Parallelteil erledigt. Nächster offener Test T-09; UI-Entscheidung und weitere Trip-/Betriebs-/Android-Prüfungen bleiben separat, Journal direkt ungeprüft. Erfolgreiche Fach-/Paralleltests nicht ohne Anlass wiederholen.
+
 ## T-07: eindeutige Testinstanz und Fachbestand
 
 Konkretes ausführbares Paket liegt jetzt vor: [Laborprogramm und Einrichtungsfolge](../WORKER-MODEL-LAB.md). `prepare` erzeugt einen privaten Plan für einen neuen Unterordner des bestehenden Test-Mounts, neue Geräte und eine eigene DB. `check` arbeitet lesend; `worker --enable-writes` startet ausschließlich den geplanten neuen Vordergrundworker. Die unten beschriebenen Betreiber-/ACL-Voraussetzungen bleiben bestehen.

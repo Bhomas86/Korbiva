@@ -1,6 +1,8 @@
 # T-08: parallele Fachänderungen im bestehenden Labor
 
-**AP-11 · GPT-6.1 Sol · hoch (`high`), vom Nutzer bestätigt.** Der [28-Schritt-Livetest](test-results/model-lab-passed-2026-11-14.json) ist bestanden. Dieser nächste Test ergänzt zeitlich überlappende Fachuploads beider Konten. Der alte Legacy-Dienst bleibt unverändert. Echter Parallel-Livebericht steht noch aus; lokale Tests sind kein Ersatz.
+**AP-11 · GPT-6.1 Sol · hoch (`high`), vom Nutzer bestätigt. Parallel-Livetest am 14.11.2026 bestanden:** [Nutzerbericht](test-results/parallel-lab-passed-2026-11-14.json), alle sieben Phasen/14 logischen Aufträge, ursprüngliche überlappende Uploadintervalle in jedem Paar, exakte Menge 5 und zweiter Posten 1, drei erwartete Revisionskonflikte, beide Kontoakteure, erhaltenes Archiv und bytegleiche Receipts beim Replay. Nach zwischenzeitlichem Timeout mit derselben Planung erfolgreich fortgesetzt. Scope cloud-only, direkter Journalvergleich ungeprüft, `app_write_ready=false` bleibt korrekt.
+
+Zusammen mit dem [28-Schritt-Livetest](test-results/model-lab-passed-2026-11-14.json) ist der geplante Python-Fach-/Parallelteil von T-08 bestanden. Den erfolgreichen Lauf nicht routinemäßig wiederholen; die folgenden Befehle dokumentieren die Ausführung. Nächster offener Prüfschritt ist T-09: vollständige effektive Rechteprüfung. UI-Konfliktentscheidung, zusätzliche Trip-Nebenläufigkeit, Betrieb und Android bleiben separat offen. Labor-DB/Plan/IDs/Clientdateien/Receipts als Nachweis erhalten, alter Legacy-Dienst unverändert.
 
 [77 betroffene lokale Prüfungen bestanden](test-results/parallel-lab-offline-2026-11-14.json), davon 17 neue Paralleltests: beide Gewinnerreihenfolgen, exakte Summen/Archiv/Actor-Nachweise, Teilupload, verlorene Antwort vor/nach Replay, unveränderte Wiederaufnahmebytes, fremde Änderungen, falsche Receipts, fehlender Überlappungsnachweis, private große Laufdatei und Client-Prozesssperre.
 

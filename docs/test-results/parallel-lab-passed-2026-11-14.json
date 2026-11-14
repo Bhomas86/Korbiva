@@ -1,0 +1,65 @@
+{
+  "test": "korbiva-model-lab-parallel",
+  "passed": true,
+  "stages_completed": 7,
+  "logical_operations": 14,
+  "business_outcomes_verified": true,
+  "initial_upload_overlap_verified": true,
+  "parallel_mutations_tested": true,
+  "delta_result": "5",
+  "separate_second_entry_quantity": "1",
+  "revision_conflicts_rejected": 3,
+  "actor_uids_verified": true,
+  "archive_preserved": true,
+  "replay_verified": true,
+  "stages": [
+    {
+      "stage": "units",
+      "initial_request_intervals_overlap": true,
+      "business_outcome_verified": true,
+      "byte_identical_receipts_on_replay": true
+    },
+    {
+      "stage": "products",
+      "initial_request_intervals_overlap": true,
+      "business_outcome_verified": true,
+      "byte_identical_receipts_on_replay": true
+    },
+    {
+      "stage": "entries",
+      "initial_request_intervals_overlap": true,
+      "business_outcome_verified": true,
+      "byte_identical_receipts_on_replay": true
+    },
+    {
+      "stage": "deltas",
+      "initial_request_intervals_overlap": true,
+      "business_outcome_verified": true,
+      "byte_identical_receipts_on_replay": true
+    },
+    {
+      "stage": "product_names",
+      "initial_request_intervals_overlap": true,
+      "business_outcome_verified": true,
+      "byte_identical_receipts_on_replay": true
+    },
+    {
+      "stage": "store_names",
+      "initial_request_intervals_overlap": true,
+      "business_outcome_verified": true,
+      "byte_identical_receipts_on_replay": true
+    },
+    {
+      "stage": "product_units",
+      "initial_request_intervals_overlap": true,
+      "business_outcome_verified": true,
+      "byte_identical_receipts_on_replay": true
+    }
+  ],
+  "resume_same_lab": true,
+  "verification_scope": "cloud-only",
+  "journal_verified": false,
+  "app_write_ready": false,
+  "old_service_actions": [],
+  "client_deletes": 0
+}

@@ -207,7 +207,15 @@
         "tools/nextcloud_parallel_lab.py",
         "tools/model_test_cases.py"
       ],
-      "command": "python3 tools/nextcloud_parallel_lab.py test"
+      "command": "python3 tools/nextcloud_parallel_lab.py test",
+      "last_evidence": {
+        "date": "2026-11-14",
+        "status": "passed",
+        "scope": "cloud-only; Python-Fach-/Parallelteil",
+        "source": "docs/test-results/parallel-lab-passed-2026-11-14.json",
+        "code_commit": "c3b90b2",
+        "note": "Nutzerbericht: alle sieben ursprünglichen Uploadpaare überlappend; 14 Aufträge, Menge 5/zweiter Posten 1, drei Konflikte, Akteure/Archiv/Replay geprüft. Journal direkt ungeprüft; Android-UI und zusätzliche Trip-Nebenläufigkeit separat offen."
+      }
     },
     {
       "id": "T-09",
