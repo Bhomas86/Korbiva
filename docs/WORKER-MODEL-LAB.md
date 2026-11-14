@@ -29,6 +29,8 @@ Soll-Ausgabe: `passed=true`, `layout=top-level`, `nextcloud_relative_mount=Facht
 
 Danach denselben lesenden Rollen-/Ordnercheck wie unten ausführen, gegebenenfalls mit dem Credential-Helfer. Die Geräte-Unterordner und ACL-Regeln bleiben dieselben. `show`/`prepare` zeigen jetzt zusätzlich den **exakten relativen Mount** und die Lage an; für dieses bestehende Labor wird kein neuer Plan benötigt. Allgemeine neue Planungen bleiben standardmäßig verschachtelt; die konkrete Lage muss immer dem angezeigten relativen Mount entsprechen.
 
+**Auf dem Nutzer-LXC inzwischen bestanden:** [lokale Top-Level-Umstellung](test-results/model-lab-layout-2026-11-14.json) und [lesender Rollen-/Ordnercheck](test-results/model-lab-check-2026-11-14.json). Drei unterschiedliche UIDs/exakte Geräteordner bestätigt, ACL-Review durch Betreiber. Diese erfolgreichen Schritte nicht erneut ohne Anlass ausführen. Jetzt mit Schritt 4 und 5 fortfahren; der Rollencheck allein belegt noch keine angewandten Fachmutationen oder volle Schreibisolation.
+
 Die Ausgabe enthält weder Serveradresse noch OCS-UIDs/Passwörter. Nur diese Ausgabe zurückmelden; die private vollständige Planungsdatei mit lokaler Konfiguration nicht in Git oder Chat kopieren. Abweichende alte Konfiguration per `--source-config /bekannter/pfad.toml`, abweichender privater Laborordner per `--lab /privater/neuer/ordner`; denselben Laborordner bei allen Schritten weiterverwenden. Keine neuen Labore erzeugen, solange ein Schreibauftrag ungeklärt ist.
 
 ## 2. Genau diesen neuen Unterordner einrichten
