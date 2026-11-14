@@ -35,6 +35,8 @@ Nachweis je Auftrag: anonymisiertes Label, lokale unveränderliche Zuordnung, Re
 
 ## T-09: Identität und Rechte
 
+**Erster ausführbarer Teil:** [Rein lesender DAV-Rechteaudit](../WORKER-ACL-AUDIT.md), `python3 tools/nextcloud_acl_audit.py --use-sudo`. Bestehendes Dienst-Credential im Speicher wiederverwenden, A/B verdeckt, alle drei OCS-Rollen und den gespeicherten Parallel-Endstand prüfen. Der Laborworker kann weiterlaufen. Verborgene Ressourcen und nicht angebotene DAV-Properties nicht als verifizierte Negativrechte werten; dieser Teil setzt `t09_complete=false` und führt keine HTTP-Schreibprobe aus.
+
 Diese effektive Matrix auf der **neuen Testinstanz** über die Nextcloud-Administration/ACL-Testfunktion kontrollieren, nicht aus Gruppenzugehörigkeit ableiten:
 
 | Rolle | Eigene Inbox | Fremde Inbox | State | Eigene Receipts |

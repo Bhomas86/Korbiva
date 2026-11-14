@@ -226,9 +226,11 @@
       "requires": [
         "T-07",
         "Betreiber kann effektive ACLs lesen",
-        "Ausdrücklich disponierbare Datei im isolierten Test-Mount"
+        "Ausdrücklich disponierbare Datei im isolierten Test-Mount",
+        "Bestandener T-08-Paralleltest und unveränderter gespeicherter Endstand"
       ],
       "steps": [
+        "Zuerst nextcloud_acl_audit.py --use-sudo lesen lassen: drei OCS-Rollen/33 Ressourcenansichten, keine Cloud-Writes. Verborgene 403/404-Ressourcen und fehlende DAV-Properties ausdrücklich ungeprüft lassen; t09_complete=false.",
         "Rechtematrix aus BETRIEBSTESTS für beide Konten und Worker lesen und dokumentieren.",
         "Neue eigene Datei create-only hochladen, Änderungs-/Löschversuche ausschließlich an dieser Testdatei prüfen.",
         "Keine PUT-Probe über current.json/Receipts und keine ungeprüfte fremde Inbox benutzen."
@@ -239,9 +241,11 @@
         "Ergebnis und anonymisierter Nachweis"
       ],
       "source": [
-        "docs/tests/BETRIEBSTESTS.md"
+        "docs/tests/BETRIEBSTESTS.md",
+        "docs/WORKER-ACL-AUDIT.md",
+        "tools/nextcloud_acl_audit.py"
       ],
-      "command": null
+      "command": "python3 tools/nextcloud_acl_audit.py --use-sudo"
     },
     {
       "id": "T-10",
