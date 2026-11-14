@@ -17,6 +17,18 @@ Das Programm liest nur die bereits zugängliche Konfiguration `/etc/korbiva/work
 
 Der neue Mount ist ein Unterordner **außerhalb der bisherigen Inbox**: unter dem bisherigen Test-Syncordner ein frischer Ordner `Fachtest-<zufällige Kennung>`. Die genaue Kennung und neue Rollen-Geräte-IDs stehen in der JSON-Ausgabe. Jeder neue Plan hat eine eigene Namespace-ID; bestehende Planung wird beim Wiederholen wiederverwendet. Der alte Worker sieht unter seiner eigenen `inbox/` unverändert nur seine bisherigen Geräte.
 
+### Bereits angelegter Fachtestordner auf oberster Ebene
+
+Für das konkrete Nutzerlabor ist inzwischen [bestätigt](test-results/model-lab-location-2026-11-14.md), dass `Fachtest-e808fb4f6553` **neben** `Korbiva-Sync-Test` liegt. Der erste Plan erwartete ihn darunter; dadurch war die abgefragte Root-URL falsch. Der vorhandene Ordner wird weiterverwendet. Nach Laden der aktuellen Version einmalig nur den lokalen Plan auf diese tatsächliche Lage umstellen:
+
+```bash
+python3 tools/nextcloud_model_lab.py use-top-level
+```
+
+Soll-Ausgabe: `passed=true`, `layout=top-level`, `nextcloud_relative_mount=Fachtest-e808fb4f6553`, `devices_preserved=true`, `cloud_requests=0`. Es werden keine Nextcloud-Dateien angelegt/verschoben und keine IDs neu erzeugt. Die bekannte ursprüngliche Codebindung wird ausschließlich für diese kontrollierte Vorstart-Migration akzeptiert; unveränderter Worker-/Szenarienkern wird zusätzlich geprüft. Unbekannte Codebindungen oder bereits verifizierte/gestartete Labore, vorhandene DB/WAL/Lock oder eine persistierte Client-Outbox sperren die Umstellung. Keine Code-Hashwerte oder Pfade manuell in der privaten Datei ersetzen.
+
+Danach denselben lesenden Rollen-/Ordnercheck wie unten ausführen, gegebenenfalls mit dem Credential-Helfer. Die Geräte-Unterordner und ACL-Regeln bleiben dieselben. `show`/`prepare` zeigen jetzt zusätzlich den **exakten relativen Mount** und die Lage an; für dieses bestehende Labor wird kein neuer Plan benötigt. Allgemeine neue Planungen bleiben standardmäßig verschachtelt; die konkrete Lage muss immer dem angezeigten relativen Mount entsprechen.
+
 Die Ausgabe enthält weder Serveradresse noch OCS-UIDs/Passwörter. Nur diese Ausgabe zurückmelden; die private vollständige Planungsdatei mit lokaler Konfiguration nicht in Git oder Chat kopieren. Abweichende alte Konfiguration per `--source-config /bekannter/pfad.toml`, abweichender privater Laborordner per `--lab /privater/neuer/ordner`; denselben Laborordner bei allen Schritten weiterverwenden. Keine neuen Labore erzeugen, solange ein Schreibauftrag ungeklärt ist.
 
 ## 2. Genau diesen neuen Unterordner einrichten

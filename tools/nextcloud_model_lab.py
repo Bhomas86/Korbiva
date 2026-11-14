@@ -20,6 +20,8 @@ from tools import model_test_cases as cases
 from tools.nextcloud_worker_readiness import config, password_file
 
 DEFAULT_LAB = '~/.local/state/korbiva/model-lab'
+LEGACY_PRESTART_HASH = '2e3684dcf85699ebb377bf66a3e5149c731d4f13f3d0e9e5d367ff45025c7f77'
+LEGACY_BEHAVIOR_HASH = 'f47e6ec920cab8930a54de5fe81687b0c6da0e3aea3e6f110e4a42959fcce81d'
 
 
 def require(condition, code):
@@ -30,6 +32,12 @@ def require(condition, code):
 def code_hash():
     files = ['worker/engine.py', 'worker/domain.py', 'worker/processor.py', 'worker/service.py',
              'worker/webdav.py', 'tools/model_test_cases.py', 'tools/nextcloud_model_lab.py']
+    return hashlib.sha256(b''.join((REPO / name).read_bytes() for name in files)).hexdigest()
+
+
+def behavior_hash():
+    files = ['worker/engine.py', 'worker/domain.py', 'worker/processor.py', 'worker/service.py',
+             'worker/webdav.py', 'tools/model_test_cases.py']
     return hashlib.sha256(b''.join((REPO / name).read_bytes() for name in files)).hexdigest()
 
 
@@ -57,16 +65,53 @@ def prepare(source, directory, users):
         return lab
 
 
-def validate_lab(lab, directory):
-    require(lab.get('schema_version') == 1 and lab.get('code_hash') == code_hash(), 'lab-code-or-schema-changed')
+def validate_lab(lab, directory, allow_legacy_prestart=False):
+    allowed_hashes = {code_hash()}
+    if allow_legacy_prestart:
+        allowed_hashes.add(LEGACY_PRESTART_HASH)
+    require(lab.get('schema_version') == 1 and lab.get('code_hash') in allowed_hashes, 'lab-code-or-schema-changed')
     uuid.UUID(hex=lab['id'])
-    expected = lab['source_mount'] + '/Fachtest-' + lab['id'][:12]
+    child = 'Fachtest-' + lab['id'][:12]
+    require(lab['child'] == child, 'lab-child-mismatch')
+    layout = lab.get('layout', 'nested')
+    require(layout in ('nested', 'top-level'), 'lab-layout-invalid')
+    expected = child if layout == 'top-level' else lab['source_mount'] + '/' + child
     cfg = lab['config']
     require(cfg['nextcloud']['mount'] == expected, 'lab-mount-mismatch')
     require(cfg['worker']['database'] == str(Path(directory).resolve() / 'worker.sqlite3'), 'lab-database-mismatch')
     devices = [cases.ident(lab, 'device-' + name) for name in ['A', 'B']]
     require(cfg['worker']['devices'] == devices and not set(devices) & set(probe.DEVICES), 'lab-device-mismatch')
     require(cfg['safety']['test_only'] is True, 'lab-test-only-required')
+
+
+def use_top_level(directory):
+    """Explicit local-only migration of a known plan before any lab operations."""
+    directory = Path(directory).expanduser()
+    require(not directory.is_symlink(), 'lab-directory-symlink')
+    directory = directory.resolve()
+    with probe.Ledger(directory) as store:
+        lab = store.load(); require(lab is not None, 'prepare-lab-first')
+        validate_lab(lab, directory, allow_legacy_prestart=True)
+        already = lab.get('layout') == 'top-level' and lab['code_hash'] == code_hash()
+        if not already:
+            if lab['code_hash'] == LEGACY_PRESTART_HASH:
+                require(behavior_hash() == LEGACY_BEHAVIOR_HASH, 'layout-change-backend-code-changed')
+            require(not lab['verified'] and not lab['started'] and lab['dataset_id'] is None,
+                    'layout-change-only-before-lab-verification-and-start')
+            require(not lab['config']['safety']['allow_writes']
+                    and not lab['config']['worker']['device_owners'], 'layout-change-lab-already-provisioned')
+            protected = [directory / 'client' / 'run.json'] + [Path(str(directory / 'worker.sqlite3') + suffix)
+                        for suffix in ['', '-wal', '-shm', '.worker-lock']]
+            require(not any(p.exists() or p.is_symlink() for p in protected), 'layout-change-existing-database-or-outbox')
+            lab['layout'] = 'top-level'
+            lab['config']['nextcloud']['mount'] = lab['child']
+            lab['code_hash'] = code_hash()
+            validate_lab(lab, directory)
+            store.save(lab)
+    return dict(test='korbiva-model-lab-layout', passed=True, layout='top-level',
+                nextcloud_relative_mount=lab['child'], changed=not already, devices_preserved=True,
+                cloud_requests=0, verified=lab['verified'], started=lab['started'],
+                app_write_ready=False, old_service_actions=[])
 
 
 def read_lab(directory):
@@ -307,7 +352,7 @@ def test(lab, clients, store, timeout=90):
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('action', choices=['prepare', 'show', 'check', 'worker', 'test'])
+    parser.add_argument('action', choices=['prepare', 'show', 'check', 'worker', 'test', 'use-top-level'])
     parser.add_argument('--lab', default=DEFAULT_LAB)
     parser.add_argument('--source-config', default='/etc/korbiva/worker-run.toml')
     parser.add_argument('--user-a', default='Thomas'); parser.add_argument('--user-b', default='Test-User')
@@ -321,6 +366,9 @@ def main(argv=None):
         directory = Path(args.lab).expanduser()
         require(not directory.is_symlink(), 'lab-directory-symlink')
         directory = directory.resolve()
+        if args.action == 'use-top-level':
+            result = use_top_level(directory)
+            print(json.dumps(result, ensure_ascii=False, indent=2)); return 0
         if args.action == 'prepare':
             lab = prepare(config(args.source_config), directory, [args.user_a, args.user_b])
         if args.action == 'test':
@@ -335,11 +383,13 @@ def main(argv=None):
             if args.action in ('prepare', 'show'):
                 result = dict(test='korbiva-model-lab-plan', prepared=True, cloud_requests=0,
                               nextcloud_child_folder=lab['child'],
+                              nextcloud_relative_mount=lab['config']['nextcloud']['mount'],
+                              layout=lab.get('layout', 'nested'),
                               folders=['inbox', 'state', 'receipts'] + [area + '/' + d
                               for area in ['inbox', 'receipts'] for d in lab['config']['worker']['devices']],
                               device_roles=dict(zip(['A', 'B'], lab['config']['worker']['devices'])),
                               verified=lab['verified'], started=lab['started'],
-                              next_step='Create these directories below the configured existing test mount; apply per-device ACLs, then run check --acl-checked',
+                              next_step='Use the exact displayed relative mount; apply per-device ACLs, then run check --acl-checked',
                               app_write_ready=False, old_service_actions=[])
             elif args.action == 'check':
                 require(args.acl_checked, 'operator-acl-review-required')

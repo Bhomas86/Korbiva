@@ -225,3 +225,69 @@ class ModelLabTests(unittest.TestCase):
                 with self.assertRaisesRegex(probe.ProbeError, 'unrelated-sequence'):
                     labtool.test(lab, clients, store)
                 self.assertEqual(server.puts, before)
+
+    def test_legacy_prestart_plan_relinks_to_top_level_preserving_ids_and_database(self):
+        with tempfile.TemporaryDirectory() as root:
+            server, directory, lab, _, _ = self.fixture(root)
+            lab['code_hash'] = labtool.LEGACY_PRESTART_HASH
+            with probe.Ledger(directory) as store: store.save(lab)
+            old = copy.deepcopy(lab); before = server.path.read_bytes()
+            result = labtool.use_top_level(directory)
+            updated = labtool.read_lab(directory)
+            self.assertTrue(result['passed']); self.assertTrue(result['changed'])
+            self.assertEqual(result['cloud_requests'], 0)
+            self.assertEqual(updated['config']['nextcloud']['mount'], old['child'])
+            self.assertEqual(updated['config']['worker'], old['config']['worker'])
+            self.assertEqual(updated['id'], old['id']); self.assertEqual(updated['users'], old['users'])
+            self.assertEqual(updated['source_mount'], old['source_mount'])
+            self.assertFalse(updated['verified']); self.assertFalse(updated['started'])
+            self.assertEqual(server.path.read_bytes(), before)
+            self.assertFalse(labtool.use_top_level(directory)['changed'])
+
+    def test_layout_change_refuses_verified_started_database_or_pending_outbox(self):
+        for problem in ['verified', 'started', 'database', 'pending']:
+            with self.subTest(problem=problem), tempfile.TemporaryDirectory() as root:
+                _, directory, lab, _, _ = self.fixture(root)
+                if problem in ('verified', 'started'): lab[problem] = True
+                if problem == 'database': (directory / 'worker.sqlite3').write_bytes(b'preserve')
+                if problem == 'pending':
+                    (directory / 'client').mkdir(); (directory / 'client/run.json').write_text('{}')
+                with probe.Ledger(directory) as store: store.save(lab)
+                before = (directory / 'run.json').read_bytes()
+                with self.assertRaises(probe.ProbeError): labtool.use_top_level(directory)
+                self.assertEqual((directory / 'run.json').read_bytes(), before)
+
+    def test_legacy_layout_upgrade_rejects_unknown_hash_or_changed_backend(self):
+        with tempfile.TemporaryDirectory() as root:
+            _, directory, lab, _, _ = self.fixture(root)
+            lab['code_hash'] = 'unknown'
+            with probe.Ledger(directory) as store: store.save(lab)
+            with self.assertRaisesRegex(probe.ProbeError, 'code-or-schema'):
+                labtool.use_top_level(directory)
+            lab['code_hash'] = labtool.LEGACY_PRESTART_HASH
+            with probe.Ledger(directory) as store: store.save(lab)
+            with patch.object(labtool, 'behavior_hash', return_value='changed'):
+                with self.assertRaisesRegex(probe.ProbeError, 'backend-code-changed'):
+                    labtool.use_top_level(directory)
+
+    def test_top_level_mount_cannot_be_replaced_by_unrelated_root(self):
+        with tempfile.TemporaryDirectory() as root:
+            _, directory, lab, _, _ = self.fixture(root)
+            labtool.use_top_level(directory)
+            updated = labtool.read_lab(directory)
+            updated['config']['nextcloud']['mount'] = 'Unrelated-Test'
+            with self.assertRaisesRegex(probe.ProbeError, 'mount-mismatch'):
+                labtool.validate_lab(updated, directory)
+
+    def test_top_level_cli_changes_local_plan_only(self):
+        with tempfile.TemporaryDirectory() as root:
+            _, directory, lab, _, _ = self.fixture(root)
+            with probe.Ledger(directory) as store:
+                lab['code_hash'] = labtool.LEGACY_PRESTART_HASH; store.save(lab)
+            output = io.StringIO()
+            with patch.object(labtool, 'authenticate') as auth, contextlib.redirect_stdout(output):
+                code = labtool.main(['use-top-level', '--lab', str(directory)])
+            self.assertEqual(code, 0); auth.assert_not_called()
+            result = json.loads(output.getvalue())
+            self.assertEqual(result['nextcloud_relative_mount'], lab['child'])
+            self.assertTrue(result['devices_preserved'])
