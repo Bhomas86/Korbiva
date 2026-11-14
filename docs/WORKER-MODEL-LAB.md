@@ -58,6 +58,26 @@ App-Passwörter für A, B und das **Nextcloud-Dienstkonto** werden auf dem LXC v
 
 Das Programm erwartet drei verschiedene OCS-UIDs, exakt die beiden neu geplanten Geräte, erreichbare State-/Receipt-Ordner und einen noch leeren neuen Bestand ohne `current.json`, alte Receipts oder DB. Die Betreiberzuordnung Gerät→OCS-UID wird im privaten Plan gespeichert und bei Wiederaufnahme geprüft. Nur diese neue Labor-Konfiguration erhält `allow_writes=true`; `/etc/korbiva/worker-run.toml` wird nicht verändert. Bei Fehler JSON mit Fehlercode/Prüfschritt zurückmelden, keine Verzeichnisse/DBs automatisch bereinigen.
 
+### Dienstpasswort vergessen: vorhandenes Credential wiederverwenden
+
+Der bestehende Dienst lädt sein App-Passwort laut Staging-Übergabe über `LoadCredential=nextcloud-password:...`. Der Zusatzaufruf ermittelt **nur diese Credential-Quelle genau des Dienstes `korbiva-worker.service`** per systemctl und verwendet das Passwort im Speicher. Passwort wird weder angezeigt noch in eine neue Datei kopiert. Der ursprüngliche Dienst und die Rechte seiner Secret-Datei bleiben unverändert:
+
+```bash
+python3 tools/model_lab_service_credential.py check --acl-checked --use-sudo
+```
+
+Python läuft als normaler Nutzer. Nur falls er die geschützte Credential-Datei nicht lesen darf, erlaubt `--use-sudo` genau den einzelnen Lesezugriff mit `sudo /usr/bin/cat`; dessen Ausgabe wird vom Programm im Speicher abgefangen und erscheint nicht im Terminal. Bei einer sudo-Abfrage ist das **Linux-Administratorpasswort** gemeint, nicht ein Nextcloud-App-Passwort. Ohne Administratorberechtigung kann der Helfer die Dateirechte nicht umgehen. Ist die Datei bereits privat lesbar, erfolgt kein sudo-Aufruf; ohne `--use-sudo` wird ein nötiger privilegierter Zugriff mit festem Fehlercode abgelehnt.
+
+Die App-Passwörter von A und B werden weiterhin auf dem LXC verdeckt abgefragt. Kein Passwort und keine vollständige private Planungsdatei an den Chat senden. Der Helfer unterstützt die dokumentierte unverschlüsselte LoadCredential-Quelldatei; fehlende/mehrdeutige oder nicht unterstützte Quellen werden abgewiesen. Es gibt keinen Dienstneustart, keine Passwortrotation, keinen chmod/chown und keine Installation.
+
+Für den neuen Laborworker später denselben Helfer nutzen:
+
+```bash
+python3 tools/model_lab_service_credential.py worker --enable-writes --use-sudo
+```
+
+Der normale Clienttest in Terminal 2 braucht kein Dienstpasswort. Der vorhandene Laborplan samt Namespace, Geräte-IDs und Fachcode-Hash bleibt beim Hinzufügen dieses getrennten Helfers unverändert; `prepare` nicht erneut mit einem neuen Laborpfad ausführen.
+
 ## 4. Eigenen Laborworker im Vordergrund starten
 
 In Terminal 1, gleiches Arbeitsverzeichnis:
