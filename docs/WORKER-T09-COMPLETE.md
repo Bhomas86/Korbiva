@@ -1,5 +1,7 @@
 # T-09 vollständig ausführen: effektive ACLs und HTTP-Negativproben
 
+**Aktueller Wiederaufnahmehinweis:** Der [erste Vollversuch](test-results/t09-receipt-a-412-2026-11-14.json) stoppt bei Bs bedingter PUT-Probe auf As neue Receipt-Prüfdatei mit HTTP 412. Für genau diesen vorhandenen Lauf jetzt [getrennte Zusatzprobe und Wiederaufnahme](WORKER-T09-412-RESUME.md) verwenden. Originalcode/Plan/Bytes/ETags bleiben unverändert; 412 zählt weiterhin nicht als Denial. Laborworker angehalten lassen, keine neue Planung erzeugen.
+
 **AP-11 · GPT-6.1 Sol · hoch (`high`), Nutzer bestätigt.** Der Nutzer hat ausdrücklich die vollständige Bearbeitung der noch offenen T-09-Punkte angefordert. Bekannter Betreiberzugang: `/var/www/nextcloud/occ` als `www-data` auf demselben LXC. Der [lesende Live-Audit](test-results/acl-audit-passed-2026-11-14.json) sowie die Fach-/Paralleltests sind bestanden. Dieses Programm ergänzt die fehlenden Nachweise; noch kein tatsächlicher vollständiger T-09-Livebericht vorhanden.
 
 [80 betroffene lokale Prüfungen bestanden](test-results/t09-complete-offline-2026-11-14.json), davon 20 neue Volltestfälle: feste reine occ-Aufrufe, wirksame Denials statt 404-Annahmen, 55 HTTP-Schritte/bedingte Requests, verlorene positive/negative Antworten, unveränderte Wiederaufnahme, unerwartet erlaubte Updates/Deletes/Creates, ETag-Schutz, alte Receipts/ACKs, Prozesssperren und redigierte Fehler. Diese synthetischen Erfolge sind noch kein echter T-09-Abschluss.

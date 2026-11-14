@@ -1,0 +1,11 @@
+{
+  "test": "korbiva-t09-complete",
+  "passed": false,
+  "t09_complete": false,
+  "resume_same_run": true,
+  "error_code": "t09-denial-not-confirmed-http-412",
+  "safe_to_restart_lab_worker": false,
+  "app_write_ready": false,
+  "old_service_actions": [],
+  "failed_stage": "t09.probe.B.put.receipt_A"
+}

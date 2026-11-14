@@ -1,0 +1,23 @@
+{
+  "test": "korbiva-t09-412-resume-offline",
+  "status": "passed",
+  "tests": 90,
+  "new_resume_tests": 10,
+  "modules": [
+    "tools.tests.test_t09_resume",
+    "tools.tests.test_t09",
+    "tools.tests.test_acl_audit",
+    "tools.tests.test_service_credential",
+    "tools.tests.test_parallel_lab",
+    "tools.tests.test_test_suite"
+  ],
+  "failures": [],
+  "errors": [],
+  "original_t09_and_bound_sources_unchanged": true,
+  "pinned_lab_files_unchanged": true,
+  "live_requests": 0,
+  "service_actions": [],
+  "actual_t09_live_completion": false,
+  "app_write_ready": false,
+  "scope": "Synthetic hidden-resource precondition-before-ACL behavior, separately persisted denial probes and lost replies; no live Nextcloud evidence"
+}
