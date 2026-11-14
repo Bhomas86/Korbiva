@@ -4,6 +4,7 @@ import argparse
 import concurrent.futures
 import datetime
 import fcntl
+import functools
 import hashlib
 import json
 import os
@@ -17,7 +18,7 @@ import uuid
 
 REPO = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO))
-from tools.nextcloud_worker_readiness import config, local_state, password_file, request, strict
+from tools.nextcloud_worker_readiness import config, local_state as _local_state, password_file, request, strict
 from worker.webdav import NextcloudDav
 from worker.processor import operation_filename
 
@@ -26,6 +27,69 @@ DEVICES = ('aaaaaaaaaaaa4aaa8aaaaaaaaaaaaaaa', 'bbbbbbbbbbbb4bbb8bbbbbbbbbbbbbbb
 
 class ProbeError(Exception):
     pass
+
+
+class DiagnosticFailure(Exception):
+    """Fixed stage labels and exception classes only, never exception messages."""
+    def __init__(self, stage, error):
+        super().__init__(stage)
+        self.stage = stage
+        self.error_type = type(error).__name__
+        self.error_code = str(error) if isinstance(error, ProbeError) else self.error_type
+        self.errno = getattr(error, 'errno', None)
+
+
+def diagnosed(stage, operation, *args, **kwargs):
+    try:
+        return operation(*args, **kwargs)
+    except DiagnosticFailure:
+        raise
+    except (Exception, KeyboardInterrupt) as error:
+        raise DiagnosticFailure(stage, error) from None
+
+
+def at_stage(stage):
+    def decorate(operation):
+        @functools.wraps(operation)
+        def run(*args, **kwargs):
+            return diagnosed(stage, operation, *args, **kwargs)
+        return run
+    return decorate
+
+
+def local_state(path):
+    return diagnosed('sqlite.read_snapshot', _local_state, path)
+
+
+def permission_summary(path):
+    """Metadata of explicitly selected resources; no paths, names, UIDs or contents."""
+    try:
+        path = Path(path).expanduser()
+        info = path.stat()
+        result = dict(exists=True, mode=f'{stat.S_IMODE(info.st_mode):04o}',
+                      owned_by_current_user=info.st_uid == os.geteuid(),
+                      readable=os.access(path, os.R_OK, effective_ids=True),
+                      writable=os.access(path, os.W_OK, effective_ids=True))
+        if stat.S_ISDIR(info.st_mode):
+            result['searchable'] = os.access(path, os.X_OK, effective_ids=True)
+        return result
+    except FileNotFoundError:
+        return dict(exists=False)
+    except Exception as error:
+        result = dict(inspectable=False, error_type=type(error).__name__)
+        if type(getattr(error, 'errno', None)) is int:
+            result['errno'] = error.errno
+        return result
+
+
+def filesystem_summary(args, cfg):
+    resources = dict(configuration=permission_summary(args.config))
+    if cfg is not None:
+        database = Path(cfg['worker']['database'])
+        resources.update(database=permission_summary(database), database_parent=permission_summary(database.parent))
+    directory = Path(args.run_dir).expanduser()
+    resources.update(run_directory=permission_summary(directory), run_record=permission_summary(directory / 'run.json'))
+    return resources
 
 
 def canonical(value):
@@ -40,6 +104,7 @@ def projection(value):
     return {k: v for k, v in value.items() if k != 'generated_at'}
 
 
+@at_stage('sqlite.read_journal')
 def journal(path, excluded=()):
     """No candidate sqlite_db(): the live database is ALWAYS opened read-only."""
     db = sqlite3.connect(Path(path).resolve().as_uri() + '?mode=ro', uri=True, timeout=5)
@@ -63,7 +128,8 @@ class Client:
         self.dav = NextcloudDav(base, self.uid, secret, mount=cfg['nextcloud']['mount'])
 
     def read(self, parts):
-        status, body, _ = self.dav._req('GET', parts)
+        role = parts[0] if parts[0] in ('state', 'receipts', 'inbox') else 'unknown'
+        status, body, _ = diagnosed(self.stage('read_' + role), self.dav._req, 'GET', parts)
         if status == 404:
             return None
         if status != 200:
@@ -77,13 +143,23 @@ class Client:
         return projection(strict(raw))
 
     def pending(self, device):
-        return self.dav.list_operations(device)
+        return diagnosed(self.stage('list_inbox'), self.dav.list_operations, device)
+
+    def stage(self, action):
+        label = getattr(self, 'label', 'unknown')
+        if label not in ('A', 'B'):
+            label = 'unknown'
+        return 'account_' + label + '.' + action
 
     def upload(self, item):
         parts = ('inbox', item['device_id'], operation_filename(item['sequence'], item['operation_id']))
         raw = canonical(item)
         start = time.monotonic()
-        status, _, _ = self.dav._req('PUT', parts, raw, {'If-None-Match': '*'})
+        event = getattr(self, 'upload_event', None)
+        if event is not None:
+            event.set()
+        status, _, _ = diagnosed(self.stage('create_inbox_file'), self.dav._req,
+                                 'PUT', parts, raw, {'If-None-Match': '*'})
         end = time.monotonic()
         if status == 201:
             return dict(result='created', start=start, end=end)
@@ -95,6 +171,7 @@ class Client:
 
 class Ledger:
     """Private, fsynced resume record and exclusive lock; never stores secrets."""
+    @at_stage('run_record.open_directory_and_lock')
     def __init__(self, directory):
         self.directory = Path(directory).expanduser()
         if self.directory.is_symlink():
@@ -117,6 +194,7 @@ class Ledger:
     def __exit__(self, *args):
         os.close(self.lock)
 
+    @at_stage('run_record.read')
     def load(self):
         if not self.path.exists() and not self.path.is_symlink():
             return None
@@ -130,6 +208,7 @@ class Ledger:
         finally:
             os.close(fd)
 
+    @at_stage('run_record.write')
     def save(self, value):
         temporary = self.directory / ('save-' + uuid.uuid4().hex)
         fd = os.open(temporary, os.O_CREAT | os.O_EXCL | os.O_WRONLY | os.O_NOFOLLOW, 0o600)
@@ -350,24 +429,40 @@ def main(argv=None):
     parser.add_argument('--password-file-a'); parser.add_argument('--password-file-b')
     parser.add_argument('--timeout', type=int, default=90)
     args = parser.parse_args(argv)
+    cfg = None
+    upload_event = threading.Event()
     try:
         if not 5 <= args.timeout <= 300:
             raise ProbeError('timeout-out-of-range')
-        cfg = config(args.config)
+        cfg = diagnosed('configuration.read', config, args.config)
+        # Diagnose local read access BEFORE asking for passwords or making uploads.
+        diagnosed('preflight.local_database', local_state, cfg['worker']['database'])
         with Ledger(args.run_dir) as store:
+            store.load()  # an unreadable existing resume record must not trigger login prompts
             clients = []
             for user, path, label in [(args.user_a, args.password_file_a, 'A'), (args.user_b, args.password_file_b, 'B')]:
-                secret = password_file(path, 'App-Passwort Konto ' + label + ' (unsichtbar): ')
+                secret = diagnosed('account_' + label + '.read_local_password', password_file,
+                                   path, 'App-Passwort Konto ' + label + ' (unsichtbar): ')
                 try:
-                    clients.append(Client(cfg, user, secret))
+                    client = diagnosed('account_' + label + '.ocs', Client, cfg, user, secret)
+                    client.label = label
+                    client.upload_event = upload_event
+                    clients.append(client)
                 finally:
                     del secret
-            result = execute(cfg, clients, store, args.timeout)
+            result = diagnosed('probe.execute', execute, cfg, clients, store, args.timeout)
         print(json.dumps(result, ensure_ascii=False, indent=2)); return 0
     except (Exception, KeyboardInterrupt) as error:
         result = dict(test='korbiva-live-inbox-replay', passed=False, app_write_ready=False,
                       resume_same_run=True, service_actions=[], client_deletes=0,
                       error_code=str(error) if isinstance(error, ProbeError) else type(error).__name__)
+        if isinstance(error, DiagnosticFailure):
+            result.update(error_code=error.error_code, error_type=error.error_type,
+                          failed_stage=error.stage)
+            if type(error.errno) is int:
+                result['errno'] = error.errno
+        result['upload_attempted_this_invocation'] = upload_event.is_set()
+        result['filesystem'] = filesystem_summary(args, cfg)
         print(json.dumps(result, ensure_ascii=False, indent=2)); return 2
 
 

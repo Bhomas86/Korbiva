@@ -31,6 +31,20 @@ Standardkonfiguration `/etc/korbiva/worker-run.toml`; abweichend `--config /voll
 
 Das Programm öffnet die aktive SQLite ausschließlich read-only. Es führt keine Migration, keinen Dienststart/-neustart, kein `systemctl enable`, keine MKCOL-, ACL-, Bestands- oder Secret-Änderung aus und verwendet keine ältere DB-Kopie als Writer. Die vorhandenen sechs Produktreferenzen/eine Einheitenreferenz bleiben unverändert unaufgelöst.
 
+## Diagnose bei Zugriffsfehlern
+
+Der erste Nutzerlauf der Gesamtsuite hat alle 164 Offline-Prüfungen bestanden, die Live-Phase aber nur mit `PermissionError` beendet ([Originalbericht](test-results/test-suite-lxc-2026-11-14-initial.json)). Der damalige Bericht nennt keine Fehlerstelle und belegt deshalb weder einen fehlgeschlagenen Nextcloud-Login noch den genauen betroffenen Dateizugriff. Auch ob vor diesem Fehler bereits Uploads erfolgt sind, lässt sich daraus nicht ableiten.
+
+Die aktualisierte Diagnose prüft die lokale SQLite und eine vorhandene Laufdatei vor Passwortabfragen. `failed_stage` unterscheidet SQLite-Lesen, Laufdatei lesen/schreiben, OCS-Anmeldung A/B und DAV-Zugriffe. `errno` und `filesystem` zeigen nur Rechte-Metadaten und Ressourcenrollen, keine privaten Pfade, Konten, Inhalte oder Secrets. `upload_attempted_this_invocation` beschreibt ausschließlich den neuen Aufruf, nicht frühere Versuche.
+
+Nach Aktualisierung nur die Live-Phase wiederaufnehmen; die bereits erfolgreichen Offline-Tests müssen dafür nicht erneut laufen:
+
+```bash
+python3 tools/nextcloud_test_suite.py --phase current
+```
+
+Bei fehlenden Dateirechten weder pauschal `sudo`/`chmod`/`chown` verwenden noch auf ein neues Laufverzeichnis ausweichen. Zuerst den konkreten Schritt auswerten; vorhandene Worker-/Secret-/Laufdatei-Rechte bleiben erhalten. Der Fehlerbericht enthält die nötige Eingrenzung ohne einen Passworttransfer.
+
 ## Abbruch und Wiederaufnahme
 
 **Bei Fehler oder Verbindungsabbruch denselben Befehl erneut ausführen.** Vor dem ersten PUT werden Operations-IDs, Sequenzen und exakte Aufträge unter `~/.local/state/korbiva/live-inbox-probe/run.json` privat und mit fsync gespeichert. Eine lokale Dateisperre verhindert zwei parallele Läufe dieses Programms. Keine Secrets oder Serveradressen im Laufprotokoll; es enthält Bindungshashes, Aufträge und die zwei Test-Receipts.

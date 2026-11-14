@@ -201,14 +201,17 @@ class ProbeTests(unittest.TestCase):
             server = FakeServer(root); directory = Path(root) / 'run'
             with probe.Ledger(directory) as store:
                 probe.prepare(server.cfg, server.clients, store)
-                with self.assertRaises(BlockingIOError):
+                with self.assertRaises(probe.DiagnosticFailure) as failure:
                     probe.Ledger(directory)
+                self.assertEqual(failure.exception.error_type, 'BlockingIOError')
+                self.assertEqual(failure.exception.stage, 'run_record.open_directory_and_lock')
                 self.assertEqual((directory / 'run.json').stat().st_mode & 0o777, 0o600)
                 self.assertNotIn('example.invalid', (directory / 'run.json').read_text())
             (directory / 'run.json').chmod(0o644)
             with probe.Ledger(directory) as store:
-                with self.assertRaises(probe.ProbeError):
+                with self.assertRaises(probe.DiagnosticFailure) as failure:
                     store.load()
+                self.assertEqual(failure.exception.error_code, 'run-record-not-private')
 
     def test_timeout_keeps_same_pending_operations_for_resume(self):
         with tempfile.TemporaryDirectory() as root:
@@ -242,6 +245,64 @@ class ProbeTests(unittest.TestCase):
         client.dav._req.side_effect = [(412, b'', {}), (200, b'different', {})]
         with self.assertRaises(probe.ProbeError):
             client.upload(item)
+
+    def test_database_permission_error_is_located_before_passwords_and_uploads(self):
+        with tempfile.TemporaryDirectory() as root:
+            server = FakeServer(root); output = io.StringIO()
+            error = PermissionError(13, 'SECRET private database', '/private/SECRET.sqlite3')
+            with patch.object(probe, 'config', return_value=server.cfg), \
+                    patch.object(probe, '_local_state', side_effect=error), \
+                    patch.object(probe, 'password_file') as password, \
+                    patch.object(probe, 'Client') as client, contextlib.redirect_stdout(output):
+                code = probe.main(['--run-dir', str(Path(root) / 'run')])
+            report = json.loads(output.getvalue())
+            self.assertEqual(code, 2); self.assertEqual(report['failed_stage'], 'sqlite.read_snapshot')
+            self.assertEqual(report['error_code'], 'PermissionError'); self.assertEqual(report['errno'], 13)
+            self.assertFalse(report['upload_attempted_this_invocation'])
+            password.assert_not_called(); client.assert_not_called()
+            self.assertNotIn('SECRET', output.getvalue()); self.assertNotIn(root, output.getvalue())
+
+    def test_run_record_write_denied_preserves_previous_payload_and_records_stage(self):
+        with tempfile.TemporaryDirectory() as root:
+            server = FakeServer(root)
+            with probe.Ledger(Path(root) / 'run') as store:
+                saved = probe.prepare(server.cfg, server.clients, store)
+                original = probe.os.open
+                def deny_new_save(path, flags, *args, **kwargs):
+                    if Path(path).name.startswith('save-'):
+                        raise PermissionError(13, 'SECRET', '/private/run.json')
+                    return original(path, flags, *args, **kwargs)
+                with patch.object(probe.os, 'open', side_effect=deny_new_save):
+                    with self.assertRaises(probe.DiagnosticFailure) as failure:
+                        store.save(dict(saved, phase='replay'))
+                self.assertEqual(failure.exception.stage, 'run_record.write')
+                self.assertEqual(failure.exception.errno, 13)
+                self.assertNotIn('SECRET', str(failure.exception))
+                self.assertEqual(store.load(), saved)
+
+    def test_unreadable_resume_record_is_detected_before_passwords(self):
+        with tempfile.TemporaryDirectory() as root:
+            server = FakeServer(root); output = io.StringIO()
+            failure = probe.DiagnosticFailure('run_record.read', PermissionError(13, 'SECRET'))
+            with patch.object(probe, 'config', return_value=server.cfg), \
+                    patch.object(probe.Ledger, 'load', side_effect=failure), \
+                    patch.object(probe, 'password_file') as password, contextlib.redirect_stdout(output):
+                code = probe.main(['--run-dir', str(Path(root) / 'run')])
+            self.assertEqual(code, 2); password.assert_not_called()
+            self.assertEqual(json.loads(output.getvalue())['failed_stage'], 'run_record.read')
+
+    def test_account_auth_failure_reports_correct_account_without_secret_details(self):
+        with tempfile.TemporaryDirectory() as root:
+            server = FakeServer(root); output = io.StringIO()
+            with patch.object(probe, 'config', return_value=server.cfg), \
+                    patch.object(probe, 'password_file', return_value='SECRET'), \
+                    patch.object(probe, 'Client', side_effect=[server.clients[0], PermissionError(13, 'SECRET')]), \
+                    contextlib.redirect_stdout(output):
+                code = probe.main(['--run-dir', str(Path(root) / 'run')])
+            result = json.loads(output.getvalue())
+            self.assertEqual(code, 2); self.assertEqual(result['failed_stage'], 'account_B.ocs')
+            self.assertFalse(result['upload_attempted_this_invocation'])
+            self.assertNotIn('SECRET', output.getvalue()); self.assertEqual(server.puts, [])
 
 
 if __name__ == '__main__':
