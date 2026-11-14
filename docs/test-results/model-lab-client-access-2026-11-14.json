@@ -1,0 +1,22 @@
+{
+  "test": "korbiva-model-lab-client-access",
+  "passed": true,
+  "confirmed_steps": 1,
+  "pending_step": "product",
+  "checks": [
+    {"account": "A", "target": "snapshot", "method": "GET", "passed": true, "http_status": 200, "state_version": 2},
+    {"account": "A", "target": "own_inbox_folder", "method": "PROPFIND", "passed": true, "http_status": 207},
+    {"account": "A", "target": "own_receipts_folder", "method": "PROPFIND", "passed": true, "http_status": 207},
+    {"account": "A", "target": "pending_receipt", "method": "GET", "passed": true, "http_status": 200, "matches_pending_operation": true, "known_receipt_status": true},
+    {"account": "A", "target": "pending_inbox_file", "method": "GET", "passed": true, "http_status": 404},
+    {"account": "B", "target": "snapshot", "method": "GET", "passed": true, "http_status": 200, "state_version": 2},
+    {"account": "B", "target": "own_inbox_folder", "method": "PROPFIND", "passed": true, "http_status": 207},
+    {"account": "B", "target": "own_receipts_folder", "method": "PROPFIND", "passed": true, "http_status": 207}
+  ],
+  "writes_performed": false,
+  "client_record_changed": false,
+  "worker_required": false,
+  "app_write_ready": false,
+  "old_service_actions": [],
+  "client_deletes": 0
+}
