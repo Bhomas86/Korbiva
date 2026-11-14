@@ -80,6 +80,22 @@ python3 tools/model_lab_service_credential.py diagnose
 
 Dieser Aufruf ist kein bestandener Login-/ACL-Test. Anschließend kann der obige normale `check`-Aufruf direkt verwendet werden; `diagnose` ist keine zusätzliche Pflichtprüfung. Die Parserkorrektur verändert keinen im Laborplan gepinnten Fachcode und benötigt keinen neuen Plan.
 
+Der nächste [Nutzerbericht](test-results/model-lab-worker-inbox-failure-2026-11-14.json) erreicht `worker.list_devices` und scheitert dort mit SyncError. Die vorgelagerten OCS-Anmeldungen haben damit funktioniert; der aktuelle Fehler betrifft die DAV-Auflistung der Labor-Inbox. Der Bericht allein unterscheidet noch nicht fehlende Ordner, effektive Rechte oder ungültige Verzeichnisantworten. Genau dies ohne A/B-Passwortabfragen untersuchen:
+
+```bash
+python3 tools/model_lab_service_credential.py dav-diagnose --use-sudo
+```
+
+Der Helfer meldet HTTP-Status und Strukturprüfung für Laborroot, Inbox, State, Receipts und die beiden Geräte-Unterordner. Die Inbox-Liste nennt ausschließlich Anzahlen sowie Sichtbarkeit A/B, keine zurückgegebenen Namen/Pfade/Inhalte. Es werden nur OCS-GET und PROPFIND ausgeführt, keine Rechte gesetzt, keine Dateien erstellt/gelöscht und kein Laborplan verändert. 403 bedeutet fehlenden DAV-Zugriff; 404 kann sowohl fehlenden Pfad als auch verborgenen Zugriff bedeuten. Bei 207 mit Strukturfehler die tatsächlichen Ordnernamen/Dateitypen lokal gegen den bestehenden Plan vergleichen; nichts automatisch bereinigen. JSON-Ausgabe zur Auswertung zurückmelden.
+
+Auf ausdrücklichen Wunsch des Betreibers kann der tatsächliche lokale Passwort-Dateipfad ohne Lesen des Inhalts angezeigt werden:
+
+```bash
+python3 tools/model_lab_service_credential.py credential-path
+```
+
+Nur dieser ausdrücklich gewählte Modus zeigt den privaten Quellpfad; Diagnose-/Prüfberichte bleiben ohne Pfade/Passwortwerte. Das Passwort bei gewünschter eigener Aufbewahrung lokal in einem Passwortmanager speichern und nicht in die weitergegebenen Berichte oder Git übernehmen.
+
 Für den neuen Laborworker später denselben Helfer nutzen:
 
 ```bash
