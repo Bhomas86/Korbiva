@@ -1,5 +1,6 @@
 import contextlib
 import io
+import json
 from pathlib import Path
 import subprocess
 import tempfile
@@ -13,13 +14,17 @@ from tools import nextcloud_worker_inbox_probe as probe
 
 class ServiceCredentialTests(unittest.TestCase):
     def test_metadata_selects_only_fixed_service_and_named_credential(self):
-        result = subprocess.CompletedProcess([], 0, b'other:/private/unrelated nextcloud-password:/private/credential\n', b'')
+        raw = json.dumps({'type': 'a(ss)', 'data': [['other', '/private/unrelated'], ['nextcloud-password', '/private/credential']]}).encode()
+        result = subprocess.CompletedProcess([], 0, raw, b'')
         with patch.object(helper.subprocess, 'run', return_value=result) as run:
             self.assertEqual(helper.source_path(), Path('/private/credential'))
-        self.assertEqual(run.call_args.args[0], ['/usr/bin/systemctl', 'show', 'korbiva-worker.service', '--property=LoadCredential', '--value'])
+        self.assertEqual(run.call_args.args[0], ['/usr/bin/busctl', '--system', '--json=short', 'get-property',
+                         'org.freedesktop.systemd1', '/org/freedesktop/systemd1/unit/korbiva_2dworker_2eservice',
+                         'org.freedesktop.systemd1.Service', 'LoadCredential'])
 
     def test_missing_ambiguous_and_relative_sources_are_rejected(self):
-        for value in [b'', b'nextcloud-password:relative', b'nextcloud-password:/one nextcloud-password:/two']:
+        for pairs in [[], [['nextcloud-password', 'relative']], [['nextcloud-password', '/one'], ['nextcloud-password', '/two']]]:
+            value = json.dumps({'type': 'a(ss)', 'data': pairs}).encode()
             with patch.object(helper.subprocess, 'run', return_value=subprocess.CompletedProcess([], 0, value, b'')):
                 with self.assertRaises(probe.ProbeError): helper.source_path()
 
@@ -61,17 +66,56 @@ class ServiceCredentialTests(unittest.TestCase):
             return 0
         normal = Mock(return_value='normal-user')
         with patch.object(labtool, 'authenticate', normal), patch.object(labtool, 'main', side_effect=invoke), \
+                patch.object(helper, 'source_path', return_value=Path('/private/credential')), \
                 patch.object(helper, 'load_existing', return_value='SECRET') as load, \
                 patch.object(probe, 'Client', return_value=worker) as client:
             self.assertEqual(helper.main(['check', '--use-sudo', '--acl-checked']), 0)
             self.assertIs(labtool.authenticate, normal)
         self.assertIs(labtool.authenticate, original)
-        load.assert_called_once_with(True)
+        load.assert_called_once_with(True, Path('/private/credential'))
         self.assertEqual(calls, [['check', '--acl-checked']])
         self.assertEqual(client.call_args.args[-1], 'SECRET')
 
     def test_wrapper_restores_authentication_after_error(self):
         original = labtool.authenticate
-        with patch.object(labtool, 'main', side_effect=RuntimeError('test')):
+        with patch.object(labtool, 'main', side_effect=RuntimeError('test')), \
+                patch.object(helper, 'source_path', return_value=Path('/private/credential')):
             with self.assertRaises(RuntimeError): helper.main(['worker', '--enable-writes'])
         self.assertIs(labtool.authenticate, original)
+
+    def test_unprintable_systemctl_output_is_not_mistaken_for_a_path(self):
+        raw = b'LoadCredential=[unprintable]\n'
+        with patch.object(helper.subprocess, 'run', return_value=subprocess.CompletedProcess([], 0, raw, b'')):
+            with self.assertRaisesRegex(probe.ProbeError, 'invalid-json'):
+                helper.source_path()
+
+    def test_wrong_signature_nested_message_and_duplicate_json_keys_are_rejected(self):
+        invalid = [b'{"type":"s","data":"SECRET"}',
+                   b'{"type":"a(ss)","data":[[["nextcloud-password","/private/SECRET"]]]}',
+                   b'{"type":"a(ss)","data":[],"data":[["nextcloud-password","/private/SECRET"]]}']
+        for raw in invalid:
+            with patch.object(helper.subprocess, 'run', return_value=subprocess.CompletedProcess([], 0, raw, b'')):
+                with self.assertRaises(probe.ProbeError) as error:
+                    helper.source_path()
+                self.assertNotIn('SECRET', str(error.exception))
+
+    def test_failed_discovery_stops_before_password_prompts_or_privileged_reads(self):
+        output = io.StringIO()
+        with patch.object(helper, 'source_path', side_effect=probe.ProbeError('plain-loadcredential-id-not-found')), \
+                patch.object(labtool, 'main') as login, patch.object(helper, 'load_existing') as secret, \
+                contextlib.redirect_stdout(output):
+            code = helper.main(['check', '--acl-checked', '--use-sudo'])
+        self.assertEqual(code, 2); login.assert_not_called(); secret.assert_not_called()
+        result = json.loads(output.getvalue())
+        self.assertFalse(result['credential_content_read'])
+        self.assertEqual(result['failed_stage'], 'worker.discover_existing_credential')
+
+    def test_diagnose_only_checks_metadata_without_revealing_path_or_password(self):
+        output = io.StringIO()
+        with patch.object(helper, 'source_path', return_value=Path('/private/SECRET')), \
+                patch.object(helper, 'load_existing') as secret, patch.object(labtool, 'main') as login, \
+                contextlib.redirect_stdout(output):
+            code = helper.main(['diagnose', '--use-sudo'])
+        self.assertEqual(code, 0); secret.assert_not_called(); login.assert_not_called()
+        self.assertNotIn('SECRET', output.getvalue()); self.assertNotIn('/private', output.getvalue())
+        self.assertFalse(json.loads(output.getvalue())['credential_content_read'])

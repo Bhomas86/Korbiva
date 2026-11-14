@@ -60,7 +60,7 @@ Das Programm erwartet drei verschiedene OCS-UIDs, exakt die beiden neu geplanten
 
 ### Dienstpasswort vergessen: vorhandenes Credential wiederverwenden
 
-Der bestehende Dienst lädt sein App-Passwort laut Staging-Übergabe über `LoadCredential=nextcloud-password:...`. Der Zusatzaufruf ermittelt **nur diese Credential-Quelle genau des Dienstes `korbiva-worker.service`** per systemctl und verwendet das Passwort im Speicher. Passwort wird weder angezeigt noch in eine neue Datei kopiert. Der ursprüngliche Dienst und die Rechte seiner Secret-Datei bleiben unverändert:
+Der bestehende Dienst lädt sein App-Passwort laut Staging-Übergabe über `LoadCredential=nextcloud-password:...`. Der Zusatzaufruf ermittelt **nur diese Credential-Quelle genau des Dienstes `korbiva-worker.service`** über die strukturierte systemd-D-Bus-Eigenschaft und verwendet das Passwort im Speicher. Passwort wird weder angezeigt noch in eine neue Datei kopiert. Der ursprüngliche Dienst und die Rechte seiner Secret-Datei bleiben unverändert:
 
 ```bash
 python3 tools/model_lab_service_credential.py check --acl-checked --use-sudo
@@ -69,6 +69,16 @@ python3 tools/model_lab_service_credential.py check --acl-checked --use-sudo
 Python läuft als normaler Nutzer. Nur falls er die geschützte Credential-Datei nicht lesen darf, erlaubt `--use-sudo` genau den einzelnen Lesezugriff mit `sudo /usr/bin/cat`; dessen Ausgabe wird vom Programm im Speicher abgefangen und erscheint nicht im Terminal. Bei einer sudo-Abfrage ist das **Linux-Administratorpasswort** gemeint, nicht ein Nextcloud-App-Passwort. Ohne Administratorberechtigung kann der Helfer die Dateirechte nicht umgehen. Ist die Datei bereits privat lesbar, erfolgt kein sudo-Aufruf; ohne `--use-sudo` wird ein nötiger privilegierter Zugriff mit festem Fehlercode abgelehnt.
 
 Die App-Passwörter von A und B werden weiterhin auf dem LXC verdeckt abgefragt. Kein Passwort und keine vollständige private Planungsdatei an den Chat senden. Der Helfer unterstützt die dokumentierte unverschlüsselte LoadCredential-Quelldatei; fehlende/mehrdeutige oder nicht unterstützte Quellen werden abgewiesen. Es gibt keinen Dienstneustart, keine Passwortrotation, keinen chmod/chown und keine Installation.
+
+Der [erste Nutzerlauf](test-results/model-lab-credential-discovery-failure-2026-11-14.json) scheiterte bei der Quellenerkennung. Der alte Helfer hatte fälschlich eine einfache Textliste von `systemctl show` erwartet. systemd beschreibt `LoadCredential` als strukturierten D-Bus-Typ `a(ss)` ([Definition](https://github.com/systemd/systemd/blob/v257/src/core/dbus-execute.c)); die allgemeine Textausgabe kann diesen Wert nicht darstellen ([Textformatierung](https://github.com/systemd/systemd/blob/v257/src/shared/bus-print-properties.c)). Der korrigierte Helfer verwendet `busctl --system --json=short get-property`, validiert exakt die Typkennung und ID-/Pfad-Paare und unterscheidet fehlende ID, mehrere Treffer und falsches Metadatenformat. Die Erkennung erfolgt vor den Passwortabfragen von A/B. Private Pfade werden dabei nicht ausgegeben.
+
+Optional nur die neue Quellenerkennung prüfen, ohne irgendein Passwort zu lesen, abzufragen oder sudo zu verwenden:
+
+```bash
+python3 tools/model_lab_service_credential.py diagnose
+```
+
+Dieser Aufruf ist kein bestandener Login-/ACL-Test. Anschließend kann der obige normale `check`-Aufruf direkt verwendet werden; `diagnose` ist keine zusätzliche Pflichtprüfung. Die Parserkorrektur verändert keinen im Laborplan gepinnten Fachcode und benötigt keinen neuen Plan.
 
 Für den neuen Laborworker später denselben Helfer nutzen:
 
