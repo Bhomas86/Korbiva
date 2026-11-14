@@ -1,6 +1,8 @@
 # T-09: effektive Rechte zuerst lesend prüfen
 
-**AP-11 · GPT-6.1 Sol · hoch (`high`), weiterhin vom Nutzer bestätigt.** Nach bestandenem 28-Schritt- und Parallel-Livetest beginnt T-09 mit einer automatisierten reinen Leseprüfung. Sie ersetzt weder die wirksame Groupfolder-ACL-Auswertung für unsichtbare Ressourcen noch gezielte negative HTTP-Schreibproben. Echter Nutzerbericht steht noch aus.
+**AP-11 · GPT-6.1 Sol · hoch (`high`), weiterhin vom Nutzer bestätigt. Lesender Live-Audit am 14.11.2026 bestanden:** [vollständiger Nutzerbericht](test-results/acl-audit-passed-2026-11-14.json), Code `b2b6867`. Drei Konten/33 Ressourcenansichten, alle sichtbaren Rechte passend nach Betreiberkorrektur der noch von der Einrichtung vorhandenen Anlagerechte. Parentcontainer nur lesbar, eigene A-/B-Geräte-Inboxes Read/Create. Bestand und Clientdateien unverändert. Erfolgreichen Leseaudit nicht routinemäßig wiederholen; die folgenden Befehle dokumentieren die Ausführung.
+
+T-09 insgesamt bleibt offen: drei für B verborgene Ressourcen brauchen einen effektiven Operator-ACL-Nachweis; negative HTTP-Schreibproben wurden noch nicht ausgeführt. Der Leseerfolg ersetzt diese Nachweise nicht. `t09_complete=false` und `app_write_ready=false` sind weiterhin korrekt. Keine weitere allgemeine Rechtekorrektur aus den historischen Fehlversuchen ableiten.
 
 [60 betroffene lokale Tests bestanden](test-results/acl-audit-offline-2026-11-14.json), davon 14 neue ACL-Tests: Rechtezuordnung, fehlende/mehrdeutige Properties, falscher Pfad/Dateityp, Entity-XML, unerlaubte Rechte, Mountroot-Sonderfall, Identität/Endstand, gleichzeitige Worker-/Client-Sperren und Secret-Redaktion. Kein echter Nextcloud-Nachweis daraus ableiten.
 

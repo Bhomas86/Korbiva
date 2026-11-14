@@ -6,7 +6,8 @@ Stand 14.11.2026, API-A–D und AP-10–14. **Zugelassenes Denkmodell: GPT-6.1 S
 
 **Nächster offener Test:** T-09, effektive Konto-/Geräterechte nach [BETRIEBSTESTS](BETRIEBSTESTS.md#t-09-identität-und-rechte). Bereits lesend bestätigte Struktur und Betreiber-ACL-Review nicht mit vollständig bestandenen Schreib-/Änderungs-/Löschsperren gleichsetzen. Vorhandenen Laborbestand/Nachweise erhalten; keine State-/Receipt-Überschreibprobe oder ungeplante Dateien in der laufenden Queue.
 
-**T-09 beginnt ausführbar und lesend:** [ACL-Audit](../WORKER-ACL-AUDIT.md), `python3 tools/nextcloud_acl_audit.py --use-sudo`. Drei bestätigte Konten/33 konkrete Ressourcenansichten, DAV-Rechtevergleich einschließlich bekannter A-Leseausnahme, fehlende/verborgene Angaben ausdrücklich ungeprüft. Laufender Laborworker und gespeicherter Parallel-Endstand bleiben erhalten. `t09_complete=false`: negative HTTP-Schreibproben und Operator-ACL-Auswertung der verborgenen Ressourcen bleiben separat nötig. Noch kein echter neuer Nutzerbericht.
+
+**Aktueller T-09-Teilnachweis:** [Leseaudit auf dem LXC bestanden](../test-results/acl-audit-passed-2026-11-14.json), 14.11.2026, Code `b2b6867`. Alle sichtbaren Rechte nach Betreiberkorrektur passend, beide eigenen Geräte-Inboxes Read/Create; drei verborgene B-Ressourcen und HTTP-Negativproben weiter offen. Erfolgreichen Leseaudit nicht ohne Anlass wiederholen; vollständigen T-09-Fall nicht als erledigt markieren.
 
 Lokaler Nachweis dieses Pakets: [164 Prüfungen bestanden](../test-results/test-suite-offline-2026-11-14.json), keine Fehler oder übersprungenen Fälle, keine Live-Aufrufe. Auch im getrennten Download-Worktree geprüft; keine neuen Android-/Nextcloud-Nachweise daraus ableiten.
 

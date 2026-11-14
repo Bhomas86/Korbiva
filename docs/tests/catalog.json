@@ -245,7 +245,16 @@
         "docs/WORKER-ACL-AUDIT.md",
         "tools/nextcloud_acl_audit.py"
       ],
-      "command": "python3 tools/nextcloud_acl_audit.py --use-sudo"
+      "command": "python3 tools/nextcloud_acl_audit.py --use-sudo",
+      "last_evidence": {
+        "date": "2026-11-14",
+        "status": "partial",
+        "read_audit_passed": true,
+        "scope": "DAV-permission-metadata-and-read-visibility",
+        "source": "docs/test-results/acl-audit-passed-2026-11-14.json",
+        "code_commit": "b2b6867",
+        "note": "Nutzerbericht: sichtbare Rechte passend nach Betreiberkorrektur der Parent- und eigenen Inbox-Rechte. Drei verborgene B-Ressourcen und negative HTTP-Schreibproben ungeprüft; T-09 insgesamt offen."
+      }
     },
     {
       "id": "T-10",

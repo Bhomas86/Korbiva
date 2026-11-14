@@ -35,6 +35,8 @@ Nachweis je Auftrag: anonymisiertes Label, lokale unveränderliche Zuordnung, Re
 
 ## T-09: Identität und Rechte
 
+**Echter Teilnachweis vom 14.11.2026:** [Lesender Audit bestanden](../test-results/acl-audit-passed-2026-11-14.json), alle sichtbaren Rechte passend, drei Konten, Bestand/Laufdateien unverändert. Historische Anlagerechte der Parentcontainer und fehlendes Create in A-Geräte-Inbox wurden vom Betreiber korrigiert und im Folgebericht bestätigt. Keine weitere pauschale Korrektur oder Wiederholung nötig. T-09 insgesamt bleibt wegen drei verborgenen B-Ressourcen und fehlenden HTTP-Negativproben offen.
+
 **Erster ausführbarer Teil:** [Rein lesender DAV-Rechteaudit](../WORKER-ACL-AUDIT.md), `python3 tools/nextcloud_acl_audit.py --use-sudo`. Bestehendes Dienst-Credential im Speicher wiederverwenden, A/B verdeckt, alle drei OCS-Rollen und den gespeicherten Parallel-Endstand prüfen. Der Laborworker kann weiterlaufen. Verborgene Ressourcen und nicht angebotene DAV-Properties nicht als verifizierte Negativrechte werten; dieser Teil setzt `t09_complete=false` und führt keine HTTP-Schreibprobe aus.
 
 Diese effektive Matrix auf der **neuen Testinstanz** über die Nextcloud-Administration/ACL-Testfunktion kontrollieren, nicht aus Gruppenzugehörigkeit ableiten:
