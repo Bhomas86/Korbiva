@@ -110,16 +110,22 @@ def json_bytes(value):
     return (json.dumps(value, ensure_ascii=False, sort_keys=True, indent=2) + '\n').encode()
 
 
-def rehearse(path, before, owners):
+def rehearse(path, before, owners, allow_owner_additions=False):
     db = engine.sqlite_db(path)  # This path is exclusively the newly created COPY.
     try:
         original_marker = domain.objects(db, 'metadata')[0]
+        prior_owners = dict(db.execute('SELECT device_id,uid FROM device_owners'))
         domain.configure_owners(db, owners)
         after = database_manifest(db)
         require(after['dataset_id'] == before['dataset_id']
                 and after['processed_sequences'] == before['processed_sequences']
                 and after['operation_count'] == before['operation_count'], 'rehearsal-identity-changed')
-        for table in TABLES - {'metadata', 'domain_objects'}:
+        unchanged_tables = TABLES - {'metadata', 'domain_objects'}
+        if allow_owner_additions:
+            unchanged_tables -= {'device_owners'}
+            require(all(owners.get(k) == v for k, v in prior_owners.items()), 'original-owner-rebinding-forbidden')
+            require(dict(db.execute('SELECT device_id,uid FROM device_owners')) == owners, 'rehearsal-owner-set-invalid')
+        for table in unchanged_tables:
             require(after['table_hashes'][table] == before['table_hashes'][table], 'rehearsal-journal-or-data-changed')
         marker = domain.objects(db, 'metadata')[0]
         require(all(marker.get(k) == v for k, v in original_marker.items()
@@ -134,7 +140,7 @@ def rehearse(path, before, owners):
         db.close()
 
 
-def prepare(lab_path, service_config, output=None, cloud_factory=None):
+def prepare(lab_path, service_config, output=None, cloud_factory=None, phone_owners=None):
     lab_path = Path(lab_path).expanduser()
     require(not lab_path.is_symlink(), 'lab-directory-symlink')
     info = lab_path.stat()
@@ -194,11 +200,21 @@ def prepare(lab_path, service_config, output=None, cloud_factory=None):
                           existing_devices=len(owners), dataset_matches=True, cloud_requests=0,
                           credential_content_read=False, original_manifest_changed=False,
                           deployment_performed=False, app_write_ready=False)
+            if phone_owners is not None:
+                require(cloud_factory is not None and output is not None, 'phone-plan-requires-cloud-check-and-backup')
+                require(isinstance(phone_owners, dict) and len(phone_owners) == 2
+                        and len(set(phone_owners.values())) == 2, 'two-distinct-phone-identities-required')
+                require(all(isinstance(d, str) and re.fullmatch('[0-9a-f]{32}', d)
+                            and isinstance(u, str) and u.strip() == u and 0 < len(u) <= 512
+                            and not any(ord(c) < 32 for c in u) for d, u in phone_owners.items()),
+                        'invalid-phone-binding')
+                require(not set(phone_owners) & (set(owners) | set(before['processed_sequences'])),
+                        'phone-must-use-new-device-identity')
             if cloud_factory is not None:
-                require(output is None, 'cloud-check-cannot-create-backup')
+                require(output is None or phone_owners is not None, 'cloud-check-cannot-create-backup')
                 client = cloud_factory(lab)
                 require(client.uid == lab.get('worker_uid'), 'worker-ocs-identity-mismatch')
-                devices = cfg['worker']['devices']
+                devices = sorted(phone_owners) if phone_owners is not None else cfg['worker']['devices']
                 visible = client.dav.list_devices()
                 if sorted(visible) != sorted(devices):
                     details = dict(expected_device_count=len(devices), visible_device_count=len(visible))
@@ -207,6 +223,10 @@ def prepare(lab_path, service_config, output=None, cloud_factory=None):
                         details.update(missing_expected_devices=sorted(set(devices) - set(visible)),
                                        additional_device_directories=sorted(set(visible) - set(devices)))
                     raise PreparationError('cloud-device-folders-changed', **details)
+                if phone_owners is not None:
+                    for device in devices:
+                        client.dav.verify_folder('inbox', device)
+                        client.dav.verify_folder('receipts', device)
                 snapshot = client.snapshot()
                 require(json_bytes(snapshot) == json_bytes(engine.state(db)), 'cloud-snapshot-database-mismatch')
                 pending = sum(len(client.dav.list_operations(device)) for device in devices)
@@ -237,19 +257,41 @@ def prepare(lab_path, service_config, output=None, cloud_factory=None):
                 with contextlib.closing(sqlite3.connect(target)) as copied:
                     db.backup(copied)
                     require(database_manifest(copied) == before, 'backup-verification-failed')
-            after = rehearse(output / 'rehearsal.sqlite3', before, owners)
+            combined_owners = dict(owners, **(phone_owners or {}))
+            after = rehearse(output / 'rehearsal.sqlite3', before, combined_owners,
+                             allow_owner_additions=phone_owners is not None)
             # Every original domain object except the capability marker must remain exact.
             with contextlib.closing(sqlite3.connect(output / 'rehearsal.sqlite3')) as changed:
                 original = db.execute("SELECT kind,id,body FROM domain_objects WHERE kind != 'metadata' ORDER BY kind,id").fetchall()
                 updated = changed.execute("SELECT kind,id,body FROM domain_objects WHERE kind != 'metadata' ORDER BY kind,id").fetchall()
                 require(original == updated, 'rehearsal-domain-data-changed')
             candidate = copy.deepcopy(cfg); candidate['safety']['allow_writes'] = False
+            if phone_owners is not None:
+                candidate['worker']['devices'] = sorted(phone_owners)
+                candidate['worker']['device_owners'] = dict(phone_owners)
             write_private(output / 'candidate-config.json', json_bytes(candidate))
+            if phone_owners is not None:
+                sections = []
+                for section, values in candidate.items():
+                    sections.append('[' + section + ']')
+                    for key, value in values.items():
+                        if key == 'device_owners':
+                            continue
+                        sections.append(key + ' = ' + json.dumps(value))
+                    if section == 'worker':
+                        sections.append('[worker.device_owners]')
+                        for device, uid in phone_owners.items():
+                            sections.append(json.dumps(device) + ' = ' + json.dumps(uid))
+                    sections.append('')
+                write_private(output / 'worker.toml', ('\n'.join(sections) + '\n').encode())
+                from worker.service import read_config
+                require(read_config(output / 'worker.toml') == candidate, 'candidate-config-validation-failed')
             manifest = dict(source_code_hash=lab['code_hash'], original_manifest_sha256=digest(raw),
                             target_code_hash=digest(b''.join((REPO / p).read_bytes() for p in CODE_FILES)),
                             original=before, rehearsal=after,
                             backup_sha256=digest((output / 'backup.sqlite3').read_bytes()),
-                            new_phone_bindings_added=False, cloud_checked=False,
+                            new_phone_bindings_added=False, proposed_phone_owners=phone_owners,
+                            cloud_checked=cloud_factory is not None, phone_acl_verified=False,
                             requires=['cloud snapshot/database agreement', 'new app device IDs and verified OCS UIDs',
                                       'effective per-device ACL check', 'explicit controlled start approval'])
             for name in ('backup.sqlite3', 'rehearsal.sqlite3'):
@@ -266,37 +308,48 @@ def prepare(lab_path, service_config, output=None, cloud_factory=None):
                 os.fsync(fd)
             finally:
                 os.close(fd)
-            result.update(action='prepare', backup_verified=True, rehearsal_passed=True,
+            result.update(action='plan-phones' if phone_owners is not None else 'prepare',
+                          proposed_phones=len(phone_owners or {}), phone_acl_verified=False,
+                          backup_verified=True, rehearsal_passed=True,
                           rehearsal_version=after['state_version'], local_backup_directory=str(output))
             return result
 
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('action', choices=('inspect', 'prepare', 'cloud-check'))
+    parser.add_argument('action', choices=('inspect', 'prepare', 'cloud-check', 'plan-phones'))
     parser.add_argument('--lab', default='~/.local/state/korbiva/model-lab')
     parser.add_argument('--service-config', default='/etc/korbiva/worker-run.toml')
     parser.add_argument('--backup-dir')
-    parser.add_argument('--use-sudo', action='store_true', help='Nur für cloud-check: vorhandenes Dienst-Credential geschützt lesen')
+    parser.add_argument('--phone', action='append', default=[], metavar='UID=DEVICE_ID')
+    parser.add_argument('--use-sudo', action='store_true', help='Für cloud-check/plan-phones: vorhandenes Dienst-Credential geschützt lesen')
     args = parser.parse_args(argv)
     try:
-        require((args.action == 'prepare') == (args.backup_dir is not None),
+        require((args.action in ('prepare', 'plan-phones')) == (args.backup_dir is not None),
                 'prepare-requires-backup-dir-inspect-forbids-it')
-        require(not args.use_sudo or args.action == 'cloud-check', 'sudo-option-only-for-cloud-check')
+        require(not args.use_sudo or args.action in ('cloud-check', 'plan-phones'), 'sudo-option-only-for-cloud-check')
         factory = None
-        if args.action == 'cloud-check':
+        if args.action in ('cloud-check', 'plan-phones'):
             from tools import model_lab_service_credential as credential
             def factory(lab):
                 return credential.worker_client(lab, args.use_sudo, credential.source_path())
-        result = prepare(args.lab, args.service_config, args.backup_dir, cloud_factory=factory)
+        require(not args.phone or args.action == 'plan-phones', 'phone-option-only-for-plan-phones')
+        phones = None
+        if args.action == 'plan-phones':
+            phones = {}
+            for binding in args.phone:
+                uid, separator, device = binding.partition('=')
+                require(separator and device not in phones, 'phone-binding-format-or-duplicate')
+                phones[device] = uid
+        result = prepare(args.lab, args.service_config, args.backup_dir, cloud_factory=factory, phone_owners=phones)
     except Exception as exc:
         result = dict(test='ap11-existing-lab-preparation', passed=False,
                       error_code=str(exc) if isinstance(exc, PreparationError) else type(exc).__name__,
-                      cloud_requests=None if args.action == 'cloud-check' else 0,
+                      cloud_requests=None if args.action in ('cloud-check', 'plan-phones') else 0,
                       deployment_performed=False, app_write_ready=False)
         if isinstance(exc, PreparationError):
             result.update(exc.details)
-        if args.action == 'cloud-check':
+        if args.action in ('cloud-check', 'plan-phones'):
             from tools import nextcloud_worker_inbox_probe as probe
             if isinstance(exc, probe.DiagnosticFailure):
                 result.update(error_code=exc.error_code, failed_stage=exc.stage)

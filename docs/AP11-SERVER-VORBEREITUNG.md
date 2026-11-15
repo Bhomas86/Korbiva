@@ -74,6 +74,22 @@ Soll: `passed=true`, `action="cloud-check"`, `cloud_snapshot_matches=true`, `wor
 
 Bei `cloud-device-folders-changed` zeigt der aktualisierte Helfer `expected_device_count`, `visible_device_count`, `missing_expected_devices` und `additional_device_directories`. Die letzten beiden Felder enthalten ausschließlich validierte Geräte-UUIDs, keine privaten DAV-Pfade oder Dateiinhalte. Diese UUIDs dürfen mit den neuen Handykennungen verglichen werden. Eine zusätzliche sichtbare Inbox ist keine Betreiberbindung oder geprüfte Freischaltung. Eine fehlende erwartete Inbox kann auch durch geänderte Sichtbarkeit entstehen. Keine unbekannten Ordner löschen, alte Kennungen ersetzen oder Freigabelisten automatisch aus dem Verzeichnislisting übernehmen. Der Befund bleibt `passed=false` und `app_write_ready=false`, bis die Abweichung ausdrücklich geklärt ist; Snapshot-/Inbox-Prüfung wurde bei diesem Fehler noch nicht ausgeführt.
 
+## 4. Neue Handys ausdrücklich planen, alte Gerätehistorie behalten
+
+Der Betreiber hat inzwischen bestätigt, dass nur leere alte Geräteordner entfernt wurden. Die lesende Diagnose zeigt zwei neue Inbox-UUIDs; diese stimmen mit den von den beiden AP-11-Handys gemeldeten Kennungen überein. Die alten Labor-IDs bleiben als historische Identitäten in der Datenbank und im unveränderten Laborplan erhalten. Sie müssen nicht als aktive Inbox-Geräte in die neue Konfiguration übernommen werden.
+
+Für genau zwei ausdrücklich zugeordnete neue Handykennungen gibt es den getrennten Modus `plan-phones`. Die folgenden Platzhalter müssen durch die im App-Profil angezeigten OCS-Konto-UIDs und Gerätekennungen ersetzt werden; niemals ein Passwort in `--phone` einsetzen:
+
+```bash
+python3 tools/ap11_lab_prepare.py plan-phones --use-sudo --backup-dir "$HOME/.local/state/korbiva/ap11-phone-plan-01" --phone 'KONTO_A=GERAET_A' --phone 'KONTO_B=GERAET_B'
+```
+
+Dieser Modus akzeptiert **nur die explizit angegebenen neuen IDs**, keine automatische Registrierung aus einem Verzeichnislisting und keine Wiederverwendung alter Geräte-/Sequenzidentitäten. Er prüft die exakte Übereinstimmung der sichtbaren Inbox-Geräte, die Erreichbarkeit beider Inbox-/Receipt-Paare mit dem Worker-Konto, den unveränderten vollständigen Cloud-Snapshot und leere neue Inboxes. Danach erstellt er einen neuen privaten Sicherungs-/Planungsordner außerhalb des alten Labors. Die bereits geprüfte erste Sicherung wird nicht überschrieben.
+
+Die Updateprobe fügt nur auf der zweiten DB-Kopie die vorgeschlagenen Handyzuordnungen hinzu; die ursprünglichen DB-Owner, Geräte-ACKs, Operationsjournal und Fachdaten bleiben dort erhalten. Die Original-DB und alte Laborbindung werden weiterhin nicht verändert. Der private Entwurf `worker.toml` wurde mit dem wirklichen Worker-Konfigurationsparser geprüft: gleicher Labor-Mount, gleiche Original-DB, nur die zwei neuen aktiven Inbox-Geräte und **`allow_writes=false`**. Zusätzliche alte Owner bleiben bei einer späteren bestätigten Übernahme in der DB; neue Telefone beginnen mit ihren eigenen bisher unbenutzten IDs.
+
+Soll-Ausgabe: `passed=true`, `action="plan-phones"`, `proposed_phones=2`, `cloud_snapshot_matches=true`, `backup_verified=true`, `rehearsal_passed=true`, weiterhin `phone_acl_verified=false`, `deployment_performed=false`, `app_write_ready=false`. Die vorgeschlagenen UID-/Gerätepaare werden nur privat im Plan gespeichert, nicht im normalen JSON-Bericht ausgegeben. Die Sichtbarkeit mit dem Worker-Konto beweist **noch nicht** die effektiven Rechte der Handy-Konten. Deren ACL-Prüfung und die Freigabe für einen konkret geprüften Start folgen separat. Keinen Entwurf von Hand auf `allow_writes=true` umstellen und keine der DB-Kopien als neuen unabhängigen Writer einsetzen.
+
 ## Danach noch gezielt vorzubereiten/freizugeben
 
 1. Cloud-Snapshot und lokale Labor-DB auf identisches Dataset und bestätigten Stand abgleichen; die lokale Vorbereitung beweist keine leere Cloud-Inbox oder vollständige Publikation.

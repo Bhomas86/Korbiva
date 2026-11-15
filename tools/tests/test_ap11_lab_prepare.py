@@ -143,6 +143,79 @@ class PreparationTests(unittest.TestCase):
         self.assertNotIn('example.invalid', output.getvalue())
         self.assertNotIn('synthetic-worker', output.getvalue())
 
+    def phone_fixture(self):
+        phones = {'e' * 32: 'synthetic-user-a', 'f' * 32: 'synthetic-new-user'}
+        client = self.cloud_client()
+        client.dav.list_devices = lambda: sorted(phones)
+        client.dav.verify_folder = lambda *parts: True
+        return phones, client
+
+    def test_phone_plan_preserves_old_journal_ack_and_owners_but_configures_only_explicit_new_inboxes(self):
+        phones, client = self.phone_fixture()
+        with contextlib.closing(sqlite3.connect(self.database)) as db:
+            before = prep.database_manifest(db)
+        original = (self.lab / 'run.json').read_bytes()
+        report = prep.prepare(self.lab, self.service, self.output, lambda lab: client, phones)
+        self.assertEqual('plan-phones', report['action'])
+        self.assertTrue(report['cloud_snapshot_matches']); self.assertTrue(report['rehearsal_passed'])
+        self.assertEqual(2, report['proposed_phones']); self.assertFalse(report['phone_acl_verified'])
+        self.assertFalse(report['app_write_ready']); self.assertFalse(report['deployment_performed'])
+        from worker.service import read_config
+        candidate = read_config(self.output / 'worker.toml')
+        self.assertEqual(sorted(phones), candidate['worker']['devices'])
+        self.assertEqual(phones, candidate['worker']['device_owners'])
+        self.assertEqual(str(self.database), candidate['worker']['database'])
+        self.assertFalse(candidate['safety']['allow_writes'])
+        with contextlib.closing(sqlite3.connect(self.database)) as db:
+            self.assertEqual(before, prep.database_manifest(db))
+        with contextlib.closing(sqlite3.connect(self.output / 'rehearsal.sqlite3')) as copied:
+            after = prep.database_manifest(copied)
+            self.assertEqual(before['processed_sequences'], after['processed_sequences'])
+            self.assertEqual(before['operation_count'], after['operation_count'])
+            self.assertEqual(4, len(domain.objects(copied, 'metadata')[0]['device_owners']))
+        self.assertEqual(original, (self.lab / 'run.json').read_bytes())
+
+    def test_phone_plan_refuses_historical_device_reuse(self):
+        phones, client = self.phone_fixture()
+        old = self.manifest['config']['worker']['devices'][0]
+        phones.pop('e' * 32); phones[old] = 'synthetic-user-a'
+        with self.assertRaisesRegex(prep.PreparationError, 'phone-must-use-new-device-identity'):
+            prep.prepare(self.lab, self.service, self.output, lambda lab: client, phones)
+        self.assertFalse(self.output.exists())
+
+    def test_phone_plan_requires_both_inbox_and_receipt_folders_before_creating_any_output(self):
+        phones, client = self.phone_fixture()
+        checked = []
+        def folder(*parts):
+            checked.append(parts)
+            if parts[0] == 'receipts':
+                raise prep.PreparationError('artificial-missing-receipt-folder')
+        client.dav.verify_folder = folder
+        with self.assertRaisesRegex(prep.PreparationError, 'artificial-missing-receipt-folder'):
+            prep.prepare(self.lab, self.service, self.output, lambda lab: client, phones)
+        self.assertEqual(['inbox', 'receipts'], [p[0] for p in checked])
+        self.assertFalse(self.output.exists())
+
+    def test_phone_plan_cli_keeps_proposed_ids_and_uids_in_private_files_not_public_report(self):
+        phones, client = self.phone_fixture(); output = io.StringIO()
+        args = ['plan-phones', '--lab', str(self.lab), '--service-config', str(self.service), '--backup-dir', str(self.output)]
+        for device, uid in phones.items():
+            args.extend(['--phone', uid + '=' + device])
+        with patch('tools.model_lab_service_credential.source_path', return_value=Path('/private-credential')):
+            with patch('tools.model_lab_service_credential.worker_client', return_value=client):
+                with contextlib.redirect_stdout(output):
+                    code = prep.main(args)
+        self.assertEqual(0, code)
+        for uid in phones.values():
+            self.assertNotIn(uid, output.getvalue())
+        for device in phones:
+            self.assertNotIn(device, output.getvalue())
+
+    def test_plain_cloud_check_never_accepts_new_inboxes_implicitly(self):
+        phones, client = self.phone_fixture()
+        with self.assertRaisesRegex(prep.PreparationError, 'cloud-device-folders-changed'):
+            prep.prepare(self.lab, self.service, cloud_factory=lambda lab: client)
+
     def test_inspect_does_not_discover_or_read_service_credential(self):
         with patch('tools.model_lab_service_credential.source_path', side_effect=AssertionError('must not discover')):
             with contextlib.redirect_stdout(io.StringIO()):
