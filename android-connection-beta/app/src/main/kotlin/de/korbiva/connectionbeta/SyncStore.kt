@@ -119,14 +119,26 @@ class RoomSyncStore(private val db: SyncDatabase) : SyncStore {
     override suspend fun enqueueBatch(ns: String, operations: List<JsonObject>, draftVersion: Long) = db.withTransaction {
         if (operations.isEmpty() || operations.size > 2) throw TestFailure("Ungültige zusammengehörige Eingabe.")
         for (op in operations) {
+            if (op.text("type") in setOf("entry.quantity.set", "entry.remove")) {
+                val existing = dao.edits(ns).lastOrNull { !it.isAddition && it.entryId == op.text("entry_id") && it.status == "pending" }
+                if (existing != null) {
+                    changeEdit(ns, existing.id, if (op.has("quantity")) op.nullText("quantity") else existing.quantity,
+                        op.nullText("unit_id") ?: existing.unit, op.text("type") == "entry.remove")
+                    continue
+                }
+            }
             val item = enqueue(ns, op, draftVersion, UUID.randomUUID().toString().replace("-", ""), Instant.now().toString())
-            if (op.text("type") in setOf("entry.add", "entry.quantity.set")) {
+            if (op.text("type") in setOf("entry.add", "entry.quantity.set", "entry.remove")) {
                 val snapshot = Contract.snapshot(dao.snapshot(ns)!!.raw)
                 val product = op.nullText("product_id") ?: snapshot.data.getAsJsonArray("entries").map { it.asJsonObject }.firstOrNull { it.text("entry_id") == op.text("entry_id") }?.text("product_id")
                 val created = operations.firstOrNull { it.text("type") == "product.create" && it.text("id") == product }
                 val name = created?.text("name") ?: ShoppingCommands(snapshot).name("products", product)
-                dao.saveEdit(PlanningEdit(item.id, ns, op.toString(), name, op.nullText("quantity"), op.text("unit_id"), false,
-                    op.nullText("quantity"), op.text("unit_id"), false, item.id, op.text("entry_id"), null))
+                val sourceRow = snapshot.data.getAsJsonArray("entries").map { it.asJsonObject }.firstOrNull { it.text("entry_id") == op.text("entry_id") }
+                val unit = op.nullText("unit_id") ?: sourceRow?.text("unit_id") ?: throw TestFailure("Die Einheit fehlt.")
+                val amount = if (op.has("quantity")) op.nullText("quantity") else sourceRow?.nullText("quantity")
+                val removed = op.text("type") == "entry.remove"
+                dao.saveEdit(PlanningEdit(item.id, ns, op.toString(), name, amount, unit, removed,
+                    amount, unit, removed, item.id, op.text("entry_id"), null))
             }
         }
     }

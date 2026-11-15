@@ -39,9 +39,10 @@ def setup(directory, publish=False, repo='Bhomas86/Korbiva', backup=None):
     if publish:
         if backup is None or Path(backup).resolve() == key.resolve() or Path(backup).read_bytes() != key.read_bytes():
             raise ValueError('A separately restored password-manager backup is required')
-        prior = subprocess.run(['gh', 'variable', 'get', 'ANDROID_SIGNING_CERT_SHA256', '--repo', repo,
-                                '--env', 'android-release'], capture_output=True, text=True)
-        if prior.returncode == 0 and prior.stdout.strip().lower() != fingerprint:
+        prior = subprocess.run(['gh', 'variable', 'list', '--json', 'name,value', '--repo', repo,
+                                '--env', 'android-release'], capture_output=True, text=True, check=True)
+        existing = {v['name']: v['value'] for v in json.loads(prior.stdout)}
+        if existing.get('ANDROID_SIGNING_CERT_SHA256', fingerprint).lower() != fingerprint:
             raise ValueError('Existing release signer differs; do not replace it')
         if getpass.getpass('Dasselbe Passwort zur Bestätigung (verdeckt): ') != password:
             raise ValueError('Password confirmation differs')

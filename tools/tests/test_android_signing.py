@@ -25,8 +25,8 @@ class SigningTests(unittest.TestCase):
             def runner(command, **kwargs):
                 if command[0] != 'gh': return real(command, **kwargs)
                 calls.append((command, kwargs))
-                if command[1:3] == ['variable', 'get']:
-                    return subprocess.CompletedProcess(command, 1, '', '')
+                if command[1:3] == ['variable', 'list']:
+                    return subprocess.CompletedProcess(command, 0, '[]', '')
                 return subprocess.CompletedProcess(command, 0, b'', b'')
             with patch.object(signing.getpass, 'getpass', return_value=password), patch.object(signing.subprocess, 'run', side_effect=runner):
                 with self.assertRaises(ValueError): signing.setup(keydir, True)

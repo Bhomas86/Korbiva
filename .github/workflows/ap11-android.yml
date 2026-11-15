@@ -38,7 +38,7 @@ jobs:
           results = list(Path('app/build/test-results/testReleaseUnitTest').glob('TEST-*.xml'))
           suites = [ET.parse(p).getroot() for p in results]
           room = next(s for s in suites if s.attrib['name'].endswith('.NativeSyncTest'))
-          assert int(room.attrib['tests']) >= 17
+          assert int(room.attrib['tests']) >= 19
           assert int(room.attrib['failures']) == int(room.attrib['errors']) == int(room.attrib['skipped']) == 0
           print(sum(int(s.attrib['tests']) for s in suites), 'tests; actual Room restart suite:', room.attrib['tests'])
           PY

@@ -229,6 +229,24 @@ class NativeSyncTest {
         db.close(); reopen(); assertArrayEquals(followup.bytes, store.first(ns)!!.bytes)
         assertEquals("5", store.edits(ns).single().quantity)
     }
+    @Test fun removalIsImmediatelyRecordedAndRepeatedRemovalDoesNotAllocateAgain() = runBlocking {
+        val c = ShoppingCommands(initial); val row = c.rows("entries").first()
+        store.enqueueBatch(ns, listOf(c.remove(row)), initial.version)
+        val pending = store.edits(ns).single()
+        assertTrue(pending.removed)
+        store.changeEdit(ns, pending.id, pending.quantity, pending.unit, true)
+        assertEquals(1, store.count(ns)); assertEquals(2L, store.identity(ns).nextSequence)
+    }
+    @Test fun rapidEditsOfSameConfirmedRowReuseLocalWishWithoutExtraFrozenOperation() = runBlocking {
+        val c = ShoppingCommands(initial); val row = c.rows("entries").first(); val unit = row.text("unit_id")
+        store.enqueueBatch(ns, listOf(c.setQuantity(row, "3", unit)), initial.version)
+        val first = store.first(ns)!!
+        store.enqueueBatch(ns, listOf(c.setQuantity(row, "5", unit)), initial.version)
+        assertEquals(1, store.count(ns)); assertEquals(2L, store.identity(ns).nextSequence)
+        assertArrayEquals(first.bytes, store.first(ns)!!.bytes)
+        assertEquals("5", store.edits(ns).single().quantity)
+        assertEquals("3", store.edits(ns).single().sentQuantity)
+    }
     @Test fun unknownServerSequenceCannotSilentlyAdvanceLocalCounter() = runBlocking {
         val changed = initial.json.deepCopy().apply { getAsJsonObject("processed_sequences").addProperty(device, 20) }
         try { store.accept(ns, Contract.snapshot(changed.toString()), null); fail() } catch (_: TestFailure) { }

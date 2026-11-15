@@ -13,6 +13,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -37,7 +38,10 @@ class MainActivity : ComponentActivity() {
 @Composable private fun BetaApp(model: ConnectionModel, openBrowser: (String) -> Unit) {
     var server by rememberSaveable { mutableStateOf("") }
     var folder by rememberSaveable { mutableStateOf("") }
-    var theme by rememberSaveable { mutableStateOf("System") }
+    val context = LocalContext.current
+    val appearance = remember { context.getSharedPreferences("appearance", android.content.Context.MODE_PRIVATE) }
+    var theme by rememberSaveable { mutableStateOf(appearance.getString("theme", "System") ?: "System") }
+    LaunchedEffect(theme) { appearance.edit().putString("theme", theme).apply() }
     var confirmLogout by remember { mutableStateOf(false) }
     var shopping by rememberSaveable { mutableStateOf(true) }
     val dark = theme == "Dunkel" || theme == "System" && isSystemInDarkTheme()
