@@ -187,7 +187,7 @@ class NativeSyncTest {
         val schema = javaClass.classLoader!!.getResourceAsStream("de.korbiva.connectionbeta.SyncDatabase/1.json")!!.bufferedReader().use { StrictJson.parse(it.readText()) }.getAsJsonObject("database")
         val old = android.database.sqlite.SQLiteDatabase.openOrCreateDatabase(file, null)
         for (e in schema.getAsJsonArray("entities")) old.execSQL(e.asJsonObject.text("createSql").replace("\${TABLE_NAME}", e.asJsonObject.text("tableName")))
-        for (e in schema.getAsJsonArray("entities")) for (index in e.asJsonObject.getAsJsonArray("indices")) {
+        for (e in schema.getAsJsonArray("entities")) for (index in (e.asJsonObject.getAsJsonArray("indices") ?: JsonArray())) {
             old.execSQL(index.asJsonObject.text("createSql").replace("\${TABLE_NAME}", e.asJsonObject.text("tableName")))
         }
         for (q in schema.getAsJsonArray("setupQueries")) old.execSQL(q.asString)
