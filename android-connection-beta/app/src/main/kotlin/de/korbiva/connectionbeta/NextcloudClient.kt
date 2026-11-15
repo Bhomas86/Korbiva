@@ -1,0 +1,96 @@
+package de.korbiva.connectionbeta
+
+import java.io.ByteArrayOutputStream
+import java.net.URL
+import java.util.Base64
+import javax.net.ssl.HttpsURLConnection
+
+data class Reply(val status: Int, val body: String, val etag: String? = null, val retryAfterMillis: Long = 0)
+fun interface Wire { fun request(method: String, url: String, headers: Map<String, String>, body: String?): Reply }
+
+class HttpsWire(private val isForeground: () -> Boolean) : Wire {
+    override fun request(method: String, url: String, headers: Map<String, String>, body: String?): Reply {
+        if (!isForeground()) throw TestFailure("Die Verbindung wird beim Zurückkehren zur App fortgesetzt.")
+        val connection = URL(url).openConnection() as HttpsURLConnection
+        try {
+            connection.instanceFollowRedirects = false
+            connection.connectTimeout = 12_000
+            connection.readTimeout = 12_000
+            connection.requestMethod = method
+            connection.useCaches = false
+            connection.setRequestProperty("User-Agent", "Korbiva-T15-Beta/0.1")
+            headers.forEach { (k, v) -> connection.setRequestProperty(k, v) }
+            if (body != null) {
+                val bytes = body.toByteArray(Charsets.UTF_8)
+                connection.doOutput = true
+                connection.setFixedLengthStreamingMode(bytes.size)
+                connection.outputStream.use { it.write(bytes) }
+            }
+            val status = connection.responseCode
+            // Error bodies can contain private data or HTML. Never display/log/persist them.
+            if (status != 200) {
+                val retry = connection.getHeaderField("Retry-After")?.let { value ->
+                    value.toLongOrNull()?.takeIf { it in 0..604800 }?.times(1000) ?: runCatching {
+                        java.time.ZonedDateTime.parse(value, java.time.format.DateTimeFormatter.RFC_1123_DATE_TIME)
+                            .toInstant().toEpochMilli() - System.currentTimeMillis()
+                    }.getOrDefault(0).coerceIn(0, 604800_000)
+                } ?: 0
+                return Reply(status, "", retryAfterMillis = retry)
+            }
+            val length = connection.contentLengthLong
+            if (length > 4 * 1024 * 1024) StrictJson.bad()
+            val output = ByteArrayOutputStream()
+            connection.inputStream.use { input ->
+                val buffer = ByteArray(8192)
+                while (true) {
+                    val count = input.read(buffer)
+                    if (count < 0) break
+                    if (output.size() + count > 4 * 1024 * 1024) StrictJson.bad()
+                    output.write(buffer, 0, count)
+                }
+            }
+            val raw = Charsets.UTF_8.newDecoder().decode(java.nio.ByteBuffer.wrap(output.toByteArray())).toString()
+            return Reply(status, raw, connection.getHeaderField("ETag")?.takeIf { it.length <= 512 && !it.any(Char::isISOControl) })
+        } finally { connection.disconnect() }
+    }
+}
+
+/** No inbox/PUT/MKCOL/LOCK/PROPFIND methods. DELETE is restricted to this device's token. */
+class NextcloudClient(private val wire: Wire) {
+    private val jsonHeaders = mapOf("Accept" to "application/json", "OCS-APIRequest" to "true")
+    private fun auth(s: LoginSecret) = jsonHeaders + ("Authorization" to "Basic " +
+        Base64.getEncoder().encodeToString((s.login + ":" + s.password).toByteArray(Charsets.UTF_8)))
+    fun begin(server: String, folder: String): PendingLogin {
+        val base = Addresses.base(server)
+        val relative = Addresses.folder(folder)
+        val r = wire.request("POST", "$base/index.php/login/v2", jsonHeaders, "")
+        if (r.status != 200) throw HttpFailure(r.status, r.retryAfterMillis)
+        return Contract.login(base, relative, r.body)
+    }
+    fun poll(p: PendingLogin): LoginSecret? {
+        val r = wire.request("POST", Addresses.sameServer(p.base, p.endpoint),
+            jsonHeaders + ("Content-Type" to "application/x-www-form-urlencoded"), "token=" + Addresses.segment(p.token))
+        if (r.status == 404) return null
+        if (r.status != 200) throw HttpFailure(r.status, r.retryAfterMillis)
+        return Contract.secret(p, r.body)
+    }
+    fun account(s: LoginSecret): Account {
+        val r = wire.request("GET", s.base + "/ocs/v2.php/cloud/user?format=json", auth(s), null)
+        if (r.status != 200) throw HttpFailure(r.status, r.retryAfterMillis)
+        return Contract.account(r.body)
+    }
+    fun read(s: LoginSecret, previous: Snapshot?, etag: String?, davUser: String = s.login): Pair<Snapshot, String?> {
+        val r = wire.request("GET", Addresses.snapshot(s.base, davUser, s.folder),
+            auth(s) + if (etag != null && previous != null) mapOf("If-None-Match" to etag) else emptyMap(), null)
+        if (r.status == 304 && previous != null) return previous to etag
+        if (r.status != 200) throw HttpFailure(r.status, r.retryAfterMillis)
+        return Contract.snapshot(r.body, previous) to r.etag
+    }
+    fun revoke(s: LoginSecret): Boolean {
+        val r = wire.request("DELETE", s.base + "/ocs/v2.php/core/apppassword", auth(s), null)
+        if (r.status == 204) return true
+        if (r.status != 200) return false
+        val meta = StrictJson.parse(r.body).getAsJsonObject("ocs")?.getAsJsonObject("meta") ?: return false
+        return StrictJson.integer(meta, "statuscode") in listOf(100L, 200L)
+    }
+}
