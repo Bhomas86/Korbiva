@@ -1,6 +1,6 @@
 # Arbeitsplan: nächste Korbiva-Beta mit dauerhaftem Updateweg
 
-Stand 15.11.2026. Nutzerauftrag: die drei gemeldeten UX-Punkte und den dauerhaften Updateweg im nächsten Update umsetzen; den einmaligen Übergang mit neuen Geräteordnern akzeptiert. Zuerst Aufwand/Modell planen und offene Fragen schrittweise klären. Keine Veröffentlichung, Schlüsselübertragung oder neue Serverumstellung allein durch diesen Plan.
+Stand 15.11.2026. Nutzerpräzisierung: „Aufwand“ bedeutet Komplexität und empfohlene Gedankenstufe (gering/mittel/hoch), keine Stunden-/Tagesschätzung. Nutzerauftrag: die drei gemeldeten UX-Punkte und den dauerhaften Updateweg im nächsten Update umsetzen; den einmaligen Übergang mit neuen Geräteordnern akzeptiert. Zuerst Aufwand/Modell planen und offene Fragen schrittweise klären. Keine Veröffentlichung, Schlüsselübertragung oder neue Serverumstellung allein durch diesen Plan.
 
 ## Ausgangslage und abgegrenzter Umfang
 
@@ -20,21 +20,21 @@ Die Modellwahl ist eine begründete Arbeitszuordnung, kein Benchmark oder Nachwe
 
 ## Nummerierter Aufwand und Abnahme
 
-Geschätzte **aktive Entwicklungs-/Prüfzeit**, keine feste Echtzeitzusage. Zeiten umfassen die jeweilige Implementierung samt unmittelbar nötiger Featuretests. Paket U06 enthält nur die übergreifenden Prüfungen, um Tests nicht doppelt zu zählen. Betreiberantworten, Download-/CI-Wartezeiten und Gerätezutritt kommen kalendarisch hinzu.
+Bewertung nach **Komplexität und nötigem Denkaufwand**, nicht nach Entwicklungszeit. „Aufwand“ beschreibt die Abhängigkeiten, Fehlerfolgen und den Prüfbedarf. Die Gedankenstufe ist die Empfehlung für die Bearbeitung durch das Modell. Stunden-, Tages- und Gesamtlaufzeitangaben entfallen auf ausdrücklichen Nutzerwunsch.
 
-| Unterpaket | Ergebnis und Abnahmekriterium | Aufwand | Abhängigkeit / Status |
-| --- | --- | --- | --- |
-| AP-11-U01 | Dauerhafter Signierschlüssel: Eigentümer/Verwahrung festgelegt, verschlüsselte Sicherung außerhalb des alleinigen Build-/LXC-Standorts, öffentlicher Fingerabdruck dokumentiert; kein privater Schlüssel in Git/Chat/Artefakten | 2–4 h | Verwahrung F01 entschieden; technische Einrichtung F02 offen |
-| AP-11-U02 | Regulärer Release-Build mit endgültiger App-ID, steigenden Codes, geschützter GitHub-Release-Pipeline, Signatur-/Versionsprüfung und fehlersicherem Abbruch ohne Schlüssel. PR-Builds getrennt ohne dauerhaftes Signiergeheimnis | 4–6 h | Nach U01; bisher nur Konzept |
-| AP-11-U03 | Hauptmenü Hell/Dunkel lesbar: konsistente Grundfläche und Inhaltsfarben auf mint-/pastell-/gelben Karten; freigegebene Gestaltung erhalten | 1–2 h | Ursache geprüft, unveröffentlichter Entwurf vorhanden |
-| AP-11-U04 | Neuer Produktdialog übernimmt eingegebenen Namen; Mengen-/Einheitenentwurf bleibt erhalten; Speichern führt nachvollziehbar zurück in die Listenplanung | 0,5–1 h | Verhalten F03 entschieden; Entwurf abschließend prüfen |
-| AP-11-U05 | Mehrere Artikel und unabhängige Planungsänderungen ohne Warten auf jeden Server-ACK. Dauerhafte lokale Aufträge mit stabilen IDs/Bytes, sichtbares „ausstehend“, geordnete Übertragung, Wiederanlauf, erkennbare Ablehnung und gesicherte Abhängigkeiten beim neuen Produkt | 12–24 h | F04 entschieden: auch dieselbe ausstehende Zeile sofort ändern/entfernen; Entwurf dafür erweitern und prüfen |
-| AP-11-U06 | Übergreifender Nachweis: Migration erhält Identität/Outbox; schnelle Erfassung, Neustart, Netzabbruch und Konflikte; zwei dauerhaft gleich signierte APKs werden tatsächlich übereinander installiert | 4–8 h | Nach U02–U05; zusätzlich echte Geräte nötig |
-| AP-12-U07 | Erste dauerhafte Beta verteilen, alte Outbox klären, einmalig neue App-Geräteordner/UID-Zuordnung und Rechte prüfen, Serverbestand vergleichen, beide Handys abnehmen. Bisherige App erst danach ablösen | 2–4 h | Nach allen vorigen Paketen und konkreter Übergabe-/Releasefreigabe |
+| Unterpaket | Ergebnis und Abnahmekriterium | Aufwand | Gedankenstufe | Abhängigkeit / Status |
+| --- | --- | --- | --- | --- |
+| AP-11-U01 | Dauerhafter Schlüssel, geschützte Ablage in GitHub-Secrets, dauerhafte Sicherung im Passwortmanager und dokumentierte Wiederherstellung | Mittel | Hoch | Verwahrung entschieden; technische Einrichtung F02 offen |
+| AP-11-U02 | Release-Build mit fester App-ID, steigenden Codes, geschützter CI, Signaturprüfung und Abbruch ohne Schlüssel; PR-Builds ohne Release-Geheimnisse | Hoch | Hoch | Nach U01; bisher Konzept |
+| AP-11-U03 | Lesbare Grundfläche und Inhaltsfarben im Hell-/Dunkelmodus; freigegebene Gestaltung erhalten | Gering | Gering | Ursache geprüft, unveröffentlichter Entwurf vorhanden |
+| AP-11-U04 | Namen/Menge übernehmen; neues Produkt direkt mit Listenposten dauerhaft vormerken | Mittel | Mittel | F03 entschieden; Entwurf abschließend prüfen |
+| AP-11-U05 | Schnelle Eingaben einschließlich sofortigem Ändern/Entfernen derselben ausstehenden Zeile; dauerhafte Abhängigkeiten, unveränderliche Aufträge, Wiederanlauf und Konflikte | Hoch | Hoch | F04 entschieden; einfachen Queue-Entwurf erweitern und prüfen |
+| AP-11-U06 | Migration, schnelle Änderungsfolgen, Netzabbruch/Neustart und echte Installation eines Updates ohne Identitäts-/Outbox-Verlust prüfen | Hoch | Hoch | Nach U02–U05; zusätzlich echte Geräte nötig |
+| AP-12-U07 | Geprüfte erste dauerhafte Beta und einmaliger Geräteübergang mit erhaltenem Serverbestand, geklärter alter Outbox und korrekten neuen Rechten | Mittel | Hoch | Nach den vorigen Paketen und konkreter Übergabe-/Releasefreigabe |
 
-**Summe nach Entscheidung F04: 25,5–49 aktive Stunden, ungefähr 4–7 Entwicklungstage.** Bei erstmaliger Schlüssel-/CI-Einrichtung und noch ungeklärter Bedienung ist die obere Hälfte realistischer als eine Punktzusage. Die bisher genannte Schätzung von 2–3 Tagen bezog sich auf die drei UX-Punkte; die dauerhafte Releasebasis und der einmalige Geräteübergang kommen hinzu. Bereits begonnener Code kann Aufwand reduzieren, muss aber noch gegen den geklärten Zielablauf geprüft werden.
+**Gesamtbewertung: hoher Aufwand; Empfehlung für das zusammenhängende Paket GPT-6.1 Sol mit Gedankenstufe hoch.** Maßgeblich sind Warteschlange, Daten-/Identitätserhalt und Signierung. Die einfachen Farbkorrekturen benötigen für sich betrachtet nur geringen Denkaufwand; ein Modellwechsel innerhalb des gemeinsamen Arbeitsstrangs ist dafür nicht erforderlich.
 
-F04 ist entschieden: Ausstehende Zeilen müssen sofort editierbar und entfernbar sein. Die dafür veranschlagten **zusätzlichen 4–8 h** für dauerhafte Folgeänderungen/Abhängigkeiten und Recoverytests sind jetzt in U05 und der Gesamtsumme enthalten, nicht zusätzlich aufzuschlagen. Das ist keine Erweiterung zu allgemeinen Offline-Eingaben.
+Die Entscheidung, ausstehende Zeilen sofort bearbeiten/entfernen zu können, ist in der hohen Bewertung von U05 enthalten. Der bisherige einfache Entwurf erfüllt diese Anforderung noch nicht vollständig. Das erweitert den Auftrag nicht zu allgemeinen Offline-Eingaben.
 
 ## Bereits festgelegt – nicht erneut abfragen
 
@@ -74,7 +74,7 @@ Für die Implementierung und Abnahme verbindlich:
 - Andere Geräteänderungen weiterhin mit Revisions-/Konfliktregeln behandeln. Ein neuer bestätigter Stand darf nicht bloß als Vorwand dienen, alte absolute Eingaben ungeprüft mit frischen Guards zu überschreiben.
 - Testfälle: hinzufügen → Menge ändern; hinzufügen → entfernen; mehrfach ändern → entfernen; neuer Artikel samt Listenposten → sofort ändern; Neustart/Netzabbruch während dieser Folgen; gleichzeitige Änderung am zweiten Handy.
 
-Der bereits begonnene einfache Queue-Entwurf muss entsprechend erweitert werden; der bisherige Ansatz, nur andere Artikel freizugeben und denselben Posten zu sperren, erfüllt die Entscheidung nicht. Die Zusatzzeit ist in U05 enthalten.
+Der bereits begonnene einfache Queue-Entwurf muss entsprechend erweitert werden; der bisherige Ansatz, nur andere Artikel freizugeben und denselben Posten zu sperren, erfüllt die Entscheidung nicht. Diese zusätzliche Komplexität ist in der hohen Bewertung von U05 enthalten.
 
 ### F05: konkreter Übergabezeitpunkt
 
@@ -101,7 +101,7 @@ Für die spätere Abnahme festhalten:
 - Bestehende Produkt-/Einheiten-IDs, Originalmengen und archivierte Einheitensnapshots erhalten; alte Einkäufe nicht rückwirkend umschreiben.
 - Sinnvolle Einheiten in der Artikelauswahl verfügbar machen, ohne erneute manuelle Anlage für jedes Produkt.
 
-Dieses spätere Paket wird vor seiner Umsetzung separat geschätzt und eingeplant. Die Gesamtschätzung von U01–U07 bleibt dadurch unverändert. Es benötigt jetzt weder neue Serveraktionen noch weitere Rückfragen.
+Dieses spätere Paket wird vor seiner Umsetzung separat geschätzt und eingeplant. Die Bewertung des jetzt geplanten Updates bleibt dadurch unverändert. Es benötigt jetzt weder neue Serveraktionen noch weitere Rückfragen.
 
 ## Nachweise und Abschlussgrenzen
 
