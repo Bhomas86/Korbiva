@@ -103,7 +103,7 @@ private fun normalizedName(s: String) = Normalizer.normalize(s, Normalizer.Form.
     val unitsEdit = spec.kind == "product.units"
     val table = if (spec.kind.startsWith("store")) "stores" else "products"
     val current = spec.row?.let { row -> commands.rows(table).firstOrNull { it.text("id") == row.text("id") } }
-    var text by remember(spec) { mutableStateOf(spec.row?.text("name") ?: "") }
+    var text by remember(spec) { mutableStateOf(spec.row?.text("name") ?: spec.initialName) }
     var original by remember(spec) { mutableStateOf(text) }
     var revision by remember(spec) { mutableStateOf(spec.row?.number("revision") ?: 0) }
     var symbol by remember { mutableStateOf("") }

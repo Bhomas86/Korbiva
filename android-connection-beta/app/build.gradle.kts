@@ -26,6 +26,7 @@ android {
     buildFeatures { compose = true; buildConfig = true }
     testOptions { unitTests.isIncludeAndroidResources = true }
     sourceSets.getByName("test").resources.srcDir("../../contracts/sync-v1")
+    sourceSets.getByName("test").resources.srcDir("schemas")
     if (roomIntegrationTests) sourceSets.getByName("test").java.srcDir("src/testRoom/kotlin")
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17

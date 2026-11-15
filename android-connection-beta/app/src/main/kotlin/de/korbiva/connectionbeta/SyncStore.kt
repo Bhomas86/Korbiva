@@ -2,6 +2,8 @@ package de.korbiva.connectionbeta
 
 import android.content.Context
 import androidx.room.*
+import androidx.room.migration.Migration
+import androidx.sqlite.db.SupportSQLiteDatabase
 import com.google.gson.JsonObject
 import java.io.File
 import java.security.MessageDigest
@@ -16,7 +18,7 @@ data class ConfirmedSnapshot(@PrimaryKey val namespace: String, val raw: String,
 data class OutboxItem(@PrimaryKey val id: String, val namespace: String, val device: String, val sequence: Long,
     val bytes: ByteArray, val status: String = "pending_upload", val receipt: String? = null)
 @Entity(tableName = "sync_conflict")
-data class SyncConflict(@PrimaryKey val id: String, val namespace: String, val code: String)
+data class SyncConflict(@PrimaryKey val id: String, val namespace: String, val code: String, val operation: String? = null)
 
 @Dao
 interface SyncDao {
@@ -28,6 +30,7 @@ interface SyncDao {
     @Query("DELETE FROM confirmed_snapshot WHERE namespace=:ns") suspend fun clearSnapshot(ns: String)
     @Insert(onConflict = OnConflictStrategy.ABORT) suspend fun insertOutbox(value: OutboxItem)
     @Query("SELECT * FROM outbox WHERE namespace=:ns ORDER BY sequence LIMIT 1") suspend fun first(ns: String): OutboxItem?
+    @Query("SELECT * FROM outbox WHERE namespace=:ns ORDER BY sequence") suspend fun pending(ns: String): List<OutboxItem>
     @Query("SELECT COUNT(*) FROM outbox WHERE namespace=:ns") suspend fun count(ns: String): Int
     @Update suspend fun updateOutbox(value: OutboxItem)
     @Query("DELETE FROM outbox WHERE id=:id") suspend fun deleteOutbox(id: String)
@@ -36,12 +39,15 @@ interface SyncDao {
     @Query("DELETE FROM sync_conflict WHERE namespace=:ns AND id IN (:ids)") suspend fun clearConflicts(ns: String, ids: List<String>)
 }
 
-@Database(entities = [SyncIdentity::class, ConfirmedSnapshot::class, OutboxItem::class, SyncConflict::class], version = 1, exportSchema = true)
+@Database(entities = [SyncIdentity::class, ConfirmedSnapshot::class, OutboxItem::class, SyncConflict::class], version = 2, exportSchema = true)
 abstract class SyncDatabase : RoomDatabase() {
     abstract fun dao(): SyncDao
     companion object {
+        val MIGRATION_1_2 = object : Migration(1, 2) {
+            override fun migrate(db: SupportSQLiteDatabase) { db.execSQL("ALTER TABLE sync_conflict ADD COLUMN operation TEXT") }
+        }
         fun open(context: Context): SyncDatabase = Room.databaseBuilder(context, SyncDatabase::class.java,
-            File(context.noBackupFilesDir, "native-sync.sqlite3").absolutePath).build()
+            File(context.noBackupFilesDir, "native-sync.sqlite3").absolutePath).addMigrations(MIGRATION_1_2).build()
     }
 }
 
@@ -51,6 +57,10 @@ interface SyncStore {
     suspend fun cached(ns: String): ConfirmedSnapshot?
     suspend fun accept(ns: String, snapshot: Snapshot, etag: String?)
     suspend fun enqueue(ns: String, operation: JsonObject, draftVersion: Long, operationId: String = UUID.randomUUID().toString().replace("-", ""), createdAt: String = Instant.now().toString()): OutboxItem
+    suspend fun enqueueBatch(ns: String, operations: List<JsonObject>, draftVersion: Long) {
+        for (op in operations) enqueue(ns, op, draftVersion)
+    }
+    suspend fun pending(ns: String): List<OutboxItem> = listOfNotNull(first(ns))
     suspend fun first(ns: String): OutboxItem?
     suspend fun count(ns: String): Int
     suspend fun update(item: OutboxItem)
@@ -64,6 +74,7 @@ class RoomSyncStore(private val db: SyncDatabase) : SyncStore {
     private val dao get() = db.dao()
     override suspend fun identity(ns: String) = dao.identity(ns) ?: throw TestFailure("Lokale Geräteidentität fehlt.")
     override suspend fun cached(ns: String) = dao.snapshot(ns)
+    override suspend fun pending(ns: String) = dao.pending(ns)
     override suspend fun first(ns: String) = dao.first(ns)
     override suspend fun count(ns: String) = dao.count(ns)
     override suspend fun conflicts(ns: String) = dao.conflicts(ns)
@@ -87,6 +98,10 @@ class RoomSyncStore(private val db: SyncDatabase) : SyncStore {
     }
     override suspend fun accept(ns: String, snapshot: Snapshot, etag: String?) = db.withTransaction { acceptInside(identity(ns), snapshot, etag) }
 
+    override suspend fun enqueueBatch(ns: String, operations: List<JsonObject>, draftVersion: Long) = db.withTransaction {
+        if (operations.isEmpty() || operations.size > 2) throw TestFailure("Ungültige zusammengehörige Eingabe.")
+        for (op in operations) enqueue(ns, op, draftVersion, UUID.randomUUID().toString().replace("-", ""), Instant.now().toString())
+    }
     override suspend fun enqueue(ns: String, operation: JsonObject, draftVersion: Long, operationId: String, createdAt: String): OutboxItem = db.withTransaction {
         val id = identity(ns)
         if (id.nextSequence > 999_999_999_999L) throw TestFailure("Gerätesequenz erschöpft.")
@@ -112,7 +127,7 @@ class RoomSyncStore(private val db: SyncDatabase) : SyncStore {
         if (actual.id != item.id || !actual.bytes.contentEquals(item.bytes)) StrictJson.bad()
         val snapshot = dao.snapshot(item.namespace)?.let { Contract.snapshot(it.raw) } ?: StrictJson.bad()
         if (snapshot.version < receipt.version || snapshot.ack(item.device) < item.sequence) throw TestFailure("Fachliche Bestätigung steht noch aus.")
-        if (receipt.status == "rejected") dao.insertConflict(SyncConflict(item.id, item.namespace, receipt.code!!))
+        if (receipt.status == "rejected") dao.insertConflict(SyncConflict(item.id, item.namespace, receipt.code!!, String(item.bytes, Charsets.UTF_8)))
         dao.deleteOutbox(item.id)
     }
 }

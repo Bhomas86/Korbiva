@@ -30,7 +30,9 @@ import androidx.compose.ui.unit.sp
 import com.google.gson.*
 
 data class ShopDialog(val kind: String, val row: JsonObject? = null, val trip: String? = null,
-    val product: String? = null, val operation: JsonObject? = null, val snapshot: Snapshot? = null)
+    val product: String? = null, val operation: JsonObject? = null, val snapshot: Snapshot? = null,
+    val initialName: String = "", val buildBatch: ((JsonObject) -> List<JsonObject>)? = null,
+    val onQueued: (() -> Unit)? = null)
 
 @Composable fun CartIcon(color: Color = Color.White) {
     Canvas(Modifier.size(30.dp).semantics { contentDescription = "Einkaufswagen" }) {
@@ -81,7 +83,7 @@ data class ShopDialog(val kind: String, val row: JsonObject? = null, val trip: S
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             if (model.conflicts.isNotEmpty()) Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer)) {
                 Column(Modifier.padding(12.dp)) {
-                    Text("Nicht gespeichert: " + model.conflicts.joinToString { conflictText(it.code) })
+                    Text("Nicht gespeichert: " + model.conflicts.joinToString { productConflictLabel(it, model.conflicts) + conflictText(it.code) })
                     Text("Bitte den aktuellen Stand prüfen. Änderungen werden nicht automatisch mit neuen Revisionen wiederholt.")
                     TextButton({ model.clearConflicts() }) { Text("Verstanden") }
                 }
@@ -205,7 +207,7 @@ data class ShopDialog(val kind: String, val row: JsonObject? = null, val trip: S
                 icon = { if (target == "choose") CartIcon(MaterialTheme.colorScheme.primary) else Text(if (target == "home") "☷" else "↶", fontSize = 26.sp) }, label = { Text(label) })
         }
     }
-    dialog?.let { spec -> ShoppingDialog(spec, model, commands, { dialog = null }, { operation -> run { model.submit(operation); dialog = null } }) }
+    dialog?.let { spec -> ShoppingDialog(spec, model, commands, { dialog = null }, { operation -> run { model.submitBatch(spec.buildBatch?.invoke(operation) ?: listOf(operation)) { queued -> if (queued) { spec.onQueued?.invoke(); dialog = null } } } }) }
 }
 
 @Composable fun Choice(label: String, selected: String?, options: List<Pair<String?, String>>, choose: (String?) -> Unit) {
@@ -227,9 +229,16 @@ data class ShopDialog(val kind: String, val row: JsonObject? = null, val trip: S
     val products = commands.rows("products")
     val selected = products.firstOrNull { it.text("name").equals(name.trim(), true) }
     LaunchedEffect(selected?.nullText("id")) { unit = selected?.nullText("default_unit_id") }
+    fun createProduct() = safely {
+        val quantity = quantityInput(amount)
+        show(ShopDialog("product.create", initialName = name.trim(), buildBatch = { product ->
+            productAndListEntry(product, store, quantity, planning, commands)
+        }, onQueued = { name = ""; amount = ""; unit = null }))
+    }
     fun add() = safely {
         if (!model.canEdit) throw TestFailure("Bearbeiten erst bei bestätigter Verbindung und freigeschaltetem Gerät.")
-        val p = selected ?: throw TestFailure("Bitte einen vorhandenen Artikel wählen oder bewusst neu anlegen.")
+        val p = selected
+        if (p == null) { createProduct(); return@safely }
         val operation = commands.add(p.text("id"), store, quantityInput(amount), unit ?: throw TestFailure("Bitte eine Einheit auswählen."), planning)
         val foreign = commands.rows("entries").any { it.get("removed") == JsonPrimitive(false) && it.text("product_id") == p.text("id") && it.nullText("store_id") != store }
         if (foreign) merge = commands.add(p.text("id"), store, quantityInput(amount), unit!!, planning, merge = true)
@@ -238,12 +247,12 @@ data class ShopDialog(val kind: String, val row: JsonObject? = null, val trip: S
     OutlinedTextField(name, { name = it }, label = { Text("Artikel") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
     if (name.isNotBlank() && selected == null) {
         for (p in searchProducts(products, name).take(6)) TextButton({ name = p.text("name"); chosen = chosen + p.text("id") }) { Text(p.text("name")) }
-        TextButton({ show(ShopDialog("product.create")) }, enabled = model.canEdit) { Text("Neuen Artikel anlegen") }
+        TextButton({ createProduct() }, enabled = model.canEdit) { Text("Neuen Artikel anlegen") }
     }
     OutlinedTextField(amount, { amount = it }, label = { Text("Menge (optional)") }, modifier = Modifier.fillMaxWidth(), singleLine = true,
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Done), keyboardActions = KeyboardActions(onDone = { add() }))
     Choice("Einheit", unit, commands.rows("units").filter { u -> selected?.getAsJsonArray("unit_ids")?.any { it.asString == u.text("id") } == true }.map { it.text("id") to it.text("symbol") }) { unit = it }
-    Button({ add() }, enabled = model.canEdit && selected != null, modifier = Modifier.fillMaxWidth()) { Text("Hinzufügen") }
+    Button({ add() }, enabled = model.canEdit && name.isNotBlank(), modifier = Modifier.fillMaxWidth()) { Text("Hinzufügen") }
     if (suggestions) Card {
         Column(Modifier.fillMaxWidth().padding(12.dp)) {
             Text("Vorschläge", fontWeight = FontWeight.Bold)
@@ -255,6 +264,13 @@ data class ShopDialog(val kind: String, val row: JsonObject? = null, val trip: S
             TextButton({ suggestions = false }) { Text("Vorschläge ausblenden") }
         }
     } else TextButton({ suggestions = true }) { Text("Vorschläge anzeigen") }
+    for (line in model.pendingProductLines.filter { it.store == store }) Card {
+        Column(Modifier.fillMaxWidth().padding(12.dp)) {
+            Text(line.name, style = MaterialTheme.typography.titleLarge)
+            Text(line.quantity?.let { "$it ${commands.entity("units", line.unit).text("symbol")}" } ?: "Menge offen")
+            Text("Ausstehend · noch nicht vom Server bestätigt")
+        }
+    }
     for (e in commands.planned(store).sortedBy { commands.name("products", it.text("product_id")).lowercase() }) Card {
         Column(Modifier.fillMaxWidth().padding(12.dp)) {
             Text(commands.name("products", e.text("product_id")), style = MaterialTheme.typography.titleLarge)

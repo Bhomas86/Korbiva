@@ -160,6 +160,43 @@ class NativeSyncTest {
         assertEquals(device, same.device); assertEquals(2L, same.nextSequence)
         assertArrayEquals(old.bytes, store.first(ns)!!.bytes)
     }
+    @Test fun productAndListBatchIsDurableAndReservesConsecutiveStableSequences() = runBlocking {
+        val c = ShoppingCommands(initial); val unit = c.rows("units").first().text("id")
+        val p = obj("product.create", "id" to freshId(), "name" to "Haferdrink", "unit_ids" to listOf(unit), "default_unit_id" to unit)
+        store.enqueueBatch(ns, productAndListEntry(p, null, "2.5", freshId(), c), initial.version)
+        val first = store.first(ns)!!; assertEquals(2, store.count(ns))
+        assertEquals(3L, store.identity(ns).nextSequence)
+        db.close(); reopen()
+        assertEquals(first.id, store.first(ns)!!.id); assertArrayEquals(first.bytes, store.first(ns)!!.bytes)
+        val saved = db.openHelper.readableDatabase.query("SELECT bytes FROM outbox ORDER BY sequence").use { cursor ->
+            val rows = mutableListOf<String>(); while (cursor.moveToNext()) rows.add(String(cursor.getBlob(0))); rows
+        }
+        assertEquals(p.text("id"), StrictJson.parse(saved[1]).getAsJsonObject("operation").text("product_id"))
+    }
+    @Test fun secondFailureRollsBackWholeBatchWithoutSequenceGap() = runBlocking {
+        try {
+            store.enqueueBatch(ns, listOf(obj("product.create", "name" to "New"), obj("entry.add", "large" to "x".repeat(17_000))), initial.version)
+            fail()
+        } catch (_: TestFailure) { }
+        assertEquals(0, store.count(ns)); assertEquals(1L, store.identity(ns).nextSequence)
+    }
+    @Test fun schemaOneMigrationKeepsUnclearOperationAndIdentity() = runBlocking {
+        val request = event(0).getAsJsonObject("request"); val bytes = request.toString().toByteArray()
+        db.close()
+        val file = File(directory, "legacy.sqlite3")
+        val schema = javaClass.classLoader!!.getResourceAsStream("de.korbiva.connectionbeta.SyncDatabase/1.json")!!.bufferedReader().use { StrictJson.parse(it.readText()) }.getAsJsonObject("database")
+        val old = android.database.sqlite.SQLiteDatabase.openOrCreateDatabase(file, null)
+        for (e in schema.getAsJsonArray("entities")) old.execSQL(e.asJsonObject.text("createSql").replace("\${TABLE_NAME}", e.asJsonObject.text("tableName")))
+        for (q in schema.getAsJsonArray("setupQueries")) old.execSQL(q.asString)
+        old.execSQL("INSERT INTO sync_identity VALUES (?,?,?)", arrayOf(ns, device, 2))
+        old.execSQL("INSERT INTO confirmed_snapshot VALUES (?,?,?)", arrayOf(ns, initial.raw, "etag"))
+        old.execSQL("INSERT INTO outbox VALUES (?,?,?,?,?,?,?)", arrayOf(request.text("operation_id"), ns, device, 1, bytes, "uploaded_unconfirmed", null))
+        old.version = 1; old.close()
+        db = Room.databaseBuilder(ApplicationProvider.getApplicationContext<Context>(), SyncDatabase::class.java, file.absolutePath).addMigrations(SyncDatabase.MIGRATION_1_2).build()
+        store = RoomSyncStore(db)
+        assertArrayEquals(bytes, store.first(ns)!!.bytes); assertEquals(2L, store.identity(ns).nextSequence)
+        assertEquals(initial.raw, store.cached(ns)!!.raw)
+    }
     @Test fun unknownServerSequenceCannotSilentlyAdvanceLocalCounter() = runBlocking {
         val changed = initial.json.deepCopy().apply { getAsJsonObject("processed_sequences").addProperty(device, 20) }
         try { store.accept(ns, Contract.snapshot(changed.toString()), null); fail() } catch (_: TestFailure) { }

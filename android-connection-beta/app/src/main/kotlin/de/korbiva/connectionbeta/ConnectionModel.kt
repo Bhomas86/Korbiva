@@ -29,6 +29,7 @@ class ConnectionModel(application: Application) : AndroidViewModel(application) 
     private var undoEpoch = 0L
     var undoProduct by mutableStateOf<String?>(null); private set
     private var reserving by mutableStateOf(false)
+    var pendingProductLines by mutableStateOf<List<ProductListLine>>(emptyList()); private set
     var pendingCount by mutableStateOf(0); private set
     var conflicts by mutableStateOf<List<SyncConflict>>(emptyList()); private set
     val canEdit: Boolean get() = foreground && online && !reserving && pendingCount == 0 && undoProduct == null && session?.let {
@@ -132,6 +133,7 @@ class ConnectionModel(application: Application) : AndroidViewModel(application) 
                         actualSnapshot = if (syncStore.count(ns) > 0) requests.withLock { pump.pump(ns) } else snapshot
                         actualEtag = syncStore.cached(ns)?.etag
                         pendingCount = syncStore.count(ns)
+                        pendingProductLines = pendingProductLines(syncStore.pending(ns), actualSnapshot)
                         conflicts = syncStore.conflicts(ns)
                     }
                     val next = original.copy(account = account, device = device, snapshot = actualSnapshot, etag = actualEtag, checked = Instant.now().toString())
@@ -183,7 +185,7 @@ class ConnectionModel(application: Application) : AndroidViewModel(application) 
         if (!foreground) return
         val old = session
         namespace?.let { ns -> scope.launch { syncStore.dropCache(ns) } }
-        namespace = null; pendingCount = 0; conflicts = emptyList(); shoppingTrip = null; cancelUndo()
+        namespace = null; pendingProductLines = emptyList(); pendingCount = 0; conflicts = emptyList(); shoppingTrip = null; cancelUndo()
         job?.cancel(); pending = null; waiting = false; online = false
         try { store.clear() } catch (_: Exception) {
             message = "Lokales Abmelden fehlgeschlagen. Bitte die App-Daten über Android entfernen."; return
@@ -201,18 +203,22 @@ class ConnectionModel(application: Application) : AndroidViewModel(application) 
             finally { busy = false }
         }
     }
-    fun submit(operation: JsonObject) {
-        if (!canEdit) { message = "Schreiben erst bei bestätigter Verbindung, freigeschaltetem Gerät und geklärter Outbox."; return }
+    fun submit(operation: JsonObject, onQueued: (Boolean) -> Unit = {}) = submitBatch(listOf(operation), onQueued)
+    fun submitBatch(operations: List<JsonObject>, onQueued: (Boolean) -> Unit = {}) {
+        if (!canEdit) { message = "Schreiben erst bei bestätigter Verbindung, freigeschaltetem Gerät und geklärter Outbox."; onQueued(false); return }
         val ns = namespace ?: return
         val snap = session?.snapshot ?: return
         reserving = true
         scope.launch {
             try {
-                syncStore.enqueue(ns, operation, snap.version)
+                syncStore.enqueueBatch(ns, operations, snap.version)
                 pendingCount = syncStore.count(ns)
+                pendingProductLines = pendingProductLines(syncStore.pending(ns))
                 message = "Änderung vorgemerkt – noch nicht fachlich bestätigt."
+                onQueued(true)
                 resume(force = true)
-            } catch (e: Exception) { failure(e) }
+            } catch (e: CancellationException) { throw e }
+            catch (e: Exception) { failure(e); onQueued(false) }
             finally { reserving = false }
         }
     }
