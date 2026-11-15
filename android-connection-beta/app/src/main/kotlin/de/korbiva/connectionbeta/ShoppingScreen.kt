@@ -43,7 +43,7 @@ data class ShopDialog(val kind: String, val row: JsonObject? = null, val trip: S
     }
 }
 
-@Composable fun ShoppingScreen(model: ConnectionModel, settings: () -> Unit) {
+@Composable fun ShoppingScreen(model: ConnectionModel, dark: Boolean, settings: () -> Unit) {
     val s = model.session ?: return
     val snapshot = s.snapshot ?: return
     val commands = ShoppingCommands(snapshot)
@@ -53,7 +53,7 @@ data class ShopDialog(val kind: String, val row: JsonObject? = null, val trip: S
     var cartOpen by rememberSaveable(page) { mutableStateOf(false) }
     var observedTrip by rememberSaveable(page) { mutableStateOf<String?>(null) }
     var historyFilter by rememberSaveable { mutableStateOf<String?>(null) }
-    val dark = MaterialTheme.colorScheme.background.red < .3f
+    val cardText = if (dark) Color(0xFFF0F5F1) else Color(0xFF17271D)
     val green = Color(0xFF126546)
     val mint = if (dark) Color(0xFF254839) else Color(0xFFD9F4E4)
     val yellow = if (dark) Color(0xFF5B481F) else Color(0xFFFFE6A5)
@@ -92,7 +92,7 @@ data class ShopDialog(val kind: String, val row: JsonObject? = null, val trip: S
                     val active = commands.rows("trips").filter { it.text("state") == "active" }
                     if (active.isNotEmpty()) {
                         Text("AKTUELLER EINKAUF", fontWeight = FontWeight.Bold)
-                        for (t in active) Card(colors = CardDefaults.cardColors(containerColor = yellow)) {
+                        for (t in active) Card(colors = CardDefaults.cardColors(containerColor = yellow, contentColor = cardText)) {
                             Column(Modifier.fillMaxWidth().padding(16.dp)) {
                                 Text("Gemeinsamer Einkauf läuft", fontWeight = FontWeight.Bold)
                                 Text(commands.name("stores", t.text("store_id")), style = MaterialTheme.typography.headlineSmall)
@@ -101,12 +101,12 @@ data class ShopDialog(val kind: String, val row: JsonObject? = null, val trip: S
                         }
                     }
                     Text("ALLGEMEIN", fontWeight = FontWeight.Bold)
-                    Card(Modifier.fillMaxWidth().clickable { navigate("prepare:general") }, colors = CardDefaults.cardColors(containerColor = mint)) {
+                    Card(Modifier.fillMaxWidth().clickable { navigate("prepare:general") }, colors = CardDefaults.cardColors(containerColor = mint, contentColor = cardText)) {
                         Column(Modifier.padding(18.dp)) { Text("Allgemeine Liste  ›", style = MaterialTheme.typography.titleLarge); Text("${commands.planned(null).map { it.text("product_id") }.distinct().size} Artikel offen") }
                     }
                     Text("DEINE GESCHÄFTE", fontWeight = FontWeight.Bold)
                     val pastels = if (dark) listOf(Color(0xFF254839), Color(0xFF51372F), Color(0xFF40324D)) else listOf(Color(0xFFE2F2E8), Color(0xFFFFEBE0), Color(0xFFF0EAFB))
-                    for ((index, e) in commands.rows("stores").sortedBy { it.text("name").lowercase() }.withIndex()) Card(colors = CardDefaults.cardColors(containerColor = pastels[index % 3])) {
+                    for ((index, e) in commands.rows("stores").sortedBy { it.text("name").lowercase() }.withIndex()) Card(colors = CardDefaults.cardColors(containerColor = pastels[index % 3], contentColor = cardText)) {
                         Row(Modifier.fillMaxWidth().padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
                             Text(e.text("name").take(2), Modifier.background(mint, RoundedCornerShape(12.dp)).padding(12.dp), fontWeight = FontWeight.Bold, fontSize = 22.sp)
                             Column(Modifier.weight(1f).clickable { navigate("prepare:${e.text("id")}") }.padding(12.dp)) {
@@ -146,9 +146,9 @@ data class ShopDialog(val kind: String, val row: JsonObject? = null, val trip: S
                             }
                         }
                         val purchased = commands.purchases(tid).groupBy { it.text("product_id") }
-                        Card(colors = CardDefaults.cardColors(containerColor = mint)) {
+                        Card(colors = CardDefaults.cardColors(containerColor = mint, contentColor = cardText)) {
                             Column(Modifier.fillMaxWidth().padding(12.dp)) {
-                                TextButton({ cartOpen = !cartOpen }) { CartIcon(green); Spacer(Modifier.width(10.dp)); Text("Einkaufswagen · ${purchased.size} Artikel  ${if (cartOpen) "⌃" else "⌄"}") }
+                                TextButton({ cartOpen = !cartOpen }) { CartIcon(if (dark) Color(0xFF8AD9B2) else green); Spacer(Modifier.width(10.dp)); Text("Einkaufswagen · ${purchased.size} Artikel  ${if (cartOpen) "⌃" else "⌄"}") }
                                 if (cartOpen) for ((product, parts) in purchased) {
                                     Text(commands.name("products", product), fontWeight = FontWeight.Bold); Text(commands.quantity(parts, purchased = true))
                                     Row {
@@ -165,7 +165,7 @@ data class ShopDialog(val kind: String, val row: JsonObject? = null, val trip: S
                     Choice("Geschäft", historyFilter, listOf(null to "Alle Geschäfte") + commands.rows("stores").map { it.text("id") to it.text("name") }) { historyFilter = it }
                     val trips = commands.rows("trips").filter { it.text("state") == "closed" && (historyFilter == null || it.text("store_id") == historyFilter) }.sortedByDescending { it.nullText("finished_at") }
                     if (trips.isEmpty()) Text("Noch keine abgeschlossenen Einkäufe.")
-                    for (t in trips) Card(Modifier.fillMaxWidth().clickable { navigate("detail:${t.text("id")}") }, colors = CardDefaults.cardColors(containerColor = mint)) {
+                    for (t in trips) Card(Modifier.fillMaxWidth().clickable { navigate("detail:${t.text("id")}") }, colors = CardDefaults.cardColors(containerColor = mint, contentColor = cardText)) {
                         Column(Modifier.padding(16.dp)) { Text(commands.name("stores", t.text("store_id")), style = MaterialTheme.typography.titleLarge); Text(t.nullText("finished_at") ?: ""); Text("${commands.purchases(t.text("id")).map { it.text("product_id") }.distinct().size} Artikel  ›") }
                     }
                 }
@@ -191,7 +191,7 @@ data class ShopDialog(val kind: String, val row: JsonObject? = null, val trip: S
                         }
                     }
                 }
-                else -> for (e in commands.rows("stores")) OutlinedButton({ shop(e.text("id")) }, Modifier.fillMaxWidth()) { CartIcon(green); Spacer(Modifier.width(10.dp)); Text(e.text("name")) }
+                else -> for (e in commands.rows("stores")) OutlinedButton({ shop(e.text("id")) }, Modifier.fillMaxWidth()) { CartIcon(if (dark) Color(0xFF8AD9B2) else green); Spacer(Modifier.width(10.dp)); Text(e.text("name")) }
             }
             if (!snapshot.deviceApproved(s.device, s.account.uid)) {
                 Text("Dieses Gerät ist noch nicht zum Bearbeiten freigeschaltet. Der bestätigte Bestand bleibt lesbar.", style = MaterialTheme.typography.bodySmall)
