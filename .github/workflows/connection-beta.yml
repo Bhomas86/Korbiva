@@ -1,0 +1,96 @@
+name: Korbiva T15 Android Beta
+
+on:
+  push:
+    branches: [beta/t15-connection]
+    paths:
+      - 'android-connection-beta/**'
+      - '.github/workflows/connection-beta.yml'
+  pull_request:
+    paths:
+      - 'android-connection-beta/**'
+      - '.github/workflows/connection-beta.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: t15-beta-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    if: github.event_name != 'pull_request' || github.head_ref != 'beta/t15-connection'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: android-connection-beta
+    env:
+      BETA_VERSION_CODE: ${{ github.run_number }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: 'platform-tools'
+      - name: Install pinned Android SDK
+        run: sdkmanager 'platforms;android-35' 'build-tools;35.0.0'
+      - name: Test, lint and build reconstructed read-only beta
+        run: ./gradlew --no-daemon --console=plain :app:testReleaseUnitTest :app:lintRelease :app:assembleRelease
+      - name: Verify installable APK and package test notes
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p ../beta-artifacts
+          cp app/build/outputs/apk/release/app-release.apk ../beta-artifacts/korbiva-t15-beta.apk
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs ../beta-artifacts/korbiva-t15-beta.apk > ../beta-artifacts/APK-SIGNATURE.txt
+          cp TESTANLEITUNG.md ../beta-artifacts/TESTANLEITUNG.md
+          cp RELEASE-NOTES.md ../beta-artifacts/RELEASE-NOTES.md
+          cd ../beta-artifacts
+          sha256sum korbiva-t15-beta.apk > korbiva-t15-beta.apk.sha256
+          printf 'source_commit=%s\nrun=%s\nversion_code=%s\napplication_id=de.korbiva.app.connectiontest.beta\nreconstruction=true\n' "$GITHUB_SHA" "$GITHUB_RUN_ID" "$BETA_VERSION_CODE" > BUILD-INFO.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: t15-beta-${{ github.run_id }}
+          path: beta-artifacts/
+          if-no-files-found: error
+          retention-days: 30
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: t15-checks-${{ github.run_id }}
+          path: |
+            android-connection-beta/app/build/test-results/testReleaseUnitTest/
+            android-connection-beta/app/build/reports/lint-results-release.*
+          if-no-files-found: ignore
+
+  publish-beta:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/beta/t15-connection'
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: t15-beta-${{ github.run_id }}
+          path: dist
+      - name: Publish private repository prerelease
+        working-directory: dist
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          BETA_TAG: t15-beta-${{ github.run_number }}
+        run: |
+          set -euo pipefail
+          sha256sum --check korbiva-t15-beta.apk.sha256
+          gh release create "$BETA_TAG" korbiva-t15-beta.apk korbiva-t15-beta.apk.sha256 APK-SIGNATURE.txt BUILD-INFO.txt TESTANLEITUNG.md \
+            --target "$GITHUB_SHA" --prerelease --title "Korbiva T-15 Beta ${{ github.run_number }} · Verbindungstest" --notes-file RELEASE-NOTES.md

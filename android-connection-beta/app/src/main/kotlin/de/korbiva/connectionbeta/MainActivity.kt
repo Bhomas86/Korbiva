@@ -1,0 +1,120 @@
+package de.korbiva.connectionbeta
+
+import android.content.Intent
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.lifecycle.ViewModelProvider
+import androidx.core.net.toUri
+
+class MainActivity : ComponentActivity() {
+    private lateinit var model: ConnectionModel
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        // Screenshots for guided testing remain possible; hide the task preview on supported OSs.
+        if (android.os.Build.VERSION.SDK_INT >= 33) setRecentsScreenshotEnabled(false)
+        model = ViewModelProvider(this)[ConnectionModel::class.java]
+        setContent { BetaApp(model) { address -> startActivity(Intent(Intent.ACTION_VIEW, address.toUri())) } }
+    }
+    override fun onStart() { super.onStart(); model.start() }
+    override fun onStop() { model.stop(); super.onStop() }
+}
+
+@Composable private fun BetaApp(model: ConnectionModel, openBrowser: (String) -> Unit) {
+    var server by rememberSaveable { mutableStateOf("") }
+    var folder by rememberSaveable { mutableStateOf("") }
+    var theme by rememberSaveable { mutableStateOf("System") }
+    var confirmLogout by remember { mutableStateOf(false) }
+    val dark = theme == "Dunkel" || theme == "System" && isSystemInDarkTheme()
+    val colors = if (dark) darkColorScheme(primary = Color(0xFF8AD9B2), background = Color(0xFF14221C))
+        else lightColorScheme(primary = Color(0xFF176343), background = Color(0xFFF7FAF5), secondaryContainer = Color(0xFFDFF1E5))
+    MaterialTheme(colorScheme = colors) {
+        Surface(Modifier.fillMaxSize()) {
+            Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing).imePadding()) {
+                Surface(color = Color(0xFF145D43), contentColor = Color.White) {
+                    Column(Modifier.fillMaxWidth().padding(20.dp)) {
+                        Text("Korbiva", fontSize = 30.sp, fontWeight = FontWeight.Bold)
+                        Text("Verbindungstest · Beta ${BuildConfig.VERSION_NAME}")
+                    }
+                }
+                Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                    Text("Mit deiner Nextcloud verbinden", style = MaterialTheme.typography.headlineSmall)
+                    Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer)) {
+                        Text("T-15 · Diese rekonstruierte Testversion prüft Anmeldung und Lesen. Einkaufsdaten bleiben unverändert.", Modifier.padding(16.dp))
+                    }
+                    val s = model.session
+                    if (s == null) {
+                        if (!model.waiting) {
+                            OutlinedTextField(server, { server = it }, label = { Text("Nextcloud-Adresse (HTTPS)") },
+                                placeholder = { Text("https://cloud.beispiel.de") }, modifier = Modifier.fillMaxWidth(), singleLine = true,
+                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri), enabled = !model.busy)
+                            OutlinedTextField(folder, { folder = it }, label = { Text("Freigegebener Syncordner") },
+                                supportingText = { Text("Relativ zum Dateienbereich dieses Kontos; enthält state/current.json.") },
+                                modifier = Modifier.fillMaxWidth(), singleLine = true, enabled = !model.busy)
+                            Button({ model.begin(server, folder, openBrowser) }, Modifier.fillMaxWidth().heightIn(min = 56.dp),
+                                enabled = !model.busy && server.isNotBlank() && folder.isNotBlank()) { Text("Mit Nextcloud anmelden") }
+                            Text("Die Anmeldung erfolgt im Browser. Diese App fragt kein Benutzerpasswort ab.")
+                        } else {
+                            Text("Anmeldung im Browser bestätigen, dann zu Korbiva zurückkehren.")
+                            OutlinedButton({ model.refresh() }, enabled = !model.busy) { Text("Bestätigung erneut prüfen") }
+                            TextButton({ model.cancelLogin() }) { Text("Anmeldung abbrechen") }
+                        }
+                    } else {
+                        Text(s.account.displayName, style = MaterialTheme.typography.titleLarge)
+                        Text("Konto: ${s.account.uid}")
+                        Text("Server: ${s.secret.base}", style = MaterialTheme.typography.bodySmall)
+                        Text("Syncordner: ${s.secret.folder}", style = MaterialTheme.typography.bodySmall)
+                        val snap = s.snapshot
+                        if (snap != null) {
+                            Card {
+                                Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    Text(if (model.online) "Bestätigter Serverstand" else "Gespeicherter Stand · möglicherweise veraltet", fontWeight = FontWeight.Bold)
+                                    Text("Version ${snap.version}")
+                                    Text("Letzte Prüfung: ${s.checked ?: "–"}", style = MaterialTheme.typography.bodySmall)
+                                    if (snap.isModelOne) {
+                                        Text("Dataset: ${snap.dataset}", style = MaterialTheme.typography.bodySmall)
+                                        val d = snap.data
+                                        Text("${d.getAsJsonArray("stores").size()} Geschäfte · ${d.getAsJsonArray("products").size()} Produkte")
+                                        Text("${d.getAsJsonArray("entries").count { it.isJsonObject && it.asJsonObject.get("removed") == com.google.gson.JsonPrimitive(false) }} offene Posten")
+                                        Text("Geschäfte: " + d.getAsJsonArray("stores").take(30).mapNotNull {
+                                            it.takeIf { x -> x.isJsonObject }?.asJsonObject?.get("name")?.takeIf { x -> x.isJsonPrimitive && x.asJsonPrimitive.isString }?.asString
+                                        }.joinToString(", "))
+                                    } else Text("Legacy-Modell · keine fachliche Einkaufsansicht freigegeben")
+                                    Text("Snapshot SHA-256 (zum Vergleich beider Handys):\n${snap.digest}", style = MaterialTheme.typography.bodySmall)
+                                }
+                            }
+                        }
+                        Button({ model.refresh() }, Modifier.fillMaxWidth().heightIn(min = 56.dp), enabled = !model.busy) { Text("Verbindung erneut prüfen") }
+                        OutlinedButton({ confirmLogout = true }, Modifier.fillMaxWidth().heightIn(min = 56.dp)) { Text("Dieses Gerät abmelden / Konto wechseln") }
+                    }
+                    if (model.busy) LinearProgressIndicator(Modifier.fillMaxWidth())
+                    Text(model.message, color = MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.bodyLarge)
+                    HorizontalDivider()
+                    Text("Darstellung", fontWeight = FontWeight.Bold)
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        for (choice in listOf("System", "Hell", "Dunkel")) FilterChip(selected = theme == choice, onClick = { theme = choice }, label = { Text(choice) })
+                    }
+                    Text("Automatisch nur im Vordergrund · Offline nur ansehen\nKeine Einkaufsaktionen, keine Presence, kein Hintergrunddienst.", style = MaterialTheme.typography.bodySmall)
+                }
+            }
+        }
+        if (confirmLogout) AlertDialog(onDismissRequest = { confirmLogout = false }, title = { Text("Nur dieses Gerät abmelden?") },
+            text = { Text("Lokale Kontodaten und Cache werden entfernt. Gemeinsame Einkaufsdaten bleiben auf Nextcloud. Der eigene App-Token wird nach Möglichkeit widerrufen.") },
+            confirmButton = { TextButton({ confirmLogout = false; server = ""; folder = ""; model.logout() }) { Text("Abmelden") } },
+            dismissButton = { TextButton({ confirmLogout = false }) { Text("Abbrechen") } })
+    }
+}
