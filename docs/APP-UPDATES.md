@@ -1,6 +1,6 @@
 # Korbiva: Strategie für App-Updates und den Übergang aus der Testphase
 
-Stand 15.11.2026. **Ausgearbeiteter Vorschlag zur Abstimmung und Umsetzung.** Dieser Bericht ändert weder App-Kennung/Signierung noch CI-Geheimnisse, APKs, Gerätefreigaben oder laufende Dienste. Die bereits gemeldeten drei UX-Korrekturen bleiben ein eigener Arbeitsstrang.
+Stand 15.11.2026. **Zur Umsetzung beim nächsten Update vom Nutzer angenommen; technische Einrichtung noch offen.** Der nummerierte [Arbeitsplan für das nächste Update](AP11-NAECHSTES-UPDATE.md) enthält Aufwand, Modellzuordnung und schrittweise zu klärende Fragen. Dieser Bericht ändert weder App-Kennung/Signierung noch CI-Geheimnisse, APKs, Gerätefreigaben oder laufende Dienste. Die bereits gemeldeten drei UX-Korrekturen bleiben ein eigener Arbeitsstrang.
 
 ## Ziel für Nutzer
 

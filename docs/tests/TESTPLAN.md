@@ -15,6 +15,10 @@ Lokaler Nachweis dieses Pakets: [164 Prüfungen bestanden](../test-results/test-
 
 Nach Ergänzung der Cloud-Fehlerbehandlung und des Modell-Labors: [aktueller Paketstand 186 Offline-Prüfungen bestanden](../test-results/model-lab-offline-2026-11-14.json). Historische Ergebnisse behalten ihren jeweiligen Code-/Prüfumfang; der neue lokale Erfolg ist kein ausgeführter Labor-Livetest.
 
+## Nächstes App-Update
+
+Der [nummerierte Umsetzungs- und Aufwandsplan](../AP11-NAECHSTES-UPDATE.md) ergänzt die gemeldeten UX-Punkte, dauerhafte Signierung/Updates und die einmalige Geräteübergabe. Das ist Planung für AP-11/AP-12, kein neuer bestandener Test. Offene Entscheidungen werden vor der abhängigen Implementierung einzeln geklärt. Historische Live-Nachweise und der Testkatalog bleiben erhalten.
+
 ## Einmal laden
 
 Im bereits angelegten Testworktree, ohne dessen lokale Änderungen zu überschreiben:

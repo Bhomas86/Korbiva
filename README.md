@@ -40,7 +40,8 @@ Die [sieben verlinkten HTML-Vorschauseiten](docs/ui-references/demo/README.md) z
 5. [Anmeldung, Langzeit-App-Token und Zugriffsrechte](docs/AUTHENTIFIZIERUNG.md)
 6. [Arbeitsanweisungen für Codex](AGENTS.md)
 7. [AP-10-Abschluss und Übergabe an AP-11](docs/ABSCHLUSS-AP10.md)
-8. [Vorschlag: dauerhafte App-Updates und Übergang aus der Test-App](docs/APP-UPDATES.md)
+8. [Dauerhafte App-Updates und Übergang aus der Test-App](docs/APP-UPDATES.md)
+9. [Nächstes Update: nummerierter Aufwand, Modell und offene Fragen](docs/AP11-NAECHSTES-UPDATE.md)
 
 ## Technische Richtung (verbindlich ab 13.11.2026)
 
