@@ -90,6 +90,25 @@ Die Updateprobe fügt nur auf der zweiten DB-Kopie die vorgeschlagenen Handyzuor
 
 Soll-Ausgabe: `passed=true`, `action="plan-phones"`, `proposed_phones=2`, `cloud_snapshot_matches=true`, `backup_verified=true`, `rehearsal_passed=true`, weiterhin `phone_acl_verified=false`, `deployment_performed=false`, `app_write_ready=false`. Die vorgeschlagenen UID-/Gerätepaare werden nur privat im Plan gespeichert, nicht im normalen JSON-Bericht ausgegeben. Die Sichtbarkeit mit dem Worker-Konto beweist **noch nicht** die effektiven Rechte der Handy-Konten. Deren ACL-Prüfung und die Freigabe für einen konkret geprüften Start folgen separat. Keinen Entwurf von Hand auf `allow_writes=true` umstellen und keine der DB-Kopien als neuen unabhängigen Writer einsetzen.
 
+## 5. Wirksame Rechte der geplanten Handys lesend prüfen
+
+Nach erfolgreichem `plan-phones` und ohne den Entwurf oder die Originaldatenbank zu ändern:
+
+```bash
+sudo -v
+python3 tools/ap11_phone_acl.py --use-sudo
+```
+
+`sudo -v` bestätigt lokal das Linux-Administratorpasswort für die anschließend nichtinteraktiven Prüfaufrufe. Es wird kein neues Nextcloud-App-Passwort benötigt. Der Helfer nutzt den vorhandenen privaten Handyplan, prüft dessen Herkunft, die unveränderte Original-DB, dieselben Writer-/Clientsperren, einen identischen Cloud-Snapshot und leere neue Inboxes. Die Groupfolder-ID wird über verifizierte DAV-Metadaten des bestehenden Labor-Mounts ermittelt, nicht aus einer geratenen Nummer oder einer allgemeinen Ordnerliste.
+
+Danach erfolgen genau 27 **lesende** Aufrufe `sudo -n -u www-data -- /usr/bin/php /var/www/nextcloud/occ groupfolders:permissions ... --user ... --test`: neun Ziele für drei Konten. Geprüft werden Root, Inbox-/Receipt-Container, State-Ordner/Snapshot und beide neuen Inbox-/Receipt-Paare. Kein setzender ACL-Befehl, kein PUT/DELETE/MKCOL und kein Workerstart. Die festen Pfade und der Benutzer `www-data` entsprechen der bereits geprüften LXC-Betriebsumgebung; bei Abweichung nicht eigenmächtig andere privilegierte Befehle ausprobieren.
+
+Rolle A ist derselbe vertrauenswürdige ACL-Verwalter wie im ursprünglichen Laborplan (auf diesem Betreiber-LXC Thomas), Rolle B das zweite neue Handykonto (Bejaz), Rolle worker das über OCS bestätigte Dienstkonto. Die bestehende ausschließlich lesende Fremdsicht-Ausnahme des ACL-Verwalters bleibt erhalten; fremdes Schreiben, Löschen und Weiterteilen wird nicht dadurch erlaubt. Bei verborgenen Ressourcen entscheidet die effektive serverseitige ACL-Prüfung, nicht ein HTTP 404.
+
+Der Bericht enthält Zielrollen und effektive/erwartete Rechte, keine Zugangsdaten, privaten Serverpfade oder Konto-UIDs. Ein privater, an den Handyplan gebundener Ergebnisbericht wird unter `acl-check/run.json` im Handyplan-Verzeichnis gespeichert. Fehlerhafte Rechte werden nur gemeldet, nicht automatisch geändert. Bei erfolgreicher Prüfung: `passed=true`, `phone_acl_verified=true`, weiterhin `deployment_performed=false` und `app_write_ready=false`. Die geprüfte Aussage ist **wirksame serverseitige ACL-Metadaten**; echte negative HTTP-Schreibproben und Geräteabnahme sind damit noch nicht durchgeführt. Die ursprünglichen historischen T09-Ergebnisse gelten nicht automatisch für neue Geräte/Konten.
+
+Sechs zusätzliche automatisierte Fälle prüfen die vollständige reine Lesematrix, unerlaubtes fremdes Erstellen, fehlende Administratorleserechte, geänderte DB/Konfiguration, einen während der Prüfung geänderten Cloud-Snapshot und den privaten Ergebnisnachweis. Erst nach dem tatsächlichen Bericht wird der konkrete neue Worker-Start vorbereitet.
+
 ## Danach noch gezielt vorzubereiten/freizugeben
 
 1. Cloud-Snapshot und lokale Labor-DB auf identisches Dataset und bestätigten Stand abgleichen; die lokale Vorbereitung beweist keine leere Cloud-Inbox oder vollständige Publikation.
