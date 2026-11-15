@@ -79,3 +79,20 @@ class PresenceTests(unittest.TestCase):
         self.assertEqual(self.data('presence'), [])
         self.assertEqual(self.data('purchased_entries'), purchases)
         self.assertEqual(self.heartbeat()['code'], 'TRIP_NOT_ACTIVE')
+
+    def test_binding_before_catalog_activation_is_published_in_same_commit(self):
+        from worker.engine import sqlite_db, canonical
+        from pathlib import Path
+        db = sqlite_db(Path(self.tmp.name)/'preactivation.sqlite3')
+        try:
+            configure_owners(db, {ident(94): 'user-prebound'})
+            self.assertEqual(state(db)['state_version'], 0)
+            envelope = dict(schema_version=1, device_id=ident(94), sequence=1, operation_id=ident(9999),
+                client_created_at='2026-11-15T00:00:00Z', base_state_version=0,
+                operation=dict(type='catalog.activate', expected_state_version=0))
+            receipt, _ = process(db, canonical(envelope), ident(94), 1, ident(9999))
+            self.assertEqual(receipt['status'], 'applied')
+            marker = next(r for r in state(db)['data']['history'] if r['record_type']=='dataset')
+            self.assertEqual(marker['device_owners'][ident(94)], 'user-prebound')
+            self.assertEqual(state(db)['state_version'], 1)
+        finally: db.close()

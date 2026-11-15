@@ -142,6 +142,7 @@ def execute(db, op):
             unit_quantity(db, product, unit, qty)
             if scope == 'store': get(db, 'stores', store)
         db.execute('UPDATE domain_settings SET active=1 WHERE id=1')
+        publish_device_bindings(db)
         return 1
     raise DomainRejection('UNSUPPORTED_OPERATION')
 
@@ -412,16 +413,21 @@ def configure_owners(db, owners):
             db.execute('INSERT OR IGNORE INTO device_owners VALUES(?,?)',(device,owner))
         # Explicit operator configuration publishes the trusted binding. This is
         # versioned; adding metadata must never alter a same-version snapshot.
-        if owners and active(db):
-            marker = objects(db, 'metadata')[0]
-            updated = dict(marker, client_protocol=1, capabilities=['presence.v1'],
-                           device_owners=dict(db.execute('SELECT device_id,uid FROM device_owners ORDER BY device_id')))
-            if updated != marker:
-                put(db, 'metadata', updated)
-                db.execute('UPDATE metadata SET state_version=state_version+1 WHERE singleton=1')
+        if publish_device_bindings(db):
+            db.execute('UPDATE metadata SET state_version=state_version+1 WHERE singleton=1')
         db.execute('COMMIT')
     except Exception:
         db.execute('ROLLBACK');raise
+
+
+def publish_device_bindings(db):
+    owners = dict(db.execute('SELECT device_id,uid FROM device_owners ORDER BY device_id'))
+    if not owners or not active(db): return False
+    marker = objects(db, 'metadata')[0]
+    updated = dict(marker, client_protocol=1, capabilities=['presence.v1'], device_owners=owners)
+    if updated == marker: return False
+    put(db, 'metadata', updated)
+    return True
 
 
 def presence(db, op, device, actor):
