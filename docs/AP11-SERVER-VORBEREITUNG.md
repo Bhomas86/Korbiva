@@ -109,6 +109,35 @@ Die Terminalausgabe enthält Prüfanzahlen und nur bei Abweichungen Zielrollen s
 
 Sechs zusätzliche automatisierte Fälle prüfen die vollständige reine Lesematrix, unerlaubtes fremdes Erstellen, fehlende Administratorleserechte, geänderte DB/Konfiguration, einen während der Prüfung geänderten Cloud-Snapshot und den privaten Ergebnisnachweis. Erst nach dem tatsächlichen Bericht wird der konkrete neue Worker-Start vorbereitet.
 
+## 6. Konkrete Aktivierung erst nach Freigabe
+
+Der Betreiber hat inzwischen auch den wirksamen Rechtecheck erfolgreich zurückgemeldet: 27 von 27 Ziele, keine Abweichungen. Das ist eine Metadatenprüfung, keine vollständige negative HTTP-Schreib-/Geräteabnahme. Die vorbereitete Aktivierung ist ein neuer Vordergrundprozess für den bestehenden Laborbestand, keine Umkonfiguration des getrennten laufenden systemd-Dienstes.
+
+Lokale Vorschau, ohne Netzwerk oder Credentials:
+
+```bash
+python3 tools/ap11_phone_worker.py preview
+```
+
+Der Helfer prüft den privaten, an den Handyplan gebundenen Rechtebericht und die Datenbank. Es entstehen keine neue DB, Aktivierungsdatei oder Cloud-Schreibanfrage. Bei Erststart müssen Dataset, Zustand und Journal exakt zum Plan passen.
+
+**Erst nach ausdrücklicher Freigabe der schreibenden Laboraktivierung:**
+
+```bash
+sudo -v
+python3 tools/ap11_phone_worker.py run --enable-writes --use-sudo
+```
+
+Der Start nutzt das vorhandene Dienst-Credential ausschließlich im Speicher. Er hält Labor-/Client-Sperren und eine eigene Aktivierungssperre; der unveränderte Dienstcode übernimmt die kanonische DB-Writer-Sperre und die komplette Fachverarbeitung. Cloud-Dataset, Version und ACKs dürfen dem lokalen Bestand nicht voraus sein. Alle 27 effektiven Rechte werden vor dem Start erneut lesend geprüft. Der ursprüngliche Laborplan bleibt unverändert, und der neue `worker.toml`-Entwurf bleibt auf `allow_writes=false`; nur die explizit freigegebene Prozesskonfiguration wird im Speicher schreibend gestellt.
+
+Konkrete Wirkung beim bestätigten Ausgangsstand: Die **Original-Labor-DB** erhält zusätzlich die zwei neuen Geräte-/UID-Bindungen. Alte Geräte-Owner, ACKs und das bestehende Journal mit 42 Operationen bleiben erhalten. Der Capability-Marker wird dadurch voraussichtlich einmalig von Version 36 auf 37 fortgeschrieben und der verifizierte Snapshot in denselben Fachtest-Mount publiziert. Danach verarbeitet dieser Prozess neue Aufträge der beiden neuen Handy-Inboxes, erzeugt Receipts und bereinigt verifiziert verarbeitete Inboxdateien nach dem bestehenden Worker-Vertrag. Keine neue unabhängige DB und kein Zurücksetzen der vorhandenen Daten. Worker-Snapshot-/Receipt-PUTs und gegebenenfalls Inbox-DELETEs sind tatsächliche Cloud-Schreibzugriffe; deshalb ist dieser Schritt keine bloße Vorbereitung.
+
+Vor dem ersten DB-Commit wird der Aktivierungsnachweis privat unter `activation/run.json` gespeichert. Nach einem Abbruch wird **derselbe Run-Befehl** verwendet; keine neue Planung/Sicherung erzeugen und keinen Codehash ändern. Der Wiederanlauf prüft weiter dasselbe Dataset, unveränderte historische Journalzeilen gegen die verifizierte Sicherung, erhaltene alte Owner, monotone ACKs und Version sowie die unveränderte neue UID-Zuordnung. Nach einem Crash zwischen Bindungs-COMMIT und Snapshot publiziert er denselben Stand ohne erneuten Versionssprung. Bereits wartende neue Aufträge dürfen nur beim gebundenen Wiederanlauf verarbeitet werden; beim Erststart sind die Inboxes weiterhin leer erforderlich.
+
+Der Vordergrundprozess muss während der Handytests weiterlaufen. Mit Strg+C geordnet beenden und auf die Eingabeaufforderung warten. Ein SSH-Abbruch kann den Prozess beenden; derselbe gebundene Wiederanlauf ist dann vorgesehen. Kein systemctl enable/restart, keine systemd-Installation und keine automatische Umschaltung. Der alte getrennte Dienst bleibt durch den Helfer unverändert. Niemals die Prüfdatenbank `rehearsal.sqlite3` starten oder eine ältere Sicherung auf einen bereits fortgeschriebenen Cloud-Stand zurückrollen.
+
+Sieben zusätzliche Tests prüfen die lokale Vorschau, Freigabeschalter/gebundenen Rechtebericht, den tatsächlichen Dienstlauf mit derselben DB, alte Owner/Journal, idempotenten Wiederanlauf, Abbrüche vor dem Commit und nach Commit vor Publikation sowie den Stopp bei neuerem Cloud-Stand oder verändertem historischem Journal.
+
 ## Danach noch gezielt vorzubereiten/freizugeben
 
 1. Cloud-Snapshot und lokale Labor-DB auf identisches Dataset und bestätigten Stand abgleichen; die lokale Vorbereitung beweist keine leere Cloud-Inbox oder vollständige Publikation.
