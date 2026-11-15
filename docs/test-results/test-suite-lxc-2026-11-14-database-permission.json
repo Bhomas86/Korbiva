@@ -1,0 +1,26 @@
+{
+  "phase": "current",
+  "status": "not-passed",
+  "result": {
+    "test": "korbiva-live-inbox-replay",
+    "passed": false,
+    "app_write_ready": false,
+    "resume_same_run": true,
+    "service_actions": [],
+    "client_deletes": 0,
+    "error_code": "PermissionError",
+    "error_type": "PermissionError",
+    "failed_stage": "sqlite.read_snapshot",
+    "errno": 13,
+    "upload_attempted_this_invocation": false,
+    "filesystem": {
+      "configuration": {"exists": true, "mode": "0644", "owned_by_current_user": false, "readable": true, "writable": false},
+      "database": {"inspectable": false, "error_type": "PermissionError", "errno": 13},
+      "database_parent": {"exists": true, "mode": "0700", "owned_by_current_user": false, "readable": false, "writable": false, "searchable": false},
+      "run_directory": {"exists": true, "mode": "0700", "owned_by_current_user": true, "readable": true, "writable": true, "searchable": true},
+      "run_record": {"exists": false}
+    }
+  },
+  "app_write_ready": false,
+  "prior_checks": "Readiness and copy-test reports are retained; not rerun automatically"
+}

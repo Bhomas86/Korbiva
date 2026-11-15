@@ -1,0 +1,21 @@
+{
+  "test": "korbiva-parallel-lab-offline",
+  "status": "passed",
+  "tests": 77,
+  "new_parallel_tests": 17,
+  "modules": [
+    "tools.tests.test_parallel_lab",
+    "tools.tests.test_model_lab",
+    "tools.tests.test_worker_inbox_probe",
+    "tools.tests.test_test_suite"
+  ],
+  "failures": [],
+  "errors": [],
+  "live_requests": 0,
+  "service_actions": [],
+  "pinned_lab_files_unchanged": true,
+  "existing_client_library_unchanged": true,
+  "live_parallel_evidence": false,
+  "app_write_ready": false,
+  "scope": "Temporary SQLite with real mutation engine and synthetic DAV clients; no live Nextcloud evidence"
+}

@@ -1,0 +1,37 @@
+{
+  "status": "not-passed",
+  "offline": {
+    "phase": "offline",
+    "status": "passed",
+    "groups": {
+      "worker-core": {"status": "passed", "tests": 109, "failures": [], "errors": [], "skipped": []},
+      "process-crash": {"status": "passed", "tests": 4, "failures": [], "errors": [], "skipped": []},
+      "load-backup-restore": {"status": "passed", "tests": 3, "failures": [], "errors": [], "skipped": []},
+      "contract": {"status": "passed", "tests": 8, "failures": [], "errors": [], "skipped": []},
+      "diagnostics": {"status": "passed", "tests": 40, "failures": [], "errors": [], "skipped": []}
+    },
+    "tests": 164,
+    "live_requests": 0,
+    "service_actions": [],
+    "app_write_ready": false,
+    "scope": "Temporary SQLite, disk-only fake DAV, synthetic HTTP fixtures and SIGKILL children; no live evidence"
+  },
+  "current": {
+    "phase": "current",
+    "status": "not-passed",
+    "result": {
+      "test": "korbiva-live-inbox-replay",
+      "passed": false,
+      "app_write_ready": false,
+      "resume_same_run": true,
+      "service_actions": [],
+      "client_deletes": 0,
+      "error_code": "PermissionError"
+    },
+    "app_write_ready": false,
+    "prior_checks": "Readiness and copy-test reports are retained; not rerun automatically"
+  },
+  "all_acceptance_passed": false,
+  "app_write_ready": false,
+  "pending": "Isolated live-model, operator, Android and release cases remain separate"
+}

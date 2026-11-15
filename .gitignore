@@ -1,4 +1,6 @@
 # Gradle files
+__pycache__/
+*.py[cod]
 .gradle/
 build/
 .kotlin/

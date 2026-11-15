@@ -135,6 +135,8 @@ def run_once(db, transport, clock=lambda: datetime.datetime.now(datetime.timezon
         acknowledged.append((device, filename, raw, rec))
     # Never rewrite current.json on an idle poll: Nextcloud creates versions
     # on PUT and an unmodified daemon would otherwise write ~29,000/day.
+    from worker.domain import expire_presence
+    expire_presence(db, clock())
     projection = state(db)
     remote_projection = (
         {k: v for k, v in remote_state.items() if k != "generated_at"}
