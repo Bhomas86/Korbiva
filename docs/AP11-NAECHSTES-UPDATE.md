@@ -28,13 +28,13 @@ Geschätzte **aktive Entwicklungs-/Prüfzeit**, keine feste Echtzeitzusage. Zeit
 | AP-11-U02 | Regulärer Release-Build mit endgültiger App-ID, steigenden Codes, geschützter GitHub-Release-Pipeline, Signatur-/Versionsprüfung und fehlersicherem Abbruch ohne Schlüssel. PR-Builds getrennt ohne dauerhaftes Signiergeheimnis | 4–6 h | Nach U01; bisher nur Konzept |
 | AP-11-U03 | Hauptmenü Hell/Dunkel lesbar: konsistente Grundfläche und Inhaltsfarben auf mint-/pastell-/gelben Karten; freigegebene Gestaltung erhalten | 1–2 h | Ursache geprüft, unveröffentlichter Entwurf vorhanden |
 | AP-11-U04 | Neuer Produktdialog übernimmt eingegebenen Namen; Mengen-/Einheitenentwurf bleibt erhalten; Speichern führt nachvollziehbar zurück in die Listenplanung | 0,5–1 h | Verhalten F03 entschieden; Entwurf abschließend prüfen |
-| AP-11-U05 | Mehrere Artikel und unabhängige Planungsänderungen ohne Warten auf jeden Server-ACK. Dauerhafte lokale Aufträge mit stabilen IDs/Bytes, sichtbares „ausstehend“, geordnete Übertragung, Wiederanlauf, erkennbare Ablehnung und gesicherte Abhängigkeiten beim neuen Produkt | 8–16 h | Verhaltensfrage F04 vor endgültiger Umsetzung; vorhandener Entwurf unvollständig abgenommen |
+| AP-11-U05 | Mehrere Artikel und unabhängige Planungsänderungen ohne Warten auf jeden Server-ACK. Dauerhafte lokale Aufträge mit stabilen IDs/Bytes, sichtbares „ausstehend“, geordnete Übertragung, Wiederanlauf, erkennbare Ablehnung und gesicherte Abhängigkeiten beim neuen Produkt | 12–24 h | F04 entschieden: auch dieselbe ausstehende Zeile sofort ändern/entfernen; Entwurf dafür erweitern und prüfen |
 | AP-11-U06 | Übergreifender Nachweis: Migration erhält Identität/Outbox; schnelle Erfassung, Neustart, Netzabbruch und Konflikte; zwei dauerhaft gleich signierte APKs werden tatsächlich übereinander installiert | 4–8 h | Nach U02–U05; zusätzlich echte Geräte nötig |
 | AP-12-U07 | Erste dauerhafte Beta verteilen, alte Outbox klären, einmalig neue App-Geräteordner/UID-Zuordnung und Rechte prüfen, Serverbestand vergleichen, beide Handys abnehmen. Bisherige App erst danach ablösen | 2–4 h | Nach allen vorigen Paketen und konkreter Übergabe-/Releasefreigabe |
 
-**Summe: 21,5–41 aktive Stunden, ungefähr 3–6 Entwicklungstage.** Bei erstmaliger Schlüssel-/CI-Einrichtung und noch ungeklärter Bedienung ist die obere Hälfte realistischer als eine Punktzusage. Die bisher genannte Schätzung von 2–3 Tagen bezog sich auf die drei UX-Punkte; die dauerhafte Releasebasis und der einmalige Geräteübergang kommen hinzu. Bereits begonnener Code kann Aufwand reduzieren, muss aber noch gegen den geklärten Zielablauf geprüft werden.
+**Summe nach Entscheidung F04: 25,5–49 aktive Stunden, ungefähr 4–7 Entwicklungstage.** Bei erstmaliger Schlüssel-/CI-Einrichtung und noch ungeklärter Bedienung ist die obere Hälfte realistischer als eine Punktzusage. Die bisher genannte Schätzung von 2–3 Tagen bezog sich auf die drei UX-Punkte; die dauerhafte Releasebasis und der einmalige Geräteübergang kommen hinzu. Bereits begonnener Code kann Aufwand reduzieren, muss aber noch gegen den geklärten Zielablauf geprüft werden.
 
-Wenn F04 bereits vollständig editierbare/entfernbare noch ausstehende Zeilen verlangt, zusätzlich **4–8 h** für dauerhafte Entwürfe/Abhängigkeiten, Zustandswechsel vor/nach Upload und passende Recoverytests einplanen. Dann Gesamtrahmen etwa 25,5–49 h. Kein stilles Ausweiten zu allgemeinen Offline-Eingaben.
+F04 ist entschieden: Ausstehende Zeilen müssen sofort editierbar und entfernbar sein. Die dafür veranschlagten **zusätzlichen 4–8 h** für dauerhafte Folgeänderungen/Abhängigkeiten und Recoverytests sind jetzt in U05 und der Gesamtsumme enthalten, nicht zusätzlich aufzuschlagen. Das ist keine Erweiterung zu allgemeinen Offline-Eingaben.
 
 ## Bereits festgelegt – nicht erneut abfragen
 
@@ -46,8 +46,9 @@ Wenn F04 bereits vollständig editierbare/entfernbare noch ausstehende Zeilen ve
 6. Beta-Download zunächst als geprüfte APK, normale Android-Installationsbestätigung. Ein automatischer Hintergrund-Updater/Store ist nicht Voraussetzung dieses Updates.
 7. Schlüsselverwahrung ausdrücklich entschieden: geschützte GitHub-Secrets für Release-Builds; Passwortmanager für die dauerhafte Sicherung von Keystore und Zugangsdaten. Noch kein Schlüssel erzeugt und noch keine Secrets hinterlegt.
 8. Beim Speichern eines fehlenden Produkts wird es direkt mit der zuvor eingegebenen Menge/Einheit auf die aktuelle Liste gesetzt. Kein zweites „Hinzufügen“ verlangen; Name und Mengenentwurf gehen beim Dialogwechsel nicht verloren.
+9. Auch dieselbe noch unbestätigte Zeile muss sofort änderbar und entfernbar sein. Keine Sperre dieses Postens bis zur Serverbestätigung als Endlösung.
 
-## Entscheidungen und offene Fragen – nächster Schritt F04, danach technische Einrichtung F02
+## Entscheidungen und offene Fragen – Bedienung F03/F04 entschieden; nächster Schritt technische Einrichtung F02
 
 ### F01: Schlüsselverwahrung – entschieden
 
@@ -61,9 +62,19 @@ Vor der eigentlichen Schlüsselerzeugung noch den geeigneten Einrichtungsrechner
 
 Der Nutzer hat ausdrücklich entschieden: Die schon eingegebenen Daten übernehmen; nach Bestätigung im Produktdialog Produkt **und den gewünschten Listenposten** gemeinsam dauerhaft vormerken. Der Artikel steht direkt mit eingegebener Menge/Einheit auf der aktuellen Liste; danach ist die Eingabe für den nächsten Artikel frei. Kein erneutes Eingeben des Namens und kein zweiter Klick auf „Hinzufügen“. Die fachliche Serverbestätigung bleibt vom lokalen Vormerken getrennt sichtbar. Abhängige Schritte und Fehler müssen korrekt behandelt werden: Scheitert die Produktanlage, darf kein scheinbar bestätigter Listenposten übrigbleiben und der Eingabeinhalt muss nachvollziehbar erhalten bleiben.
 
-### F04: Weiterbearbeitung noch ausstehender Zeilen
+### F04: Weiterbearbeitung noch ausstehender Zeilen – entschieden
 
-Mindestens verlangt: verschiedene Artikel schnell nacheinander erfassen, ohne globale Warte-Sperre. Zu klären ist das Verhalten beim erneuten Ändern/Löschen **derselben noch unbestätigten Zeile**. Variante 1: diese konkrete Zeile bis zur Bestätigung kenntlich sperren, andere Artikel weiter erfassen. Variante 2: dieselbe Zeile sofort weiter bearbeiten; daraus dauerhafte, sauber abhängige Folgeänderungen bilden. Bereits hochgeladene Auftragsbytes dürfen dabei niemals geändert werden. Variante 2 ist umfangreicher; ein bloßes Entfernen der globalen Sperre genügt für keine der Varianten.
+Der Nutzer hat ausdrücklich die sofortige Bearbeitung und Entfernung **derselben noch unbestätigten Zeile** gewählt. Weitere Artikel können ebenfalls ohne globale Warte-Sperre erfasst werden. Die Oberfläche zeigt den zuletzt lokal gewünschten Zustand und kennzeichnet weiterhin, was noch nicht serverbestätigt ist.
+
+Für die Implementierung und Abnahme verbindlich:
+
+- Noch nicht übertragene lokale Entwürfe und bereits eingefrorene/übertragene Aufträge unterscheiden. Bereits vergebene Operation-IDs/Sequenzen und unveränderliche Bytes nicht nachträglich umschreiben, verwerfen oder unter neuer Identität wiederholen.
+- Erneute Mengenänderung/Entfernung dauerhaft mit der vorigen Änderung verknüpfen; auch nach App-Neustart oder verlorener Uploadantwort darf keine Aktion verlorengehen oder doppelt wirken.
+- Scheitert eine vorausgesetzte Produkt-/Listenanlage, abhängige Aktionen nicht als erfolgreich anzeigen; Inhalt und Konflikt verständlich erhalten. Keine stillschweigende neue Verknüpfung zu einem fremden Produkt/Posten.
+- Andere Geräteänderungen weiterhin mit Revisions-/Konfliktregeln behandeln. Ein neuer bestätigter Stand darf nicht bloß als Vorwand dienen, alte absolute Eingaben ungeprüft mit frischen Guards zu überschreiben.
+- Testfälle: hinzufügen → Menge ändern; hinzufügen → entfernen; mehrfach ändern → entfernen; neuer Artikel samt Listenposten → sofort ändern; Neustart/Netzabbruch während dieser Folgen; gleichzeitige Änderung am zweiten Handy.
+
+Der bereits begonnene einfache Queue-Entwurf muss entsprechend erweitert werden; der bisherige Ansatz, nur andere Artikel freizugeben und denselben Posten zu sperren, erfüllt die Entscheidung nicht. Die Zusatzzeit ist in U05 enthalten.
 
 ### F05: konkreter Übergabezeitpunkt
 
@@ -71,7 +82,7 @@ Erst wenn Build, Schlüssel und Prüfungen fertig sind: Zeitpunkt für die einma
 
 ## Umsetzungsschritte nach der Klärung
 
-1. Die verbleibende Bedienungsfrage F04 klären; F03 ist bereits entschieden. Damit sind Zielablauf und Umfang der schnellen Eingaben festgelegt.
+1. Die Entscheidungen F03/F04 bei der Umsetzung anwenden; beide Bedienungsfragen sind geklärt und werden nicht erneut gestellt.
 2. Die technische Einrichtung F02 auf Basis der bereits festgelegten Verwahrung durchführen; U01/U02 bis zum prüfbaren Releasepfad umsetzen. U03/U04 als kleine UI-Änderungen und U05 als eigenes Paket für die Daten-/Sync-Änderungen fertigstellen. Noch keine ungetestete Endnutzer-APK verteilen.
 3. Featuretests und danach U06 ausführen. Insbesondere dürfen lokale Entwürfe nie als Serverbestätigung erscheinen; Ablehnungen müssen den betroffenen Artikel nennen und die Eingabe nachvollziehbar erhalten. Keine ID-/Sequenz-Neuvergabe beim Wiederanlauf.
 4. Erste dauerhaft signierte Beta mit festem Code und dokumentiertem Zertifikat bauen; Installations-Update mit einer zweiten ebenso signierten Fassung prüfen. Das ist getrennt vom einmaligen Wechsel der heutigen Test-App.
