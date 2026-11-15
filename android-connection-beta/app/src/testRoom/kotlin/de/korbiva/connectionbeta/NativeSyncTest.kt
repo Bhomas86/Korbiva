@@ -187,8 +187,11 @@ class NativeSyncTest {
         val schema = javaClass.classLoader!!.getResourceAsStream("de.korbiva.connectionbeta.SyncDatabase/1.json")!!.bufferedReader().use { StrictJson.parse(it.readText()) }.getAsJsonObject("database")
         val old = android.database.sqlite.SQLiteDatabase.openOrCreateDatabase(file, null)
         for (e in schema.getAsJsonArray("entities")) old.execSQL(e.asJsonObject.text("createSql").replace("\${TABLE_NAME}", e.asJsonObject.text("tableName")))
+        for (e in schema.getAsJsonArray("entities")) for (index in e.asJsonObject.getAsJsonArray("indices")) {
+            old.execSQL(index.asJsonObject.text("createSql").replace("\${TABLE_NAME}", e.asJsonObject.text("tableName")))
+        }
         for (q in schema.getAsJsonArray("setupQueries")) old.execSQL(q.asString)
-        old.execSQL("INSERT INTO sync_identity VALUES (?,?,?)", arrayOf(ns, device, 2))
+        old.execSQL("INSERT INTO sync_identity VALUES (?,?,?)", arrayOf<Any?>(ns, device, 2))
         old.execSQL("INSERT INTO confirmed_snapshot VALUES (?,?,?)", arrayOf(ns, initial.raw, "etag"))
         old.execSQL("INSERT INTO outbox VALUES (?,?,?,?,?,?,?)", arrayOf(request.text("operation_id"), ns, device, 1, bytes, "uploaded_unconfirmed", null))
         old.version = 1; old.close()

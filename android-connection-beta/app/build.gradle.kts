@@ -24,7 +24,10 @@ android {
         }
     }
     buildFeatures { compose = true; buildConfig = true }
-    testOptions { unitTests.isIncludeAndroidResources = true }
+    testOptions {
+        unitTests.isIncludeAndroidResources = true
+        unitTests.all { it.testLogging.exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL }
+    }
     sourceSets.getByName("test").resources.srcDir("../../contracts/sync-v1")
     sourceSets.getByName("test").resources.srcDir("schemas")
     if (roomIntegrationTests) sourceSets.getByName("test").java.srcDir("src/testRoom/kotlin")
