@@ -19,3 +19,7 @@ Bei ausdrücklicher Quellauswahl dürfen `trip.buy_partial.source_amounts` und `
 Ein Merge oder ein Offline-Test verändert keine laufende Laborinstanz. Die neue Capability-/Geräteprojektion wird erst bei ausdrücklich aktualisiertem und konfiguriertem Testworker verfügbar. Ein alter Worker bleibt für Android lesbar und gibt die neue Schreiboberfläche nicht frei. Vor Live-Einsatz: eigenen App-Geräteordner provisionieren, effektive create-only-/read-only-ACLs und OCS-Zuordnung prüfen, vorhandene DB sichern und den separaten Laborcodeplan kontrolliert aktualisieren. Keine aktiven Labordateien/IDs zurücksetzen.
 
 Keine automatischen Nextcloud-Aktionen, kein Produktionsstart und keine Bereinigung. Echte Android-Zweigeräte-/Netzwerk-/Recoveryprüfungen bleiben AP-12/T-10/T-16. Presence-Journale und Receipts unterliegen weiterhin der noch festzulegenden Retention; kein unbestätigtes Löschen.
+
+## Bestehenden Betreiberbestand vorbereiten
+
+Die bestätigten getrennten Dienst-/Laborpfade, die lokale Vorprüfung sowie die verifizierte Sicherung und Updateprobe auf einer Kopie sind in [AP11-SERVER-VORBEREITUNG.md](AP11-SERVER-VORBEREITUNG.md) beschrieben. Das neue Werkzeug ändert keine alte Codebindung, startet keinen Worker und liest kein App-Passwort. Gerätefreischaltung und Cloud-Abgleich folgen nach dem tatsächlichen Vorprüfbericht.
