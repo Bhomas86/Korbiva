@@ -14,6 +14,8 @@ Der Worker entfernt abgelaufene oder zu geschlossenen Trips gehörige Einträge 
 
 ## Betrieb und verbleibende Nachweise
 
+Bei ausdrücklicher Quellauswahl dürfen `trip.buy_partial.source_amounts` und `trip.return_partial.source_amounts` für einen unbezifferten Anteil `null` tragen: dies bedeutet genau diesen Anteil vollständig kaufen/zurückgeben, niemals eine erfundene Menge 1. Bezifferte Anteile verlangen weiterhin eine positive, höchstens verfügbare Decimal-Menge. Sämtliche Gruppen-/Quellrevisionsprüfungen bleiben erhalten.
+
 Ein Merge oder ein Offline-Test verändert keine laufende Laborinstanz. Die neue Capability-/Geräteprojektion wird erst bei ausdrücklich aktualisiertem und konfiguriertem Testworker verfügbar. Ein alter Worker bleibt für Android lesbar und gibt die neue Schreiboberfläche nicht frei. Vor Live-Einsatz: eigenen App-Geräteordner provisionieren, effektive create-only-/read-only-ACLs und OCS-Zuordnung prüfen, vorhandene DB sichern und den separaten Laborcodeplan kontrolliert aktualisieren. Keine aktiven Labordateien/IDs zurücksetzen.
 
 Keine automatischen Nextcloud-Aktionen, kein Produktionsstart und keine Bereinigung. Echte Android-Zweigeräte-/Netzwerk-/Recoveryprüfungen bleiben AP-12/T-10/T-16. Presence-Journale und Receipts unterliegen weiterhin der noch festzulegenden Retention; kein unbestätigtes Löschen.

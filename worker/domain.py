@@ -220,8 +220,8 @@ def session(db, op):
             for e in selected:
                 if amounts is not None and e['entry_id'] not in amounts: continue
                 qty = decimal_value(e['quantity'],allow_none=True)
-                bought = qty if amounts is None else decimal_value(amounts[e['entry_id']])
-                if amounts is not None and (qty is None or bought>qty): raise DomainRejection('INVALID_QUANTITY')
+                bought = qty if amounts is None else decimal_value(amounts[e['entry_id']], allow_none=True)
+                if amounts is not None and ((qty is None)!=(bought is None) or qty is not None and bought>qty): raise DomainRejection('INVALID_QUANTITY')
                 remaining = None if qty is None or bought==qty else qty-bought
                 db.execute('UPDATE entries SET quantity=?,removed=?,revision=revision+1 WHERE entry_id=?',
                            (str_decimal(remaining),int(remaining is None),e['entry_id']))
@@ -244,7 +244,7 @@ def session(db, op):
                 selected=[p for p in live if p['id'] in amounts]; purchase_guard(selected)
             for p in selected:
                 qty=decimal_value(p['quantity'],allow_none=True)
-                returned=decimal_value(amounts[p['id']],allow_none=kind=='trip.undo_group')
+                returned=decimal_value(amounts[p['id']],allow_none=True)
                 if (qty is None)!=(returned is None) or (qty is not None and returned>qty): raise DomainRejection('INVALID_QUANTITY')
                 origin=next((e for e in entries(db) if e['entry_id']==p['source_entry_id']),None)
                 lifecycle=next((e for e in objects(db,'entry_lifecycle') if e['id']==p['source_entry_id']),None)
