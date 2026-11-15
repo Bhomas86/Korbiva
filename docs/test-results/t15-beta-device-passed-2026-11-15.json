@@ -1,0 +1,81 @@
+{
+  "schema_version": 1,
+  "test": "T-15",
+  "title": "Rekonstruierte Verbindungsbeta: Anmeldung und lesende Kontotrennung",
+  "reported_on": "2026-11-15",
+  "status": "passed",
+  "verification_source": "explicit_user_report",
+  "user_confirmation": "Alle acht Schritte mit beiden Handys",
+  "release": {
+    "tag": "t15-beta-5",
+    "source_commit": "696d739dbdc311acc90e568530f2031556cb0198",
+    "application_id": "de.korbiva.app.connectiontest.beta",
+    "version_name": "0.1.0-t15-beta",
+    "apk_sha256": "a69de70607bce7f7fa4b4fb59215d09fa105e009d6eeef800ffaed6d25d0fb3d",
+    "reconstructed": true
+  },
+  "devices": {
+    "count": 2,
+    "models_and_os_versions": "Nicht separat im Ergebnisbericht angegeben; Zielgeräte im Testplan S10/Android 12 und S25/Android 17. Tatsächliche Geräte-/OS-Versionen nicht zusätzlich verifiziert."
+  },
+  "cases": [
+    {
+      "id": "A",
+      "title": "Browseranmeldung mit Konto A",
+      "status": "passed"
+    },
+    {
+      "id": "B",
+      "title": "Browseranmeldung mit Konto B und Vergleich des gemeinsamen Bestands",
+      "status": "passed"
+    },
+    {
+      "id": "C",
+      "title": "App beenden und erneut öffnen",
+      "status": "passed"
+    },
+    {
+      "id": "D",
+      "title": "Offline und gespeicherten Stand prüfen",
+      "status": "passed"
+    },
+    {
+      "id": "E",
+      "title": "Verbindung wiederherstellen und Vordergrundabgleich prüfen",
+      "status": "passed"
+    },
+    {
+      "id": "F",
+      "title": "Dieses Gerät abmelden, anderes Gerät und Serverbestand erhalten",
+      "status": "passed"
+    },
+    {
+      "id": "G",
+      "title": "Kontowechsel ohne alte Profil-/Datenreste",
+      "status": "passed"
+    },
+    {
+      "id": "H",
+      "title": "Ausgewählten Gerätetoken widerrufen und Fehlerverhalten prüfen",
+      "status": "passed"
+    }
+  ],
+  "screenshot_observation": {
+    "confirmed_server_state": true,
+    "state_version": 36,
+    "stores": 5,
+    "products": 3,
+    "open_entries": 2,
+    "read_only_connection_confirmed": true,
+    "note": "Ein Screenshot bestätigt den lesenden Fachzugriff auf einem Gerät. Die übrigen Schritte sowie der Zweigeräteumfang sind durch die ausdrückliche Nutzerrückmeldung belegt. Private Serveradresse, Syncordner, Konto- und Dataset-IDs sowie das Originalbild werden nicht veröffentlicht."
+  },
+  "limits": [
+    "Nutzerbericht, keine durch Codex beobachtete vollständige Geräteausführung.",
+    "Ergebnis gilt für die rekonstruierte T-15-Beta; keine Gleichsetzung mit der früheren AP-10/AP-11-APK.",
+    "Keine vollständige AP-10-Paketabnahme ohne Paketcheckliste und vollständigen ursprünglichen Android-Stand.",
+    "Native Einkaufs-Schreibintegration, persistente Outbox, Presence, T-10/T-16 und vollständige AP-11/AP-12-Abnahme bleiben separat offen.",
+    "Ein exakter Netzwerkverkehrsnachweis für Hintergrundfreiheit wurde nicht zusätzlich vorgelegt.",
+    "T-17-Update-/Signaturkontinuität ist durch diesen Test nicht nachgewiesen."
+  ],
+  "next_step": "Bestandenen T-15-Gerätenachweis bei weiterer AP-10/AP-11-Arbeit berücksichtigen; keine routinemäßige Wiederholung der abgeschlossenen acht Schritte."
+}
