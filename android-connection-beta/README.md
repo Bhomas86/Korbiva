@@ -1,3 +1,9 @@
+# Korbiva Android: AP-11-Entwicklungsstand
+
+Der aktuelle Quellstand entwickelt die geprüfte AP-10-Verbindungsbeta zur nativen Einkaufs-App weiter: **[Umfang, Prüfungen und verbleibende Arbeiten](../docs/AP11-NATIVE-INTEGRATION.md)**. Eigene Installation `de.korbiva.app.ap11.dev`; die bisherige T15-Beta wird dadurch nicht ersetzt. Der neue Workflow `ap11-android.yml` baut Entwicklungsartefakte einschließlich Room-Neustarttests, ohne automatisches Release oder Deployment.
+
+Die folgenden Angaben dokumentieren ausschließlich den historischen T15-Release-Stand `t15-beta-5`, nicht den aktuellen AP-11-Quellstand.
+
 # Korbiva: rekonstruierte T-15-Verbindungsbeta
 
 Neue, begrenzte native Kotlin-/Compose-Testapp vom 15.11.2026. **Keine Wiederherstellung der ursprünglichen AP-10/AP-11-APK.** Deren vollständiger Quellcode war in keinem der zwölf vorhandenen GitHub-Branches enthalten. Referenzen: `docs/ANDROID-BUILD.md`, `docs/tests/ANDROID-ABNAHME.md` und T-15 im Testkatalog auf `test/worker-domain-preview`, Commit `5ec6e0b`.

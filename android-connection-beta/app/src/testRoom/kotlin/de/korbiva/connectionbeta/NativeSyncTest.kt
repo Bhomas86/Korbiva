@@ -1,0 +1,176 @@
+package de.korbiva.connectionbeta
+
+import android.content.Context
+import androidx.room.Room
+import androidx.test.core.app.ApplicationProvider
+import com.google.gson.*
+import kotlinx.coroutines.runBlocking
+import org.junit.*
+import org.junit.Assert.*
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.SQLiteMode
+import java.io.File
+import java.io.IOException
+import java.nio.file.Files
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [31], manifest = Config.NONE)
+@SQLiteMode(SQLiteMode.Mode.NATIVE)
+class NativeSyncTest {
+    private lateinit var directory: File
+    private lateinit var db: SyncDatabase
+    private lateinit var store: RoomSyncStore
+    private lateinit var fixture: JsonObject
+    private lateinit var initial: Snapshot
+    private lateinit var device: String
+    private val ns = "artificial-account-and-dataset-a"
+    @Before fun setup() = runBlocking {
+        fixture = javaClass.classLoader!!.getResourceAsStream("native-worker-scenarios.json")!!.bufferedReader().use { StrictJson.parse(it.readText()) }
+        device = fixture.text("device_id")
+        initial = Contract.snapshot(fixture.getAsJsonObject("initial").toString())
+        directory = Files.createTempDirectory("korbiva-room-test").toFile()
+        reopen()
+        store.attach(ns, device, initial, "initial-etag")
+        Unit
+    }
+    private fun reopen() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        db = Room.databaseBuilder(context, SyncDatabase::class.java, File(directory, "queue.sqlite3").absolutePath).build()
+        store = RoomSyncStore(db)
+    }
+    @After fun cleanup() { db.close(); directory.deleteRecursively() }
+    private fun event(index: Int) = fixture.getAsJsonArray("events")[index].asJsonObject
+    private suspend fun enqueue(index: Int, version: Long): OutboxItem {
+        val request = event(index).getAsJsonObject("request")
+        return store.enqueue(ns, request.getAsJsonObject("operation"), version, request.text("operation_id"), request.text("client_created_at"))
+    }
+    private inner class Server : SyncTransport {
+        var current = initial
+        var receiptsVisible = true
+        var snapshotVisible = true
+        var lostReply = false
+        var ackOnly = false
+        var forgedReceipt: String? = null
+        var calls = 0
+        var puts = 0
+        val files = mutableMapOf<String, ByteArray>()
+        val receipts = mutableMapOf<String, String>()
+        override suspend fun snapshot(previous: Snapshot?, etag: String?): Pair<Snapshot, String?> {
+            calls++
+            val value = if (snapshotVisible) current else initial
+            return Contract.snapshot(value.raw, previous) to "etag-${value.version}"
+        }
+        override suspend fun inspect(item: OutboxItem): ByteArray? { calls++; return files[item.id] }
+        override suspend fun receipt(item: OutboxItem): String? { calls++; return if (receiptsVisible) forgedReceipt ?: receipts[item.id] else null }
+        override suspend fun submit(item: OutboxItem) {
+            calls++; puts++
+            val e = fixture.getAsJsonArray("events").map { it.asJsonObject }.single { it.getAsJsonObject("request").text("operation_id") == item.id }
+            assertEquals(e.getAsJsonObject("request").getAsJsonObject("operation"), StrictJson.parse(String(item.bytes)).getAsJsonObject("operation"))
+            if (ackOnly) {
+                val raw = initial.json.deepCopy(); raw.getAsJsonObject("processed_sequences").addProperty(device, item.sequence)
+                current = Contract.snapshot(raw.toString())
+            } else {
+                current = Contract.snapshot(e.getAsJsonObject("snapshot").toString())
+                receipts[item.id] = e.getAsJsonObject("receipt").toString()
+            }
+            if (lostReply) { lostReply = false; throw IOException("artificial lost response") }
+        }
+    }
+    private fun engine(server: SyncTransport, foreground: () -> Boolean = { true }) = SyncEngine(store, server, foreground) { it.deviceApproved(device, fixture.text("actor_uid")) }
+
+    @Test fun reservationAndExactBytesSurviveClosingAndReopeningRealRoomDatabase() = runBlocking {
+        val item = enqueue(0, initial.version)
+        db.close(); reopen()
+        val recovered = store.first(ns)!!
+        assertEquals(item.id, recovered.id); assertEquals(item.sequence, recovered.sequence)
+        assertArrayEquals(item.bytes, recovered.bytes)
+        assertEquals(device, store.identity(ns).device)
+        assertEquals(2L, store.identity(ns).nextSequence)
+    }
+    @Test fun failedReservationRollsBackSequenceAndOutboxTogether() = runBlocking {
+        try { store.enqueue(ns, obj("entry.add", "oversized" to "x".repeat(17_000)), initial.version); fail() } catch (_: TestFailure) { }
+        assertEquals(1L, store.identity(ns).nextSequence); assertEquals(0, store.count(ns))
+        try { enqueue(0, initial.version - 1); fail() } catch (_: TestFailure) { }
+        assertEquals(1L, store.identity(ns).nextSequence)
+    }
+    @Test fun lostUploadReplyResumesSameOperationAndDoesNotReapply() = runBlocking {
+        val item = enqueue(0, initial.version)
+        val server = Server().apply { lostReply = true }
+        try { engine(server).pump(ns); fail() } catch (_: IOException) { }
+        assertArrayEquals(item.bytes, store.first(ns)!!.bytes)
+        db.close(); reopen()
+        engine(server).pump(ns)
+        assertEquals(1, server.puts); assertEquals(0, store.count(ns))
+        assertEquals(2L, store.identity(ns).nextSequence)
+    }
+    @Test fun uploadAndAdvancedAckWithoutReceiptNeverMeanConfirmed() = runBlocking {
+        enqueue(0, initial.version)
+        val server = Server().apply { receiptsVisible = false; ackOnly = true }
+        engine(server).pump(ns); engine(server).pump(ns)
+        assertEquals(1, server.puts); assertEquals(1, store.count(ns))
+        assertEquals("uploaded_unconfirmed", store.first(ns)!!.status)
+    }
+    @Test fun receiptWithoutMatchingSnapshotSurvivesRestartAndWaits() = runBlocking {
+        enqueue(0, initial.version)
+        val server = Server().apply { snapshotVisible = false }
+        engine(server).pump(ns)
+        assertEquals("receipt_received", store.first(ns)!!.status)
+        db.close(); reopen(); server.snapshotVisible = true
+        engine(server).pump(ns)
+        assertEquals(1, server.puts); assertEquals(0, store.count(ns))
+    }
+    @Test fun workerVersionConflictBecomesVisibleWithoutBlockingNextSequence() = runBlocking {
+        val server = Server()
+        enqueue(0, initial.version); val after = engine(server).pump(ns)
+        enqueue(1, after.version); engine(server).pump(ns)
+        assertEquals(0, store.count(ns))
+        assertEquals("VERSION_CONFLICT", store.conflicts(ns).single().code)
+        assertEquals(3L, store.identity(ns).nextSequence)
+        assertEquals(after.data, Contract.snapshot(store.cached(ns)!!.raw).data)
+        enqueue(2, after.version); val bought = engine(server).pump(ns)
+        assertEquals(0, store.count(ns)); assertEquals(2, bought.data.getAsJsonArray("purchased_entries").size())
+    }
+    @Test fun conflictingExistingFileIsNeverOverwritten() = runBlocking {
+        val item = enqueue(0, initial.version)
+        val server = Server().apply { files[item.id] = "different bytes".toByteArray() }
+        try { engine(server).pump(ns); fail() } catch (_: TestFailure) { }
+        assertEquals(0, server.puts); assertArrayEquals(item.bytes, store.first(ns)!!.bytes)
+    }
+    @Test fun forgedReceiptCannotClearDurablePendingOperation() = runBlocking {
+        val item = enqueue(0, initial.version)
+        val server = Server().apply { forgedReceipt = event(0).getAsJsonObject("receipt").deepCopy().apply { addProperty("operation_id", "f".repeat(32)) }.toString() }
+        try { engine(server).pump(ns); fail() } catch (_: TestFailure) { }
+        assertEquals(item.id, store.first(ns)!!.id)
+    }
+    @Test fun foregroundBoundaryPreventsAnyNetworkCallAndKeepsQueue() = runBlocking {
+        enqueue(0, initial.version)
+        val server = Server()
+        try { engine(server) { false }.pump(ns); fail() } catch (_: TestFailure) { }
+        assertEquals(0, server.calls); assertEquals(1, store.count(ns))
+    }
+    @Test fun lostCacheAndDifferentAccountNeverResetOrMixPendingIdentity() = runBlocking {
+        val old = enqueue(0, initial.version)
+        store.dropCache(ns)
+        val b = "artificial-account-b"
+        store.attach(b, "e".repeat(32), initial, null)
+        assertNull(store.first(b)); assertEquals(1L, store.identity(b).nextSequence)
+        val same = store.attach(ns, "d".repeat(32), initial, null)
+        assertEquals(device, same.device); assertEquals(2L, same.nextSequence)
+        assertArrayEquals(old.bytes, store.first(ns)!!.bytes)
+    }
+    @Test fun unknownServerSequenceCannotSilentlyAdvanceLocalCounter() = runBlocking {
+        val changed = initial.json.deepCopy().apply { getAsJsonObject("processed_sequences").addProperty(device, 20) }
+        try { store.accept(ns, Contract.snapshot(changed.toString()), null); fail() } catch (_: TestFailure) { }
+        assertEquals(initial.raw, store.cached(ns)!!.raw); assertEquals(1L, store.identity(ns).nextSequence)
+    }
+    @Test fun boundUidIsRequiredForWriting() = runBlocking {
+        assertTrue(initial.deviceApproved(device, fixture.text("actor_uid")))
+        assertFalse(initial.deviceApproved(device, "other-user"))
+        enqueue(0, initial.version)
+        val server = Server()
+        try { SyncEngine(store, server, { true }, { false }).pump(ns); fail() } catch (_: TestFailure) { }
+        assertEquals(0, server.puts); assertEquals(1, store.count(ns))
+    }
+}

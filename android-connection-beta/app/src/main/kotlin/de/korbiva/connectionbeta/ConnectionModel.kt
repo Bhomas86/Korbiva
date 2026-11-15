@@ -11,6 +11,7 @@ import kotlinx.coroutines.sync.withLock
 import java.io.IOException
 import java.time.Instant
 import java.util.UUID
+import com.google.gson.JsonObject
 
 class ConnectionModel(application: Application) : AndroidViewModel(application) {
     private val store = EncryptedStore(application)
@@ -18,6 +19,21 @@ class ConnectionModel(application: Application) : AndroidViewModel(application) 
     private val requests = Mutex()
     @Volatile private var foreground = false
     private val client = NextcloudClient(HttpsWire { foreground })
+    private val database = SyncDatabase.open(application)
+    private val syncStore = RoomSyncStore(database)
+    private var namespace: String? = null
+    private var shoppingTrip: String? = null
+    private var presenceTrip: String? = null
+    private var presenceAt = 0L
+    private var undoJob: Job? = null
+    private var undoEpoch = 0L
+    var undoProduct by mutableStateOf<String?>(null); private set
+    var pendingCount by mutableStateOf(0); private set
+    var conflicts by mutableStateOf<List<SyncConflict>>(emptyList()); private set
+    val canEdit: Boolean get() = foreground && online && pendingCount == 0 && undoProduct == null && session?.let {
+        it.snapshot?.deviceApproved(it.device, it.account.uid) == true
+    } == true
+    val serverNowMillis: Long? get() = client.serverClock?.let { (server, at) -> server + (System.nanoTime() - at) / 1_000_000 }
     private var job: Job? = null
     private var pending: PendingLogin? = null
     private var pendingSince = 0L
@@ -39,6 +55,7 @@ class ConnectionModel(application: Application) : AndroidViewModel(application) 
     fun start() { foreground = true; resume() }
     fun stop() {
         foreground = false; job?.cancel(); job = null; online = false
+        cancelUndo()
     }
     private suspend fun <T> network(block: () -> T): T = requests.withLock {
         currentCoroutineContext().ensureActive()
@@ -101,10 +118,26 @@ class ConnectionModel(application: Application) : AndroidViewModel(application) 
                         throw TestFailure("Die Kontoidentität hat sich geändert. Lokale Daten wurden entfernt. Bitte neu anmelden.")
                     }
                     val (snapshot, etag) = network { client.read(original.secret, original.snapshot, original.etag, account.uid) }
-                    val next = original.copy(account = account, snapshot = snapshot, etag = etag, checked = Instant.now().toString())
+                    var actualSnapshot = snapshot
+                    var actualEtag = etag
+                    var device = original.device
+                    if (snapshot.isModelOne) {
+                        val ns = syncNamespace(original.secret, account.uid, snapshot.dataset!!)
+                        namespace = ns
+                        val identity = syncStore.attach(ns, device, snapshot, etag)
+                        device = identity.device
+                        val transport = NextcloudDavTransport(original.secret, account.uid, HttpsWire { foreground })
+                        val pump = SyncEngine(syncStore, transport, { foreground }, { it.deviceApproved(device, account.uid) })
+                        actualSnapshot = if (syncStore.count(ns) > 0) requests.withLock { pump.pump(ns) } else snapshot
+                        actualEtag = syncStore.cached(ns)?.etag
+                        pendingCount = syncStore.count(ns)
+                        conflicts = syncStore.conflicts(ns)
+                    }
+                    val next = original.copy(account = account, device = device, snapshot = actualSnapshot, etag = actualEtag, checked = Instant.now().toString())
                     store.save(next); session = next; online = true
-                    message = if (snapshot.isModelOne) "Verbindung bestätigt · gemeinsamer Bestand nur lesend" else
+                    message = if (pendingCount > 0) "Änderung übertragen oder noch ungeklärt – fachliche Bestätigung steht aus." else if (snapshot.isModelOne) "Verbindung bestätigt" else
                         "Verbindung bestätigt · Legacy-Bestand ohne Fachmodell 1. Nur Verbindungsmetadaten verfügbar."
+                    updatePresence(next)
                     retry = 5_000L
                 } catch (e: CancellationException) { throw e }
                 catch (e: Exception) {
@@ -122,15 +155,18 @@ class ConnectionModel(application: Application) : AndroidViewModel(application) 
         online = false
         when {
             e is HttpFailure && e.status == 401 -> {
+                namespace?.let { ns -> scope.launch { syncStore.dropCache(ns) } }
                 store.clear(); session = null; pending = null; waiting = false
                 message = "Anmeldung ungültig (HTTP 401). Lokale Kontodaten wurden entfernt. Bitte erneut anmelden."
             }
             e is HttpFailure && e.status == 403 -> {
+                namespace?.let { ns -> scope.launch { syncStore.dropCache(ns) } }
                 val s = session?.copy(snapshot = null, etag = null, checked = null)
                 if (s != null) { store.save(s); session = s }
                 message = "Zugriff verweigert (HTTP 403). Der lokale Daten-Cache wurde entfernt. Bitte Freigabe prüfen."
             }
             e is HttpFailure && e.status == 404 -> {
+                namespace?.let { ns -> scope.launch { syncStore.dropCache(ns) } }
                 // A previously readable DAV resource may now be hidden by ACLs.
                 val s = session?.copy(snapshot = null, etag = null, checked = null)
                 if (s != null) { store.save(s); session = s }
@@ -145,6 +181,8 @@ class ConnectionModel(application: Application) : AndroidViewModel(application) 
     fun logout() {
         if (!foreground) return
         val old = session
+        namespace?.let { ns -> scope.launch { syncStore.dropCache(ns) } }
+        namespace = null; pendingCount = 0; conflicts = emptyList(); shoppingTrip = null; cancelUndo()
         job?.cancel(); pending = null; waiting = false; online = false
         try { store.clear() } catch (_: Exception) {
             message = "Lokales Abmelden fehlgeschlagen. Bitte die App-Daten über Android entfernen."; return
@@ -162,5 +200,55 @@ class ConnectionModel(application: Application) : AndroidViewModel(application) 
             finally { busy = false }
         }
     }
-    override fun onCleared() { foreground = false; scope.cancel() }
+    fun submit(operation: JsonObject) {
+        if (!canEdit) { message = "Schreiben erst bei bestätigter Verbindung, freigeschaltetem Gerät und geklärter Outbox."; return }
+        val ns = namespace ?: return
+        val snap = session?.snapshot ?: return
+        scope.launch {
+            try {
+                syncStore.enqueue(ns, operation, snap.version)
+                pendingCount = syncStore.count(ns)
+                message = "Änderung vorgemerkt – noch nicht fachlich bestätigt."
+                resume(force = true)
+            } catch (e: Exception) { failure(e) }
+        }
+    }
+    fun clearConflicts() {
+        val ns = namespace ?: return
+        val seen = conflicts.map { it.id }
+        scope.launch { syncStore.clearConflicts(ns, seen); conflicts = syncStore.conflicts(ns) }
+    }
+    fun enterTrip(trip: String?) { if (shoppingTrip != trip) { shoppingTrip = trip; cancelUndo(); presenceAt = 0 } }
+    fun cancelUndo() { undoEpoch++; undoJob?.cancel(); undoJob = null; undoProduct = null }
+    fun checkAfterUndo(trip: String, product: String) {
+        if (undoProduct == product) { cancelUndo(); return }
+        if (!canEdit) return
+        val initial = session?.snapshot ?: return
+        val operation = ShoppingCommands(initial).check(trip, product)
+        undoProduct = product
+        val token = ++undoEpoch
+        undoJob = UndoWindow.start(scope, stillValid = {
+            val current = session?.snapshot
+            foreground && shoppingTrip == trip && current != null && runCatching { ShoppingCommands(current).check(trip, product) == operation }.getOrDefault(false)
+        }, commit = { undoProduct = null; submit(operation) }, aborted = {
+            message = "Vorgemerkter Kauf abgebrochen: Ansicht oder Artikelstand wurde geändert."
+        }, finished = { if (undoEpoch == token) { undoProduct = null; undoJob = null } })
+    }
+    private suspend fun updatePresence(s: SavedSession) {
+        val ns = namespace ?: return
+        val snap = s.snapshot ?: return
+        if (!foreground || undoProduct != null || !snap.deviceApproved(s.device, s.account.uid) || syncStore.count(ns) != 0) return
+        val activeTrip = shoppingTrip?.takeIf { wanted -> snap.data.getAsJsonArray("trips").any {
+            it.asJsonObject.get("id")?.asString == wanted && it.asJsonObject.get("state")?.asString == "active"
+        } }
+        if (activeTrip == null && presenceTrip == null) return
+        if (activeTrip == presenceTrip && System.nanoTime() - presenceAt < 15_000_000_000L) return
+        val id = activeTrip ?: presenceTrip ?: return
+        val initials = s.account.displayName.split(Regex("\\s+")).mapNotNull { it.firstOrNull { c -> c.isLetter() } }.take(2).joinToString("").ifEmpty { "K" }
+        val operation = JsonObject().apply { addProperty("type", "presence.update"); addProperty("trip_id", id); addProperty("active", activeTrip != null); addProperty("initials", initials) }
+        syncStore.enqueue(ns, operation, snap.version)
+        pendingCount = syncStore.count(ns)
+        presenceTrip = activeTrip; presenceAt = System.nanoTime()
+    }
+    override fun onCleared() { foreground = false; scope.cancel(); database.close() }
 }

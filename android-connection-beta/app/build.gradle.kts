@@ -2,16 +2,18 @@ plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
     id("org.jetbrains.kotlin.plugin.compose")
+    id("org.jetbrains.kotlin.kapt")
 }
+val roomIntegrationTests = providers.gradleProperty("roomIntegrationTests").orElse("true").get().toBooleanStrict()
 android {
     namespace = "de.korbiva.connectionbeta"
     compileSdk = 35
     defaultConfig {
-        applicationId = "de.korbiva.app.connectiontest.beta"
+        applicationId = "de.korbiva.app.ap11.dev"
         minSdk = 31
         targetSdk = 35
         versionCode = providers.environmentVariable("BETA_VERSION_CODE").orElse("1").get().toInt()
-        versionName = "0.1.0-t15-beta"
+        versionName = "0.2.0-ap11-dev"
     }
     buildTypes {
         release {
@@ -22,6 +24,9 @@ android {
         }
     }
     buildFeatures { compose = true; buildConfig = true }
+    testOptions { unitTests.isIncludeAndroidResources = true }
+    sourceSets.getByName("test").resources.srcDir("../../contracts/sync-v1")
+    if (roomIntegrationTests) sourceSets.getByName("test").java.srcDir("src/testRoom/kotlin")
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
@@ -34,5 +39,13 @@ dependencies {
     implementation("androidx.compose.material3:material3")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.7.3")
     implementation("com.google.code.gson:gson:2.11.0")
+    implementation("androidx.room:room-runtime:2.8.3")
+    implementation("androidx.room:room-ktx:2.8.3")
+    kapt("androidx.room:room-compiler:2.8.3")
     testImplementation("junit:junit:4.13.2")
+    if (roomIntegrationTests) {
+        testImplementation("org.robolectric:robolectric:4.14.1")
+        testImplementation("androidx.test:core:1.6.1")
+    }
 }
+kapt { arguments { arg("room.schemaLocation", "$projectDir/schemas") } }

@@ -1,0 +1,65 @@
+name: Korbiva AP11 Android Integration
+on:
+  pull_request:
+    paths:
+      - 'android-connection-beta/**'
+      - 'contracts/sync-v1/**'
+      - '.github/workflows/ap11-android.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  android:
+    if: github.event_name != 'pull_request' || github.head_ref == 'feature/ap11-native-sync'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    defaults:
+      run:
+        working-directory: android-connection-beta
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: 'platform-tools'
+      - run: sdkmanager 'platforms;android-35' 'build-tools;35.0.0'
+      - name: Full JVM and actual Room restart tests, lint, APK
+        run: ./gradlew --no-daemon --console=plain -ProomIntegrationTests=true :app:testReleaseUnitTest :app:lintRelease :app:assembleRelease
+      - name: Verify Room tests were executed
+        run: |
+          python3 - <<'PY'
+          import xml.etree.ElementTree as ET
+          from pathlib import Path
+          results = list(Path('app/build/test-results/testReleaseUnitTest').glob('TEST-*.xml'))
+          suites = [ET.parse(p).getroot() for p in results]
+          room = next(s for s in suites if s.attrib['name'].endswith('.NativeSyncTest'))
+          assert int(room.attrib['tests']) >= 12
+          assert int(room.attrib['failures']) == int(room.attrib['errors']) == int(room.attrib['skipped']) == 0
+          print(sum(int(s.attrib['tests']) for s in suites), 'tests; actual Room restart suite:', room.attrib['tests'])
+          PY
+      - name: Package development APK
+        run: |
+          mkdir -p ../ap11-artifacts
+          cp app/build/outputs/apk/release/app-release.apk ../ap11-artifacts/korbiva-ap11-dev.apk
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs ../ap11-artifacts/korbiva-ap11-dev.apk > ../ap11-artifacts/APK-SIGNATURE.txt
+          cp ../docs/AP11-NATIVE-INTEGRATION.md ../ap11-artifacts/
+          cd ../ap11-artifacts
+          sha256sum korbiva-ap11-dev.apk > korbiva-ap11-dev.apk.sha256
+          printf 'source_commit=%s\napplication_id=de.korbiva.app.ap11.dev\n' "$GITHUB_SHA" > BUILD-INFO.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ap11-development-${{ github.run_id }}
+          path: ap11-artifacts/
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ap11-checks-${{ github.run_id }}
+          path: |
+            android-connection-beta/app/build/test-results/testReleaseUnitTest/
+            android-connection-beta/app/build/reports/lint-results-release.*

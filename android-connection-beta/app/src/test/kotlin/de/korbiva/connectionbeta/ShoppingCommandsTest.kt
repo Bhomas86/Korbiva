@@ -1,0 +1,33 @@
+package de.korbiva.connectionbeta
+
+import com.google.gson.*
+import org.junit.Test
+import org.junit.Assert.*
+
+class ShoppingCommandsTest {
+    private fun fixture(): JsonObject = javaClass.classLoader!!.getResourceAsStream("native-worker-scenarios.json")!!.bufferedReader().use { StrictJson.parse(it.readText()) }
+    @Test fun checkUsesExactlyBothSourcesAndPreservesGuards() {
+        val f = fixture(); val c = ShoppingCommands(Contract.snapshot(f.getAsJsonObject("initial").toString()))
+        val trip = c.rows("trips").single(); val product = c.rows("products").single()
+        val op = c.check(trip.text("id"), product.text("id"))
+        assertEquals(2, op.getAsJsonObject("source_revisions").size())
+        assertEquals("3 l", c.quantity(c.open(trip.text("store_id"))))
+        val partial = c.allocate(trip.text("id"), product.text("id"), "2")
+        for (entry in c.open(trip.text("store_id"))) assertEquals("1", partial.get(entry.text("entry_id")).asString)
+    }
+    @Test fun commandsMatchActualWorkerFinishAndRestoreContracts() {
+        val events = fixture().getAsJsonArray("events")
+        val beforeFinish = ShoppingCommands(Contract.snapshot(events[2].asJsonObject.getAsJsonObject("snapshot").toString()))
+        val finish = events[3].asJsonObject.getAsJsonObject("request").getAsJsonObject("operation")
+        assertEquals(finish, beforeFinish.finish(finish.text("trip_id")))
+        val beforeRestore = ShoppingCommands(Contract.snapshot(events[3].asJsonObject.getAsJsonObject("snapshot").toString()))
+        val restore = events[4].asJsonObject.getAsJsonObject("request").getAsJsonObject("operation")
+        assertEquals(restore, beforeRestore.restore(restore.text("trip_id")))
+        val restored = events[4].asJsonObject.getAsJsonObject("snapshot").getAsJsonObject("data")
+        assertTrue(restored.getAsJsonArray("purchased_entries").all { it.asJsonObject.text("status") == "checked" })
+    }
+    @Test fun unknownQuantityIsNotOneAndInvalidInputCannotBecomeDelta() {
+        assertNull(quantityInput("")); assertEquals("2.5", quantityInput("2,50"))
+        for (input in listOf("0", "-1", "1e3", "1.0000001", "NaN")) assertThrows(TestFailure::class.java) { quantityInput(input) }
+    }
+}
