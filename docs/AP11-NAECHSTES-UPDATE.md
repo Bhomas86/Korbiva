@@ -106,3 +106,11 @@ Dieses spätere Paket wird vor seiner Umsetzung separat geschätzt und eingeplan
 ## Nachweise und Abschlussgrenzen
 
 Ein lokaler Build des begonnenen Entwurfs ist kein bestandener Migrations-, Schlüssel-, Update- oder Handynachweis. Zahlen aus bisherigen Worker-/Android-Tests behalten ihren jeweiligen Quell-/Prüfstand; sie werden nicht auf neue Queue-/Migrationstests umetikettiert. Dieses Planupdate führt keine neue Serveraktion, Gerätefreischaltung oder APK-Veröffentlichung durch. AP-11/AP-12 bleiben bis zur dokumentierten jeweiligen Abnahme offen.
+
+## Aktueller Paketstand: gebündelt in PR #18
+
+Nutzerauftrag: verbleibende Hinweise/Korrekturen mit hoher Gedankenstufe bearbeiten und alle AP11-Änderungen in PR #18 bündeln. Kleine Änderungen erzeugen keine eigenen PRs. Actions nur gezielt zum Paketabschluss oder bei notwendigem externen Test, nicht je Zwischenpush. Verbindlich in AGENTS.md ergänzt.
+
+Dunkelmodus, Namens-/Listenübergabe, dauerhafte weiterbearbeitbare Vormerkungen sowie die permanente Releasekonfiguration sind implementiert. Die einmalige echte Schlüssel-/GitHub-Secret-Einrichtung und Sicherung im persönlichen Passwortmanager müssen mit dem Betreiber durchgeführt werden; bis dahin kann kein echter dauerhaft signierter Release veröffentlicht werden. Der lokale Signierpfad wird ausschließlich mit einem wegwerfbaren synthetischen Testschlüssel geprüft. Die Anleitung steht in releases/DAUERHAFTE-BETA.md. Neue Geräteordner und Handyabnahme erfolgen erst mit dieser geprüften dauerhaften Beta, nicht mit Review-Artefakten.
+
+Die alten Teil-PRs werden nach Prüfung ihrer vollständigen Übernahme geschlossen; PR #18 richtet sich gegen main. Der Paketabschluss benötigt noch den gezielten Room-/CI-Nachweis und die spätere echte Geräte-/Updateabnahme. Keine vollständige AP11-/AP12-Abnahme allein durch Code- oder Offline-Tests. Metrische Vorbelegungen bleiben wie vereinbart später.

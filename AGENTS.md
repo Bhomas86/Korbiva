@@ -53,3 +53,9 @@ Native Android-Einkaufsapp mit gemeinsam genutzter Nextcloud-Datenhaltung für z
 - **Kein Umbau des freigegebenen UI-Designs**. Eingefrorene Bereiche und Vereinbarungen zu zusammengefassten Artikeln, Einkaufswagen, gemeinsamen Trips, Archiv und Restore aus den bestehenden UX-Dokumenten haben weiterhin Priorität.
 - Der Backend-/Worker-Strang ist **separat** (`docs/WORKER-SERVICE-KONZEPT.md`); noch kein produktives Deployment. Nur der Worker darf in lokale serverseitige SQLite-DB schreiben. Der bisherige Pilot unter PR #5 bleibt ein begrenzter Versuch, nicht das Android-Datenformat.
 - Sicherheitsnachweis vor produktivem Betrieb: die Freigaben müssen pro Gerät/Benutzer Schreibrechte auf Inbox **und** Lese- vs. Schreibrechte für Snapshots/Receipts differenzieren. Ein frei beschreibbarer gemeinsamer Pilotordner bietet **keinen** belastbaren Urhebernachweis.
+
+## Verbindliche Ergänzung: Pakete und Actions (Nutzerauftrag 15.11.2026)
+
+- Kleine Korrekturen und Erweiterungen innerhalb eines Arbeitspakets sammeln. Keine neuen PRs für jede Einzeländerung; größere zusammenhängende Pakete wie AP-11/AP-12 bilden die PR-Grenze. Die aktuellen AP-11-Arbeiten werden in PR #18 zusammengeführt. Dieser ausdrückliche Nutzerauftrag ersetzt die frühere Forderung nach getrennten Worker-/Android-PRs für dieses Paket; die technischen Komponenten bleiben getrennt.
+- GitHub Actions sind limitiert: lokale geeignete Prüfungen zuerst; keine automatischen vollständigen Builds bei jedem Zwischenstand. Actions am Ende eines Arbeitspakets oder gezielt bei sinnvoller/notwendiger Prüfung (z.B. lokal nicht ausführbare Room-/Android-Prüfungen). Anlass und Umfang benennen; keine unnötigen Wiederholungsläufe.
+- Aufwand bedeutet qualitative Komplexität und Gedankenstufe gering/mittel/hoch, keine Stunden-/Tagesschätzungen. Für das verbleibende zusammenhängende Paket ist Gedankenstufe hoch beauftragt.

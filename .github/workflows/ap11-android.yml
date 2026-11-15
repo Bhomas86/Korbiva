@@ -1,10 +1,8 @@
 name: Korbiva AP11 Android Integration
 on:
   pull_request:
-    paths:
-      - 'android-connection-beta/**'
-      - 'contracts/sync-v1/**'
-      - '.github/workflows/ap11-android.yml'
+    types: [ready_for_review]
+
   workflow_dispatch:
 permissions:
   contents: read
@@ -40,19 +38,19 @@ jobs:
           results = list(Path('app/build/test-results/testReleaseUnitTest').glob('TEST-*.xml'))
           suites = [ET.parse(p).getroot() for p in results]
           room = next(s for s in suites if s.attrib['name'].endswith('.NativeSyncTest'))
-          assert int(room.attrib['tests']) >= 15
+          assert int(room.attrib['tests']) >= 17
           assert int(room.attrib['failures']) == int(room.attrib['errors']) == int(room.attrib['skipped']) == 0
           print(sum(int(s.attrib['tests']) for s in suites), 'tests; actual Room restart suite:', room.attrib['tests'])
           PY
       - name: Package development APK
         run: |
           mkdir -p ../ap11-artifacts
-          cp app/build/outputs/apk/release/app-release.apk ../ap11-artifacts/korbiva-ap11-dev.apk
-          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs ../ap11-artifacts/korbiva-ap11-dev.apk > ../ap11-artifacts/APK-SIGNATURE.txt
+          cp app/build/outputs/apk/release/app-release.apk ../ap11-artifacts/korbiva-review.apk
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs ../ap11-artifacts/korbiva-review.apk > ../ap11-artifacts/APK-SIGNATURE.txt
           cp ../docs/AP11-NATIVE-INTEGRATION.md ../ap11-artifacts/
           cd ../ap11-artifacts
-          sha256sum korbiva-ap11-dev.apk > korbiva-ap11-dev.apk.sha256
-          printf 'source_commit=%s\napplication_id=de.korbiva.app.ap11.dev\n' "$GITHUB_SHA" > BUILD-INFO.txt
+          sha256sum korbiva-review.apk > korbiva-review.apk.sha256
+          printf 'source_commit=%s\napplication_id=de.korbiva.app.review\n' "$GITHUB_SHA" > BUILD-INFO.txt
       - uses: actions/upload-artifact@v4
         with:
           name: ap11-development-${{ github.run_id }}

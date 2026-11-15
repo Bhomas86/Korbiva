@@ -92,7 +92,7 @@ class NativeSyncTest {
     @Test fun failedReservationRollsBackSequenceAndOutboxTogether() = runBlocking {
         try { store.enqueue(ns, obj("entry.add", "oversized" to "x".repeat(17_000)), initial.version); fail() } catch (_: TestFailure) { }
         assertEquals(1L, store.identity(ns).nextSequence); assertEquals(0, store.count(ns))
-        try { enqueue(0, initial.version - 1); fail() } catch (_: TestFailure) { }
+        try { enqueue(0, initial.version + 1); fail() } catch (_: TestFailure) { }
         assertEquals(1L, store.identity(ns).nextSequence)
     }
     @Test fun lostUploadReplyResumesSameOperationAndDoesNotReapply() = runBlocking {
@@ -195,10 +195,39 @@ class NativeSyncTest {
         old.execSQL("INSERT INTO confirmed_snapshot VALUES (?,?,?)", arrayOf(ns, initial.raw, "etag"))
         old.execSQL("INSERT INTO outbox VALUES (?,?,?,?,?,?,?)", arrayOf(request.text("operation_id"), ns, device, 1, bytes, "uploaded_unconfirmed", null))
         old.version = 1; old.close()
-        db = Room.databaseBuilder(ApplicationProvider.getApplicationContext<Context>(), SyncDatabase::class.java, file.absolutePath).addMigrations(SyncDatabase.MIGRATION_1_2).build()
+        db = Room.databaseBuilder(ApplicationProvider.getApplicationContext<Context>(), SyncDatabase::class.java, file.absolutePath).addMigrations(SyncDatabase.MIGRATION_1_2, SyncDatabase.MIGRATION_2_3).build()
         store = RoomSyncStore(db)
         assertArrayEquals(bytes, store.first(ns)!!.bytes); assertEquals(2L, store.identity(ns).nextSequence)
         assertEquals(initial.raw, store.cached(ns)!!.raw)
+    }
+    @Test fun pendingWishCanChangeAndDeleteWithoutChangingReservedBytesOrSequence() = runBlocking {
+        val c = ShoppingCommands(initial); val p = c.rows("products").first().text("id"); val u = c.rows("units").first().text("id")
+        store.enqueueBatch(ns, listOf(c.add(p, null, "1", u, freshId())), initial.version)
+        val wire = store.first(ns)!!
+        store.changeEdit(ns, wire.id, "5", u, false)
+        assertArrayEquals(wire.bytes, store.first(ns)!!.bytes)
+        db.close(); reopen()
+        assertEquals("5", store.edits(ns).single().quantity)
+        store.changeEdit(ns, wire.id, "5", u, true)
+        assertTrue(store.edits(ns).single().removed)
+        assertArrayEquals(wire.bytes, store.first(ns)!!.bytes)
+        assertEquals(2L, store.identity(ns).nextSequence)
+    }
+    @Test fun receiptCreatesNewFollowupPreservingOtherPlannedQuantity() = runBlocking {
+        val c = ShoppingCommands(initial); val p = c.rows("products").first().text("id"); val u = c.rows("units").first().text("id")
+        store.enqueueBatch(ns, listOf(c.add(p, null, "1", u, freshId())), initial.version)
+        val wire = store.first(ns)!!
+        store.changeEdit(ns, wire.id, "5", u, false)
+        val confirmed = Contract.snapshot(event(0).getAsJsonObject("snapshot").toString())
+        store.accept(ns, confirmed, null)
+        val receipt = event(0).getAsJsonObject("receipt").deepCopy().apply { addProperty("operation_id", wire.id) }
+        store.complete(wire, OperationReceipt.parse(receipt.toString(), wire))
+        val followup = store.first(ns)!!
+        assertNotEquals(wire.id, followup.id); assertEquals(2L, followup.sequence)
+        val op = StrictJson.parse(String(followup.bytes)).getAsJsonObject("operation")
+        assertEquals("entry.quantity.adjust", op.text("type")); assertEquals("4", op.text("delta"))
+        db.close(); reopen(); assertArrayEquals(followup.bytes, store.first(ns)!!.bytes)
+        assertEquals("5", store.edits(ns).single().quantity)
     }
     @Test fun unknownServerSequenceCannotSilentlyAdvanceLocalCounter() = runBlocking {
         val changed = initial.json.deepCopy().apply { getAsJsonObject("processed_sequences").addProperty(device, 20) }

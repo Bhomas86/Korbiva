@@ -236,7 +236,7 @@ data class ShopDialog(val kind: String, val row: JsonObject? = null, val trip: S
         }, onQueued = { name = ""; amount = ""; unit = null }))
     }
     fun add() = safely {
-        if (!model.canEdit) throw TestFailure("Bearbeiten erst bei bestätigter Verbindung und freigeschaltetem Gerät.")
+        if (!model.canPlan) throw TestFailure("Bearbeiten erst bei bestätigter Verbindung und freigeschaltetem Gerät.")
         val p = selected
         if (p == null) { createProduct(); return@safely }
         val operation = commands.add(p.text("id"), store, quantityInput(amount), unit ?: throw TestFailure("Bitte eine Einheit auswählen."), planning)
@@ -247,12 +247,12 @@ data class ShopDialog(val kind: String, val row: JsonObject? = null, val trip: S
     OutlinedTextField(name, { name = it }, label = { Text("Artikel") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
     if (name.isNotBlank() && selected == null) {
         for (p in searchProducts(products, name).take(6)) TextButton({ name = p.text("name"); chosen = chosen + p.text("id") }) { Text(p.text("name")) }
-        TextButton({ createProduct() }, enabled = model.canEdit) { Text("Neuen Artikel anlegen") }
+        TextButton({ createProduct() }, enabled = model.canPlan) { Text("Neuen Artikel anlegen") }
     }
     OutlinedTextField(amount, { amount = it }, label = { Text("Menge (optional)") }, modifier = Modifier.fillMaxWidth(), singleLine = true,
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Done), keyboardActions = KeyboardActions(onDone = { add() }))
     Choice("Einheit", unit, commands.rows("units").filter { u -> selected?.getAsJsonArray("unit_ids")?.any { it.asString == u.text("id") } == true }.map { it.text("id") to it.text("symbol") }) { unit = it }
-    Button({ add() }, enabled = model.canEdit && name.isNotBlank(), modifier = Modifier.fillMaxWidth()) { Text("Hinzufügen") }
+    Button({ add() }, enabled = model.canPlan && name.isNotBlank(), modifier = Modifier.fillMaxWidth()) { Text("Hinzufügen") }
     if (suggestions) Card {
         Column(Modifier.fillMaxWidth().padding(12.dp)) {
             Text("Vorschläge", fontWeight = FontWeight.Bold)
@@ -264,20 +264,25 @@ data class ShopDialog(val kind: String, val row: JsonObject? = null, val trip: S
             TextButton({ suggestions = false }) { Text("Vorschläge ausblenden") }
         }
     } else TextButton({ suggestions = true }) { Text("Vorschläge anzeigen") }
-    for (line in model.pendingProductLines.filter { it.store == store }) Card {
+    for (edit in model.planningEdits.filter { it.status == "pending" && it.isAddition && it.operation().nullText("store_id") == store }) Card {
         Column(Modifier.fillMaxWidth().padding(12.dp)) {
-            Text(line.name, style = MaterialTheme.typography.titleLarge)
-            Text(line.quantity?.let { "$it ${commands.entity("units", line.unit).text("symbol")}" } ?: "Menge offen")
-            Text("Ausstehend · noch nicht vom Server bestätigt")
+            Text(edit.name, style = MaterialTheme.typography.titleLarge)
+            Text(if (edit.removed) "Entfernung vorgemerkt" else (edit.quantity ?: "Menge offen") + " " + commands.entity("units", edit.unit).text("symbol"))
+            Text("Ausstehende eigene Hinzufügung · noch nicht endgültig bestätigt")
+            if (!edit.removed) Row {
+                TextButton({ show(ShopDialog("pending.quantity", product = edit.id)) }, enabled = model.canPlan) { Text("Menge ändern") }
+                TextButton({ model.editPlanning(edit.id, edit.quantity, edit.unit, true) }, enabled = model.canPlan) { Text("Entfernen") }
+            }
         }
     }
     for (e in commands.planned(store).sortedBy { commands.name("products", it.text("product_id")).lowercase() }) Card {
+        val edit = model.planningEdits.lastOrNull { !it.isAddition && it.entryId == e.text("entry_id") && it.status == "pending" }
         Column(Modifier.fillMaxWidth().padding(12.dp)) {
             Text(commands.name("products", e.text("product_id")), style = MaterialTheme.typography.titleLarge)
-            TextButton({ show(ShopDialog("entry.quantity", row = e.deepCopy())) }, enabled = model.canEdit) { Text(commands.quantity(listOf(e))) }
+            TextButton({ if (edit != null) show(ShopDialog("pending.quantity", product = edit.id)) else show(ShopDialog("entry.quantity", row = e.deepCopy())) }, enabled = model.canPlan) { Text(if (edit != null) (if (edit.removed) "Entfernung vorgemerkt" else (edit.quantity ?: "Menge offen") + " · ausstehend") else commands.quantity(listOf(e))) }
             Row {
                 TextButton({ show(ShopDialog("entry.move", row = e.deepCopy())) }, enabled = model.canEdit) { Text("Verschieben / mehr") }
-                TextButton({ model.submit(commands.remove(e)) }, enabled = model.canEdit) { Text("Entfernen") }
+                TextButton({ if (edit != null) model.editPlanning(edit.id, edit.quantity, edit.unit, true) else model.submit(commands.remove(e)) }, enabled = model.canPlan) { Text("Entfernen") }
             }
         }
     }
@@ -291,6 +296,7 @@ data class ShopDialog(val kind: String, val row: JsonObject? = null, val trip: S
 }
 
 fun conflictText(code: String) = when (code) {
+    "LOCAL_DEPENDENCY_CONFLICT" -> "Die Folgeänderung konnte nicht sicher angewendet werden. Bitte den bestätigten Posten prüfen."
     "VERSION_CONFLICT", "SOURCE_CHANGED", "GROUP_CHANGED", "PURCHASE_CHANGED" -> "Der Datenstand wurde zwischenzeitlich geändert."
     "RESTORE_NEWER_STORE_TRIP" -> "In diesem Geschäft wurde bereits ein neuer Einkauf begonnen."
     "RESTORE_TOO_OLD" -> "Seitdem wurden mindestens drei weitere Einkäufe abgeschlossen."

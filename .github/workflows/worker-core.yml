@@ -1,14 +1,12 @@
 name: Korbiva sync-v1 worker core tests
 
 on:
+  pull_request:
+    types: [ready_for_review]
   push:
     branches:
       - feature/sync-v1-worker-core
-  pull_request:
-    paths:
-      - 'worker/**'
-      - 'tools/**'
-      - '.github/workflows/worker-core.yml'
+
   workflow_dispatch:
 
 permissions:

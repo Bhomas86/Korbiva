@@ -6,6 +6,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.AndroidViewModel
 import kotlinx.coroutines.*
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import java.io.IOException
@@ -17,6 +18,7 @@ class ConnectionModel(application: Application) : AndroidViewModel(application) 
     private val store = EncryptedStore(application)
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private val requests = Mutex()
+    private val wake = Channel<Unit>(Channel.CONFLATED)
     @Volatile private var foreground = false
     private val client = NextcloudClient(HttpsWire { foreground })
     private val database = SyncDatabase.open(application)
@@ -29,10 +31,12 @@ class ConnectionModel(application: Application) : AndroidViewModel(application) 
     private var undoEpoch = 0L
     var undoProduct by mutableStateOf<String?>(null); private set
     private var reserving by mutableStateOf(false)
+    var planningEdits by mutableStateOf<List<PlanningEdit>>(emptyList()); private set
     var pendingProductLines by mutableStateOf<List<ProductListLine>>(emptyList()); private set
     var pendingCount by mutableStateOf(0); private set
     var conflicts by mutableStateOf<List<SyncConflict>>(emptyList()); private set
-    val canEdit: Boolean get() = foreground && online && !reserving && pendingCount == 0 && undoProduct == null && session?.let {
+    val canEdit: Boolean get() = canPlan && pendingCount == 0
+    val canPlan: Boolean get() = foreground && online && !reserving && undoProduct == null && session?.let {
         it.snapshot?.deviceApproved(it.device, it.account.uid) == true
     } == true
     val serverNowMillis: Long? get() = client.serverClock?.let { (server, at) -> server + (System.nanoTime() - at) / 1_000_000 }
@@ -87,13 +91,14 @@ class ConnectionModel(application: Application) : AndroidViewModel(application) 
     fun refresh() { if (!busy) resume(force = true) }
     private fun resume(force: Boolean = false) {
         if (!foreground || (session == null && pending == null)) return
-        if (job?.isActive == true && !force) return
+        if (job?.isActive == true) { if (force) wake.trySend(Unit); return }
         job?.cancel()
         job = scope.launch {
             var retry = 5_000L
             while (isActive && foreground && (session != null || pending != null)) {
                 busy = true
                 var pause = 5_000L
+                var failed = false
                 try {
                     val p = pending
                     if (p != null) {
@@ -134,6 +139,7 @@ class ConnectionModel(application: Application) : AndroidViewModel(application) 
                         actualEtag = syncStore.cached(ns)?.etag
                         pendingCount = syncStore.count(ns)
                         pendingProductLines = pendingProductLines(syncStore.pending(ns), actualSnapshot)
+                        planningEdits = syncStore.edits(ns)
                         conflicts = syncStore.conflicts(ns)
                     }
                     val next = original.copy(account = account, device = device, snapshot = actualSnapshot, etag = actualEtag, checked = Instant.now().toString())
@@ -141,16 +147,18 @@ class ConnectionModel(application: Application) : AndroidViewModel(application) 
                     message = if (pendingCount > 0) "Änderung übertragen oder noch ungeklärt – fachliche Bestätigung steht aus." else if (snapshot.isModelOne) "Verbindung bestätigt" else
                         "Verbindung bestätigt · Legacy-Bestand ohne Fachmodell 1. Nur Verbindungsmetadaten verfügbar."
                     updatePresence(next)
+                    if (pendingCount > 0) pause = 1_000L
                     retry = 5_000L
                 } catch (e: CancellationException) { throw e }
                 catch (e: Exception) {
+                    failed = true
                     failure(e)
                     if (e is HttpFailure && e.status in listOf(401, 403, 404)) break
                     if (e !is IOException && e !is HttpFailure) break
                     pause = maxOf(retry, (e as? HttpFailure)?.retryAfterMillis ?: 0)
                     retry = (retry * 2).coerceAtMost(60_000)
                 } finally { busy = false }
-                delay(pause)
+                if (failed) delay(pause) else withTimeoutOrNull(pause) { wake.receive() }
             }
         }
     }
@@ -185,7 +193,7 @@ class ConnectionModel(application: Application) : AndroidViewModel(application) 
         if (!foreground) return
         val old = session
         namespace?.let { ns -> scope.launch { syncStore.dropCache(ns) } }
-        namespace = null; pendingProductLines = emptyList(); pendingCount = 0; conflicts = emptyList(); shoppingTrip = null; cancelUndo()
+        namespace = null; planningEdits = emptyList(); pendingProductLines = emptyList(); pendingCount = 0; conflicts = emptyList(); shoppingTrip = null; cancelUndo()
         job?.cancel(); pending = null; waiting = false; online = false
         try { store.clear() } catch (_: Exception) {
             message = "Lokales Abmelden fehlgeschlagen. Bitte die App-Daten über Android entfernen."; return
@@ -205,7 +213,7 @@ class ConnectionModel(application: Application) : AndroidViewModel(application) 
     }
     fun submit(operation: JsonObject, onQueued: (Boolean) -> Unit = {}) = submitBatch(listOf(operation), onQueued)
     fun submitBatch(operations: List<JsonObject>, onQueued: (Boolean) -> Unit = {}) {
-        if (!canEdit) { message = "Schreiben erst bei bestätigter Verbindung, freigeschaltetem Gerät und geklärter Outbox."; onQueued(false); return }
+        if (!canPlan || pendingCount > 0 && operations.any { it.text("type") !in setOf("product.create", "entry.add", "entry.quantity.set", "entry.remove", "entry.move") }) { message = "Schreiben erst bei bestätigter Verbindung, freigeschaltetem Gerät und geklärter Outbox."; onQueued(false); return }
         val ns = namespace ?: return
         val snap = session?.snapshot ?: return
         reserving = true
@@ -214,12 +222,25 @@ class ConnectionModel(application: Application) : AndroidViewModel(application) 
                 syncStore.enqueueBatch(ns, operations, snap.version)
                 pendingCount = syncStore.count(ns)
                 pendingProductLines = pendingProductLines(syncStore.pending(ns))
+                planningEdits = syncStore.edits(ns)
                 message = "Änderung vorgemerkt – noch nicht fachlich bestätigt."
                 onQueued(true)
                 resume(force = true)
             } catch (e: CancellationException) { throw e }
             catch (e: Exception) { failure(e); onQueued(false) }
             finally { reserving = false }
+        }
+    }
+    fun editPlanning(id: String, quantity: String?, unit: String, removed: Boolean, done: () -> Unit = {}) {
+        if (!canPlan) return
+        val ns = namespace ?: return
+        scope.launch {
+            try {
+                syncStore.changeEdit(ns, id, quantity, unit, removed)
+                planningEdits = syncStore.edits(ns); pendingCount = syncStore.count(ns)
+                done(); resume(force = true)
+            } catch (e: CancellationException) { throw e }
+            catch (e: Exception) { failure(e) }
         }
     }
     fun clearConflicts() {

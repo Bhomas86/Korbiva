@@ -1,3 +1,4 @@
+import java.util.Properties
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
@@ -5,22 +6,36 @@ plugins {
     id("org.jetbrains.kotlin.kapt")
 }
 val roomIntegrationTests = providers.gradleProperty("roomIntegrationTests").orElse("true").get().toBooleanStrict()
+val releaseMetadata = Properties().apply { rootProject.file("release.properties").inputStream().use { load(it) } }
+val distribution = providers.gradleProperty("distribution").orElse("review").get()
+require(distribution in setOf("review", "release")) { "Unknown distribution" }
+val signedRelease = distribution == "release"
+fun signingValue(key: String): String = providers.environmentVariable(key).orNull?.takeIf { it.isNotBlank() }
+    ?: error("Missing protected signing configuration: $key")
 android {
     namespace = "de.korbiva.connectionbeta"
     compileSdk = 35
     defaultConfig {
-        applicationId = "de.korbiva.app.ap11.dev"
+        applicationId = if (signedRelease) "de.korbiva.app" else "de.korbiva.app.review"
         minSdk = 31
         targetSdk = 35
-        versionCode = providers.environmentVariable("BETA_VERSION_CODE").orElse("1").get().toInt()
-        versionName = "0.2.0-ap11-dev"
+        versionCode = releaseMetadata.getProperty("versionCode").toInt()
+        versionName = releaseMetadata.getProperty("versionName") + if (signedRelease) "" else "-review"
+    }
+    signingConfigs {
+        if (signedRelease) create("permanent") {
+            storeFile = file(signingValue("ANDROID_SIGNING_STORE_FILE"))
+            storePassword = signingValue("ANDROID_SIGNING_STORE_PASSWORD")
+            keyAlias = signingValue("ANDROID_SIGNING_KEY_ALIAS")
+            keyPassword = signingValue("ANDROID_SIGNING_KEY_PASSWORD")
+        }
     }
     buildTypes {
         release {
             isDebuggable = false
             isMinifyEnabled = false
-            // Testsignatur außerhalb des Repos. CI erzeugt eine eigene einmalige Betasignatur.
-            signingConfig = signingConfigs.getByName("debug")
+            // Only the explicitly selected release distribution can use the permanent key.
+            signingConfig = signingConfigs.getByName(if (signedRelease) "permanent" else "debug")
         }
     }
     buildFeatures { compose = true; buildConfig = true }

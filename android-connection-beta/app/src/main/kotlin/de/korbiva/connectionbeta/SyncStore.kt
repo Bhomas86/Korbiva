@@ -35,19 +35,27 @@ interface SyncDao {
     @Update suspend fun updateOutbox(value: OutboxItem)
     @Query("DELETE FROM outbox WHERE id=:id") suspend fun deleteOutbox(id: String)
     @Insert(onConflict = OnConflictStrategy.ABORT) suspend fun insertConflict(value: SyncConflict)
+    @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun saveEdit(edit: PlanningEdit)
+    @Query("SELECT * FROM planning_edit WHERE namespace=:ns") suspend fun edits(ns: String): List<PlanningEdit>
+    @Query("SELECT * FROM planning_edit WHERE id=:id AND namespace=:ns") suspend fun edit(ns: String, id: String): PlanningEdit?
     @Query("SELECT * FROM sync_conflict WHERE namespace=:ns ORDER BY id") suspend fun conflicts(ns: String): List<SyncConflict>
     @Query("DELETE FROM sync_conflict WHERE namespace=:ns AND id IN (:ids)") suspend fun clearConflicts(ns: String, ids: List<String>)
 }
 
-@Database(entities = [SyncIdentity::class, ConfirmedSnapshot::class, OutboxItem::class, SyncConflict::class], version = 2, exportSchema = true)
+@Database(entities = [SyncIdentity::class, ConfirmedSnapshot::class, OutboxItem::class, SyncConflict::class, PlanningEdit::class], version = 3, exportSchema = true)
 abstract class SyncDatabase : RoomDatabase() {
     abstract fun dao(): SyncDao
     companion object {
         val MIGRATION_1_2 = object : Migration(1, 2) {
             override fun migrate(db: SupportSQLiteDatabase) { db.execSQL("ALTER TABLE sync_conflict ADD COLUMN operation TEXT") }
         }
+        val MIGRATION_2_3 = object : Migration(2, 3) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("CREATE TABLE IF NOT EXISTS planning_edit (id TEXT NOT NULL PRIMARY KEY, namespace TEXT NOT NULL, source TEXT NOT NULL, name TEXT NOT NULL, quantity TEXT, unit TEXT NOT NULL, removed INTEGER NOT NULL, sentQuantity TEXT, sentUnit TEXT NOT NULL, sentRemoved INTEGER NOT NULL, wireId TEXT, entryId TEXT, revision INTEGER, status TEXT NOT NULL)")
+            }
+        }
         fun open(context: Context): SyncDatabase = Room.databaseBuilder(context, SyncDatabase::class.java,
-            File(context.noBackupFilesDir, "native-sync.sqlite3").absolutePath).addMigrations(MIGRATION_1_2).build()
+            File(context.noBackupFilesDir, "native-sync.sqlite3").absolutePath).addMigrations(MIGRATION_1_2, MIGRATION_2_3).build()
     }
 }
 
@@ -60,6 +68,8 @@ interface SyncStore {
     suspend fun enqueueBatch(ns: String, operations: List<JsonObject>, draftVersion: Long) {
         for (op in operations) enqueue(ns, op, draftVersion)
     }
+    suspend fun edits(ns: String): List<PlanningEdit> = emptyList()
+    suspend fun changeEdit(ns: String, id: String, quantity: String?, unit: String, removed: Boolean) { throw TestFailure("Bearbeitung nicht verfügbar.") }
     suspend fun pending(ns: String): List<OutboxItem> = listOfNotNull(first(ns))
     suspend fun first(ns: String): OutboxItem?
     suspend fun count(ns: String): Int
@@ -74,6 +84,14 @@ class RoomSyncStore(private val db: SyncDatabase) : SyncStore {
     private val dao get() = db.dao()
     override suspend fun identity(ns: String) = dao.identity(ns) ?: throw TestFailure("Lokale Geräteidentität fehlt.")
     override suspend fun cached(ns: String) = dao.snapshot(ns)
+    override suspend fun edits(ns: String) = dao.edits(ns)
+    override suspend fun changeEdit(ns: String, id: String, quantity: String?, unit: String, removed: Boolean) = db.withTransaction {
+        val old = dao.edit(ns, id) ?: throw TestFailure("Der lokale Posten fehlt.")
+        if (old.status == "conflict") throw TestFailure("Bitte zuerst den Konflikt prüfen.")
+        val next = old.copy(quantity = quantity, unit = unit, removed = removed, status = "pending")
+        dao.saveEdit(next)
+        if (next.wireId == null) resolveEdit(next)
+    }
     override suspend fun pending(ns: String) = dao.pending(ns)
     override suspend fun first(ns: String) = dao.first(ns)
     override suspend fun count(ns: String) = dao.count(ns)
@@ -100,7 +118,17 @@ class RoomSyncStore(private val db: SyncDatabase) : SyncStore {
 
     override suspend fun enqueueBatch(ns: String, operations: List<JsonObject>, draftVersion: Long) = db.withTransaction {
         if (operations.isEmpty() || operations.size > 2) throw TestFailure("Ungültige zusammengehörige Eingabe.")
-        for (op in operations) enqueue(ns, op, draftVersion, UUID.randomUUID().toString().replace("-", ""), Instant.now().toString())
+        for (op in operations) {
+            val item = enqueue(ns, op, draftVersion, UUID.randomUUID().toString().replace("-", ""), Instant.now().toString())
+            if (op.text("type") in setOf("entry.add", "entry.quantity.set")) {
+                val snapshot = Contract.snapshot(dao.snapshot(ns)!!.raw)
+                val product = op.nullText("product_id") ?: snapshot.data.getAsJsonArray("entries").map { it.asJsonObject }.firstOrNull { it.text("entry_id") == op.text("entry_id") }?.text("product_id")
+                val created = operations.firstOrNull { it.text("type") == "product.create" && it.text("id") == product }
+                val name = created?.text("name") ?: ShoppingCommands(snapshot).name("products", product)
+                dao.saveEdit(PlanningEdit(item.id, ns, op.toString(), name, op.nullText("quantity"), op.text("unit_id"), false,
+                    op.nullText("quantity"), op.text("unit_id"), false, item.id, op.text("entry_id"), null))
+            }
+        }
     }
     override suspend fun enqueue(ns: String, operation: JsonObject, draftVersion: Long, operationId: String, createdAt: String): OutboxItem = db.withTransaction {
         val id = identity(ns)
@@ -108,7 +136,7 @@ class RoomSyncStore(private val db: SyncDatabase) : SyncStore {
         if (!operationId.matches(Regex("[0-9a-f]{32}"))) StrictJson.bad()
         val cache = dao.snapshot(ns) ?: throw TestFailure("Kein bestätigter Datenstand vorhanden.")
         val snapshot = Contract.snapshot(cache.raw)
-        if (snapshot.version != draftVersion) throw TestFailure("Der Datenstand hat sich geändert. Bitte die Eingabe anhand des aktuellen Stands prüfen.")
+        if (draftVersion < 0 || draftVersion > snapshot.version) throw TestFailure("Der Datenstand hat sich geändert. Bitte die Eingabe anhand des aktuellen Stands prüfen.")
         val envelope = JsonObject().apply {
             addProperty("schema_version", 1); addProperty("operation_id", operationId)
             addProperty("device_id", id.device); addProperty("sequence", id.nextSequence)
@@ -122,12 +150,38 @@ class RoomSyncStore(private val db: SyncDatabase) : SyncStore {
         dao.updateIdentity(id.copy(nextSequence = id.nextSequence + 1))
         item
     }
+    private suspend fun resolveEdit(edit: PlanningEdit) {
+        try {
+            val snapshot = Contract.snapshot(dao.snapshot(edit.namespace)!!.raw)
+            val operation = nextPlanningOperation(edit, snapshot)
+            if (operation == null) { dao.saveEdit(edit.copy(status = "confirmed")); return }
+            val item = enqueue(edit.namespace, operation, snapshot.version, UUID.randomUUID().toString().replace("-", ""), Instant.now().toString())
+            dao.saveEdit(edit.copy(wireId = item.id, sentQuantity = edit.quantity, sentUnit = edit.unit, sentRemoved = edit.removed))
+        } catch (e: Exception) {
+            if (e !is TestFailure && e !is ArithmeticException) throw e
+            dao.saveEdit(edit.copy(status = "conflict", wireId = null))
+            dao.insertConflict(SyncConflict(UUID.randomUUID().toString(), edit.namespace, "LOCAL_DEPENDENCY_CONFLICT", obj("local", "operation" to obj("local.pending.edit", "name" to edit.name, "quantity" to edit.quantity, "unit_id" to edit.unit, "removed" to edit.removed)).toString()))
+        }
+    }
     override suspend fun complete(item: OutboxItem, receipt: OperationReceipt) = db.withTransaction {
         val actual = dao.first(item.namespace) ?: throw TestFailure("Offener Auftrag fehlt.")
         if (actual.id != item.id || !actual.bytes.contentEquals(item.bytes)) StrictJson.bad()
         val snapshot = dao.snapshot(item.namespace)?.let { Contract.snapshot(it.raw) } ?: StrictJson.bad()
         if (snapshot.version < receipt.version || snapshot.ack(item.device) < item.sequence) throw TestFailure("Fachliche Bestätigung steht noch aus.")
         if (receipt.status == "rejected") dao.insertConflict(SyncConflict(item.id, item.namespace, receipt.code!!, String(item.bytes, Charsets.UTF_8)))
+        val edit = dao.edits(item.namespace).firstOrNull { it.wireId == item.id }
+        if (edit != null) {
+            if (receipt.status == "rejected") dao.saveEdit(edit.copy(wireId = null, status = "conflict"))
+            else {
+                val op = edit.operation()
+                val c = ShoppingCommands(snapshot)
+                val row = c.rows("entries").firstOrNull { it.text("entry_id") == edit.entryId }
+                    ?: if (edit.isAddition) c.rows("entries").singleOrNull { it.text("product_id") == op.text("product_id") && it.nullText("store_id") == op.nullText("store_id") && it.get("removed")?.asBoolean == false } else null
+                val raw = StrictJson.parse(receipt.raw)
+                val settled = edit.copy(wireId = null, entryId = row?.text("entry_id"), revision = raw.get("object_revision")?.takeUnless { it.isJsonNull }?.asLong)
+                dao.saveEdit(settled); resolveEdit(settled)
+            }
+        }
         dao.deleteOutbox(item.id)
     }
 }

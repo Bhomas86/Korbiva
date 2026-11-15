@@ -19,6 +19,22 @@ import java.text.Normalizer
     fun safely(make: () -> JsonObject) {
         try { send(make()) } catch (e: Exception) { error = (e as? TestFailure)?.safeMessage ?: "Bitte die Eingabe prüfen." }
     }
+    if (spec.kind == "pending.quantity") {
+        val edit = model.planningEdits.firstOrNull { it.id == spec.product } ?: return
+        var quantity by remember(spec) { mutableStateOf(edit.quantity ?: "") }
+        var unit by remember(spec) { mutableStateOf(edit.unit) }
+        val source = edit.operation()
+        val product = source.nullText("product_id")?.let { id -> commands.rows("products").firstOrNull { it.text("id") == id } }
+        val allowed = product?.getAsJsonArray("unit_ids")?.map { it.asString } ?: listOf(edit.unit)
+        AlertDialog(onDismissRequest = dismiss, title = { Text(edit.name) }, text = { Column {
+            OutlinedTextField(quantity, { quantity = it }, label = { Text("Menge (optional)") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
+            Choice("Einheit", unit, commands.rows("units").filter { it.text("id") in allowed }.map { it.text("id") to it.text("symbol") }) { unit = it ?: unit }
+            error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+        } }, confirmButton = { TextButton({ try {
+            model.editPlanning(edit.id, quantityInput(quantity), unit, false, dismiss)
+        } catch (e: TestFailure) { error = e.safeMessage } }, enabled = model.canPlan) { Text("Änderung vormerken") } }, dismissButton = { TextButton(dismiss) { Text("Abbrechen") } })
+        return
+    }
     when (spec.kind) {
         "finish", "restore" -> {
             val old = spec.snapshot?.let { ShoppingCommands(it) } ?: commands
@@ -55,7 +71,7 @@ import java.text.Normalizer
                 confirmButton = { TextButton({ safely {
                     if (spec.kind == "entry.quantity") commands.setQuantity(row, quantityInput(amount), unit ?: throw TestFailure("Bitte Einheit wählen."))
                     else commands.move(row, destination, mode!!, if (mode == "split") quantityInput(amount) ?: throw TestFailure("Bitte eine Teilmenge eingeben.") else null, merge)
-                } }, enabled = model.canEdit && !stale) { Text("Speichern") } }, dismissButton = { TextButton(dismiss) { Text("Abbrechen") } })
+                } }, enabled = model.canPlan && !stale) { Text("Speichern") } }, dismissButton = { TextButton(dismiss) { Text("Abbrechen") } })
         }
         "purchase.partial", "purchase.return" -> {
             val old = ShoppingCommands(spec.snapshot!!)
@@ -154,5 +170,5 @@ private fun normalizedName(s: String) = Normalizer.normalize(s, Normalizer.Form.
                 }
                 send(operation)
             } catch (e: Exception) { error = (e as? TestFailure)?.safeMessage ?: "Bitte die Eingabe prüfen." }
-        }, enabled = model.canEdit && !stale) { Text("Speichern") } }, dismissButton = { TextButton(dismiss) { Text("Abbrechen") } })
+        }, enabled = (if (spec.kind == "product.create") model.canPlan else model.canEdit) && !stale) { Text("Speichern") } }, dismissButton = { TextButton(dismiss) { Text("Abbrechen") } })
 }

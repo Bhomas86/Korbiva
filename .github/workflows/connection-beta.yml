@@ -6,10 +6,6 @@ on:
     paths:
       - 'android-connection-beta/**'
       - '.github/workflows/connection-beta.yml'
-  pull_request:
-    paths:
-      - 'android-connection-beta/**'
-      - '.github/workflows/connection-beta.yml'
   workflow_dispatch:
 
 permissions:
