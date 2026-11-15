@@ -121,7 +121,9 @@ def run(directory, use_sudo=False, factory=None, group_folder=t09.group_folder, 
                   deployment_performed=False, app_write_ready=False)
     with probe.Ledger(directory / 'acl-check') as record:
         record.save(dict(plan_binding=prep.digest(prep.json_bytes(plan)), result=result))
-    return result
+    return dict(result, checked_resources=len(checks),
+                passed_resources=sum(c['passed'] for c in checks),
+                checks=[c for c in checks if not c['passed']])
 
 
 def main(argv=None):

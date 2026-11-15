@@ -49,7 +49,7 @@ class PhoneACLTests(unittest.TestCase):
         before = self.database.read_bytes()
         result = self.run_check()
         self.assertTrue(result['passed']); self.assertTrue(result['phone_acl_verified'])
-        self.assertEqual(27, len(result['checks']))
+        self.assertEqual(27, result['checked_resources']); self.assertEqual([], result['checks'])
         self.assertFalse(result['app_write_ready']); self.assertFalse(result['negative_http_write_probes_performed'])
         self.assertEqual(0, result['cloud_writes'])
         self.assertEqual(before, self.database.read_bytes())
@@ -59,6 +59,7 @@ class PhoneACLTests(unittest.TestCase):
         report = self.output / 'acl-check/run.json'
         self.assertEqual(0, report.stat().st_mode & 0o077)
         self.assertTrue(json.loads(report.read_text())['result']['passed'])
+        self.assertEqual(27, len(json.loads(report.read_text())['result']['checks']))
         self.assertNotIn('synthetic', json.dumps(result))
 
     def test_foreign_create_permission_fails_without_changing_acl(self):
