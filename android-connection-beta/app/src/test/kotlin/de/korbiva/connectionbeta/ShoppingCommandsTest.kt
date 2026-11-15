@@ -26,6 +26,20 @@ class ShoppingCommandsTest {
         val restored = events[4].asJsonObject.getAsJsonObject("snapshot").getAsJsonObject("data")
         assertTrue(restored.getAsJsonArray("purchased_entries").all { it.asJsonObject.text("status") == "checked" })
     }
+    @Test fun nonTerminatingConversionDisplaysExactComponentsWithoutRoundingOrCrashing() {
+        val raw = fixture().getAsJsonObject("initial").deepCopy()
+        val units = raw.getAsJsonObject("data").getAsJsonArray("units")
+        val first = units[0].asJsonObject
+        first.addProperty("base_factor", "0.3"); first.addProperty("symbol", "portion")
+        val second = first.deepCopy().apply { addProperty("id", "f".repeat(32)); addProperty("base_factor", "1"); addProperty("symbol", "l") }
+        units.add(second)
+        raw.getAsJsonObject("data").getAsJsonArray("products")[0].asJsonObject.getAsJsonArray("unit_ids").add(second.text("id"))
+        val entries = raw.getAsJsonObject("data").getAsJsonArray("entries")
+        entries[0].asJsonObject.addProperty("quantity", "1")
+        entries[1].asJsonObject.addProperty("quantity", "1"); entries[1].asJsonObject.addProperty("unit_id", second.text("id"))
+        val commands = ShoppingCommands(Contract.snapshot(raw.toString()))
+        assertEquals("1 portion + 1 l", commands.quantity(commands.rows("entries")))
+    }
     @Test fun unknownQuantityIsNotOneAndInvalidInputCannotBecomeDelta() {
         assertNull(quantityInput("")); assertEquals("2.5", quantityInput("2,50"))
         for (input in listOf("0", "-1", "1e3", "1.0000001", "NaN")) assertThrows(TestFailure::class.java) { quantityInput(input) }

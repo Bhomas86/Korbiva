@@ -28,9 +28,10 @@ class ConnectionModel(application: Application) : AndroidViewModel(application) 
     private var undoJob: Job? = null
     private var undoEpoch = 0L
     var undoProduct by mutableStateOf<String?>(null); private set
+    private var reserving by mutableStateOf(false)
     var pendingCount by mutableStateOf(0); private set
     var conflicts by mutableStateOf<List<SyncConflict>>(emptyList()); private set
-    val canEdit: Boolean get() = foreground && online && pendingCount == 0 && undoProduct == null && session?.let {
+    val canEdit: Boolean get() = foreground && online && !reserving && pendingCount == 0 && undoProduct == null && session?.let {
         it.snapshot?.deviceApproved(it.device, it.account.uid) == true
     } == true
     val serverNowMillis: Long? get() = client.serverClock?.let { (server, at) -> server + (System.nanoTime() - at) / 1_000_000 }
@@ -204,6 +205,7 @@ class ConnectionModel(application: Application) : AndroidViewModel(application) 
         if (!canEdit) { message = "Schreiben erst bei bestätigter Verbindung, freigeschaltetem Gerät und geklärter Outbox."; return }
         val ns = namespace ?: return
         val snap = session?.snapshot ?: return
+        reserving = true
         scope.launch {
             try {
                 syncStore.enqueue(ns, operation, snap.version)
@@ -211,6 +213,7 @@ class ConnectionModel(application: Application) : AndroidViewModel(application) 
                 message = "Änderung vorgemerkt – noch nicht fachlich bestätigt."
                 resume(force = true)
             } catch (e: Exception) { failure(e) }
+            finally { reserving = false }
         }
     }
     fun clearConflicts() {
@@ -237,7 +240,7 @@ class ConnectionModel(application: Application) : AndroidViewModel(application) 
     private suspend fun updatePresence(s: SavedSession) {
         val ns = namespace ?: return
         val snap = s.snapshot ?: return
-        if (!foreground || undoProduct != null || !snap.deviceApproved(s.device, s.account.uid) || syncStore.count(ns) != 0) return
+        if (!foreground || reserving || undoProduct != null || !snap.deviceApproved(s.device, s.account.uid) || syncStore.count(ns) != 0) return
         val activeTrip = shoppingTrip?.takeIf { wanted -> snap.data.getAsJsonArray("trips").any {
             it.asJsonObject.get("id")?.asString == wanted && it.asJsonObject.get("state")?.asString == "active"
         } }

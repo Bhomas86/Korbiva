@@ -2,7 +2,7 @@
 
 **Korbiva** ist eine native Android-Einkaufslisten-App in Entwicklung mit gemeinsam genutzten Daten auf einer selbst gehosteten Nextcloud.
 
-> **Projektstand (15. November 2026): AP-10 abgeschlossen – getrennte, lesende Android-Verbindungsvorschau.** Die rekonstruierte [Verbindungsbeta](android-connection-beta/README.md) ist gebaut und als [Beta veröffentlicht](https://github.com/Bhomas86/Korbiva/releases/tag/t15-beta-5). Alle acht T-15-Prüfschritte auf beiden Handys wurden vom Nutzer als bestanden bestätigt. Umfang, Nachweise und Grenzen stehen im [AP-10-Abschluss](docs/ABSCHLUSS-AP10.md). Der Worker-Kern ist über PR #7 integriert; neuere Fach-/Laborarbeiten liegen separat auf `test/worker-domain-preview`. Die vollständige native Einkaufs-Schreibintegration bleibt AP-11.
+> **Projektstand (15. November 2026): AP-10 abgeschlossen – getrennte, lesende Android-Verbindungsvorschau.** Die rekonstruierte [Verbindungsbeta](android-connection-beta/README.md) ist gebaut und als [Beta veröffentlicht](https://github.com/Bhomas86/Korbiva/releases/tag/t15-beta-5). Alle acht T-15-Prüfschritte auf beiden Handys wurden vom Nutzer als bestanden bestätigt. Umfang, Nachweise und Grenzen stehen im [AP-10-Abschluss](docs/ABSCHLUSS-AP10.md). Der Worker-Kern ist über PR #7 integriert; neuere Fach-/Laborarbeiten liegen separat auf `test/worker-domain-preview`. AP-11 ist jetzt als getrennte [Worker-Integration #12](https://github.com/Bhomas86/Korbiva/pull/12) und [native Android-Integration #13](https://github.com/Bhomas86/Korbiva/pull/13) zur Prüfung vorbereitet. [Implementierter Umfang und offene Punkte](docs/AP11-NATIVE-INTEGRATION.md); noch keine produktive Freigabe oder AP-11-Abnahme.
 
 ## Konzept
 - Zwei oder mehr Benutzer mit eigenen Nextcloud-Konten, ohne eingebettete Zugangsdaten oder feste Serveradresse.
@@ -52,7 +52,7 @@ Die [sieben verlinkten HTML-Vorschauseiten](docs/ui-references/demo/README.md) z
 
 ## Nächster Schritt
 
-**AP-11: den geprüften Verbindungsweg in die vollständige native Einkaufs-App integrieren.** Login, OCS-Identitätsprüfung, HTTPS-/ETag-Transport und Token-Schutz aus `android-connection-beta/` als geprüfte Grundlage verwenden. Die Room-/Repository-/Outbox-Anbindung, Schreibaufträge mit Receipts, Einkaufsoberfläche und Presence unter dem bestehenden Sync-Vertrag vervollständigen; den neueren Worker-Fachstand separat berücksichtigen. Keine neue zweite inkompatible App-/Worker-Implementierung beginnen. Keine Produktivinstallation oder Umschaltung der realen Daten ohne explizite Freigabe.
+**AP-11-Integration prüfen und auf Geräten abnehmen.** Room-Outbox, Receipt-/Snapshot-Bestätigung, native Einkaufsoberfläche und Presence sind im Entwicklungszweig implementiert; Einzelheiten und verbleibende fachliche Arbeiten stehen im [Integrationsbericht](docs/AP11-NATIVE-INTEGRATION.md). Worker-PR #12 vor dem darauf aufbauenden Android-PR #13 prüfen. Danach den ausdrücklich freigegebenen Testworker kontrolliert aktualisieren und eigene App-Gerätebindungen/ACLs einrichten, bevor neue Schreib-/Recoverytests auf beiden Handys stattfinden. Keine Produktivinstallation oder Umschaltung der realen Daten ohne explizite Freigabe.
 
 ## Lizenz
 Noch nicht festgelegt.

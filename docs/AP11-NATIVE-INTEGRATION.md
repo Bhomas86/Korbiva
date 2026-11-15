@@ -16,9 +16,9 @@ Die native Compose-App unter `android-connection-beta/` entwickelt die rekonstru
 
 ## Prüfungen
 
-Lokal bestanden: 125 Worker-Tests, 160 Werkzeugtests, 39 Android-JVM-Tests, Release-Lint und installierbarer APK-Build. Synthetische Vertragsfixtures stammen aus der wirklichen SQLite-Worker-Engine; keine privaten Konten, Server oder Bestände in Tests.
+Lokal bestanden: 125 Worker-Tests, 160 Werkzeugtests, 40 Android-JVM-Tests, Release-Lint und installierbarer APK-Build. Synthetische Vertragsfixtures stammen aus der wirklichen SQLite-Worker-Engine; keine privaten Konten, Server oder Bestände in Tests.
 
-Der Workflow `ap11-android.yml` führt zusätzlich zwölf Tests gegen echte Room-Datenbanken unter Robolectric aus: Datenbank schließen/öffnen, atomare Reservierung, verlorene Uploadantwort, ACK ohne Receipt, Receipt ohne neuen Snapshot, fachlicher Konflikt, widersprüchliche Datei, gefälschtes Receipt, Vordergrundgrenze, Kontotrennung/Cacheverlust, unbekannte Serversequenz und Gerätebindung. Ein eigener CI-Schritt verhindert, dass diese Suite unbemerkt ausgelassen wird. Erwartet insgesamt 51 Tests; maßgeblich sind die tatsächlichen CI-Ergebnisse. Lokal ist der erforderliche Robolectric-Maven-Mirror durch die Netzwerkfreigabe gesperrt; `-ProomIntegrationTests=false` bezeichnet deshalb ausdrücklich nur die 39 dort ausführbaren Tests.
+Der Workflow `ap11-android.yml` führt zusätzlich zwölf Tests gegen echte Room-Datenbanken unter Robolectric aus: Datenbank schließen/öffnen, atomare Reservierung, verlorene Uploadantwort, ACK ohne Receipt, Receipt ohne neuen Snapshot, fachlicher Konflikt, widersprüchliche Datei, gefälschtes Receipt, Vordergrundgrenze, Kontotrennung/Cacheverlust, unbekannte Serversequenz und Gerätebindung. Ein eigener CI-Schritt verhindert, dass diese Suite unbemerkt ausgelassen wird. Erwartet insgesamt 52 Tests; maßgeblich sind die tatsächlichen CI-Ergebnisse. Lokal ist der erforderliche Robolectric-Maven-Mirror durch die Netzwerkfreigabe gesperrt; `-ProomIntegrationTests=false` bezeichnet deshalb ausdrücklich nur die 40 dort ausführbaren Tests.
 
 ```bash
 cd android-connection-beta
