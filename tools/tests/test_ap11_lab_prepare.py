@@ -55,7 +55,7 @@ class PreparationTests(unittest.TestCase):
         db.close()
         self.manifest = dict(schema_version=1, code_hash=prep.LEGACY_CODE_HASH, id=identity.hex,
                              child='Fachtest-' + identity.hex[:12], layout='top-level', source_mount='Old-Test',
-                             verified=True, started=True, dataset_id=dataset,
+                             verified=True, started=True, dataset_id=dataset, worker_uid='synthetic-worker-uid',
                              config=dict(nextcloud=dict(url='https://example.invalid', username='synthetic-worker', mount='Fachtest-' + identity.hex[:12]),
                                          worker=dict(database=str(self.database), devices=devices, device_owners=owners, poll_seconds=5),
                                          safety=dict(test_only=True, allow_writes=True)))
@@ -75,6 +75,49 @@ class PreparationTests(unittest.TestCase):
 
     def prepare(self):
         return prep.prepare(self.lab, self.service, self.output)
+
+    def cloud_client(self):
+        from types import SimpleNamespace
+        with contextlib.closing(sqlite3.connect(self.database)) as db:
+            snapshot = engine.state(db)
+        return SimpleNamespace(uid=self.manifest['worker_uid'], snapshot=lambda: snapshot,
+            dav=SimpleNamespace(list_devices=lambda: self.manifest['config']['worker']['devices'],
+                                list_operations=lambda device: []))
+
+    def test_cloud_check_requires_exact_snapshot_and_leaves_original_unchanged(self):
+        client = self.cloud_client()
+        original = (self.lab / 'run.json').read_bytes()
+        result = prep.prepare(self.lab, self.service, cloud_factory=lambda lab: client)
+        self.assertTrue(result['cloud_snapshot_matches'])
+        self.assertEqual(0, result['cloud_inbox_operations'])
+        self.assertFalse(result['app_write_ready'])
+        self.assertEqual(original, (self.lab / 'run.json').read_bytes())
+        self.assertFalse(self.output.exists())
+
+    def test_same_version_but_altered_cloud_data_is_rejected(self):
+        client = self.cloud_client(); snapshot = client.snapshot()
+        snapshot['data']['stores'][0]['name'] = 'untrusted change'
+        with self.assertRaisesRegex(prep.PreparationError, 'cloud-snapshot-database-mismatch'):
+            prep.prepare(self.lab, self.service, cloud_factory=lambda lab: client)
+
+    def test_pending_cloud_operations_are_never_deleted_or_ignored(self):
+        client = self.cloud_client(); client.dav.list_operations = lambda device: ['pending.json']
+        with self.assertRaisesRegex(prep.PreparationError, 'cloud-inbox-not-empty-do-not-reset'):
+            prep.prepare(self.lab, self.service, cloud_factory=lambda lab: client)
+
+    def test_worker_identity_and_device_set_must_match_before_snapshot_read(self):
+        client = self.cloud_client(); client.uid = 'other-worker'
+        with self.assertRaisesRegex(prep.PreparationError, 'worker-ocs-identity-mismatch'):
+            prep.prepare(self.lab, self.service, cloud_factory=lambda lab: client)
+        client.uid = self.manifest['worker_uid']; client.dav.list_devices = lambda: ['unknown-device']
+        with self.assertRaisesRegex(prep.PreparationError, 'cloud-device-folders-changed'):
+            prep.prepare(self.lab, self.service, cloud_factory=lambda lab: client)
+
+    def test_inspect_does_not_discover_or_read_service_credential(self):
+        with patch('tools.model_lab_service_credential.source_path', side_effect=AssertionError('must not discover')):
+            with contextlib.redirect_stdout(io.StringIO()):
+                code = prep.main(['inspect', '--lab', str(self.lab), '--service-config', str(self.service)])
+        self.assertEqual(0, code)
 
     def test_inspection_opens_no_new_database_and_preserves_original_files(self):
         original = (self.lab / 'run.json').read_bytes()

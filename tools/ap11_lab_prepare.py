@@ -131,7 +131,7 @@ def rehearse(path, before, owners):
         db.close()
 
 
-def prepare(lab_path, service_config, output=None):
+def prepare(lab_path, service_config, output=None, cloud_factory=None):
     lab_path = Path(lab_path).expanduser()
     require(not lab_path.is_symlink(), 'lab-directory-symlink')
     info = lab_path.stat()
@@ -191,6 +191,18 @@ def prepare(lab_path, service_config, output=None):
                           existing_devices=len(owners), dataset_matches=True, cloud_requests=0,
                           credential_content_read=False, original_manifest_changed=False,
                           deployment_performed=False, app_write_ready=False)
+            if cloud_factory is not None:
+                require(output is None, 'cloud-check-cannot-create-backup')
+                client = cloud_factory(lab)
+                require(client.uid == lab.get('worker_uid'), 'worker-ocs-identity-mismatch')
+                devices = cfg['worker']['devices']
+                require(sorted(client.dav.list_devices()) == sorted(devices), 'cloud-device-folders-changed')
+                snapshot = client.snapshot()
+                require(json_bytes(snapshot) == json_bytes(engine.state(db)), 'cloud-snapshot-database-mismatch')
+                pending = sum(len(client.dav.list_operations(device)) for device in devices)
+                require(pending == 0, 'cloud-inbox-not-empty-do-not-reset')
+                result.update(action='cloud-check', cloud_requests=None, cloud_read_only=True, cloud_writes=0, credential_content_read=True,
+                              worker_identity_matches=True, cloud_snapshot_matches=True, cloud_inbox_operations=pending)
             if output is None:
                 return result
             output = Path(output).expanduser()
@@ -251,19 +263,31 @@ def prepare(lab_path, service_config, output=None):
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('action', choices=('inspect', 'prepare'))
+    parser.add_argument('action', choices=('inspect', 'prepare', 'cloud-check'))
     parser.add_argument('--lab', default='~/.local/state/korbiva/model-lab')
     parser.add_argument('--service-config', default='/etc/korbiva/worker-run.toml')
     parser.add_argument('--backup-dir')
+    parser.add_argument('--use-sudo', action='store_true', help='Nur für cloud-check: vorhandenes Dienst-Credential geschützt lesen')
     args = parser.parse_args(argv)
     try:
         require((args.action == 'prepare') == (args.backup_dir is not None),
                 'prepare-requires-backup-dir-inspect-forbids-it')
-        result = prepare(args.lab, args.service_config, args.backup_dir)
+        require(not args.use_sudo or args.action == 'cloud-check', 'sudo-option-only-for-cloud-check')
+        factory = None
+        if args.action == 'cloud-check':
+            from tools import model_lab_service_credential as credential
+            def factory(lab):
+                return credential.worker_client(lab, args.use_sudo, credential.source_path())
+        result = prepare(args.lab, args.service_config, args.backup_dir, cloud_factory=factory)
     except Exception as exc:
         result = dict(test='ap11-existing-lab-preparation', passed=False,
                       error_code=str(exc) if isinstance(exc, PreparationError) else type(exc).__name__,
-                      cloud_requests=0, deployment_performed=False, app_write_ready=False)
+                      cloud_requests=None if args.action == 'cloud-check' else 0,
+                      deployment_performed=False, app_write_ready=False)
+        if args.action == 'cloud-check':
+            from tools import nextcloud_worker_inbox_probe as probe
+            if isinstance(exc, probe.DiagnosticFailure):
+                result.update(error_code=exc.error_code, failed_stage=exc.stage)
     print(json.dumps(result, ensure_ascii=False, indent=2))
     return 0 if result['passed'] else 2
 

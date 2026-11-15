@@ -1,6 +1,6 @@
 # AP-11: vorhandenen Fachtest-Bestand für das Update vorbereiten
 
-Stand 15.11.2026. Dieses Paket führt **keine Installation, Umschaltung, Nextcloud-Aktion oder Gerätefreigabe** durch. Es bereitet den nächsten kontrollierten Schritt vor, prüft den lokalen Ausgangsstand und erprobt die neue Worker-Fassung ausschließlich auf einer neuen Kopie.
+Stand 15.11.2026. Dieses Paket führt **keine Installation, Umschaltung, Nextcloud-Schreibaktion oder Gerätefreigabe** durch. Es bereitet den nächsten kontrollierten Schritt vor, prüft den lokalen Ausgangsstand und erprobt die neue Worker-Fassung ausschließlich auf einer neuen Kopie.
 
 ## Tatsächlich bestätigter Ausgangsstand
 
@@ -8,7 +8,7 @@ Der Betreiber hat einen laufenden Prozess bestätigt: `korbiva-worker.service`, 
 
 Das bestehende Fachtest-Labor benutzt dagegen `~/.local/state/korbiva/model-lab/worker.sqlite3` und einen **anderen** Nextcloud-Zielordner. Für dieses Labor war in der übermittelten Prozessliste kein Worker sichtbar. Die Existenz zweier Konfigurationen bedeutet nicht, dass zwei Worker laufen. Ein Neustart des unveränderten systemd-Dienstes würde weiterhin den alten Dienstbestand bedienen, nicht automatisch den Fachtest-Bestand.
 
-Der Git-Hauptordner ist `~/Korbiva-Git`. Die bisherige Fachtest-Arbeitskopie ist `~/Korbiva-worker-preview`, bestätigter Commit `875e244059346bb142f38814adfef5a3afee76f5`. Deren Arbeitsstand wird nicht verändert. Das Passwort liegt unter `/etc/korbiva/nextcloud-app-password`; die Pfadermittlung über den vorhandenen Credential-Helfer war erfolgreich. Passwortinhalt weder anzeigen noch kopieren. Die Vorbereitung benötigt überhaupt keinen Nextcloud-Zugang.
+Der Git-Hauptordner ist `~/Korbiva-Git`. Die bisherige Fachtest-Arbeitskopie ist `~/Korbiva-worker-preview`, bestätigter Commit `875e244059346bb142f38814adfef5a3afee76f5`. Deren Arbeitsstand wird nicht verändert. Das Passwort liegt unter `/etc/korbiva/nextcloud-app-password`; die Pfadermittlung über den vorhandenen Credential-Helfer war erfolgreich. Passwortinhalt weder anzeigen noch kopieren. Die lokale Vorprüfung und Sicherung (`inspect`/`prepare`) benötigen keinen Nextcloud-Zugang. Nur der gesonderte lesende `cloud-check` unten nutzt das vorhandene Credential im Speicher.
 
 ## Paket getrennt laden
 
@@ -56,6 +56,20 @@ Das private Verzeichnis (0700, Dateien 0600) enthält:
 
 Die Sicherung liegt zunächst auf demselben Server. Sie ersetzt keine zusätzliche Sicherung außerhalb des LXC. Für die Probe werden Platz für mindestens zwei Datenbankkopien und Konfigurationsdateien benötigt. Die DB-Kopien liegen nie im Nextcloud-Dateibaum. Sie dürfen nicht als zweite unabhängige Writer auf den bestehenden Mount gestartet werden.
 
+## 3. Bestehenden Cloud-Stand lesend abgleichen
+
+Nach erfolgreicher Sicherung kann der bestehende Bestand gezielt abgeglichen werden:
+
+```bash
+python3 tools/ap11_lab_prepare.py cloud-check --use-sudo
+```
+
+Dieser Modus liest das bereits vom Dienst verwendete Credential über den vorhandenen Helfer ausschließlich in den Prozessspeicher. Es wird nicht angezeigt, kopiert oder in eine Konfiguration geschrieben. Falls sudo fragt, ist das lokale **Linux-Administratorpasswort** gemeint. Python selbst bleibt unprivilegiert. Es werden ausschließlich OCS-/Snapshot-GET und PROPFIND ausgeführt, kein PUT, MKCOL, DELETE oder Dienststart.
+
+Der Modus hält dieselben vorhandenen Labor-/Writer-/Clientsperren, prüft die tatsächliche Worker-OCS-UID gegen die ursprüngliche Betreiberbindung, die exakt bekannten Geräteordner sowie den vollständigen Snapshot inklusive Dataset, Version, Fachdaten und ACKs gegen die lokale DB (nur der volatile Veröffentlichungszeitpunkt wird ausgenommen). Eine gleiche Versionsnummer allein genügt nicht. Vorhandene Inbox-Dateien führen zum Stopp; sie werden weder verworfen noch erneut gesendet. Die Cloud-Prüfung ist eine Momentaufnahme, keine dauerhafte Schreibfreigabe und keine Prüfung der neuen Handy-ACLs.
+
+Soll: `passed=true`, `action="cloud-check"`, `cloud_snapshot_matches=true`, `worker_identity_matches=true`, `cloud_inbox_operations=0`, `cloud_read_only=true`, `cloud_writes=0`, weiterhin `app_write_ready=false`. Eine exakte Zahl der lesenden HTTP-Anfragen wird nicht behauptet (`cloud_requests=null`), da der vorhandene Transport Wiederholungen ausführen darf. Nur die begrenzte JSON-Ausgabe zurückmelden. `inspect` und `prepare` bleiben credential- und netzwerkfrei. Nach einem reinen Werkzeugupdate muss eine bereits erfolgreich erstellte Sicherung nicht überschrieben oder neu erzeugt werden.
+
 ## Danach noch gezielt vorzubereiten/freizugeben
 
 1. Cloud-Snapshot und lokale Labor-DB auf identisches Dataset und bestätigten Stand abgleichen; die lokale Vorbereitung beweist keine leere Cloud-Inbox oder vollständige Publikation.
@@ -66,4 +80,4 @@ Die Sicherung liegt zunächst auf demselben Server. Sie ersetzt keine zusätzlic
 
 ## Automatisierte Nachweise
 
-`python3 -m unittest tools.tests.test_ap11_lab_prepare -v` prüft die Vorbereitung mit echten temporären SQLite-DBs, einschließlich WAL-Sicherung, belegter Writer-/Clientsperre, offener Clientoperation, falschem Dataset/Codehash, getrenntem Dienstziel, unverändertem Original, fehlender DB, geschützten Dateien und fehlendem Erfolgsmarker nach einer abgebrochenen Probe. Keine echten Konten, Server, Zugangsdaten oder Geräte in diesen Tests. Worker-/Werkzeug-CI führt diese Suite mit aus. Ein erfolgreicher Offline-Test ist kein Live-Nachweis auf dem Betreiber-LXC.
+`python3 -m unittest tools.tests.test_ap11_lab_prepare -v` prüft die Vorbereitung mit echten temporären SQLite-DBs, einschließlich WAL-Sicherung, belegter Writer-/Clientsperre, offener Clientoperation, falschem Dataset/Codehash, getrenntem Dienstziel, unverändertem Original, fehlender DB, geschützten Dateien und fehlendem Erfolgsmarker nach einer abgebrochenen Probe. Zusätzliche Tests prüfen den identischen Cloud-Snapshot, geänderte Daten bei gleicher Version, zurückgebliebene Inbox-Dateien, falsche Worker-UID/Geräte und dass `inspect` keine Credentials ermittelt. Keine echten Konten, Server, Zugangsdaten oder Geräte in diesen Tests. Worker-/Werkzeug-CI führt diese Suite mit aus. Ein erfolgreicher Offline-Test ist kein Live-Nachweis auf dem Betreiber-LXC.
