@@ -3,6 +3,8 @@
 **Stand:** 13.11.2026 · AP-04
 **Umfang:** Native Kotlin-/Compose-App als lokale Vorschau mit künstlichen Listenübersichten, Navigationszielen und Lade-/Fehlerzuständen. Artikelbearbeitung, Kaufaktionen, Ranking und echte Nextcloud-Anbindung folgen in den jeweiligen Paketen. Kein Zugriff auf private Server.
 
+Aktueller Vorschlag für dauerhafte Signierung, Releaseverteilung und den Übergang aus der heutigen Test-App: [APP-UPDATES.md](APP-UPDATES.md). Die folgenden AP-04-Werkzeug-/APK-Angaben bleiben historisch.
+
 ## Fest gepinnte Werkzeugkette
 
 | Bestandteil | Version |
