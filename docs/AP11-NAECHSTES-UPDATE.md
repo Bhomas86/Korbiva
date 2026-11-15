@@ -24,7 +24,7 @@ Geschätzte **aktive Entwicklungs-/Prüfzeit**, keine feste Echtzeitzusage. Zeit
 
 | Unterpaket | Ergebnis und Abnahmekriterium | Aufwand | Abhängigkeit / Status |
 | --- | --- | --- | --- |
-| AP-11-U01 | Dauerhafter Signierschlüssel: Eigentümer/Verwahrung festgelegt, verschlüsselte Sicherung außerhalb des alleinigen Build-/LXC-Standorts, öffentlicher Fingerabdruck dokumentiert; kein privater Schlüssel in Git/Chat/Artefakten | 2–4 h | Zuerst Fragen F01/F02 klären; noch nicht eingerichtet |
+| AP-11-U01 | Dauerhafter Signierschlüssel: Eigentümer/Verwahrung festgelegt, verschlüsselte Sicherung außerhalb des alleinigen Build-/LXC-Standorts, öffentlicher Fingerabdruck dokumentiert; kein privater Schlüssel in Git/Chat/Artefakten | 2–4 h | Verwahrung F01 entschieden; technische Einrichtung F02 offen |
 | AP-11-U02 | Regulärer Release-Build mit endgültiger App-ID, steigenden Codes, geschützter GitHub-Release-Pipeline, Signatur-/Versionsprüfung und fehlersicherem Abbruch ohne Schlüssel. PR-Builds getrennt ohne dauerhaftes Signiergeheimnis | 4–6 h | Nach U01; bisher nur Konzept |
 | AP-11-U03 | Hauptmenü Hell/Dunkel lesbar: konsistente Grundfläche und Inhaltsfarben auf mint-/pastell-/gelben Karten; freigegebene Gestaltung erhalten | 1–2 h | Ursache geprüft, unveröffentlichter Entwurf vorhanden |
 | AP-11-U04 | Neuer Produktdialog übernimmt eingegebenen Namen; Mengen-/Einheitenentwurf bleibt erhalten; Speichern führt nachvollziehbar zurück in die Listenplanung | 0,5–1 h | Ursache geprüft, Entwurf vorhanden; Abschlussverhalten F03 klären |
@@ -44,16 +44,17 @@ Wenn F04 bereits vollständig editierbare/entfernbare noch ausstehende Zeilen ve
 4. Derselbe gemeinsame Serverbestand bleibt erhalten; keine neue leere Worker-DB.
 5. Online-first gilt weiter. Bereits bei Verbindung begonnene ausstehende Aufträge bleiben dauerhaft erhalten; neue Offline-Eingaben sind kein zusätzlich beauftragtes Feature.
 6. Beta-Download zunächst als geprüfte APK, normale Android-Installationsbestätigung. Ein automatischer Hintergrund-Updater/Store ist nicht Voraussetzung dieses Updates.
+7. Schlüsselverwahrung ausdrücklich entschieden: geschützte GitHub-Secrets für Release-Builds; Passwortmanager für die dauerhafte Sicherung von Keystore und Zugangsdaten. Noch kein Schlüssel erzeugt und noch keine Secrets hinterlegt.
 
-## Offene Fragen – einzeln in dieser Reihenfolge klären
+## Entscheidungen und offene Fragen – nächster Schritt F03, dann F04, danach technische Einrichtung F02
 
-### F01: Rechner für Schlüsselverwaltung
+### F01: Schlüsselverwahrung – entschieden
 
-**Jetzt zuerst klären:** Windows-PC, Linux-PC oder vorerst nur der Nextcloud-Server? Daraus folgt die passende einmalige Einrichtungsanleitung. Es werden keine Passwortwerte oder privaten Schlüssel im Chat angefordert. Die Frage wurde bereits gestellt; keine abhängige Schlüssel-/Secret-Einrichtung vor der Antwort.
+Der Nutzer hat GitHub-Secrets für das Bauen und den Passwortmanager für die dauerhafte Sicherung ausdrücklich gewählt. Das wird nicht erneut zur Auswahl gestellt. Der Schlüssel wird nur beim Signieren veröffentlichter APKs benötigt, nicht zur App-Laufzeit, beim Synchronisieren oder bei der Installation auf den Handys. Die endgültige Einrichtung darf keinen privaten Schlüssel oder Passwortwert in Chat, Git oder Build-Artefakte ausgeben.
 
-### F02: Unabhängige Schlüsselsicherung und Release-Zugang
+### F02: technische Einrichtung – nach den Bedienungsfragen
 
-Nach F01 festlegen, wo der verschlüsselte Keystore außerhalb des einzigen Erzeugungs-/Serverstandorts gesichert wird und wer ihn wiederherstellen kann. Anschließend die geschützte GitHub-Release-Einrichtung mit dem Betreiber durchführen. Tokens/Secretwerte ausschließlich im dafür vorgesehenen lokalen/geschützten Eingabefeld. Nicht nochmals nach einem bereits bestätigten Geräte-/Serverpfad fragen, wenn dieser dafür nicht benötigt wird.
+Vor der eigentlichen Schlüsselerzeugung noch den geeigneten Einrichtungsrechner bestimmen und prüfen, wie Schlüsseldatei und Zugangsdaten im vorhandenen Passwortmanager gesichert/wiederhergestellt werden können. Die frühere Frage Windows/Linux/Server betrifft nur diesen technischen Ablauf; die Verwahrungsentscheidung F01 ist damit bereits beantwortet. Noch keine neue abhängige Schlüssel-/Secret-Einrichtung beginnen. Die Release-Einrichtung wird anschließend mit dem Betreiber in geschützten Eingabefeldern durchgeführt; keine Geheimnisse im Chat anfordern. Diese technische Frage blockiert nicht die vorherige Klärung von F03/F04.
 
 ### F03: Abschluss beim Anlegen eines fehlenden Produkts
 
@@ -69,8 +70,8 @@ Erst wenn Build, Schlüssel und Prüfungen fertig sind: Zeitpunkt für die einma
 
 ## Umsetzungsschritte nach der Klärung
 
-1. F01/F02 klären und U01/U02 bis zum prüfbaren Releasepfad umsetzen; noch keine ungetestete Endnutzer-APK verteilen.
-2. F03/F04 klären; U03/U04 als kleine UI-Änderungen und U05 als eigenes Paket für die Daten-/Sync-Änderungen fertigstellen.
+1. F03/F04 einzeln klären; damit sind Zielablauf und Umfang der schnellen Eingaben festgelegt.
+2. Die technische Einrichtung F02 auf Basis der bereits festgelegten Verwahrung durchführen; U01/U02 bis zum prüfbaren Releasepfad umsetzen. U03/U04 als kleine UI-Änderungen und U05 als eigenes Paket für die Daten-/Sync-Änderungen fertigstellen. Noch keine ungetestete Endnutzer-APK verteilen.
 3. Featuretests und danach U06 ausführen. Insbesondere dürfen lokale Entwürfe nie als Serverbestätigung erscheinen; Ablehnungen müssen den betroffenen Artikel nennen und die Eingabe nachvollziehbar erhalten. Keine ID-/Sequenz-Neuvergabe beim Wiederanlauf.
 4. Erste dauerhaft signierte Beta mit festem Code und dokumentiertem Zertifikat bauen; Installations-Update mit einer zweiten ebenso signierten Fassung prüfen. Das ist getrennt vom einmaligen Wechsel der heutigen Test-App.
 5. Erst nach F05 kontrolliert auf beiden Handys übergeben. Anschließend Updates derselben App-ID und Signatur durchführen; eine neue App-Version allein verlangt keine neue Worker-Freigabe.

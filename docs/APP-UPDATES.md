@@ -30,7 +30,7 @@ Android prüft die App-Kennung und die Signatur. Eine fremd signierte APK kann d
 
 Für die dauerhafte App wird ein eigener, langfristig gültiger Release-Schlüssel erzeugt. Sein privater Keystore bleibt außerhalb des Repositorys. Schlüssel/Passwörter dürfen nicht in Quelltext, APK, Logs, Chat, Prüfarbeitskopien oder Actions-Artefakten landen. Der öffentliche Zertifikatsfingerabdruck wird dagegen als Referenz dokumentiert und vor jedem Release geprüft.
 
-Verwahrung:
+Verwahrung – **vom Nutzer konkret festgelegt:** geschützte GitHub-Secrets für das Bauen, Passwortmanager für die dauerhafte Sicherung von Schlüsseldatei und Zugangsdaten. Einrichtung und Wiederherstellungsprobe stehen noch aus.
 
 - Zuständiger Schlüsselinhaber/Projektbetreiber festlegen; Wiederherstellungsanleitung dokumentieren.
 - Verschlüsselter Keystore plus Zugangsdaten gesichert verwahren, zusätzlich eine geprüfte Sicherung **außerhalb des Build-Rechners und des Nextcloud-LXC**. Ein einzelnes GitHub-Secret ist keine unabhängige Sicherung.
