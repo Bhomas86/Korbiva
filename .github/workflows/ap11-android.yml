@@ -8,9 +8,11 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+concurrency:
+  group: ap11-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
 jobs:
   android:
-    if: github.event_name != 'pull_request' || github.head_ref == 'feature/ap11-native-sync'
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     defaults:
