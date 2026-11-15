@@ -7,6 +7,7 @@ import fcntl
 import hashlib
 import json
 import os
+import re
 from pathlib import Path
 import sqlite3
 import stat
@@ -29,7 +30,9 @@ TABLES = {'metadata', 'devices', 'operations', 'entries', 'domain_objects',
 
 
 class PreparationError(Exception):
-    pass
+    def __init__(self, code, **details):
+        super().__init__(code)
+        self.details = details
 
 
 def require(ok, code):
@@ -196,7 +199,14 @@ def prepare(lab_path, service_config, output=None, cloud_factory=None):
                 client = cloud_factory(lab)
                 require(client.uid == lab.get('worker_uid'), 'worker-ocs-identity-mismatch')
                 devices = cfg['worker']['devices']
-                require(sorted(client.dav.list_devices()) == sorted(devices), 'cloud-device-folders-changed')
+                visible = client.dav.list_devices()
+                if sorted(visible) != sorted(devices):
+                    details = dict(expected_device_count=len(devices), visible_device_count=len(visible))
+                    # Report only validated UUID directory names, never DAV paths or response bodies.
+                    if all(isinstance(v, str) and re.fullmatch('[0-9a-f]{32}', v) for v in visible):
+                        details.update(missing_expected_devices=sorted(set(devices) - set(visible)),
+                                       additional_device_directories=sorted(set(visible) - set(devices)))
+                    raise PreparationError('cloud-device-folders-changed', **details)
                 snapshot = client.snapshot()
                 require(json_bytes(snapshot) == json_bytes(engine.state(db)), 'cloud-snapshot-database-mismatch')
                 pending = sum(len(client.dav.list_operations(device)) for device in devices)
@@ -284,6 +294,8 @@ def main(argv=None):
                       error_code=str(exc) if isinstance(exc, PreparationError) else type(exc).__name__,
                       cloud_requests=None if args.action == 'cloud-check' else 0,
                       deployment_performed=False, app_write_ready=False)
+        if isinstance(exc, PreparationError):
+            result.update(exc.details)
         if args.action == 'cloud-check':
             from tools import nextcloud_worker_inbox_probe as probe
             if isinstance(exc, probe.DiagnosticFailure):

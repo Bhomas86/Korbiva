@@ -70,6 +70,10 @@ Der Modus hält dieselben vorhandenen Labor-/Writer-/Clientsperren, prüft die t
 
 Soll: `passed=true`, `action="cloud-check"`, `cloud_snapshot_matches=true`, `worker_identity_matches=true`, `cloud_inbox_operations=0`, `cloud_read_only=true`, `cloud_writes=0`, weiterhin `app_write_ready=false`. Eine exakte Zahl der lesenden HTTP-Anfragen wird nicht behauptet (`cloud_requests=null`), da der vorhandene Transport Wiederholungen ausführen darf. Nur die begrenzte JSON-Ausgabe zurückmelden. `inspect` und `prepare` bleiben credential- und netzwerkfrei. Nach einem reinen Werkzeugupdate muss eine bereits erfolgreich erstellte Sicherung nicht überschrieben oder neu erzeugt werden.
 
+### Abweichende Geräteordner
+
+Bei `cloud-device-folders-changed` zeigt der aktualisierte Helfer `expected_device_count`, `visible_device_count`, `missing_expected_devices` und `additional_device_directories`. Die letzten beiden Felder enthalten ausschließlich validierte Geräte-UUIDs, keine privaten DAV-Pfade oder Dateiinhalte. Diese UUIDs dürfen mit den neuen Handykennungen verglichen werden. Eine zusätzliche sichtbare Inbox ist keine Betreiberbindung oder geprüfte Freischaltung. Eine fehlende erwartete Inbox kann auch durch geänderte Sichtbarkeit entstehen. Keine unbekannten Ordner löschen, alte Kennungen ersetzen oder Freigabelisten automatisch aus dem Verzeichnislisting übernehmen. Der Befund bleibt `passed=false` und `app_write_ready=false`, bis die Abweichung ausdrücklich geklärt ist; Snapshot-/Inbox-Prüfung wurde bei diesem Fehler noch nicht ausgeführt.
+
 ## Danach noch gezielt vorzubereiten/freizugeben
 
 1. Cloud-Snapshot und lokale Labor-DB auf identisches Dataset und bestätigten Stand abgleichen; die lokale Vorbereitung beweist keine leere Cloud-Inbox oder vollständige Publikation.

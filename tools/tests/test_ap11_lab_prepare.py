@@ -113,6 +113,36 @@ class PreparationTests(unittest.TestCase):
         with self.assertRaisesRegex(prep.PreparationError, 'cloud-device-folders-changed'):
             prep.prepare(self.lab, self.service, cloud_factory=lambda lab: client)
 
+    def test_folder_mismatch_reports_missing_and_additional_valid_device_ids(self):
+        client = self.cloud_client()
+        expected = self.manifest['config']['worker']['devices']
+        extra = 'f' * 32
+        client.dav.list_devices = lambda: [expected[0], extra]
+        with self.assertRaises(prep.PreparationError) as failure:
+            prep.prepare(self.lab, self.service, cloud_factory=lambda lab: client)
+        self.assertEqual([expected[1]], failure.exception.details['missing_expected_devices'])
+        self.assertEqual([extra], failure.exception.details['additional_device_directories'])
+        self.assertEqual(2, failure.exception.details['visible_device_count'])
+        self.assertFalse(self.output.exists())
+
+    def test_cli_folder_diagnostic_preserves_failure_and_never_prints_paths_or_credentials(self):
+        client = self.cloud_client()
+        extra = 'e' * 32
+        client.dav.list_devices = lambda: self.manifest['config']['worker']['devices'] + [extra]
+        output = io.StringIO()
+        with patch('tools.model_lab_service_credential.source_path', return_value=Path('/private-secret-path')):
+            with patch('tools.model_lab_service_credential.worker_client', return_value=client):
+                with contextlib.redirect_stdout(output):
+                    code = prep.main(['cloud-check', '--lab', str(self.lab), '--service-config', str(self.service)])
+        result = json.loads(output.getvalue())
+        self.assertEqual(2, code); self.assertFalse(result['passed'])
+        self.assertEqual([], result['missing_expected_devices'])
+        self.assertEqual([extra], result['additional_device_directories'])
+        self.assertFalse(result['deployment_performed']); self.assertFalse(result['app_write_ready'])
+        self.assertNotIn('/private-secret-path', output.getvalue())
+        self.assertNotIn('example.invalid', output.getvalue())
+        self.assertNotIn('synthetic-worker', output.getvalue())
+
     def test_inspect_does_not_discover_or_read_service_credential(self):
         with patch('tools.model_lab_service_credential.source_path', side_effect=AssertionError('must not discover')):
             with contextlib.redirect_stdout(io.StringIO()):
