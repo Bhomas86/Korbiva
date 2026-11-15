@@ -72,10 +72,18 @@
   "limits": [
     "Nutzerbericht, keine durch Codex beobachtete vollständige Geräteausführung.",
     "Ergebnis gilt für die rekonstruierte T-15-Beta; keine Gleichsetzung mit der früheren AP-10/AP-11-APK.",
-    "Keine vollständige AP-10-Paketabnahme ohne Paketcheckliste und vollständigen ursprünglichen Android-Stand.",
+    "AP-10 wurde anschließend für die rekonstruierte getrennte lesende Verbindungsvorschau abgeschlossen; Umfangsabgleich und ausdrücklicher Abschlussauftrag sind in docs/ABSCHLUSS-AP10.md festgehalten. Keine nachträgliche Abnahme des fehlenden ursprünglichen Android-Stands.",
     "Native Einkaufs-Schreibintegration, persistente Outbox, Presence, T-10/T-16 und vollständige AP-11/AP-12-Abnahme bleiben separat offen.",
     "Ein exakter Netzwerkverkehrsnachweis für Hintergrundfreiheit wurde nicht zusätzlich vorgelegt.",
     "T-17-Update-/Signaturkontinuität ist durch diesen Test nicht nachgewiesen."
   ],
-  "next_step": "Bestandenen T-15-Gerätenachweis bei weiterer AP-10/AP-11-Arbeit berücksichtigen; keine routinemäßige Wiederholung der abgeschlossenen acht Schritte."
+  "package_acceptance": {
+    "package": "AP-10",
+    "status": "completed",
+    "date": "2026-11-15",
+    "scope": "Rekonstruierte, getrennte lesende Android-Verbindungsvorschau",
+    "authorization": "Ausdrücklicher Nutzerauftrag: Dann mach ap10 fertig zum Abschluss",
+    "record": "docs/ABSCHLUSS-AP10.md"
+  },
+  "next_step": "AP-11-Integration anhand der geprüften neuen Basis fortführen; keine routinemäßige Wiederholung der abgeschlossenen acht Schritte."
 }

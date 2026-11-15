@@ -1,8 +1,8 @@
 # Korbiva
 
-**Korbiva** ist eine geplante native Android-Einkaufslisten-App mit gemeinsam genutzten Daten auf einer selbst gehosteten Nextcloud.
+**Korbiva** ist eine native Android-Einkaufslisten-App in Entwicklung mit gemeinsam genutzten Daten auf einer selbst gehosteten Nextcloud.
 
-> **Projektstand (13. November 2026): Android-Implementierung freigegeben, neue Sync-Architektur entschieden.** Es gibt noch keine fertiggestellte Android-App. Ein isolierter Live-Pilot mit zwei Konten, Nextcloud WebDAV und lokalem SQLite-Single-Writer war erfolgreich; das vollständige v1-Sync-Protokoll und der Dauerbetrieb sind noch zu implementieren.
+> **Projektstand (15. November 2026): AP-10 abgeschlossen – getrennte, lesende Android-Verbindungsvorschau.** Die rekonstruierte [Verbindungsbeta](android-connection-beta/README.md) ist gebaut und als [Beta veröffentlicht](https://github.com/Bhomas86/Korbiva/releases/tag/t15-beta-5). Alle acht T-15-Prüfschritte auf beiden Handys wurden vom Nutzer als bestanden bestätigt. Umfang, Nachweise und Grenzen stehen im [AP-10-Abschluss](docs/ABSCHLUSS-AP10.md). Der Worker-Kern ist über PR #7 integriert; neuere Fach-/Laborarbeiten liegen separat auf `test/worker-domain-preview`. Die vollständige native Einkaufs-Schreibintegration bleibt AP-11.
 
 ## Konzept
 - Zwei oder mehr Benutzer mit eigenen Nextcloud-Konten, ohne eingebettete Zugangsdaten oder feste Serveradresse.
@@ -39,6 +39,7 @@ Die [sieben verlinkten HTML-Vorschauseiten](docs/ui-references/demo/README.md) z
 4. [Synchronisierung und Fehlerverhalten](docs/SYNCHRONISIERUNG.md)
 5. [Anmeldung, Langzeit-App-Token und Zugriffsrechte](docs/AUTHENTIFIZIERUNG.md)
 6. [Arbeitsanweisungen für Codex](AGENTS.md)
+7. [AP-10-Abschluss und Übergabe an AP-11](docs/ABSCHLUSS-AP10.md)
 
 ## Technische Richtung (verbindlich ab 13.11.2026)
 
@@ -51,7 +52,7 @@ Die [sieben verlinkten HTML-Vorschauseiten](docs/ui-references/demo/README.md) z
 
 ## Nächster Schritt
 
-**Codex beginnt mit der Android-App** nach `AGENTS.md`: Login Flow v2, Room-Cache und persistente Outbox, abstrahiertes `SyncTransport` mit Fake/Fixtures, dann das freigegebene UI. Der Worker wird parallel in einem getrennten PR auf die API v1 erweitert. Keine Produktivinstallation oder Umschaltung der realen Daten ohne explizite Freigabe.
+**AP-11: den geprüften Verbindungsweg in die vollständige native Einkaufs-App integrieren.** Login, OCS-Identitätsprüfung, HTTPS-/ETag-Transport und Token-Schutz aus `android-connection-beta/` als geprüfte Grundlage verwenden. Die Room-/Repository-/Outbox-Anbindung, Schreibaufträge mit Receipts, Einkaufsoberfläche und Presence unter dem bestehenden Sync-Vertrag vervollständigen; den neueren Worker-Fachstand separat berücksichtigen. Keine neue zweite inkompatible App-/Worker-Implementierung beginnen. Keine Produktivinstallation oder Umschaltung der realen Daten ohne explizite Freigabe.
 
 ## Lizenz
 Noch nicht festgelegt.

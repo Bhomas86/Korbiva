@@ -1,6 +1,8 @@
 # Codex-Arbeitsanweisungen für Korbiva
 
 ## Projektphase
+**Aktueller Abschlussstand (15.11.2026, vorrangig vor den historischen Startaufträgen unten): AP-10 ist für die getrennte lesende Verbindungsvorschau abgeschlossen.** Die geprüfte neue Basis liegt unter `android-connection-beta/`; [Abschluss und AP-11-Übergabe](docs/ABSCHLUSS-AP10.md), [Gerätenachweis T-15 A–H](docs/test-results/t15-beta-device-passed-2026-11-15.json). Die Beta ist eine nachvollziehbare Rekonstruktion, nicht die wiedergefundene frühere AP-10/AP-11-App. Eigene Installation `de.korbiva.app.connectiontest.beta`, bestätigter Cache als verschlüsselte Datei. Für die vollständige Einkaufs-App gelten weiterhin Room/Outbox und der Sync-v1-Vertrag. **Nächste Arbeit: AP-11-Integration**, nicht erneut Login-/App-Grundlagen von null entwickeln. Vorhandenen Stand und den separaten neueren Worker-Fachbranch berücksichtigen. AP-10-Abschluss ist keine Schreib-, Produktions-, Autostart- oder Staging-Bereinigungsfreigabe.
+
 **Implementierungsstart freigegeben (13.11.2026):** Codex darf jetzt die native Android-App (Kotlin/Jetpack Compose, Room, Login Flow v2 und SyncTransport) entwickeln. ZUERST `docs/SYNC-API-V1.md` und `docs/WORKER-SERVICE-KONZEPT.md` lesen, dann `docs/ANFORDERUNGEN.md`, `docs/ABLAEUFE.md`, `docs/ARCHITEKTUR.md`, `docs/SYNCHRONISIERUNG.md`, `docs/AUTHENTIFIZIERUNG.md` und die freigegebenen UI-Dokumente. Implementierungen als prüfbare PRs mit Tests, nicht direkt in die produktive Nextcloud installieren.
 
 ## Freigegebene UI-Bildreferenz (verbindlich)
