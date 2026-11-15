@@ -76,6 +76,37 @@ class PhoneACLTests(unittest.TestCase):
         self.assertEqual([('B', 'inbox_A')], [(c['account'], c['target']) for c in failed])
         self.assertTrue(all(command[-1] == '--test' for command in self.commands))
 
+    def test_inherited_create_on_existing_snapshot_does_not_fail_file_acl(self):
+        self.setup_plan()
+        def inherited(command, **kwargs):
+            value = self.runner(command, **kwargs)
+            if command[-2] == 'state/current.json':
+                value.stdout = value.stdout.replace(b'-create', b'+create')
+            return value
+        result = self.run_check(inherited)
+        self.assertTrue(result['passed'])
+        saved = json.loads((self.output / 'acl-check/run.json').read_text())
+        for row in saved['result']['checks']:
+            if row['target'] == 'snapshot':
+                self.assertNotIn('create', row['expected_permissions'])
+                self.assertIn('write', row['expected_permissions'])
+                self.assertIn('delete', row['expected_permissions'])
+
+    def test_phone_snapshot_write_and_state_folder_create_remain_forbidden(self):
+        self.setup_plan()
+        def unsafe(command, **kwargs):
+            value = self.runner(command, **kwargs)
+            uid = command[command.index('--user') + 1]
+            if uid == self.roles['B'][1]:
+                if command[-2] == 'state/current.json':
+                    value.stdout = value.stdout.replace(b'-write', b'+write')
+                elif command[-2] == 'state':
+                    value.stdout = value.stdout.replace(b'-create', b'+create')
+            return value
+        result = self.run_check(unsafe)
+        self.assertFalse(result['passed'])
+        self.assertEqual({'snapshot', 'state'}, {c['target'] for c in result['checks']})
+
     def test_command_failure_is_safe_and_no_verified_report_is_written(self):
         self.setup_plan()
         def denied(command, **kwargs):

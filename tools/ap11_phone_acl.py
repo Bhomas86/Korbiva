@@ -81,6 +81,11 @@ def effective_checks(roles, worker_uid, folder_id, runner=subprocess.run):
             else:
                 expected = dict(read=wanted['read'], write=wanted['update'],
                                 create=wanted['create_files'], delete=wanted['delete'], share=wanted['share'])
+            # occ returns the inherited ACL mask without filtering for file type.
+            # CREATE has no child-creation meaning on current.json; the state
+            # directory is checked separately, while file write/delete/share stay strict.
+            if label == 'snapshot':
+                expected.pop('create', None)
             result.append(dict(account=role, target=label, effective_permissions=actual,
                                expected_permissions=expected,
                                passed=all(actual[key] == value for key, value in expected.items())))
