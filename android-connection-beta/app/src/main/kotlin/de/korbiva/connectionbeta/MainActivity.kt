@@ -44,9 +44,10 @@ class MainActivity : ComponentActivity() {
     val colors = if (dark) darkColorScheme(primary = Color(0xFF8AD9B2), background = Color(0xFF14221C))
         else lightColorScheme(primary = Color(0xFF176343), background = Color(0xFFF7FAF5), secondaryContainer = Color(0xFFDFF1E5))
     MaterialTheme(colorScheme = colors) {
+        Surface(Modifier.fillMaxSize(), color = colors.background, contentColor = colors.onBackground) {
         if (shopping && model.session?.snapshot?.isModelOne == true) {
-            ShoppingScreen(model) { shopping = false }
-        } else Surface(Modifier.fillMaxSize()) {
+            ShoppingScreen(model, dark) { shopping = false }
+        } else {
             Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing).imePadding()) {
                 Surface(color = Color(0xFF145D43), contentColor = Color.White) {
                     Column(Modifier.fillMaxWidth().padding(20.dp)) {
@@ -122,5 +123,6 @@ class MainActivity : ComponentActivity() {
             text = { Text("Lokale Kontodaten und Cache werden entfernt. Gemeinsame Einkaufsdaten bleiben auf Nextcloud. Der eigene App-Token wird nach Möglichkeit widerrufen.") },
             confirmButton = { TextButton({ confirmLogout = false; server = ""; folder = ""; model.logout() }) { Text("Abmelden") } },
             dismissButton = { TextButton({ confirmLogout = false }) { Text("Abbrechen") } })
+        }
     }
 }

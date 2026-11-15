@@ -56,7 +56,7 @@ Der Nutzer hat GitHub-Secrets für das Bauen und den Passwortmanager für die da
 
 ### F02: technische Einrichtung – nach den Bedienungsfragen
 
-Vor der eigentlichen Schlüsselerzeugung noch den geeigneten Einrichtungsrechner bestimmen und prüfen, wie Schlüsseldatei und Zugangsdaten im vorhandenen Passwortmanager gesichert/wiederhergestellt werden können. Die frühere Frage Windows/Linux/Server betrifft nur diesen technischen Ablauf; die Verwahrungsentscheidung F01 ist damit bereits beantwortet. Noch keine neue abhängige Schlüssel-/Secret-Einrichtung beginnen. Die Release-Einrichtung wird anschließend mit dem Betreiber in geschützten Eingabefeldern durchgeführt; keine Geheimnisse im Chat anfordern. Diese technische Frage blockiert nicht die vorherige Klärung von F03/F04.
+Server und Windows-PC stehen laut Nutzer für die Schlüsselerzeugung zur Verfügung. Vor der eigentlichen Schlüsselerzeugung den konkreten Ablauf auf einem dieser verfügbaren Geräte festlegen und prüfen, wie Schlüsseldatei und Zugangsdaten im vorhandenen Passwortmanager gesichert/wiederhergestellt werden können. Die frühere Frage Windows/Linux/Server betrifft nur diesen technischen Ablauf; die Verwahrungsentscheidung F01 ist damit bereits beantwortet. Noch keine neue abhängige Schlüssel-/Secret-Einrichtung beginnen. Die Release-Einrichtung wird anschließend mit dem Betreiber in geschützten Eingabefeldern durchgeführt; keine Geheimnisse im Chat anfordern. Diese technische Frage blockiert nicht die vorherige Klärung von F03/F04.
 
 ### F03: Abschluss beim Anlegen eines fehlenden Produkts – entschieden
 
