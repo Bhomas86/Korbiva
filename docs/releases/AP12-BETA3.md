@@ -1,6 +1,6 @@
 # AP12 – vorbereitete Beta 0.2.1-beta.3 / Code 1003
 
-PR #21 sammelt die Folgebefunde des S10-Tests und diese Android-Korrekturen. Die dauerhaft signierte Beta 2 bleibt die veröffentlichte Version; Beta 3 ist noch nicht veröffentlicht oder auf dem Handy geprüft.
+Paketprüfung erfolgreich: 106 Android-Tests einschließlich 23 Room- und sechs Compose-Gestentests, Lint und Review-APK ([Lauf](https://github.com/Bhomas86/Korbiva/actions/runs/43890856437)). PR #21 sammelt die Folgebefunde des S10-Tests und diese Android-Korrekturen. Die dauerhaft signierte Beta 2 bleibt die veröffentlichte Version; Beta 3 ist noch nicht veröffentlicht oder auf dem Handy geprüft.
 
 ## Transport
 
