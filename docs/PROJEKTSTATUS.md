@@ -26,6 +26,10 @@ Die 63 lokalen Android-JVM-Tests sind Teil der 89 CI-Tests. Die frühere Basispr
 
 Hell/Dunkel und normales App-Update sind bestätigt. Bekannte Fehler in A/B und der Einkaufsstart in C bleiben der Schwerpunkt der nächsten Bearbeitung ([Issue #22](https://github.com/Bhomas86/Korbiva/issues/22)). D ist bereits teilweise, E laut Betreiber auf dem Server getestet. Vorhandene Ergebnisse zuerst zuordnen und keine pauschale Wiederholung bereits bestätigter Tests verlangen. Die genaue negative HTTP-Fallmatrix und ein kontrolliertes Update mit ungeklärtem Auftrag wurden in dieser Rückmeldung nicht einzeln beschrieben. S25 bleibt zurückgestellt.
 
+## Aktuelles Korrekturpaket – Nutzerauftrag ausgeführt
+
+[PR #23 / Beta 4](releases/AP12-BETA4.md) ergänzt persistente Katalogentwürfe und auftragsspezifischen Einkaufsstart. Enthält Beta-3-Korrekturen; Zielversion 0.2.1-beta.4 / Code 1004. Room-Migration 3→4 erhält Identität, Sequenzen, Cache, Planungsentwürfe und unveränderte offene Aufträge. [Aktueller Prüfbericht](test-results/ap12-beta4-2026-11-16.json). Permanenter Release und echte S10-Rückmeldung dürfen erst nach ihrem tatsächlichen Abschluss als bestanden gelten.
+
 ## Nächste Schritte
 
 1. [Permanente Beta 2](https://github.com/Bhomas86/Korbiva/releases/tag/android-0.2.1-beta.2) auf dem S10 über Beta 1 installieren, ohne Deinstallation; das normale Update ist inzwischen vom Nutzer als funktionierend bestätigt; detaillierte Erhaltungsnachweise dem vorhandenen Ergebnis zuordnen. [Release-Nachweis](test-results/ap12-beta2-permanent-release-2026-11-16.json). Prüfungen im Runner und authentifizierte Release-Metadaten verifiziert; kein unabhängiger lokaler APK-Download.

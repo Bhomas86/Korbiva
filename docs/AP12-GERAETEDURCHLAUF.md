@@ -67,3 +67,7 @@ Nachweis: A und B getrennt, konkrete Auffälligkeiten. Bei falschen Mengen abbre
 ## Ergebnisführung
 
 Je Block/Handy `not_run`, `partial`, `reported_tested`, `passed`, `failed` oder `blocked` samt Datum, Version/Commit, beobachtetem Ergebnis und anonymisiertem Beleg erfassen. `partial` bezeichnet bestätigte Teiltests; `reported_tested` hält gemeldete Durchführung fest, deren einzelne Fallnachweise noch nicht zugeordnet sind. `passed` kann auf einen ausdrücklich benannten Umfang wie das normale S10-Update begrenzt sein. Bloße Vorbereitung oder fehlender Fehlerbericht ist kein Erfolg. Bei Abweichung konkrete Fehlermeldung sichern und abhängige Schritte pausieren. Lernqualität ist bereits künstlich simuliert; auf dem Handy keine zwanzig Testeinkäufe verlangen.
+
+## Aktuelles Korrekturpaket für den Nachtest
+
+Der anschließende Nutzerauftrag beauftragt die Bearbeitung der offenen A/B-Punkte und der C-Blockade. [Beta 4 / PR #23](releases/AP12-BETA4.md) ergänzt dauerhafte Katalogentwürfe ohne globale Synchronisationssperre und einen auf den tatsächlichen Startauftrag begrenzten Einkaufs-Wartezustand; die Beta-3-Transport-/Entfernen-/Wischkorrekturen sind enthalten. Automatisierte Prüfung und tatsächlicher S10-Nachtest werden getrennt dokumentiert. Bestätigte Teilprüfungen bleiben erhalten; gezielt die geänderten Eingabe-, Wisch-, Start- und Updatefälle nachtesten.

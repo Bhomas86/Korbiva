@@ -118,7 +118,7 @@ private fun normalizedName(s: String) = Normalizer.normalize(s, Normalizer.Form.
     val rename = spec.kind.endsWith("rename")
     val unitsEdit = spec.kind == "product.units"
     val table = if (spec.kind.startsWith("store")) "stores" else "products"
-    val current = spec.row?.let { row -> commands.rows(table).firstOrNull { it.text("id") == row.text("id") } }
+    val current = spec.row?.let { row -> model.catalogRows(table).firstOrNull { it.text("id") == row.text("id") } }
     var text by remember(spec) { mutableStateOf(spec.row?.text("name") ?: spec.initialName) }
     var original by remember(spec) { mutableStateOf(text) }
     var revision by remember(spec) { mutableStateOf(spec.row?.number("revision") ?: 0) }
@@ -137,13 +137,13 @@ private fun normalizedName(s: String) = Normalizer.normalize(s, Normalizer.Form.
             if (!unitsEdit) OutlinedTextField(text, { text = it }, label = { Text("Name") }, singleLine = true)
             if (spec.kind == "unit.create") OutlinedTextField(symbol, { symbol = it }, label = { Text("Kürzel, z. B. Stk") }, singleLine = true)
             if (spec.kind == "product.create" || unitsEdit) {
-                if (unitsEdit) for (u in commands.rows("units")) Row(verticalAlignment = Alignment.CenterVertically) {
+                if (unitsEdit) for (u in model.catalogRows("units")) Row(verticalAlignment = Alignment.CenterVertically) {
                     val id = u.text("id")
-                    val required = current?.getAsJsonArray("unit_ids")?.any { it.asString == id } == true
+                    val required = id in model.requiredProductUnits(spec.row!!.text("id"))
                     Checkbox(id in selected, { yes -> selected = if (yes) selected + id else selected - id }, enabled = !required)
                     Text(u.text("name"))
                 }
-                Choice("Standardeinheit", unit, commands.rows("units").filter { !unitsEdit || it.text("id") in selected }.map { it.text("id") to it.text("name") }) { unit = it }
+                Choice("Standardeinheit", unit, model.catalogRows("units").filter { !unitsEdit || it.text("id") in selected }.map { it.text("id") to it.text("name") }) { unit = it }
             }
             if (stale) {
                 Text("Dieser Stand wurde inzwischen geändert. Dein Entwurf bleibt erhalten.", color = MaterialTheme.colorScheme.error)
@@ -163,12 +163,12 @@ private fun normalizedName(s: String) = Normalizer.normalize(s, Normalizer.Form.
                 if (!unitsEdit && label.isBlank()) throw TestFailure("Bitte einen Namen eingeben.")
                 val operation = when {
                     rename -> obj(spec.kind, "id" to spec.row!!.text("id"), "expected_revision" to revision, "name" to label)
-                    unitsEdit -> obj("product.units.set", "id" to spec.row!!.text("id"), "expected_revision" to revision, "unit_ids" to selected.sorted(), "default_unit_id" to (unit ?: throw TestFailure("Bitte Standardeinheit auswählen.")))
+                    unitsEdit -> obj("product.units.set", "id" to spec.row!!.text("id"), "expected_revision" to revision, "unit_ids" to selected.sorted(), "default_unit_id" to (unit?.takeIf { it in selected } ?: throw TestFailure("Bitte gültige Standardeinheit auswählen.")))
                     spec.kind == "product.create" -> obj(spec.kind, "id" to freshId(), "name" to label, "unit_ids" to listOf(unit ?: throw TestFailure("Bitte eine Einheit auswählen.")), "default_unit_id" to unit)
                     spec.kind == "unit.create" -> obj(spec.kind, "id" to freshId(), "name" to label, "symbol" to symbol.trim(), "compatibility_key" to freshId(), "base_factor" to "1")
                     else -> obj("store.create", "id" to freshId(), "name" to label)
                 }
                 send(operation)
             } catch (e: Exception) { error = (e as? TestFailure)?.safeMessage ?: "Bitte die Eingabe prüfen." }
-        }, enabled = (if (spec.kind == "product.create") model.canPlan else model.canEdit) && !stale) { Text("Speichern") } }, dismissButton = { TextButton(dismiss) { Text("Abbrechen") } })
+        }, enabled = model.canPlan && !stale) { Text("Speichern") } }, dismissButton = { TextButton(dismiss) { Text("Abbrechen") } })
 }

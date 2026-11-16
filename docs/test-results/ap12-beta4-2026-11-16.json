@@ -1,0 +1,37 @@
+{
+  "test": "ap12-beta4-regression-package",
+  "date": "2026-11-16",
+  "version_name": "0.2.1-beta.4",
+  "version_code": 1004,
+  "pull_request": 23,
+  "base_main": "29832423331a324141d8efbda58a820acc36e129",
+  "local_checks_status": "passed",
+  "ci_status": "awaiting_single_package_run",
+  "permanent_apk_published": false,
+  "phone_retest_performed": false,
+  "room_schema": 4,
+  "production_approved": false,
+  "worker_sources_changed": false,
+  "local_jvm": {
+    "tests": 83,
+    "failures": 0,
+    "errors": 0
+  },
+  "all_room_compose_test_sources_compile": true,
+  "signing_tool_tests": {
+    "tests": 3,
+    "passed": true
+  },
+  "ci_expected_tests": 124,
+  "android_source_manifest_sha256": "664784b774b63815a7ad268c565961f0a820e36f0d549585ca9e38cdc54b6fac",
+  "manifest_scope": "Sorted Android Kotlin main/test sources, release.properties, app/build.gradle.kts, schema 4 and AP11 Android workflow; path, NUL, bytes, NUL",
+  "lint_release": "passed",
+  "review_apk": {
+    "built": true,
+    "application_id": "de.korbiva.app.review",
+    "version_name": "0.2.1-beta.4-review",
+    "version_code": 1004,
+    "sha256": "b4e8691fad29aab863f097be99116efdb4d19d7d263274c06e0c38e9958a2457",
+    "permanent_signer": false
+  }
+}

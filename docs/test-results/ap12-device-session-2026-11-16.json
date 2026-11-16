@@ -391,6 +391,13 @@
     "D": "Zum Teil bereits getestet",
     "E": "Auf dem Server bereits getestet",
     "F": "Funktioniert; bereits ein erfolgreiches Update durchgeführt",
-    "implementation_now_requested": false
+    "implementation_now_requested": true
+  },
+  "next_candidate": {
+    "version_name": "0.2.1-beta.4",
+    "version_code": 1004,
+    "pull_request": 23,
+    "status": "implementation_and_automated_verification",
+    "device_retest_performed": false
   }
 }
