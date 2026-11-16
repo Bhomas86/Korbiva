@@ -96,3 +96,22 @@ Die Original-SQLite bleibt lesend geöffnet. Kein Owner/ACK/Journal wird veränd
 Wiederanlauf: Vor dem ersten nativen Aufruf wird `provision/run.json` dauerhaft gespeichert. Ein vollständig erfolgreiches Provisionieren wird an Code, Plan und exakte neue Datei-IDs gebunden. Eine Wiederholung prüft diese IDs, Leere und Rechte, überschreibt aber keine Regeln erneut. Bei Unterbrechung mit unklarem Ergebnis vor dem gespeicherten nativen Erfolg stoppt ein erneuter Apply-Aufruf mit `incomplete-provisioning-requires-inspection`. Dann gezielt diagnostizieren; keine Lock-/Protokolldatei löschen, keine vorhandenen Ordner übernehmen und keine automatische Bereinigung.
 
 Lokale Prüfung dieses Standes: **27 erfolgreiche Python-Unittest-Fälle** für Vorbereitung, Cloud-Abgleich und Provisionierungssteuerung. Darin wurde der echte PHP-Kern mit **zehn Szenarien** ausgeführt; diese zehn sind Bestandteil des einen PHP-Kerntestfalls, nicht zusätzlich zur Gesamtzahl gezählt. Ein weiterer Fall prüft die Syntax des tatsächlich kombinierten nativen Adapters. PHP läuft hierfür temporär im Benutzerverzeichnis, keine Installation auf dem LXC verlangt. Native Nextcloud-/Groupfolders-Integration wird erst durch den tatsächlichen Betreiberlauf nachgewiesen; lokale Adaptertests verwenden künstliche Schnittstellen.
+
+## Fehlgeschlagener erster nativer Lauf – nur lesend diagnostizieren
+
+Betreiber meldet `native-native-TypeError`, `cloud_changes_possible=true`. Die ursprüngliche Provisionierungsakte bleibt unverändert; Zeitpunkt und Umfang eventueller Teiländerungen sind noch ungeklärt. Den Apply-Befehl nicht wiederholen, keine Protokoll-/Lockdateien oder Zielordner löschen. [Fehlerbericht](test-results/ap12-s10-provision-failure-2026-11-16.json).
+
+Zusätzliche ausdrückliche Nutzervorgabe: Der ACL-Verwalter Thomas benötigt Leserechte in **allen Ordnern des Korbiva-Fachtestbestands**, einschließlich fremder Geräteordner. Bestehende eigene Erstellrechte bleiben erhalten; keine allgemeinen zusätzlichen Schreib-/Lösch-/Weiterteilrechte aus der Admin-Lesesicht ableiten.
+
+Nach Aktualisierung des Paket-Worktrees:
+
+```bash
+sudo -v
+python3 tools/ap12_single_device_diagnose.py --use-sudo
+```
+
+Der Diagnosehelfer verwendet den gespeicherten Einzelgeräteplan und die ursprüngliche Sicherung. Die vorherige fehlgeschlagene Akte bleibt unverändert, auch bei inzwischen geänderter Diagnose-Codefassung. Original-DB, Snapshot und Inboxes werden erneut lesend abgeglichen. Der native Adapter wird für diesen Aufruf ausschließlich auf einen lesenden Inspektionskörper umgeleitet; mkdir-/ACL-Callbacks werden nie aufgerufen. Er prüft Existenz, Leere und Cache-ID beider neuer Ziele, Elternrechte sowie die Admin-Lesesicht auf allen bestehenden Verzeichnissen im selben Gruppenordner. Grenzen: maximal 512 Verzeichnisse, maximal zwölf Ebenen; keine Inhalte der Einkaufsdaten in der Ausgabe.
+
+Falls der TypeError erneut auftritt: Rückgabe von Phase, Fehlerklasse, aufgerufenen Funktionsnamen und beteiligten erwarteten/tatsächlichen Typen, soweit aus der PHP-Typmeldung sicher extrahierbar. Keine vollständige Fehlermeldung mit Pfaden/Argumenten, keine UIDs, Hosts oder Passwörter. Bereits lesbar gewordene Zielzustände werden als Teilbefund erhalten. Private fehlende Admin-Pfade bleiben ausschließlich im lokalen gebundenen Inspektionsbericht; öffentlich nur Zählwerte.
+
+Sieben zusätzliche lokale Fälle prüfen Erhalt der ursprünglichen fehlgeschlagenen Akte, keine Änderung der Original-DB, private/öffentliche Ergebnisgrenzen, Unterbrechung vor Credentialzugriff, echte PHP-Typfehler ohne Argumentleck, die Syntax des kombinierten Adapters und eine tatsächlich ausgeführte lesende PHP-Inspektion mit bereits vorhandenem Teilordner und fehlender Admin-Lesesicht. Die eigentliche Fehlerursache wird erst aus dem tatsächlichen LXC-Diagnosebericht bestimmt; noch keine erfolgreiche Reparatur behaupten.

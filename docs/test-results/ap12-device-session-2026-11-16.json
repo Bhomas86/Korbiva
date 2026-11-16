@@ -191,6 +191,21 @@
     "installed_groupfolders_version": {
       "value": "22.0.6",
       "source": "operator_occ_output"
+    },
+    "single_s10_provision_attempt": {
+      "source": "operator_report",
+      "passed": false,
+      "error_code": "native-native-TypeError",
+      "cloud_changes_possible": true,
+      "deployment_performed": false,
+      "phone_acl_verified": false,
+      "app_write_ready": false,
+      "next_action": "Read-only native stage/type inspection; do not repeat apply or delete prior record"
+    },
+    "admin_read_policy": {
+      "source": "explicit_operator_request",
+      "scope": "all directories of existing Korbiva domain test groupfolder, including foreign inbox/receipt directories",
+      "read_required": true
     }
   }
 }

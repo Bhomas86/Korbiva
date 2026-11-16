@@ -8,6 +8,10 @@ AP10 bleibt der abgeschlossene lesende T15-Nachweis; die rekonstruierte Basis li
 
 Vor neuen Implementierungen zunächst `docs/SYNC-API-V1.md`, `docs/WORKER-SERVICE-KONZEPT.md` und die betroffenen Fach-/UI-Dokumente lesen. Änderungen paketweise als prüfbare PRs mit geeigneten Tests.
 
+## Admin-Lesesicht im Fachtest (Nutzerpräzisierung 16.11.2026)
+
+Thomas benötigt als ACL-Verwalter in sämtlichen Ordnern des bestehenden Korbiva-Fachtestbestands Leserechte, einschließlich fremder Inbox-/Receipt-Ordner. Diese Lesesicht prüfen und erhalten; sie erteilt keine zusätzlichen Schreib-/Lösch-/Weiterteilrechte. Eigene bestehende Inbox-Rechte bleiben gemäß Rollenmodell erhalten. Dies ist keine Änderung an anderen Nextcloud-Beständen.
+
 ## Freigegebene UI-Bildreferenz (verbindlich)
 
 **Die Originalgestaltung der Startseite liegt jetzt im Repository** als [Bildreferenz](docs/ui-references/korbiva-startseite-freigegeben.jpg) mit [Umsetzungshinweisen](docs/ui-references/README.md). **Codex muss dieses Bild vor der Umsetzung der Startseite ansehen**. Die grüne Kopfzeile, gelbe laufende Einkaufskarte, mintfarbene Allgemein-Karte und untere Navigation sind eingefroren; für Geschäftszeilen gelten die pastellfarbenen Kürzel mit **separater Einkaufswagen-Aktion**. Andere Seiten bleiben durch `docs/UI-KONZEPT.md` und Freigaben spezifiziert; nicht den Eindruck erwecken, es gäbe Bildreferenzen für jede Seite.
