@@ -172,16 +172,33 @@ internal object ShoppingAuditCases {
         val a = audit.actor(); val trip = audit.begin(a)
         a.model.checkAfterUndo(trip, audit.milk); audit.scheduler.advanceTimeBy(1_000); audit.scheduler.runCurrent()
         audit.peer.foreign(ShoppingCommands(audit.peer.cloud()).check(trip, audit.milk)); a.pulse()
+        assertEquals("The foreign purchase must be observed before the undo deadline", audit.peer.cloud().version, a.model.session!!.snapshot!!.version)
         audit.scheduler.advanceTimeBy(1_001); audit.scheduler.runCurrent(); a.settle { !a.model.busy }
         assertNull(a.model.undoProduct); assertEquals(0, a.model.pendingCount)
         assertEquals(1, audit.peer.uploads("trip.check_group").size)
         assertEquals("0000000000000000000000000000005d", audit.peer.uploads("trip.check_group").single().text("device_id"))
+    }
+    fun foreignQuantityDuringUndo(audit: ShoppingAudit) {
+        val a = audit.actor(); val trip = audit.begin(a)
+        a.model.checkAfterUndo(trip, audit.milk); audit.scheduler.advanceTimeBy(1_000); audit.scheduler.runCurrent()
+        val commands = ShoppingCommands(audit.peer.cloud())
+        val source = commands.open(audit.storeId).single { it.text("product_id") == audit.milk && it.nullText("store_id") == null }
+        audit.peer.foreign(commands.setQuantity(source, "3", source.text("unit_id"))); a.pulse()
+        assertEquals(audit.peer.cloud().version, a.model.session!!.snapshot!!.version)
+        audit.scheduler.advanceTimeBy(1_001); audit.scheduler.runCurrent(); a.settle { !a.model.busy }
+        assertNull(a.model.undoProduct); assertEquals(0, a.model.pendingCount)
+        assertTrue(audit.peer.uploads("trip.check_group").isEmpty())
+        assertTrue(a.commands().purchases(trip).isEmpty())
+        assertEquals("3.5 l", a.commands().quantity(a.commands().open(audit.storeId).filter { it.text("product_id") == audit.milk }))
+        buy(audit, a, trip, audit.milk)
+        assertEquals("3.5", bought(a, trip, audit.milk).stripTrailingZeros().toPlainString())
     }
     fun foreignFinishDuringUndo(audit: ShoppingAudit) {
         val a = audit.actor(); val trip = audit.begin(a)
         buy(audit, a, trip, audit.unspecified)
         a.model.checkAfterUndo(trip, audit.milk); audit.scheduler.advanceTimeBy(1_000); audit.scheduler.runCurrent()
         audit.peer.foreign(ShoppingCommands(audit.peer.cloud()).finish(trip)); a.pulse()
+        assertEquals("The foreign finish must be observed before the undo deadline", audit.peer.cloud().version, a.model.session!!.snapshot!!.version)
         audit.scheduler.advanceTimeBy(1_001); audit.scheduler.runCurrent(); a.settle { !a.model.busy }
         assertNull(a.model.undoProduct); assertEquals(0, a.model.pendingCount)
         assertEquals(1, audit.peer.uploads("trip.check_group").size)

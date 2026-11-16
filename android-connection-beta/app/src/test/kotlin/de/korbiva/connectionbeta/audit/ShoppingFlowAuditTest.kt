@@ -48,6 +48,9 @@ class ShoppingFlowAuditTest {
     @Test fun foreignPurchaseDuringUndo() = runTest {
         ShoppingAudit(testScheduler, ShoppingAudit.headlessApplication()).use { ShoppingAuditCases.foreignPurchaseDuringUndo(it) }
     }
+    @Test fun foreignQuantityDuringUndo() = runTest {
+        ShoppingAudit(testScheduler, ShoppingAudit.headlessApplication()).use { ShoppingAuditCases.foreignQuantityDuringUndo(it) }
+    }
     @Test fun foreignFinishDuringUndo() = runTest {
         ShoppingAudit(testScheduler, ShoppingAudit.headlessApplication()).use { ShoppingAuditCases.foreignFinishDuringUndo(it) }
     }

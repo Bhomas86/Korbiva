@@ -110,7 +110,7 @@
       "devices": {
         "A": {
           "status": "blocked",
-          "observed": "Einkaufsstart aktuell blockiert; Screenshot mit einem unbestätigten Auftrag. Einzelursache noch offen.",
+          "observed": "Einkaufsstart nach Worker-Wiederaufnahme und lokales Abhaken/Undo bestätigt. Kauf nach Fristablauf hängt erneut; aktuelle Prozessausgabe enthält keinen S10-Worker. Abschluss/Restore noch nicht physisch abgenommen.",
           "evidence": "operator_report_and_screenshot",
           "issue": 22,
           "latest_feedback_version_rechecked": false
@@ -492,21 +492,22 @@
     "unconfirmed_requests_observed": 1,
     "device_retest_status": "partial_start_passed_purchase_flow_attempted_presence_gate_blocked"
   },
-  "current_installed_version": "0.2.1-beta.4",
+  "current_installed_version": null,
   "beta5_candidate_history": {
     "version_name": "0.2.1-beta.5",
     "version_code": 1005,
     "pull_request": 24,
     "code_commit": "1a91abdbce4b9a603c5fa5572fcee82c35742c99",
-    "status": "permanent_release_passed_waiting_s10_update_and_retest",
-    "device_retest_performed": false,
+    "status": "local_shopping_undo_confirmed_purchase_after_expiry_blocked_no_s10_worker",
+    "device_retest_performed": true,
     "permanent_release_published": true,
     "android_tests": 133,
     "android_ci_run_id": 43950183398,
     "release_url": "https://github.com/Bhomas86/Korbiva/releases/tag/android-0.2.1-beta.5",
     "release_run_id": 43952150886,
     "release_commit": "edc13ffab24eb5d927cb2c5288939f72ee5c6684",
-    "apk_sha256": "df66a0f7e1827684d27f44fbdcdfafcc9021af187e6b2c336a31e8b2fc966f27"
+    "apk_sha256": "df66a0f7e1827684d27f44fbdcdfafcc9021af187e6b2c336a31e8b2fc966f27",
+    "phone_version_independently_reobserved": false
   },
   "latest_beta5_shopping_followup": {
     "source": "operator_followup_in_requested_beta5_test_context",
@@ -515,5 +516,7 @@
     "current_worker_process_evidence": "only_separate_legacy_service_no_s10_worker",
     "new_apk_before_whole_internal_audit_forbidden": true,
     "phone_version_independently_reobserved": false
-  }
+  },
+  "last_independently_observed_installed_version": "0.2.1-beta.4",
+  "inferred_current_installed_version": "0.2.1-beta.5"
 }

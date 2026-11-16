@@ -242,3 +242,28 @@ Die weiteren Android-Korrekturen werden als [Beta 3](releases/AP12-BETA3.md) im 
 Betreiber bestätigt Beta-4-Update und Listenerhalt; Screenshot zeigt `0.2.1-beta.4`, bestätigten Stand 92 und einen unbestätigten Auftrag. Keine privaten Inhalte oder Kennungen übernommen. Erneute `pgrep`-Ausgabe zeigt ausschließlich den getrennten alten `worker.service`, keinen `ap12_single_device_worker.py`. Das ist der aktuelle Prozessbefund; Typ und Serverstatus des einzelnen Auftrags wurden nicht untersucht.
 
 Den bereits autorisierten gebundenen S10-Wiederanlauf im vorhandenen Setup verwenden; keinen zweiten Writer und keinen neuen Plan erzeugen. Terminal geöffnet lassen, letzte KORBIVA-/Fehlerzeilen und Verschwinden der unbestätigten Anzeige zurückmelden. Keine App-Daten, Sequenzen, Inbox oder Receipts löschen. Grund des wiederholten Prozessendes und dauerhafter Betrieb sind dadurch nicht geklärt; kein Boot-Autostart eingerichtet.
+
+## Fortsetzung: protokollierter Testprozess nach Gesamtprüfung
+
+Der neueste Prozessnachweis enthält erneut keinen S10-Worker. Vor weiterer APK erfolgt die [interne Gesamtprüfung](tests/AP12-EINKAUF-GESAMTPRUEFUNG.md) in PR #25. Deren Stand ist im [Prüfbericht](test-results/ap12-shopping-flow-audit-2026-11-16.json) verbindlich; die folgenden Befehle sind eine Betreiberanleitung, kein bereits ausgeführter Servernachweis.
+
+Nach erfolgreicher Paketprüfung die bestehende Arbeitskopie und den bestehenden Plan verwenden:
+
+```bash
+cd ~/Korbiva-s10-setup &&
+git fetch origin docs/ap12-device-abnahme &&
+git merge --ff-only FETCH_HEAD &&
+sudo -v &&
+python3 tools/ap12_worker_session.py start --enable-writes --use-sudo
+```
+
+Das Terminal bis `worker_ready: true` geöffnet lassen: Der erste neue KORBIVA-Zyklus bestätigt den erfolgreichen privilegierten Preflight. Der Helfer erhält den bestehenden Worker über einen SSH-Hangup und schreibt sein Protokoll privat nach `~/.local/state/korbiva/ap12-s10-terminal/worker.log`. Meldet er `preflight-still-running-keep-terminal-open`, das Terminal weiter offen lassen; keine zweite Instanz starten. Bei `worker-exited-see-private-log` den Fehler aus diesem lokalen Protokoll prüfen. Keine Passwörter oder Token weitergeben. Ein schon laufender Vordergrundworker wird unverändert erhalten; in diesem Fall dessen Terminal weiterhin offen lassen.
+
+Lesender Status und gezielter Stop ausschließlich des vom Helfer verwalteten Prozesses:
+
+```bash
+python3 tools/ap12_worker_session.py status
+python3 tools/ap12_worker_session.py stop
+```
+
+Kein Boot-Autostart, keine automatische Fehlerneustartschleife und keine Änderung des getrennten alten Dienstes. Eine hostseitige Beendigung sämtlicher SSH-Session-Prozesse ist nicht ausgeschlossen; tatsächlichen Fortlauf nach Abmeldung am Server prüfen. Bei erneutem Ende zunächst das erhaltene private Protokoll auswerten, nicht neue Worker/Pläne oder Geräteaufträge erzeugen. `worker_ready` ist ein Serverzyklus, noch keine bestätigte Handyabnahme.

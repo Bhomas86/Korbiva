@@ -74,6 +74,9 @@ class ShoppingFlowRoomAuditTest {
     @Test fun foreignPurchaseDuringUndo() = runTest {
         ShoppingAudit(testScheduler, ApplicationProvider.getApplicationContext(), ::nativeAuditQueue).use { ShoppingAuditCases.foreignPurchaseDuringUndo(it) }
     }
+    @Test fun foreignQuantityDuringUndo() = runTest {
+        ShoppingAudit(testScheduler, ApplicationProvider.getApplicationContext(), ::nativeAuditQueue).use { ShoppingAuditCases.foreignQuantityDuringUndo(it) }
+    }
     @Test fun foreignFinishDuringUndo() = runTest {
         ShoppingAudit(testScheduler, ApplicationProvider.getApplicationContext(), ::nativeAuditQueue).use { ShoppingAuditCases.foreignFinishDuringUndo(it) }
     }

@@ -10,13 +10,13 @@
   "release_started": false,
   "operator_process_evidence": "only_separate_legacy_service_no_s10_worker",
   "prior_worker_exit_cause": "not_established",
-  "local_flow_scenarios": 20,
-  "local_flow_scenarios_last_passed": 20,
-  "local_full_jvm_last_passed": 108,
-  "room_flow_scenarios": 20,
+  "local_flow_scenarios": 21,
+  "local_flow_scenarios_last_passed": 21,
+  "local_full_jvm_last_passed": 109,
+  "room_flow_scenarios": 21,
   "room_factory_scenarios": 1,
   "full_ui_scenarios": 3,
-  "native_execution_status": "pending_ci",
+  "native_execution_status": "corrected_test_timing_and_added_quantity_race_pending_ci_recheck",
   "local_native_runtime_download": "HTTP403_on_Maven_GCP_redirect",
   "room_test_sources_compile": true,
   "terminal_session_process_tests": 8,
@@ -33,5 +33,32 @@
   "local_tool_tests": 279,
   "local_tool_tests_passed": true,
   "local_tool_tests_optional_skipped": 8,
-  "local_existing_apk_identical_to_beta5_review": true
+  "local_existing_apk_identical_to_beta5_review": true,
+  "pull_request": 25,
+  "ci": {
+    "worker_tools": {
+      "run_id": 43968424096,
+      "job_id": 133653853956,
+      "status": "passed",
+      "worker_tests": 126,
+      "tool_tests": 279,
+      "optional_tool_skips": 8
+    },
+    "contract": {
+      "run_id": 43968424302,
+      "job_id": 133653852825,
+      "status": "passed"
+    },
+    "android_initial_attempt": {
+      "run_id": 43968424106,
+      "job_id": 133653853468,
+      "status": "failed",
+      "tests": 177,
+      "failures": 1,
+      "failed_case": "ShoppingFlowRoomAuditTest.foreignPurchaseDuringUndo",
+      "finding": "Test requested refresh while previous native Room poll was still busy, so no new refresh was requested. Test now waits for that poll before refreshing and explicitly asserts observed foreign version before the undo deadline. Purchase/queue assertions retained.",
+      "new_compose_tests_passed": 3
+    }
+  },
+  "initial_code_commit": "4dd859b1870a7ba818e0424fa8040f1c9dcb77c6"
 }

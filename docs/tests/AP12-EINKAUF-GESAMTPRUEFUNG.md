@@ -10,7 +10,7 @@ Die neue lesende Prozessausgabe zeigt erneut ausschließlich den getrennten alte
 
 Die neue Suite verwendet die **tatsächliche `ConnectionModel`-Orchestrierung**, ihren Zwei-Sekunden-Timer, `SyncEngine`, `NextcloudClient` und `NextcloudDavTransport`. Ein über `Wire` angeschlossener rein künstlicher Testpeer führt die **echte SQLite-Engine und `processor.run_once`** aus. Er verwaltet Inbox, Snapshot, Receipt und Bereinigung und kann Publikationsfehler beziehungsweise einen gestoppten Worker darstellen. Keine privaten Pläne, Konten oder Serverdaten werden eingelesen; keine echten HTTP-Anfragen.
 
-Jeder der 20 fachlichen Durchläufe wird lokal mit einem nachvollziehbaren Speicheradapter sowie im Runner zusätzlich mit **echtem Room und nativer SQLite-Laufzeit** geprüft. Ein weiterer Room-Fall prüft den unveränderten produktiven `ViewModelProvider`-Konstruktor. Drei Compose-Fälle betätigen die echten Einkaufs- und Dialogschaltflächen mit Modell, Room und Worker dahinter. Sitzungsablage ist im Test injiziert; dies ist kein neuer Android-Keystore-/TLS-/Nextcloud-ACL-Nachweis.
+Jeder der 21 fachlichen Durchläufe wird lokal mit einem nachvollziehbaren Speicheradapter sowie im Runner zusätzlich mit **echtem Room und nativer SQLite-Laufzeit** geprüft. Ein weiterer Room-Fall prüft den unveränderten produktiven `ViewModelProvider`-Konstruktor. Drei Compose-Fälle betätigen die echten Einkaufs- und Dialogschaltflächen mit Modell, Room und Worker dahinter. Sitzungsablage ist im Test injiziert; dies ist kein neuer Android-Keystore-/TLS-/Nextcloud-ACL-Nachweis.
 
 | Durchlauf | Nachweisziel |
 | --- | --- |
@@ -27,6 +27,7 @@ Jeder der 20 fachlichen Durchläufe wird lokal mit einem nachvollziehbaren Speic
 | Hintergrund nach Reservierung | Bestehender Auftrag bleibt erhalten und wird beim Resume bestätigt |
 | Gleichzeitiger Start | Beide Testgeräte übernehmen dieselbe Sitzung |
 | Gleichzeitiger Kauf derselben Gruppe | Genau ein Kauf, sichtbarer Konflikt beim anderen Sender; keine Doppelmenge |
+| Fremde Mengenänderung während Undo | Veralteten Kauf abbrechen; neue Menge erst nach erneuter ausdrücklicher Abhakaktion kaufen |
 | Fremder Kauf während Undo | Veraltete lokale Vorschau wird ohne neuen Auftrag abgebrochen |
 | Fremder Abschluss während Undo | Kein nachträglicher Kauf in die geschlossene Sitzung |
 | Verspätete Anwesenheit nach Abschluss | Keine fälschlich als verlorener Kauf dargestellte Statusablehnung |
@@ -54,3 +55,5 @@ Acht Linux-Prozesstests prüfen HUP-Fortlauf, exakten Stop, Wiederholungsstart, 
 [Strukturierter Prüfbericht](../test-results/ap12-shopping-flow-audit-2026-11-16.json). Lokal zuerst JVM/Prozesstests/Lint und Room-Kompilierung. Die lokale native Robolectric-Laufzeit kann wegen eines HTTP-403 beim Maven-Redirect nicht geladen werden; tatsächliche native Room-/Compose-Ausführung erfolgt deshalb gezielt im Runner.
 
 Die Paketprüfung erstellt auf PR-Ereignissen **keine installierbare APK**. Sie prüft die Abwesenheit einer APK ausdrücklich. Eine optionale Review-APK erfordert einen späteren manuellen Workflow mit `build_review_apk=true`, nach erfolgreichen Tests. Der geschützte permanente Release bleibt ein separater, hier nicht gestarteter Vorgang.
+
+Der erste Runner-Lauf führte 177 Tests aus: 176 erfolgreich, ein neuer Room-Fall mit unzutreffender Test-Zeitannahme. Der Test forderte einen Refresh an, während der vorherige Room-Poll noch lief; die App ignoriert dabei weitere Refresh-Aufrufe. Der Test wartet jetzt dessen Abschluss ab und prüft den tatsächlich beobachteten fremden Snapshot vor Ablauf der Undo-Frist ausdrücklich. Die Mengen-/Queue-Assertions bleiben erhalten. Zusätzlich ist die kritische fremde Mengenänderung während Undo bis zum anschließenden bewussten Kauf geprüft. Dies sind Testpräzisierungen, keine vierte behauptete App-Fehlerkorrektur. Abschließender Runner-Nachweis im strukturierten Prüfbericht.

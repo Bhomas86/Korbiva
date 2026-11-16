@@ -168,7 +168,12 @@ internal class ShoppingAudit(
         val namespace = syncNamespace(sessions.value!!.secret, uid, peer.cloud().dataset!!)
         fun outbox(): List<OutboxItem> = runBlocking { queue.pending(namespace) }
         fun commands() = ShoppingCommands(model.session!!.snapshot!!)
-        fun pulse() { model.refresh(); settle { !model.busy } }
+        fun pulse() {
+            // A native Room callback can still belong to the preceding poll.
+            // Finish it before asking for the snapshot caused by this test event.
+            settle { !model.busy }
+            model.refresh(); settle { !model.busy }
+        }
         fun settle(predicate: () -> Boolean) {
             val deadline = System.nanoTime() + 10_000_000_000L
             do {
