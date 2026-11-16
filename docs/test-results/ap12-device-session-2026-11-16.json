@@ -28,7 +28,8 @@
       "evidence_type": "user_report_and_screenshot",
       "observation_date": "2026-11-16",
       "notes": "Nutzer bestätigt Zugriff und Erhalt hinzugefügter Artikel nach erneutem Öffnen. Fünf schnelle Eingaben möglich, aber je ein Synczyklus pro Auftrag; teilweise verschobene Kachel bleibt bei sichtbarem Offlinezustand hängen. Keine privaten Konto-/Server-/Dataset-/Gerätekennungen oder Artikelnamen übernommen. Recovery und Update weiterhin offen.",
-      "followup_update_status": "pending_requests_reported_after_beta2_delivery_version_not_rechecked"
+      "followup_update_status": "regular_update_passed_operator_report",
+      "latest_operator_summary": "Hell/Dunkel und normales Update bestätigt; bekannte A/B-Fehler, C blockiert, D teilweise, E serverseitig getestet."
     },
     {
       "alias": "B",
@@ -43,17 +44,32 @@
       "devices": {
         "A": {
           "status": "failed",
-          "observed": "Rapid consecutive input accepted and articles persist; five queued commands require five synchronization cycles.",
-          "evidence": "user_report",
-          "version_name": "0.2.1-beta.1",
-          "retest_required": true
+          "observed": "Hell/Dunkel vom Nutzer bestätigt; weitere Eingabe-/Bearbeitungspunkte mit bekannten Fehlern.",
+          "evidence": "operator_report",
+          "version_name": null,
+          "retest_required": true,
+          "subchecks": {
+            "light_dark": "passed_operator_report",
+            "remaining_input_cases": "known_failures_open"
+          },
+          "earlier_observations": [
+            {
+              "status": "failed",
+              "observed": "Rapid consecutive input accepted and articles persist; five queued commands require five synchronization cycles.",
+              "evidence": "user_report",
+              "version_name": "0.2.1-beta.1",
+              "retest_required": true
+            }
+          ],
+          "latest_feedback_version_rechecked": false
         },
         "B": {
           "status": "not_run",
           "observed": null,
           "evidence": null
         }
-      }
+      },
+      "assessment_scope": "current_S10_scope"
     },
     {
       "id": "B",
@@ -61,81 +77,113 @@
       "devices": {
         "A": {
           "status": "failed",
-          "observed": "User reports partially swiped row remains displaced; screenshot shows read-only offline state.",
-          "evidence": "user_report_and_screenshot",
-          "version_name": "0.2.1-beta.1",
-          "retest_required": true
+          "observed": "Sonst gut laut Nutzer; bekannte Fehlerkorrektur und Nachtest stehen noch aus.",
+          "evidence": "operator_report",
+          "version_name": null,
+          "retest_required": true,
+          "subchecks": {
+            "other_swipe_behaviour": "reported_good",
+            "known_corrections": "pending_retest"
+          },
+          "earlier_observations": [
+            {
+              "status": "failed",
+              "observed": "User reports partially swiped row remains displaced; screenshot shows read-only offline state.",
+              "evidence": "user_report_and_screenshot",
+              "version_name": "0.2.1-beta.1",
+              "retest_required": true
+            }
+          ],
+          "latest_feedback_version_rechecked": false
         },
         "B": {
           "status": "not_run",
           "observed": null,
           "evidence": null
         }
-      }
+      },
+      "assessment_scope": "current_S10_scope"
     },
     {
       "id": "C",
-      "status": "not_run",
+      "status": "blocked",
       "devices": {
         "A": {
-          "status": "not_run",
-          "observed": null,
-          "evidence": null
+          "status": "blocked",
+          "observed": "Einkaufsstart aktuell blockiert; Screenshot mit einem unbestätigten Auftrag. Einzelursache noch offen.",
+          "evidence": "operator_report_and_screenshot",
+          "issue": 22,
+          "latest_feedback_version_rechecked": false
         },
         "B": {
           "status": "not_run",
           "observed": null,
           "evidence": null
         }
-      }
+      },
+      "assessment_scope": "current_S10_scope"
     },
     {
       "id": "D",
-      "status": "not_run",
+      "status": "partial",
       "devices": {
         "A": {
-          "status": "not_run",
-          "observed": null,
-          "evidence": null
+          "status": "partial",
+          "observed": "Nutzer bestätigt bereits teilweise durchgeführte Ausfall-/Lebenszyklustests; genaue Fallzuordnung noch nachzuführen.",
+          "evidence": "operator_report",
+          "existing_evidence_inventory_pending": true,
+          "repeat_policy": "Only missing or affected cases after mapping existing results",
+          "latest_feedback_version_rechecked": false
         },
         "B": {
           "status": "not_run",
           "observed": null,
           "evidence": null
         }
-      }
+      },
+      "assessment_scope": "current_S10_scope"
     },
     {
       "id": "E",
-      "status": "not_run",
+      "status": "reported_tested",
       "devices": {
         "A": {
-          "status": "not_run",
-          "observed": null,
-          "evidence": null
+          "status": "reported_tested",
+          "observed": "Nutzer bestätigt bereits durchgeführte Servertests; vorhandene Nachweise zuordnen, keine pauschale Wiederholung.",
+          "evidence": "operator_report_server_tests",
+          "server_tests_reported_performed": true,
+          "negative_http_probe_matrix_in_latest_feedback": "not_specified",
+          "repeat_policy": "Map existing server evidence before requesting any additional probes",
+          "latest_feedback_version_rechecked": false
         },
         "B": {
           "status": "not_run",
           "observed": null,
           "evidence": null
         }
-      }
+      },
+      "assessment_scope": "current_S10_scope"
     },
     {
       "id": "F",
-      "status": "not_run",
+      "status": "passed",
       "devices": {
         "A": {
-          "status": "not_run",
-          "observed": null,
-          "evidence": null
+          "status": "passed",
+          "observed": "Nutzer bestätigt funktionierendes bereits durchgeführtes App-Update.",
+          "evidence": "operator_report",
+          "verification_scope": "Ordinary S10 update reported successful; exact version pair and controlled pending-operation case not individually recorded",
+          "regular_update_reported_successful": true,
+          "controlled_pending_operation_update": "not_separately_reported",
+          "latest_feedback_version_rechecked": false
         },
         "B": {
           "status": "not_run",
           "observed": null,
           "evidence": null
         }
-      }
+      },
+      "assessment_scope": "current_S10_scope"
     }
   ],
   "real_phone_test_performed": true,
@@ -275,12 +323,13 @@
       "version_name": "0.2.1-beta.1"
     },
     "single_s10_beta2_update": {
-      "status": "retest_started_pending_diagnosis",
+      "status": "ordinary_update_passed_operator_report",
       "available_version_name": "0.2.1-beta.2",
       "available_version_code": 1002,
       "same_permanent_signer_verified_in_runner": true,
-      "phone_installation_reported": false,
-      "retest_A_B_required": true
+      "phone_installation_reported": true,
+      "retest_A_B_required": true,
+      "reported_version_pair_independently_verified": false
     },
     "single_s10_beta2_pending_requests": {
       "source": "operator_report_and_screenshot",
@@ -318,7 +367,7 @@
       "beta3_retest_performed": false
     }
   },
-  "verification_scope": "Operator-guided S10 access and article persistence; A/B deviations reported. No independent phone control, full A-F acceptance, negative HTTP or update proof.",
+  "verification_scope": "Operator-guided S10 tests: light/dark and ordinary update reported successful, known A/B failures, C blocked, D partial, E server tests reported. No complete two-device acceptance or invented per-case HTTP/pending-update proof.",
   "followup_release": {
     "expected_tag": "android-0.2.1-beta.2",
     "expected_application_id": "de.korbiva.app",
@@ -330,6 +379,18 @@
     "signature_verified": true,
     "signature_asset_digest_matches_beta1": true,
     "release_url": "https://github.com/Bhomas86/Korbiva/releases/tag/android-0.2.1-beta.2",
-    "verification_scope": "GitHub runner and authenticated release metadata; S10 update not yet reported"
+    "verification_scope": "GitHub runner and authenticated release metadata; ordinary S10 update now reported separately, exact installed version pair not rechecked"
+  },
+  "assessment_scope": "Current S10 scope based on operator feedback; S25 remains deferred",
+  "operator_abnahme_summary": {
+    "date": "2026-11-16",
+    "source": "explicit_operator_feedback",
+    "A": "Hell/Dunkel funktioniert; übrige Punkte mit bereits bekannten Fehlern",
+    "B": "Fehlerkorrektur/Nachtest steht aus; sonst gut",
+    "C": "Aktuell blockiert",
+    "D": "Zum Teil bereits getestet",
+    "E": "Auf dem Server bereits getestet",
+    "F": "Funktioniert; bereits ein erfolgreiches Update durchgeführt",
+    "implementation_now_requested": false
   }
 }

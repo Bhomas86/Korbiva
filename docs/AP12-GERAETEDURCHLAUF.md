@@ -1,6 +1,17 @@
 # AP12 – konkreter Gerätedurchlauf A–F
 
-Stand 16.11.2026. S10-Einrichtung und Artikelerhalt sind bestätigt; A/B zeigen zwei Abweichungen in Beta 1 und benötigen den Beta-2-Nachtest. Kein Block ist vollständig bestanden. [Protokoll](test-results/ap12-device-session-2026-11-16.json), [vollständige Abnahme](AP12-ABNAHME.md). Beide Handys getrennt erfassen; keine privaten Konten, Hosts, Tokens oder echten Artikellisten in Git/Chat aufnehmen.
+Stand 16.11.2026. Maßgeblich ist die jüngste Betreiber-Rückmeldung für den aktuellen S10-Umfang; S25 bleibt zurückgestellt. [Protokoll](test-results/ap12-device-session-2026-11-16.json), [vollständige Abnahme](AP12-ABNAHME.md). Keine privaten Konten, Hosts, Tokens oder echten Artikellisten in Git übernehmen.
+
+| Block | Aktueller S10-Stand laut Betreiber |
+| --- | --- |
+| A | Hell/Dunkel funktioniert; übrige Punkte mit bekannten Fehlern. |
+| B | Sonst gut; bekannte Fehlerkorrektur und Nachtest stehen aus. |
+| C | Aktuell blockiert, insbesondere Einkaufsstart; Issue #22. |
+| D | Teilweise bereits getestet; vorhandene Ergebnisse den Fällen zuordnen. |
+| E | Auf dem Server bereits getestet; vorhandene Servernachweise zuordnen. |
+| F | Normales App-Update funktioniert und wurde bereits durchgeführt. |
+
+Die folgenden Listen sind der vollständige Testkatalog, keine pauschale Liste ungetesteter Punkte. Bestätigte Ergebnisse erhalten; nur fehlende oder durch Änderungen betroffene Fälle nachtesten. Die aktuelle Rückmeldung benennt keine einzelne negative HTTP-Fallmatrix oder kontrollierte Updateunterbrechung; solche Detailnachweise bei Bedarf den vorhandenen Ergebnissen zuordnen.
 
 ## Einstieg und Releaseprüfung
 
@@ -55,4 +66,4 @@ Nachweis: A und B getrennt, konkrete Auffälligkeiten. Bei falschen Mengen abbre
 
 ## Ergebnisführung
 
-Je Block/Handy `not_run`, `passed`, `failed` oder `blocked` samt Datum, Version/Commit, beobachtetem Ergebnis und anonymisiertem Beleg erfassen. Bloße Vorbereitung oder fehlender Fehlerbericht ist kein Erfolg. Bei Abweichung konkrete Fehlermeldung sichern und abhängige Schritte pausieren. Lernqualität ist bereits künstlich simuliert; auf dem Handy keine zwanzig Testeinkäufe verlangen.
+Je Block/Handy `not_run`, `partial`, `reported_tested`, `passed`, `failed` oder `blocked` samt Datum, Version/Commit, beobachtetem Ergebnis und anonymisiertem Beleg erfassen. `partial` bezeichnet bestätigte Teiltests; `reported_tested` hält gemeldete Durchführung fest, deren einzelne Fallnachweise noch nicht zugeordnet sind. `passed` kann auf einen ausdrücklich benannten Umfang wie das normale S10-Update begrenzt sein. Bloße Vorbereitung oder fehlender Fehlerbericht ist kein Erfolg. Bei Abweichung konkrete Fehlermeldung sichern und abhängige Schritte pausieren. Lernqualität ist bereits künstlich simuliert; auf dem Handy keine zwanzig Testeinkäufe verlangen.
