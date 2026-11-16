@@ -175,6 +175,18 @@
       "phone_acl_verified": false,
       "deployment_performed": false,
       "app_write_ready": false
+    },
+    "single_s10_cloud_check": {
+      "passed": true,
+      "source": "operator_report",
+      "state_version": 47,
+      "cloud_snapshot_matches": true,
+      "visible_inbox_devices": 2,
+      "cloud_inbox_operations": 0,
+      "verified_groupfolder_id": 4,
+      "new_folders_ready": false,
+      "phone_acl_verified": false,
+      "deployment_performed": false
     }
   }
 }

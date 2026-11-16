@@ -45,7 +45,13 @@ Vor Credentialzugriff prüft der Helfer Plan-/Code-/Backupbindung, unveränderte
 
 `passed=true` bedeutet nur den erfolgreichen lesenden Abgleich. `new_inbox_visible` und `new_receipts_visible` können false sein: HTTP 404 ist beim Workerzugang nicht sichtbar oder nicht vorhanden, kein unabhängiger ACL-Nachweis. `verified_groupfolder_id` stammt aus verifizierten DAV-Metadaten, nicht aus einer geratenen Ordnernummer. `phone_acl_verified=false`, `deployment_performed=false`, `app_write_ready=false` bleiben bestehen. Keine MKCOL-/PUT-/DELETE-/ACL- oder Startaktion in diesem Helfer.
 
-## Danach abhängig vom tatsächlichen Cloud-Bericht
+## Bestätigter Cloud-Bericht
+
+Betreiber bestätigt den [erfolgreichen Cloud-Abgleich](test-results/ap12-s10-cloud-check-2026-11-16.json): Version 47, vollständiger Snapshot stimmt mit DB überein, zwei sichtbare bekannte Inboxes mit null Aufträgen. Fachtest-Gruppenordner-ID 4 ist über DAV verifiziert. Neue S10-Inbox und Receipts sind für den Worker nicht sichtbar; das ist noch kein unabhängiger Existenz-/ACL-Nachweis. Keine Cloud-Schreibaktion oder Aktivierung erfolgt.
+
+Vor dem gezielten Provisionieren die installierte Groupfolders-Version ermitteln. Die öffentliche Upstream-API ist kein Nachweis für die tatsächlich installierte Fassung. Ordner über die passende Nextcloud-/Groupfolders-Schnittstelle anlegen, keine direkten Dateisystem-/SQL-Manipulationen und keine vorübergehende Freigabe der übergeordneten Inbox-/Receipt-Container.
+
+## Danach abhängig von der installierten Schnittstelle
 
 - Vollständigen bestehenden Cloud-Snapshot mit derselben DB vergleichen und sichtbare Inboxes auf ungeklärte Aufträge prüfen.
 - Genau die neue S10-Inbox und den zugehörigen Receipt-Ordner im bestehenden Fachtest-Mount provisionieren; effektive Rechte einschließlich anderer bestehender Konten und Worker prüfen.
