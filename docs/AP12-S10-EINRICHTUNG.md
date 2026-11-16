@@ -198,3 +198,9 @@ Wiederanlauf prüft mindestens dieselbe Dataset-/Ownerbindung, unveränderte alt
 **Ab Aktivierung:** Die früheren reinen 47er-Baseline-Helfer für Vorbereitung/Cloud-/Ordnerannahme nicht erneut gegen den fortgeschrittenen Bestand starten. Für den gestarteten Bestand den neuen Worker-Preview/Wiederanlauf verwenden. Der gebundene Rückweg ist Wiederaufnahme desselben Datenbestands, kein Restore einer alten Sicherung auf eine neuere Cloud.
 
 17 neue lokale Fälle verwenden unter anderem die tatsächliche Service-/SQLite-Engine: additive Bindung und Wiederholungsstart, Abbruch vor/ nach Bindungs-COMMIT, echter S10-Mutations-COMMIT vor Publikation mit anschließendem identischem Replay, kanonische Sperre, Änderungen in der Übergabelücke, fremde/gefüllte Alt-Inbox, Erststart mit neuem Pending, veränderte Rechte/Ordner-IDs/Dataset, Cloud vor lokaler DB, verändertes altes Journal/ACK, geänderte getrennte Dienstkonfiguration und fehlender Schreibschalter. Der reale LXC-Start ist weiterhin erst nach Betreiberlauf belegt.
+
+## Bestätigter Workerstart – 16.11.2026
+
+Der Betreiber meldet den [erfolgreichen Fachtest-Workerstart](test-results/ap12-s10-worker-active-2026-11-16.json): Version **48**, `new_phone_binding_published=true`, vier bisherige Bindungen erhalten, genau eine aktive Handy-Inbox. Erste Service-Zeile: `neu=0`, `abgelehnt=0`, `wiederholt=0`, `Lücken=0`, `bereinigt=0`. Dies bestätigt die Veröffentlichung der neuen S10-Bindung im vorhandenen Bestand; es ist noch kein neuer Einkaufs-Schreibtest.
+
+Workerterminal weiter offen lassen. Auf dem S10 die permanente App öffnen und prüfen, dass Version 48 geladen wird, die Meldung zur fehlenden Gerätefreischaltung verschwindet und die Listenübersicht Schreibaktionen freigibt. Erst danach die gezielten S10-Schritte aus AP12 A/B durchführen. S25 bleibt auf Nutzerwunsch vorerst zurückgestellt. Vollständige Parallel-/Recovery-/Update- und negative HTTP-Abnahme bleiben offen.

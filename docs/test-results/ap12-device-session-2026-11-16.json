@@ -23,7 +23,7 @@
       "version_name_observed": "0.2.1-beta.1",
       "account_screen_observed": true,
       "confirmed_snapshot_version_observed": 47,
-      "device_binding_status": "not_approved",
+      "device_binding_status": "published_by_worker_phone_confirmation_pending",
       "write_access_observed": "read_only",
       "evidence_type": "user_screenshot",
       "observation_date": "2026-11-16",
@@ -245,6 +245,16 @@
       "negative_http_write_probes_performed": false,
       "deployment_performed": false,
       "app_write_ready": false
+    },
+    "single_s10_worker_active": {
+      "source": "operator_report",
+      "passed": true,
+      "state_version": 48,
+      "new_phone_binding_published": true,
+      "preserved_original_bindings": 4,
+      "active_phone_inboxes": 1,
+      "first_cycle_gaps": 0,
+      "phone_ui_confirmation_pending": true
     }
   }
 }
