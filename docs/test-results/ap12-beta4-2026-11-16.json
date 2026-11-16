@@ -6,7 +6,7 @@
   "pull_request": 23,
   "base_main": "29832423331a324141d8efbda58a820acc36e129",
   "local_checks_status": "passed",
-  "ci_status": "awaiting_single_package_run",
+  "ci_status": "passed",
   "permanent_apk_published": false,
   "phone_retest_performed": false,
   "room_schema": 4,
@@ -33,5 +33,28 @@
     "version_code": 1004,
     "sha256": "b4e8691fad29aab863f097be99116efdb4d19d7d263274c06e0c38e9958a2457",
     "permanent_signer": false
-  }
+  },
+  "code_commit": "916558d7d46e23da03298f0cce26b97c6dd18db3",
+  "ci": {
+    "android_run_id": 43915082488,
+    "android_job_id": 133466927768,
+    "worker_run_id": 43915082463,
+    "worker_tests": 126,
+    "tool_tests": 271,
+    "optional_tool_tests_skipped": 8,
+    "contract_run_id": 43915082331,
+    "android_tests": 124,
+    "plain_jvm_tests": 83,
+    "native_sync_tests": 23,
+    "catalog_queue_tests": 9,
+    "planning_swipe_tests": 6,
+    "shopping_start_tests": 3,
+    "critical_suites_skipped": 0,
+    "lint_release": "passed",
+    "review_apk_and_signature_check": "passed",
+    "android_url": "https://github.com/Bhomas86/Korbiva/actions/runs/43915082488",
+    "worker_url": "https://github.com/Bhomas86/Korbiva/actions/runs/43915082463",
+    "contract_url": "https://github.com/Bhomas86/Korbiva/actions/runs/43915082331"
+  },
+  "verification_scope": "Automated Android/Room/Compose, synthetic protocol fixtures, worker/tools and contract. Actual S10 retest and permanent signing/release remain pending."
 }

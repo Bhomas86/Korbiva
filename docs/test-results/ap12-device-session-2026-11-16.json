@@ -397,7 +397,10 @@
     "version_name": "0.2.1-beta.4",
     "version_code": 1004,
     "pull_request": 23,
-    "status": "implementation_and_automated_verification",
-    "device_retest_performed": false
+    "status": "automated_package_passed_permanent_release_and_s10_retest_pending",
+    "device_retest_performed": false,
+    "code_commit": "916558d7d46e23da03298f0cce26b97c6dd18db3",
+    "android_tests": 124,
+    "android_ci_run_id": 43915082488
   }
 }
