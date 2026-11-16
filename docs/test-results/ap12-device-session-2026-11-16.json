@@ -163,6 +163,18 @@
       "matches_s10_dataset": true,
       "existing_device_bindings": 4,
       "cloud_state_freshness_independently_verified": false
+    },
+    "single_s10_local_preparation": {
+      "passed": true,
+      "source": "operator_report",
+      "baseline_version": 47,
+      "rehearsal_version": 48,
+      "existing_bindings_preserved": 4,
+      "backup_verified": true,
+      "cloud_checked": false,
+      "phone_acl_verified": false,
+      "deployment_performed": false,
+      "app_write_ready": false
     }
   }
 }

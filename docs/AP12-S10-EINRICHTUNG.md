@@ -28,7 +28,24 @@ Es entsteht ein neuer privater Ordner mit konsistentem `backup.sqlite3`, `rehear
 
 Soll: `passed=true`, `existing_device_bindings=4`, `proposed_new_devices=1`, `backup_verified=true`, `rehearsal_passed=true`, `cloud_requests=0`, `deployment_performed=false`, `app_write_ready=false`.
 
-## Danach abhängig vom tatsächlichen Bericht
+## 2. Cloud-Abgleich nur lesend
+
+Die lokale Vorbereitung wurde vom Betreiber erfolgreich gemeldet: Version 47, vier alte Owner, Probeversion 48, Sicherung verifiziert. [Betreiberbericht](test-results/ap12-s10-local-preparation-2026-11-16.json). Die Sicherung nicht erneut erzeugen oder überschreiben.
+
+Paket-Worktree auf den aktuellen Paketbranch fortschreiben (ohne Reset), danach im gleichen Linux-Konto:
+
+```bash
+sudo -v
+python3 tools/ap12_single_device_cloud.py --use-sudo
+```
+
+`sudo -v` bestätigt das lokale Linux-Administratorpasswort. Der Helfer übernimmt den bereits vorhandenen Dienstzugang ausschließlich in den Prozessspeicher, zeigt/kopiert keine Passwortwerte und verwendet nur GET/PROPFIND. Der alte Dienst wird nicht verändert. Original-DB und Sicherung bleiben unverändert; lediglich ein privater, an den Plan gebundener Ergebnisbericht wird unter `cloud-check/run.json` gespeichert.
+
+Vor Credentialzugriff prüft der Helfer Plan-/Code-/Backupbindung, unveränderte Original-DB einschließlich aller vier Owner und Journal sowie freie Labor-/Writer-/Clientsperren. Cloud-Snapshot muss vollständig zur ursprünglichen DB passen, nicht nur in Dataset/Versionsnummer. Sichtbare Inbox-Geräte dürfen nur bereits bekannte oder das explizit neue S10 sein; alle sichtbaren Inboxes müssen leer sein. Snapshot und Geräteverzeichnis werden am Ende erneut verglichen.
+
+`passed=true` bedeutet nur den erfolgreichen lesenden Abgleich. `new_inbox_visible` und `new_receipts_visible` können false sein: HTTP 404 ist beim Workerzugang nicht sichtbar oder nicht vorhanden, kein unabhängiger ACL-Nachweis. `verified_groupfolder_id` stammt aus verifizierten DAV-Metadaten, nicht aus einer geratenen Ordnernummer. `phone_acl_verified=false`, `deployment_performed=false`, `app_write_ready=false` bleiben bestehen. Keine MKCOL-/PUT-/DELETE-/ACL- oder Startaktion in diesem Helfer.
+
+## Danach abhängig vom tatsächlichen Cloud-Bericht
 
 - Vollständigen bestehenden Cloud-Snapshot mit derselben DB vergleichen und sichtbare Inboxes auf ungeklärte Aufträge prüfen.
 - Genau die neue S10-Inbox und den zugehörigen Receipt-Ordner im bestehenden Fachtest-Mount provisionieren; effektive Rechte einschließlich anderer bestehender Konten und Worker prüfen.
@@ -46,3 +63,5 @@ python3 -m unittest discover -s tools/tests -p 'test_ap12_single_device.py' -v
 ```
 
 Keine echten Konten, privaten Hosts oder echten Gerätekennungen in Tests. Keine neuen vollständigen Actions für Zwischenstände.
+
+Der Cloud-Helfer ist zusätzlich mit neun Fällen geprüft: passende/abweichende Snapshots, sichtbare/fehlende neue Ordner, offene alte Aufträge, unbekannte Ordner, geänderte Original-DB vor Credentialzugriff, geänderte Sicherung/Konfiguration, während der Prüfung geänderter Snapshot sowie 403 und inkonsistente/gefälschte Ordnerantworten. Zusammen 16 lokale Fälle für beide Einzelgerätehelfer. Diese Tests verwenden ausschließlich künstliches DAV, keine echten Cloud-Nachweise.
