@@ -1,12 +1,23 @@
 # AP12 – konkreter Gerätedurchlauf A–F
 
-Stand 16.11.2026. S10-Einrichtung und Artikelerhalt sind bestätigt; A/B zeigen zwei Abweichungen in Beta 1 und benötigen den Beta-2-Nachtest. Kein Block ist vollständig bestanden. [Protokoll](test-results/ap12-device-session-2026-11-16.json), [vollständige Abnahme](AP12-ABNAHME.md). Beide Handys getrennt erfassen; keine privaten Konten, Hosts, Tokens oder echten Artikellisten in Git/Chat aufnehmen.
+Stand 16.11.2026. Maßgeblich ist die jüngste Betreiber-Rückmeldung für den aktuellen S10-Umfang; S25 bleibt zurückgestellt. [Protokoll](test-results/ap12-device-session-2026-11-16.json), [vollständige Abnahme](AP12-ABNAHME.md). Keine privaten Konten, Hosts, Tokens oder echten Artikellisten in Git übernehmen.
+
+| Block | Aktueller S10-Stand laut Betreiber |
+| --- | --- |
+| A | Hell/Dunkel funktioniert; übrige Punkte mit bekannten Fehlern. |
+| B | Sonst gut; bekannte Fehlerkorrektur und Nachtest stehen aus. |
+| C | Aktuell blockiert, insbesondere Einkaufsstart; Issue #22. |
+| D | Teilweise bereits getestet; vorhandene Ergebnisse den Fällen zuordnen. |
+| E | Auf dem Server bereits getestet; vorhandene Servernachweise zuordnen. |
+| F | Normales App-Update funktioniert und wurde bereits durchgeführt. |
+
+Die folgenden Listen sind der vollständige Testkatalog, keine pauschale Liste ungetesteter Punkte. Bestätigte Ergebnisse erhalten; nur fehlende oder durch Änderungen betroffene Fälle nachtesten. Die aktuelle Rückmeldung benennt keine einzelne negative HTTP-Fallmatrix oder kontrollierte Updateunterbrechung; solche Detailnachweise bei Bedarf den vorhandenen Ergebnissen zuordnen.
 
 ## Einstieg und Releaseprüfung
 
-1. Die aktuelle Folgeversion ist [android-0.2.1-beta.2](https://github.com/Bhomas86/Korbiva/releases/tag/android-0.2.1-beta.2), Code `1002`, mit demselben Signierer erfolgreich veröffentlicht ([Nachweis](test-results/ap12-beta2-permanent-release-2026-11-16.json)). Erster permanenter Kandidat als Updatebasis: [android-0.2.1-beta.1](https://github.com/Bhomas86/Korbiva/releases/tag/android-0.2.1-beta.1), App `de.korbiva.app`, Code `1001`. [Lauf 43821347415](https://github.com/Bhomas86/Korbiva/actions/runs/43821347415) ist erfolgreich; nicht erneut mit demselben Versionscode starten.
+1. Nächster Nachtestkandidat ist [Beta 4 / Code 1004](releases/AP12-BETA4.md), einschließlich der Korrekturen aus Beta 3. Bis zum belegten erfolgreichen permanenten Release bleibt die zuletzt veröffentlichte Version [android-0.2.1-beta.2](https://github.com/Bhomas86/Korbiva/releases/tag/android-0.2.1-beta.2), Code `1002`, mit demselben Signierer erfolgreich veröffentlicht ([Nachweis](test-results/ap12-beta2-permanent-release-2026-11-16.json)). Erster permanenter Kandidat als Updatebasis: [android-0.2.1-beta.1](https://github.com/Bhomas86/Korbiva/releases/tag/android-0.2.1-beta.1), App `de.korbiva.app`, Code `1001`. [Lauf 43821347415](https://github.com/Bhomas86/Korbiva/actions/runs/43821347415) ist erfolgreich; nicht erneut mit demselben Versionscode starten.
 2. Erst nach vollständig erfolgreichem Lauf APK und `build-info.json`, `signature.txt`, `korbiva.apk.sha256` aus demselben Release beziehen. Commit muss dem gebauten main-Stand entsprechen. APK-Hash mit Metadaten und Prüfsummendatei vergleichen; Signierzertifikat muss zur hinterlegten öffentlichen Referenz passen. Review-APK nicht für Block F verwenden.
-3. Nutzer bestätigt am 16.11.2026: Auf dem alten Stand ist nichts aktiv; keine ausstehenden/ungeklärten Änderungen gemeldet. Das ist eine Betreiber-Rückmeldung, kein unabhängig geprüfter Outbox-/Servernachweis. Alte Test-App zunächst installiert lassen. Serverbestand konsistent sichern. Permanente App zusätzlich installieren, pro Handy mit eigenem Konto anmelden; neue eigene Geräte-ID kontrolliert dem vorhandenen Dataset zuordnen. Alte IDs/Sequenzen nicht kopieren. Genau einen Writer betreiben.
+3. Der frühere Übergang zur permanenten App ist auf dem S10 erfolgt; Zugriff, Artikelerhalt und normales Update sind bestätigt. Beta 4 als Update derselben Installation aufspielen, keine App-Daten löschen oder neue Gerätebindung anlegen. Vorher den aktuellen Stand ungeklärter Aufträge erfassen; die neue Room-Migration ist ein gezielter Update-Nachtest. Genau einen Writer für diesen Fachtestbestand betreiben.
 4. Aktuellen Testworker/Bestand, veröffentlichte Gerätebindungen und nötigenfalls kontrolliertes Workerupdate prüfen. Für Schreib-/Rechteproben ausschließlich ausdrücklich freigegebenen Testbestand nutzen. Noch keine Produktionsumschaltung.
 5. Gerät A/B mit Modell, Android-Version, App-Version/Code, APK-Hash und geprüftem Commit im privaten Protokoll erfassen. Öffentlich nur anonymisierte Ergebnisse weitergeben. Block A erst starten, wenn die Geräte angebunden und alte Aufträge geklärt sind.
 
@@ -55,4 +66,8 @@ Nachweis: A und B getrennt, konkrete Auffälligkeiten. Bei falschen Mengen abbre
 
 ## Ergebnisführung
 
-Je Block/Handy `not_run`, `passed`, `failed` oder `blocked` samt Datum, Version/Commit, beobachtetem Ergebnis und anonymisiertem Beleg erfassen. Bloße Vorbereitung oder fehlender Fehlerbericht ist kein Erfolg. Bei Abweichung konkrete Fehlermeldung sichern und abhängige Schritte pausieren. Lernqualität ist bereits künstlich simuliert; auf dem Handy keine zwanzig Testeinkäufe verlangen.
+Je Block/Handy `not_run`, `partial`, `reported_tested`, `passed`, `failed` oder `blocked` samt Datum, Version/Commit, beobachtetem Ergebnis und anonymisiertem Beleg erfassen. `partial` bezeichnet bestätigte Teiltests; `reported_tested` hält gemeldete Durchführung fest, deren einzelne Fallnachweise noch nicht zugeordnet sind. `passed` kann auf einen ausdrücklich benannten Umfang wie das normale S10-Update begrenzt sein. Bloße Vorbereitung oder fehlender Fehlerbericht ist kein Erfolg. Bei Abweichung konkrete Fehlermeldung sichern und abhängige Schritte pausieren. Lernqualität ist bereits künstlich simuliert; auf dem Handy keine zwanzig Testeinkäufe verlangen.
+
+## Aktuelles Korrekturpaket für den Nachtest
+
+Der anschließende Nutzerauftrag beauftragt die Bearbeitung der offenen A/B-Punkte und der C-Blockade. [Beta 4 / PR #23](releases/AP12-BETA4.md) ergänzt dauerhafte Katalogentwürfe ohne globale Synchronisationssperre und einen auf den tatsächlichen Startauftrag begrenzten Einkaufs-Wartezustand; die Beta-3-Transport-/Entfernen-/Wischkorrekturen sind enthalten. Automatisierte Prüfung und tatsächlicher S10-Nachtest werden getrennt dokumentiert. Bestätigte Teilprüfungen bleiben erhalten; gezielt die geänderten Eingabe-, Wisch-, Start- und Updatefälle nachtesten.

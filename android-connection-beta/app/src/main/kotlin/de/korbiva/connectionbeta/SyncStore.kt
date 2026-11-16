@@ -40,9 +40,12 @@ interface SyncDao {
     @Query("SELECT * FROM planning_edit WHERE id=:id AND namespace=:ns") suspend fun edit(ns: String, id: String): PlanningEdit?
     @Query("SELECT * FROM sync_conflict WHERE namespace=:ns ORDER BY id") suspend fun conflicts(ns: String): List<SyncConflict>
     @Query("DELETE FROM sync_conflict WHERE namespace=:ns AND id IN (:ids)") suspend fun clearConflicts(ns: String, ids: List<String>)
+    @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun saveCatalog(edit: CatalogEdit)
+    @Query("SELECT * FROM catalog_edit WHERE namespace=:ns") suspend fun catalogs(ns: String): List<CatalogEdit>
+    @Query("SELECT * FROM catalog_edit WHERE namespace=:ns AND family=:family AND objectId=:id") suspend fun catalog(ns: String, family: String, id: String): CatalogEdit?
 }
 
-@Database(entities = [SyncIdentity::class, ConfirmedSnapshot::class, OutboxItem::class, SyncConflict::class, PlanningEdit::class], version = 3, exportSchema = true)
+@Database(entities = [SyncIdentity::class, ConfirmedSnapshot::class, OutboxItem::class, SyncConflict::class, PlanningEdit::class, CatalogEdit::class], version = 4, exportSchema = true)
 abstract class SyncDatabase : RoomDatabase() {
     abstract fun dao(): SyncDao
     companion object {
@@ -54,8 +57,13 @@ abstract class SyncDatabase : RoomDatabase() {
                 db.execSQL("CREATE TABLE IF NOT EXISTS planning_edit (id TEXT NOT NULL PRIMARY KEY, namespace TEXT NOT NULL, source TEXT NOT NULL, name TEXT NOT NULL, quantity TEXT, unit TEXT NOT NULL, removed INTEGER NOT NULL, sentQuantity TEXT, sentUnit TEXT NOT NULL, sentRemoved INTEGER NOT NULL, wireId TEXT, entryId TEXT, revision INTEGER, status TEXT NOT NULL)")
             }
         }
+        val MIGRATION_3_4 = object : Migration(3, 4) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("CREATE TABLE IF NOT EXISTS catalog_edit (namespace TEXT NOT NULL, family TEXT NOT NULL, objectId TEXT NOT NULL, base TEXT NOT NULL, wish TEXT NOT NULL, sent TEXT NOT NULL, revision INTEGER NOT NULL, wireId TEXT, status TEXT NOT NULL, PRIMARY KEY(namespace, family, objectId))")
+            }
+        }
         fun open(context: Context): SyncDatabase = Room.databaseBuilder(context, SyncDatabase::class.java,
-            File(context.noBackupFilesDir, "native-sync.sqlite3").absolutePath).addMigrations(MIGRATION_1_2, MIGRATION_2_3).build()
+            File(context.noBackupFilesDir, "native-sync.sqlite3").absolutePath).addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4).build()
     }
 }
 
@@ -69,6 +77,7 @@ interface SyncStore {
         for (op in operations) enqueue(ns, op, draftVersion)
     }
     suspend fun edits(ns: String): List<PlanningEdit> = emptyList()
+    suspend fun catalogs(ns: String): List<CatalogEdit> = emptyList()
     suspend fun changeEdit(ns: String, id: String, quantity: String?, unit: String, removed: Boolean) { throw TestFailure("Bearbeitung nicht verfügbar.") }
     suspend fun pending(ns: String): List<OutboxItem> = listOfNotNull(first(ns))
     suspend fun first(ns: String): OutboxItem?
@@ -85,6 +94,7 @@ class RoomSyncStore(private val db: SyncDatabase) : SyncStore {
     override suspend fun identity(ns: String) = dao.identity(ns) ?: throw TestFailure("Lokale Geräteidentität fehlt.")
     override suspend fun cached(ns: String) = dao.snapshot(ns)
     override suspend fun edits(ns: String) = dao.edits(ns)
+    override suspend fun catalogs(ns: String) = db.withTransaction { adoptCatalogs(ns); dao.catalogs(ns) }
     override suspend fun changeEdit(ns: String, id: String, quantity: String?, unit: String, removed: Boolean) = db.withTransaction {
         val old = dao.edit(ns, id) ?: throw TestFailure("Der lokale Posten fehlt.")
         if (old.status == "conflict") throw TestFailure("Bitte zuerst den Konflikt prüfen.")
@@ -118,7 +128,24 @@ class RoomSyncStore(private val db: SyncDatabase) : SyncStore {
 
     override suspend fun enqueueBatch(ns: String, operations: List<JsonObject>, draftVersion: Long) = db.withTransaction {
         if (operations.isEmpty() || operations.size > 2) throw TestFailure("Ungültige zusammengehörige Eingabe.")
+        adoptCatalogs(ns)
         for (op in operations) {
+            val family = catalogFamily(op)
+            if (family != null) {
+                val existing = dao.catalog(ns, family, op.text("id"))
+                if (existing?.status == "pending" && existing.wireId != null) {
+                    if (op.text("type").endsWith(".create") || op.number("expected_revision") != existing.revision)
+                        throw TestFailure("Der Entwurf hat sich geändert. Bitte den aktuellen Stand öffnen.")
+                    dao.saveCatalog(existing.copy(wish = mergeCatalogWish(existing.wish, op)))
+                } else {
+                    if (dao.pending(ns).any { item -> outboxOperations(listOf(item)).any { catalogFamily(it) == family && it.text("id") == op.text("id") } })
+                        throw TestFailure("Vorhandene Änderungen dieses Eintrags müssen zuerst geklärt werden.")
+                    val item = enqueue(ns, op, draftVersion, UUID.randomUUID().toString().replace("-", ""), Instant.now().toString())
+                    dao.saveCatalog(catalogDraft(ns, item, op))
+                }
+                continue
+            }
+            if (op.text("type") == "trip.start" && op.text("store_id") in pendingStartStores(outboxOperations(dao.pending(ns)))) continue
             if (op.text("type") in setOf("entry.quantity.set", "entry.remove")) {
                 val existing = dao.edits(ns).lastOrNull { !it.isAddition && it.entryId == op.text("entry_id") && it.status == "pending" }
                 if (existing != null) {
@@ -141,6 +168,50 @@ class RoomSyncStore(private val db: SyncDatabase) : SyncStore {
                     amount, unit, removed, item.id, op.text("entry_id"), null))
             }
         }
+    }
+    private suspend fun catalogDraft(ns: String, item: OutboxItem, op: JsonObject): CatalogEdit {
+        val family = catalogFamily(op) ?: StrictJson.bad()
+        val creating = op.text("type").endsWith(".create")
+        val fields = catalogFields(op).toString()
+        val snapshot = Contract.snapshot(dao.snapshot(ns)?.raw ?: StrictJson.bad())
+        val base = snapshot.data.getAsJsonArray(family + "s").map { it.asJsonObject }.firstOrNull { it.text("id") == op.text("id") }
+            ?: if (creating) catalogFields(op).apply { addProperty("id", op.text("id")); addProperty("revision", 0) } else StrictJson.bad()
+        val revision = if (creating) 0 else op.number("expected_revision").also { if (it < 1) StrictJson.bad() }
+        return CatalogEdit(ns, family, op.text("id"), base.toString(), fields, fields, revision, item.id)
+    }
+    private suspend fun adoptCatalogs(ns: String) {
+        val pending = dao.pending(ns)
+        val catalogItems = pending.map { it to outboxOperations(listOf(it)).single() }.filter { catalogFamily(it.second) != null }
+        for ((item, op) in catalogItems) {
+            val family = catalogFamily(op)!!
+            if (dao.catalog(ns, family, op.text("id")) == null && catalogItems.count { catalogFamily(it.second) == family && it.second.text("id") == op.text("id") } == 1)
+                dao.saveCatalog(catalogDraft(ns, item, op))
+        }
+    }
+    private suspend fun catalogConflict(edit: CatalogEdit) {
+        dao.saveCatalog(edit.copy(wireId = null, status = "conflict"))
+        val wish = StrictJson.parse(edit.wish)
+        dao.insertConflict(SyncConflict(UUID.randomUUID().toString(), edit.namespace, "LOCAL_DEPENDENCY_CONFLICT",
+            obj("local", "operation" to obj("local.catalog.edit", "name" to (wish.nullText("name") ?: StrictJson.parse(edit.base).nullText("name")),
+                "id" to edit.objectId, "desired" to wish)).toString()))
+    }
+    private suspend fun completeCatalog(edit: CatalogEdit, receipt: OperationReceipt, snapshot: Snapshot) {
+        if (receipt.status == "rejected") {
+            // The original rejection already retains the immutable request.
+            // An additional conflict is needed only for a later, unsent wish.
+            if (remainingCatalogWish(edit).size() > 0) catalogConflict(edit)
+            else dao.saveCatalog(edit.copy(wireId = null, status = "conflict"))
+            return
+        }
+        if (remainingCatalogWish(edit).size() == 0) { dao.saveCatalog(edit.copy(wireId = null, status = "confirmed")); return }
+        try {
+            val revision = StrictJson.parse(receipt.raw).get("object_revision")?.takeUnless { it.isJsonNull }?.asLong ?: StrictJson.bad()
+            val row = snapshot.data.getAsJsonArray(edit.family + "s").map { it.asJsonObject }.firstOrNull { it.text("id") == edit.objectId } ?: StrictJson.bad()
+            val settled = edit.copy(wireId = null, revision = revision)
+            val operation = nextCatalogOperation(settled, row) ?: StrictJson.bad()
+            val item = enqueue(edit.namespace, operation, snapshot.version, UUID.randomUUID().toString().replace("-", ""), Instant.now().toString())
+            dao.saveCatalog(settled.copy(base = row.toString(), wish = remainingCatalogWish(edit).toString(), sent = catalogFields(operation).toString(), wireId = item.id))
+        } catch (e: TestFailure) { catalogConflict(edit) }
     }
     override suspend fun enqueue(ns: String, operation: JsonObject, draftVersion: Long, operationId: String, createdAt: String): OutboxItem = db.withTransaction {
         val id = identity(ns)
@@ -180,6 +251,7 @@ class RoomSyncStore(private val db: SyncDatabase) : SyncStore {
         if (actual.id != item.id || !actual.bytes.contentEquals(item.bytes)) StrictJson.bad()
         val snapshot = dao.snapshot(item.namespace)?.let { Contract.snapshot(it.raw) } ?: StrictJson.bad()
         if (snapshot.version < receipt.version || snapshot.ack(item.device) < item.sequence) throw TestFailure("Fachliche Bestätigung steht noch aus.")
+        adoptCatalogs(item.namespace)
         if (receipt.status == "rejected") dao.insertConflict(SyncConflict(item.id, item.namespace, receipt.code!!, String(item.bytes, Charsets.UTF_8)))
         val edit = dao.edits(item.namespace).firstOrNull { it.wireId == item.id }
         if (edit != null) {
@@ -194,6 +266,7 @@ class RoomSyncStore(private val db: SyncDatabase) : SyncStore {
                 dao.saveEdit(settled); resolveEdit(settled)
             }
         }
+        dao.catalogs(item.namespace).firstOrNull { it.status == "pending" && it.wireId == item.id }?.let { completeCatalog(it, receipt, snapshot) }
         dao.deleteOutbox(item.id)
     }
 }

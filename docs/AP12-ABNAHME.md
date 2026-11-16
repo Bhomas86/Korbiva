@@ -30,7 +30,7 @@ Lokal erfolgreich: **54 Android-JVM-Tests**, Lint/Review-APK, **126 Worker-Tests
 2. Nach Review/Merge eine dauerhaft signierte APK bauen. Bisherige Serverdaten und ungeklärte Outbox vor dem einmaligen Wechsel der App-Kennung prüfen. Keine Deinstallation mit unklaren Aufträgen.
 3. Aktualisierung des isolierten Testworkers kontrolliert vorbereiten und freigeben; genau einen Writer, Backup, richtigen Datenbestand und Geräte-/OCS-/ACL-Bindungen beibehalten. Neue App-Geräte einzeln binden. Kein Produktionswechsel/Boot-Autostart durch AP12-Codeprüfung.
 
-## Kompakte manuelle Testblöcke (noch offen)
+## Kompakte manuelle Testblöcke (Testkatalog; aktuellen Betreiberstand unten beachten)
 
 | Block | Auf beiden Handys prüfen | Nachweis |
 | --- | --- | --- |
@@ -66,3 +66,13 @@ Der beendete S10-Vordergrund-Worker wurde wiederaufgenommen; Betreiberlogs best�
 Beta **0.2.1-beta.3 / Code 1003** ergänzt begrenzt parallele Upload-/Receipt-Anfragen, neue Eingaben während desselben Durchlaufs und Wiederverwendung des bereits frisch gelesenen Snapshots. Eine persistierte lokale Entfernen-Vormerkung blendet die Zeile bis zum Ergebnis aus und wird vor Netzabfragen wiederhergestellt. Ablehnungen machen vorhandene bestätigte Zeilen wieder sichtbar; fremde Restmengen bei zurückgenommenen Hinzufügungen bleiben berücksichtigt. [Plan und Nachtest](releases/AP12-BETA3.md). Keine Änderung des gebundenen Workers oder der Room-Schemaversion. Beta 3 ist noch nicht veröffentlicht oder auf dem S10 nachgeprüft.
 
 **Beta-3-Paketprüfung erfolgreich:** [Lauf 43890856437](https://github.com/Bhomas86/Korbiva/actions/runs/43890856437) für Code `7642335` bestätigt **106 Android-Tests**, ausdrücklich **23 Room- und sechs Compose-Gestentests** ohne Fehler/Skip in diesen Suiten, Lint, Review-APK und Signaturprüfung. Worker- und Vertragsprüfung ebenfalls erfolgreich. [Prüfbericht](test-results/ap12-beta3-local-2026-11-16.json). Danach ausschließlich Nachweise ergänzt; keine neue gemessene S10-Laufzeit behauptet.
+
+## Präzisierter Betreiberstand A–F – 16.11.2026
+
+Die jüngste Rückmeldung ersetzt die frühere pauschale Kennzeichnung sämtlicher Geräteblöcke als ungetestet. A: Hell/Dunkel funktioniert, bekannte weitere Fehler bleiben. B: sonst gut, bekannte Korrekturen/Nachtest ausstehend. C: aktuell blockiert. D: zum Teil bereits getestet. E: auf dem Server bereits getestet. F: normales App-Update funktioniert und wurde durchgeführt. Quelle: ausdrückliche Nutzer-Rückmeldung; aktueller Umfang S10, S25 zurückgestellt.
+
+Diese Teil- und Erfolgsnachweise erhalten. Für die nächste Bearbeitung bekannte A/B-Fehler und C-Blockade zuerst angehen (Issue #22), D nur um fehlende beziehungsweise betroffene Fälle ergänzen und vorhandene E-/F-Nachweise zuordnen. Genaue HTTP-Fälle sowie ein kontrolliert ungeklärter Auftrag beim Update sind in dieser Rückmeldung nicht einzeln beschrieben; daraus weder neue Tests noch eine vollständige Zweigeräteabnahme erfinden. [Aktualisierter Gerätedurchlauf](AP12-GERAETEDURCHLAUF.md), [Sitzungsprotokoll](test-results/ap12-device-session-2026-11-16.json).
+
+## Aktuelles Korrekturpaket für den Nachtest
+
+Der anschließende Nutzerauftrag beauftragt die Bearbeitung der offenen A/B-Punkte und der C-Blockade. [Beta 4 / PR #23](releases/AP12-BETA4.md) ergänzt dauerhafte Katalogentwürfe ohne globale Synchronisationssperre und einen auf den tatsächlichen Startauftrag begrenzten Einkaufs-Wartezustand; die Beta-3-Transport-/Entfernen-/Wischkorrekturen sind enthalten. Automatisierte Prüfung und tatsächlicher S10-Nachtest werden getrennt dokumentiert. Bestätigte Teilprüfungen bleiben erhalten; gezielt die geänderten Eingabe-, Wisch-, Start- und Updatefälle nachtesten.

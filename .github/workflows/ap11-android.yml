@@ -43,6 +43,10 @@ jobs:
           swipe = next(s for s in suites if s.attrib['name'].endswith('.PlanningSwipeTest'))
           assert int(swipe.attrib['tests']) >= 6
           assert int(swipe.attrib['failures']) == int(swipe.attrib['errors']) == int(swipe.attrib['skipped']) == 0
+          for name, minimum in [('CatalogQueueTest', 9), ('ShoppingStartTest', 3)]:
+              suite = next(s for s in suites if s.attrib['name'].endswith('.' + name))
+              assert int(suite.attrib['tests']) >= minimum
+              assert int(suite.attrib['failures']) == int(suite.attrib['errors']) == int(suite.attrib['skipped']) == 0
           print(sum(int(s.attrib['tests']) for s in suites), 'tests; actual Room:', room.attrib['tests'], 'Compose gestures:', swipe.attrib['tests'])
           PY
       - name: Package development APK

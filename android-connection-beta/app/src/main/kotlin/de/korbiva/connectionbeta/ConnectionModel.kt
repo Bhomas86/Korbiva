@@ -33,6 +33,8 @@ class ConnectionModel(application: Application) : AndroidViewModel(application) 
     var undoProduct by mutableStateOf<String?>(null); private set
     private var reserving by mutableStateOf(false)
     var planningEdits by mutableStateOf<List<PlanningEdit>>(emptyList()); private set
+    var catalogEdits by mutableStateOf<List<CatalogEdit>>(emptyList()); private set
+    var pendingOperations by mutableStateOf<List<JsonObject>>(emptyList()); private set
     var pendingRemovalEntryIds by mutableStateOf<Set<String>>(emptySet()); private set
     var pendingProductLines by mutableStateOf<List<ProductListLine>>(emptyList()); private set
     var pendingCount by mutableStateOf(0); private set
@@ -76,13 +78,31 @@ class ConnectionModel(application: Application) : AndroidViewModel(application) 
         val request = ++localViewRequest
         val items = syncStore.pending(ns)
         val edits = syncStore.edits(ns)
+        val catalogs = syncStore.catalogs(ns)
         val issues = syncStore.conflicts(ns)
         if (namespace != ns || request != localViewRequest) return
         pendingCount = items.size
         pendingProductLines = pendingProductLines(items, snapshot)
         planningEdits = edits
+        catalogEdits = catalogs
+        pendingOperations = outboxOperations(items)
         pendingRemovalEntryIds = pendingPlanningRemovals(items, edits)
         conflicts = issues
+    }
+    fun catalogRows(table: String): List<JsonObject> = session?.snapshot?.let { catalogRows(it, catalogEdits, table) } ?: emptyList()
+    fun catalogPending(family: String, id: String): Boolean = catalogEdits.any { it.family == family && it.objectId == id && it.status == "pending" }
+    fun requiredProductUnits(id: String): Set<String> {
+        val confirmed = session?.snapshot?.data?.getAsJsonArray("products")?.map { it.asJsonObject }?.firstOrNull { it.text("id") == id }
+        val sent = catalogEdits.firstOrNull { it.family == "product" && it.objectId == id && it.status == "pending" }?.let { StrictJson.parse(it.sent) }
+        return listOfNotNull(confirmed?.getAsJsonArray("unit_ids"), sent?.getAsJsonArray("unit_ids")).flatMap { ids -> ids.map { it.asString } }.toSet()
+    }
+    fun startPending(store: String): Boolean = store in pendingStartStores(pendingOperations)
+    fun canStartShopping(store: String): Boolean = canPlan && !startPending(store)
+    fun hasShoppingItems(store: String): Boolean = session?.snapshot?.let { ShoppingCommands(it).open(store).isNotEmpty() } == true ||
+        planningEdits.any { it.status == "pending" && it.isAddition && !it.removed && (it.operation().nullText("store_id") == null || it.operation().nullText("store_id") == store) }
+    fun startShopping(store: String) {
+        if (!canStartShopping(store) || !hasShoppingItems(store)) return
+        session?.snapshot?.let { snapshot -> if (ShoppingCommands(snapshot).tripFor(store) == null) submit(ShoppingCommands(snapshot).start(store)) }
     }
     fun start() { foreground = true; resume() }
     fun stop() {
@@ -216,7 +236,7 @@ class ConnectionModel(application: Application) : AndroidViewModel(application) 
         if (!foreground) return
         val old = session
         namespace?.let { ns -> scope.launch { syncStore.dropCache(ns) } }
-        namespace = null; planningEdits = emptyList(); pendingRemovalEntryIds = emptySet(); pendingProductLines = emptyList(); pendingCount = 0; conflicts = emptyList(); shoppingTrip = null; cancelUndo()
+        namespace = null; planningEdits = emptyList(); catalogEdits = emptyList(); pendingOperations = emptyList(); pendingRemovalEntryIds = emptySet(); pendingProductLines = emptyList(); pendingCount = 0; conflicts = emptyList(); shoppingTrip = null; cancelUndo()
         job?.cancel(); pending = null; waiting = false; online = false
         try { store.clear() } catch (_: Exception) {
             message = "Lokales Abmelden fehlgeschlagen. Bitte die App-Daten über Android entfernen."; return
@@ -236,7 +256,7 @@ class ConnectionModel(application: Application) : AndroidViewModel(application) 
     }
     fun submit(operation: JsonObject, onQueued: (Boolean) -> Unit = {}) = submitBatch(listOf(operation), onQueued)
     fun submitBatch(operations: List<JsonObject>, onQueued: (Boolean) -> Unit = {}) {
-        if (!canPlan || pendingCount > 0 && operations.any { it.text("type") !in setOf("product.create", "entry.add", "entry.quantity.set", "entry.remove", "entry.move") }) { message = "Schreiben erst bei bestätigter Verbindung, freigeschaltetem Gerät und geklärter Outbox."; onQueued(false); return }
+        if (!canPlan || pendingCount > 0 && operations.any { !allowedWithPending(it) }) { message = "Diese Aktion wartet noch auf die Bestätigung vorheriger Änderungen."; onQueued(false); return }
         val ns = namespace ?: return
         val snap = session?.snapshot ?: return
         reserving = true

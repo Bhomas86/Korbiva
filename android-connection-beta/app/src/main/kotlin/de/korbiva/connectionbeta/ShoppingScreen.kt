@@ -68,7 +68,7 @@ data class ShopDialog(val kind: String, val row: JsonObject? = null, val trip: S
     fun navigate(target: String) { if (page != target) model.enterTrip(null); page = target }
     fun shop(id: String) {
         navigate("shop:$id")
-        if (commands.tripFor(id) == null && commands.open(id).isNotEmpty()) run { model.submit(commands.start(id)) }
+        if (commands.tripFor(id) == null) run { model.startShopping(id) }
     }
     LaunchedEffect(trip?.nullText("id")) {
         val id = trip?.nullText("id")
@@ -128,7 +128,7 @@ data class ShopDialog(val kind: String, val row: JsonObject? = null, val trip: S
                             FilledIconButton({ shop(e.text("id")) }, Modifier.size(56.dp), colors = IconButtonDefaults.filledIconButtonColors(containerColor = green)) { CartIcon() }
                         }
                     }
-                    OutlinedButton({ dialog = ShopDialog("store.create") }, enabled = model.canEdit, modifier = Modifier.fillMaxWidth()) { Text("Geschäft hinzufügen") }
+                    OutlinedButton({ dialog = ShopDialog("store.create") }, enabled = model.canPlan, modifier = Modifier.fillMaxWidth()) { Text("Geschäft hinzufügen") }
                     TextButton({ navigate("manage") }) { Text("Produkte, Einheiten und Geschäfte verwalten") }
                 }
                 page.startsWith("prepare:") -> {
@@ -138,8 +138,11 @@ data class ShopDialog(val kind: String, val row: JsonObject? = null, val trip: S
                 }
                 page.startsWith("shop:") -> {
                     if (trip == null) {
-                        Text(if (model.pendingCount > 0) "Gemeinsamer Einkauf wird vorbereitet …" else if (observedTrip != null) "Der gemeinsame Einkauf wurde beendet. Offene Posten bleiben auf ihren Listen." else "Kein aktiver Einkauf. Eine leere Liste eröffnet keine neue Sitzung.")
-                        if (store != null && commands.open(store).isNotEmpty()) Button({ run { model.submit(commands.start(store)) } }, enabled = model.canEdit) { Text("Einkauf starten") }
+                        ShoppingStartPanel(store?.let { model.startPending(it) } == true,
+                            store?.let { model.hasShoppingItems(it) } == true,
+                            store?.let { model.canStartShopping(it) } == true, observedTrip != null) {
+                            store?.let { model.startShopping(it) }
+                        }
                     } else {
                         val tid = trip.text("id")
                         val people = commands.rows("presence").filter { it.text("trip_id") == tid && model.online &&
@@ -195,11 +198,11 @@ data class ShopDialog(val kind: String, val row: JsonObject? = null, val trip: S
                 page == "manage" -> {
                     for ((table, title, kind) in listOf(Triple("stores", "Geschäfte", "store"), Triple("products", "Produkte", "product"), Triple("units", "Einheiten", "unit"))) {
                         Text(title, style = MaterialTheme.typography.titleLarge)
-                        OutlinedButton({ dialog = ShopDialog("$kind.create") }, enabled = model.canEdit) { Text("Neu anlegen") }
-                        for (r in commands.rows(table).sortedBy { it.text("name").lowercase() }) Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                            Text(r.text("name"), Modifier.weight(1f))
-                            if (kind != "unit") TextButton({ dialog = ShopDialog("$kind.rename", row = r.deepCopy()) }, enabled = model.canEdit) { Text("Umbenennen") }
-                            if (kind == "product") TextButton({ dialog = ShopDialog("product.units", row = r.deepCopy()) }, enabled = model.canEdit) { Text("Einheiten") }
+                        OutlinedButton({ dialog = ShopDialog("$kind.create") }, enabled = model.canPlan) { Text("Neu anlegen") }
+                        for (r in model.catalogRows(table).sortedBy { it.text("name").lowercase() }) Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                            Column(Modifier.weight(1f)) { Text(r.text("name")); if (model.catalogPending(kind, r.text("id"))) Text("Änderung vorgemerkt", style = MaterialTheme.typography.bodySmall) }
+                            if (kind != "unit") TextButton({ dialog = ShopDialog("$kind.rename", row = r.deepCopy()) }, enabled = model.canPlan) { Text("Umbenennen") }
+                            if (kind == "product") TextButton({ dialog = ShopDialog("product.units", row = r.deepCopy()) }, enabled = model.canPlan) { Text("Einheiten") }
                         }
                     }
                 }
@@ -322,6 +325,19 @@ data class ShopDialog(val kind: String, val row: JsonObject? = null, val trip: S
         text = { Text("Die Quelllisten bleiben getrennt, wenn du nicht ausdrücklich zusammenlegst.") },
         confirmButton = { TextButton({ model.submit(operation); merge = null; name = ""; amount = "" }) { Text("Zusammenlegen") } },
         dismissButton = { TextButton({ operation.remove("merge_source_revisions"); model.submit(operation); merge = null; name = ""; amount = "" }) { Text("Getrennt behalten") } }) }
+}
+
+@Composable
+fun ShoppingStartPanel(starting: Boolean, hasItems: Boolean, canStart: Boolean, hadTrip: Boolean, onStart: () -> Unit) {
+    Text(when {
+        starting -> "Gemeinsamer Einkauf wird vorbereitet …"
+        hadTrip -> "Der gemeinsame Einkauf wurde beendet. Offene Posten bleiben auf ihren Listen."
+        hasItems -> "Noch kein aktiver Einkauf. Du kannst ihn jetzt starten."
+        else -> "Keine offenen Artikel für dieses Geschäft."
+    })
+    if (hasItems || starting) Button(onStart, enabled = canStart && !starting) {
+        Text(if (starting) "Start noch unbestätigt" else "Einkauf starten")
+    }
 }
 
 fun conflictText(code: String) = when (code) {
