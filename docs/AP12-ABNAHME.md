@@ -26,7 +26,7 @@ Lokal erfolgreich: **54 Android-JVM-Tests**, Lint/Review-APK, **126 Worker-Tests
 
 ## Vor dem nächsten Handytest – Betreiber erforderlich
 
-1. Erst kurz vor diesem Test dauerhaften Signierschlüssel erzeugen, im Passwortmanager sichern und Wiederherstellung vergleichen, GitHub-Environment schützen und Secrets setzen. Anleitung: [Dauerhafte Beta](releases/DAUERHAFTE-BETA.md). Private Schlüssel/Passwörter nicht in den Chat oder ins Repository senden.
+1. **Windows-PC ist vom Nutzer für die Erstellung gewählt.** Erst kurz vor diesem Test dauerhaften Signierschlüssel erzeugen, im Passwortmanager sichern und Wiederherstellung vergleichen, GitHub-Environment schützen und Secrets setzen. Anleitung: [Dauerhafte Beta](releases/DAUERHAFTE-BETA.md). Private Schlüssel/Passwörter nicht in den Chat oder ins Repository senden.
 2. Nach Review/Merge eine dauerhaft signierte APK bauen. Bisherige Serverdaten und ungeklärte Outbox vor dem einmaligen Wechsel der App-Kennung prüfen. Keine Deinstallation mit unklaren Aufträgen.
 3. Aktualisierung des isolierten Testworkers kontrolliert vorbereiten und freigeben; genau einen Writer, Backup, richtigen Datenbestand und Geräte-/OCS-/ACL-Bindungen beibehalten. Neue App-Geräte einzeln binden. Kein Produktionswechsel/Boot-Autostart durch AP12-Codeprüfung.
 
