@@ -105,6 +105,7 @@ function korbivaNative($input) {
   'is_dir'=>fn($p)=>true,
   'children'=>fn($p)=>$p==='' ? ['inbox','receipts'] : [],
   'id'=>fn($p)=>101,
+  'rules_digest'=>fn($exclude)=>'synthetic-unchanged-acls',
   'permissions'=>fn($u,$p)=>$p==='receipts'?0:1,
   'mkdir'=>function($p){throw new RuntimeException('MUST-NOT-WRITE');},
   'set_rules'=>function($p){throw new RuntimeException('MUST-NOT-WRITE');}

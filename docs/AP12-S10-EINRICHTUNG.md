@@ -134,3 +134,26 @@ Der Aufruf akzeptiert ausschließlich die an denselben privaten Plan und den üb
 Erst nach dem Nachweis wird die vollständige alte Akte unter `previous_attempt` und der frische Befund unter `bootstrap_recovery_proof` im lokalen Provisionierungsprotokoll erhalten. Danach wird der neue `calling-native`-Stand **vor** dem ersten Ordneraufruf dauerhaft gespeichert und die oben beschriebene enge Provisionierung ausgeführt. Keine Datei wird gelöscht, keine bestehende Sicherung ersetzt und keine Geräteidentität neu vergeben. Ein weiterer unklarer Fehler derselben neuen Fassung kann nicht nochmals mit diesem Ausnahmepfad blind wiederholt werden.
 
 Sechs zusätzliche Tests prüfen diesen Übergang: Erhalt des alten Nachweises und der DB, unbekannte Quellbindung, tatsächlich vorhandene Teilordner, fehlende Admin-Lesesicht/unsichere Elternrechte, erneute Unterbrechung und datensparsame Fehlerrückgabe. Zusammen mit den drei Bootstrapfällen und den bisherigen Tests sind **43 lokale Prüffälle erfolgreich**. Tatsächliche erfolgreiche Provisionierung auf dem LXC bleibt bis zum neuen Betreiberbericht offen; diese Korrektur allein ist keine Geräte-/ACL-/Schreibabnahme.
+
+## 4. Nach Rechteabweichung: vorhandene Ordner unabhängig prüfen
+
+Der Betreiber meldet nach dem Bootstrapfix `native-new-folder-effective-acl-mismatch`. Der Kontrollfluss hat damit die Anlage beider Zielordner und das Speichern ihrer Regeln erreicht, aber die anschließende native Rechteprüfung hat nicht bestätigt. Keine erneute Anlage, keine pauschale Erweiterung und kein Löschen. [Betreiberbericht](test-results/ap12-s10-native-acl-mismatch-2026-11-16.json).
+
+[Groupfolders 22.0.6 ACLManagerFactory](https://github.com/nextcloud/groupfolders/blob/v22.0.6/lib/ACL/ACLManagerFactory.php) hält einen ACLManager samt Regelcache pro Nutzer für den gesamten Request; der Quellkommentar verweist Änderungen auf den nächsten Request. Deshalb kann ein neuer, unabhängiger Leseaufruf den Befund klären. Aus diesem möglichen Cacheeffekt wird noch kein bestandener tatsächlicher Rechtecheck abgeleitet.
+
+Nach Aktualisierung des Worktrees:
+
+```bash
+sudo -v
+python3 tools/ap12_single_device_verify.py --accept-verified --use-sudo
+```
+
+Dieser Helfer führt **keine Cloud-Schreiboperation, ACL-Änderung, Ordneranlage oder Workeraktivierung** aus. Er akzeptiert ausschließlich die an den überprüften damaligen Quellhash (a076da8) und denselben Plan gebundene unterbrochene Akte samt dem vorher dauerhaft gespeicherten Nachweis, dass die Ziele vor diesem Versuch nicht vorhanden waren. Unbekannte Quellbindungen oder fehlende Herkunft stoppen vor der Prüfung. Der ursprüngliche Vier-Owner-/47er-Bestand muss weiter exakt zur Sicherung und zum Cloud-Snapshot passen.
+
+Es folgen zwei getrennte native Leseprozesse und dazwischen **je ein eigener occ-Prozess pro Rechteziel/Nutzer**. Beide Ordner müssen existieren, leer sein und stabile unterschiedliche Cache-IDs besitzen. Rechte des neuen Handys, des Workers und der weiteren bekannten Konten werden gegen die vollständige Sollmatrix geprüft. Thomas muss außerdem in allen bestehenden Fachtest-Ordnern lesen können. Die übrigen ACL-Regeln müssen zwischen den Leseprozessen unverändert bleiben. Worker-DAV muss beide Ordner lesen können, alle sichtbaren Inboxes müssen leer und beide vollständigen Snapshot-Abgleiche unverändert sein.
+
+Bei jeder realen Rechteabweichung meldet der Bericht betroffene Rolle/Ziel und die tatsächlichen/erwarteten Bits. Die unterbrochene Akte bleibt unverändert. Fehlende Admin-Lesesicht, nichtleere Ordner, wechselnde Datei-IDs oder Änderungen am übrigen Bestand verhindern die Annahme. Keine automatische Rechtekorrektur und kein Aktenreset.
+
+Nur wenn **sämtliche** Leseprüfungen bestehen und `--accept-verified` gewählt wurde, archiviert der Helfer die gesamte alte Akte lokal unter `previous_attempt`, bindet die nun unabhängig geprüften Datei-IDs/Rechte an den Plan und setzt das lokale Ergebnis auf `verified`. Das ist der Abschluss des Ordner-/Metadatenprüfschritts ohne erneute Cloud-Änderung. Es ist noch keine Betreiberbindung in der Original-DB: `app_write_ready=false`, `deployment_performed=false`, `negative_http_write_probes_performed=false` bleiben bestehen. Ohne `--accept-verified` wird ausschließlich ein privater Prüfbericht gespeichert.
+
+Acht zusätzliche Tests prüfen erfolgreiche lokale Annahme ohne SQLite-/Cloud-Änderung, tatsächliche falsche Receipt-Rechte, fehlende Admin-Lesesicht, nichtleere/wechselnde Ziele, unbekannte Herkunft, Leseprüfung ohne Annahme, während der Prüfung wechselnde Fremdregeln und idempotente Wiederprüfung. Insgesamt **51 lokale Fälle erfolgreich**. Ein tatsächlicher erfolgreicher occ-Nachweis wird erst nach dem nächsten Betreiberbericht eingetragen.

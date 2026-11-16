@@ -61,7 +61,9 @@ $GLOBALS['korbiva_stage'] = 'inspection-complete';
 return ['passed' => true, 'new_targets' => $targets, 'unsafe_parent_permission_rows' => $unsafe,
     'admin_directories_checked' => $checked, 'admin_directories_missing_read' => count($missing),
     'admin_all_directories_readable' => $missing === [],
-    'private_admin_missing_paths' => $missing, 'cloud_writes' => 0];
+    'private_admin_missing_paths' => $missing,
+    'unrelated_acls_digest' => $api['rules_digest'](['inbox/' . $input['device'], 'receipts/' . $input['device']]),
+    'cloud_writes' => 0];
 '''
 
 WRAPPER = r'''

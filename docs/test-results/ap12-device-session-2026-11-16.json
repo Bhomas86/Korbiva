@@ -221,6 +221,16 @@
       "cloud_writes": 0,
       "partial_new_targets": {},
       "state_version": 47
+    },
+    "single_s10_provision_after_bootstrap_fix": {
+      "source": "operator_report",
+      "passed": false,
+      "error_code": "native-new-folder-effective-acl-mismatch",
+      "cloud_changes_possible": true,
+      "phone_acl_verified": false,
+      "deployment_performed": false,
+      "app_write_ready": false,
+      "next_action": "Fresh independent read-only occ verification of already-created folders; do not repeat creation"
     }
   }
 }
