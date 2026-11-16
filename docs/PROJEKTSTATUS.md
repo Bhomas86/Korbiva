@@ -1,0 +1,34 @@
+# Aktueller Projektstand – 16.11.2026
+
+## Implementierung und Integration
+
+- AP10: getrennte lesende Verbindungsvorschau abgeschlossen; T15 A–H auf beiden Handys bestätigt. Historischer Release `t15-beta-5` bleibt unverändert.
+- AP11: native Einkaufs-App, Worker-Fachmodell, Room-Outbox, Receipt-/Snapshot-Bestätigung, Presence, schnelle Folgeänderungen und permanente Updatebasis über PR #18 in main integriert.
+- AP12: beide Wischgesten, Undo, persönliches Lernranking, gemeinsame Einkaufsreihenfolge und Lernsimulation über PR #19 in main integriert. Basis dieser Statusaktualisierung: `93d90f552c3fd238c2dcc4ca19fbab9253f5c298`.
+- Frühere Teil-PRs #12–16 sind im Gesamtpaket enthalten. Der Fachbranch `test/worker-domain-preview` ist ebenfalls integriert; keine erneute Übernahme erforderlich. Tables-/LOCK-/Pilotzweige bleiben historische Referenzen.
+
+## Nachweise
+
+| Bereich | Belegter Stand |
+| --- | --- |
+| Android | [75 erfolgreiche Tests, davon 21 echte Room-Fälle, Lint und Review-APK](https://github.com/Bhomas86/Korbiva/actions/runs/43785991740), Codecommit `a929d0f6c809ec34c69b5f16fa79b69d5f5d6902` |
+| Worker/Werkzeuge | [Erfolgreicher Paketlauf](https://github.com/Bhomas86/Korbiva/actions/runs/43785991746); lokales AP12-Protokoll: 126 Worker- und 203 Werkzeugtests |
+| Sync-Vertrag | [Paketprüfung](https://github.com/Bhomas86/Korbiva/actions/runs/43785991751) und [main nach Merge](https://github.com/Bhomas86/Korbiva/actions/runs/43818190434) erfolgreich |
+| Signierschlüssel | Betreiber bestätigt Windows-Erzeugung, KeePassXC-Sicherung, bytegleichen Wiederherstellungstest und Übertragung der vier Secrets samt öffentlichem Zertifikatsfingerabdruck in `android-release` |
+| Permanenter Release | Vorgesehen: `de.korbiva.app`, `0.2.1-beta.1`, Code `1001`. Bei der Bestandsprüfung noch kein `android-*`-Release vorhanden; [Releaseworkflow 43821347415](https://github.com/Bhomas86/Korbiva/actions/runs/43821347415) läuft auf `93d90f5`. Noch kein erfolgreicher Release-/Signaturnachweis |
+| Geräteabnahme | AP12-Blöcke A–F noch nicht durchgeführt; [Ablauf](AP12-GERAETEDURCHLAUF.md), [Protokoll](test-results/ap12-device-session-2026-11-16.json) |
+
+Die 54 lokalen Android-Tests sind Teil der 75 CI-Tests. Künstliche HTTP-Antworten und echte Room-Datenbanken ersetzen keine Nextcloud-/Handyprüfung. Die Schlüsselerzeugung ist erledigt; die Environment-Schutzregeln sind noch nicht unabhängig verifiziert.
+
+## Nächste Schritte
+
+1. Releaseworkflow auf main abschließen; Signaturbericht, Build-Metadaten, Prüfsumme und Quellcommit des permanenten APK prüfen.
+2. Vor dem einmaligen App-Wechsel alte Outbox klären, Bestand sichern und neue Gerätebindungen im bestehenden Dataset kontrolliert einrichten. Genau ein Worker; keine neue leere DB.
+3. AP12 A–F auf beiden Handys mit dem konkreten APK durchführen und Ergebnisse dokumentieren. Block F benötigt zusätzlich eine höhere, mit demselben Schlüssel signierte Folgeversion.
+4. Offene Betriebsnachweise (T10–14 soweit betroffen), externes Backup/Restore, Monitoring/Retention und konkrete Staging-Bereinigung nachführen.
+
+Codeintegration und automatisierte Prüfung sind abgeschlossen; vollständige AP12-Geräteabnahme und Produktivfreigabe sind offen. Optionale Logos und metrische Vorbelegungen bleiben spätere Arbeiten. Keine automatische Produktionsumschaltung, kein Boot-Autostart und keine Löschung aus einem Merge ableiten.
+
+## Dokumentationsrangfolge
+
+Dieser Status und die aktuellen Nachweise in [AP12-Abnahme](AP12-ABNAHME.md) beschreiben die Fortsetzung. Ältere Integrations-/Planungsberichte und Testprotokolle behalten ihren datierten Umfang. Aus historischen Formulierungen wie „noch implementieren“, „kein Merge“ oder „Schlüssel noch erzeugen“ keinen erneuten Arbeitsauftrag ableiten.

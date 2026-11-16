@@ -1,0 +1,128 @@
+{
+  "test": "ap12-device-session",
+  "date": "2026-11-16",
+  "source_baseline": "93d90f552c3fd238c2dcc4ca19fbab9253f5c298",
+  "release": {
+    "expected_tag": "android-0.2.1-beta.1",
+    "expected_application_id": "de.korbiva.app",
+    "expected_version_code": 1001,
+    "status": "in_progress",
+    "workflow_url": "https://github.com/Bhomas86/Korbiva/actions/runs/43821347415",
+    "commit": "93d90f552c3fd238c2dcc4ca19fbab9253f5c298",
+    "apk_sha256": null,
+    "signature_verified": false
+  },
+  "devices": [
+    {
+      "alias": "A",
+      "model": null,
+      "android_version": null
+    },
+    {
+      "alias": "B",
+      "model": null,
+      "android_version": null
+    }
+  ],
+  "blocks": [
+    {
+      "id": "A",
+      "status": "not_run",
+      "devices": {
+        "A": {
+          "status": "not_run",
+          "observed": null,
+          "evidence": null
+        },
+        "B": {
+          "status": "not_run",
+          "observed": null,
+          "evidence": null
+        }
+      }
+    },
+    {
+      "id": "B",
+      "status": "not_run",
+      "devices": {
+        "A": {
+          "status": "not_run",
+          "observed": null,
+          "evidence": null
+        },
+        "B": {
+          "status": "not_run",
+          "observed": null,
+          "evidence": null
+        }
+      }
+    },
+    {
+      "id": "C",
+      "status": "not_run",
+      "devices": {
+        "A": {
+          "status": "not_run",
+          "observed": null,
+          "evidence": null
+        },
+        "B": {
+          "status": "not_run",
+          "observed": null,
+          "evidence": null
+        }
+      }
+    },
+    {
+      "id": "D",
+      "status": "not_run",
+      "devices": {
+        "A": {
+          "status": "not_run",
+          "observed": null,
+          "evidence": null
+        },
+        "B": {
+          "status": "not_run",
+          "observed": null,
+          "evidence": null
+        }
+      }
+    },
+    {
+      "id": "E",
+      "status": "not_run",
+      "devices": {
+        "A": {
+          "status": "not_run",
+          "observed": null,
+          "evidence": null
+        },
+        "B": {
+          "status": "not_run",
+          "observed": null,
+          "evidence": null
+        }
+      }
+    },
+    {
+      "id": "F",
+      "status": "not_run",
+      "devices": {
+        "A": {
+          "status": "not_run",
+          "observed": null,
+          "evidence": null
+        },
+        "B": {
+          "status": "not_run",
+          "observed": null,
+          "evidence": null
+        }
+      }
+    }
+  ],
+  "real_phone_test_performed": false,
+  "live_nextcloud_test_performed": false,
+  "production_approved": false
+}

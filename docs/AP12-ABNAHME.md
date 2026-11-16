@@ -1,6 +1,6 @@
 # AP12 – Umsetzung und vorbereitete Geräteabnahme
 
-Stand 16.11.2026, aufbauend auf dem gemergten AP11-Paket PR #18. Arbeitsbranch `feature/ap12-acceptance`; ein gemeinsamer Paket-PR, keine Einzel-PRs. Keine Serverumstellung, echte Schlüsselerzeugung oder Geräteinstallation durch diese Arbeiten.
+Stand 16.11.2026: AP11/PR #18 und AP12/PR #19 sind in main integriert. [Projektstatus](PROJEKTSTATUS.md) und [konkreter Gerätedurchlauf A–F](AP12-GERAETEDURCHLAUF.md). Echte Geräte-/Release-/Betriebsnachweise bleiben getrennt von der Codeintegration. Keine Serverumstellung oder Geräteinstallation durch den Merge.
 
 ## Implementiert
 
@@ -26,7 +26,7 @@ Lokal erfolgreich: **54 Android-JVM-Tests**, Lint/Review-APK, **126 Worker-Tests
 
 ## Vor dem nächsten Handytest – Betreiber erforderlich
 
-1. **Windows-PC ist vom Nutzer für die Erstellung gewählt.** Erst kurz vor diesem Test dauerhaften Signierschlüssel erzeugen, im Passwortmanager sichern und Wiederherstellung vergleichen, GitHub-Environment schützen und Secrets setzen. Anleitung: [Dauerhafte Beta](releases/DAUERHAFTE-BETA.md). Private Schlüssel/Passwörter nicht in den Chat oder ins Repository senden.
+1. **Schlüssel bereits eingerichtet:** Betreiber-Rückmeldung unten beachten; nicht erneut erzeugen. Environment-Schutzregeln und tatsächlichen Release prüfen. Anleitung: [Dauerhafte Beta](releases/DAUERHAFTE-BETA.md). Private Schlüssel/Passwörter nicht in Chat oder Repository senden.
 2. Nach Review/Merge eine dauerhaft signierte APK bauen. Bisherige Serverdaten und ungeklärte Outbox vor dem einmaligen Wechsel der App-Kennung prüfen. Keine Deinstallation mit unklaren Aufträgen.
 3. Aktualisierung des isolierten Testworkers kontrolliert vorbereiten und freigeben; genau einen Writer, Backup, richtigen Datenbestand und Geräte-/OCS-/ACL-Bindungen beibehalten. Neue App-Geräte einzeln binden. Kein Produktionswechsel/Boot-Autostart durch AP12-Codeprüfung.
 

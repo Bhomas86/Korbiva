@@ -2,9 +2,9 @@
 
 **Korbiva** ist eine native Android-Einkaufslisten-App in Entwicklung mit gemeinsam genutzten Daten auf einer selbst gehosteten Nextcloud.
 
-> **Aktuell 16.11.2026:** AP11-Kern über [PR #18](https://github.com/Bhomas86/Korbiva/pull/18) in main integriert. Die vom Nutzer abgegrenzten Folgearbeiten und Android-Abnahme werden gesammelt in [AP12 / PR #19](https://github.com/Bhomas86/Korbiva/pull/19) bearbeitet. [Aktueller Ablauf und offene Gerätenachweise](docs/AP12-ABNAHME.md). Der folgende AP10-Abschnitt bleibt historischer Abschlussnachweis.
+> **Aktuell 16.11.2026:** AP11 (PR #18) und AP12-Ergänzungen (PR #19) sind in main integriert. Wischgesten und Lernranking sind implementiert und automatisiert geprüft. Signierschlüssel und Sicherung sind vom Betreiber bestätigt; dauerhaft signierter Release sowie echte Geräte-/Rechte-/Updateabnahme stehen noch aus. [Verbindlicher Projektstatus](docs/PROJEKTSTATUS.md), [AP12-Abnahme](docs/AP12-ABNAHME.md).
 
-> **Projektstand (15. November 2026): AP-10 abgeschlossen – getrennte, lesende Android-Verbindungsvorschau.** Die rekonstruierte [Verbindungsbeta](android-connection-beta/README.md) ist gebaut und als [Beta veröffentlicht](https://github.com/Bhomas86/Korbiva/releases/tag/t15-beta-5). Alle acht T-15-Prüfschritte auf beiden Handys wurden vom Nutzer als bestanden bestätigt. Umfang, Nachweise und Grenzen stehen im [AP-10-Abschluss](docs/ABSCHLUSS-AP10.md). Der Worker-Kern ist über PR #7 integriert; neuere Fach-/Laborarbeiten liegen separat auf `test/worker-domain-preview`. Die AP-11-Änderungen werden gesammelt in [Paket-PR #18](https://github.com/Bhomas86/Korbiva/pull/18) geprüft. [Paketumfang und Release-Einrichtung](docs/releases/DAUERHAFTE-BETA.md). [Implementierter Umfang und offene Punkte](docs/AP11-NATIVE-INTEGRATION.md); noch keine produktive Freigabe oder AP-11-Abnahme.
+> **AP10 abgeschlossen:** Die getrennte lesende Verbindungsvorschau wurde als [t15-beta-5](https://github.com/Bhomas86/Korbiva/releases/tag/t15-beta-5) veröffentlicht; T15 A–H sind auf beiden Handys bestätigt. Dieser historische Nachweis ersetzt keine Schreib-/Recovery-Abnahme der neuen App. [Abschluss und Grenzen](docs/ABSCHLUSS-AP10.md).
 
 ## Konzept
 - Zwei oder mehr Benutzer mit eigenen Nextcloud-Konten, ohne eingebettete Zugangsdaten oder feste Serveradresse.
@@ -51,12 +51,12 @@ Die [sieben verlinkten HTML-Vorschauseiten](docs/ui-references/demo/README.md) z
 
 - **[Sync-API v1 – für Codex verbindlich](docs/SYNC-API-V1.md)**: Protokoll, Pfade, Nachrichten, Pending/Receipt, Konflikte und Android-Aufgaben.
 - **[Worker-Dienstkonzept](docs/WORKER-SERVICE-KONZEPT.md)**: SQLite-Transaktionen, systemd-Betrieb, Secret-Speicherung, Berechtigungen, Backup und Tests.
-- **[Live-Pilot und Code (Draft PR #5)](https://github.com/Bhomas86/Korbiva/pull/5)**: Zwei Accounts, parallele PUTs, Replay und Crash-Simulation erfolgreich. **Das Pilot-JSON ist nicht das API-v1-Produktformat.**
+- **[Historischer Live-Pilot und Code (geschlossener PR #5)](https://github.com/Bhomas86/Korbiva/pull/5)**: Zwei Accounts, parallele PUTs, Replay und Crash-Simulation erfolgreich. **Das Pilot-JSON ist nicht das API-v1-Produktformat.**
 - Frühere Entwürfe zu **Nextcloud Tables, WebDAV LOCK und Zwei-Flag-Sperren sind historisch**; keine neue App-Funktion gegen diese APIs implementieren.
 
 ## Nächster Schritt
 
-**AP-11-Integration prüfen und auf Geräten abnehmen.** Room-Outbox, Receipt-/Snapshot-Bestätigung, native Einkaufsoberfläche und Presence sind im Entwicklungszweig implementiert; Einzelheiten und verbleibende fachliche Arbeiten stehen im [Integrationsbericht](docs/AP11-NATIVE-INTEGRATION.md). Das zusammengeführte Paket in PR #18 prüfen; keine neuen Einzel-PRs für kleine Korrekturen. Danach den ausdrücklich freigegebenen Testworker kontrolliert aktualisieren und eigene App-Gerätebindungen/ACLs einrichten, bevor neue Schreib-/Recoverytests auf beiden Handys stattfinden. Keine Produktivinstallation oder Umschaltung der realen Daten ohne explizite Freigabe.
+**Dauerhaft signierte Beta prüfen und AP12 auf beiden Handys abnehmen.** Den manuellen Releaseworkflow auf main nutzen, APK-Signatur/Version/Quellcommit prüfen und anschließend die [sechs Geräteblöcke A–F](docs/AP12-GERAETEDURCHLAUF.md) durchführen. Für die permanente App neue Gerätebindungen im bestehenden Bestand kontrolliert einrichten; ungeklärte alte Outbox vorher klären. Betriebs-/Produktivfreigaben bleiben separat. Details: [Projektstatus](docs/PROJEKTSTATUS.md).
 
 ## Lizenz
 Noch nicht festgelegt.

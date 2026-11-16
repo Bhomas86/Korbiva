@@ -1,3 +1,5 @@
+> **Aktualisierung 16.11.2026:** AP11/PR #18 und AP12/PR #19 sind gemergt. Wischgesten und Lernranking sind implementiert, die Paketprüfungen erfolgreich. Schlüssel/Sicherung/Secret-Übertragung sind vom Betreiber bestätigt. Offen bleiben permanenter Release, echte Geräte-/Rechte-/Updateabnahme und Betriebsnachweise. [Aktueller Status](PROJEKTSTATUS.md) hat Vorrang vor den historischen Planungs-/Integrationsständen unten.
+
 # AP-11: Native Einkaufsoberfläche und dauerhafte Synchronisierung
 
 Stand 15.11.2026: implementierte Integrationsstufe zur Prüfung, keine produktive Freigabe und noch kein AP-11-Abschluss. Der neue Android-Zweig baut auf dem getrennten Worker-Zweig auf. Der Worker enthält den vorhandenen Fachstand `test/worker-domain-preview` sowie die dokumentierten [AP-11-Ergänzungen](AP11-WORKER-ERGAENZUNG.md).
