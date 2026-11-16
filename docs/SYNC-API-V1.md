@@ -176,6 +176,8 @@ UI-Aktion
   -> confirmed (Outbox-Auftrag kann nach sicherem lokalen Persistieren entfernt werden)
 \`\`\`
 
+**Stapelübertragung (AP12-Korrektur 16.11.2026):** Die App darf mehrere bereits dauerhaft reservierte Aufträge desselben Geräts in lückenloser Sequenz hochladen, ohne auf das erste Receipt zu warten. Jeder Auftrag behält seine eigenen unveränderlichen Bytes, ID, Sequenz und fachlichen Revisionsbedingungen. Pro Durchlauf höchstens 20 Aufträge; Bestätigung und lokale Entnahme weiterhin einzeln und in Reihenfolge erst nach geprüftem Receipt plus ausreichendem Snapshot/ACK. Ein abgelehnter Auftrag wird als Konflikt erfasst und hält nachfolgende Sequenzen nicht dauerhaft auf. Keine neue Sammelmutation oder gemeinsame Stapeltransaktion.
+
 **Nur eine aktive Sync-Schleife pro App/Account, Polling im Vordergrund (3–5 s Startwert), exponential begrenzter Backoff bei 429/5xx/Netzfehler; bei 401 neu anmelden, bei 403 Rechteproblem.** Geräte sehen nur bestätigte Änderungen des anderen. Serverversion/Receipt-Verifikation vor dem Entfernen lokaler unbekannter Aufträge. Bei offline (ohne Verbindung) bleibt die UI online-first schreibgeschützt; schon online gestartete Mutationen werden im Hintergrund **nicht** weitergesendet, sondern erst nach aktivem App-Resume fortgesetzt.
 
 **Android-Architektur vorbereiten:**

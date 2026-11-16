@@ -1,0 +1,24 @@
+{
+  "date": "2026-11-16",
+  "source": "operator_report",
+  "result": {
+    "test": "ap12-single-device-worker-active",
+    "passed": true,
+    "state_version": 48,
+    "new_phone_binding_published": true,
+    "preserved_original_bindings": 4,
+    "active_phone_inboxes": 1
+  },
+  "worker_log": {
+    "state_version": 48,
+    "applied": 0,
+    "rejected": 0,
+    "duplicate": 0,
+    "gaps": 0,
+    "cleaned": 0
+  },
+  "scope": "First confirmed worker binding publication; phone write readiness and shopping mutations not yet reported",
+  "real_phone_write_test_performed": false,
+  "negative_http_write_probes_performed": false,
+  "production_approved": false
+}

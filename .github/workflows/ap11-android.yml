@@ -28,9 +28,9 @@ jobs:
         with:
           packages: 'platform-tools'
       - run: sdkmanager 'platforms;android-35' 'build-tools;35.0.0'
-      - name: Full JVM and actual Room restart tests, lint, APK
+      - name: Full JVM, Room restart and Compose gesture tests, lint, APK
         run: ./gradlew --no-daemon --console=plain -ProomIntegrationTests=true :app:testReleaseUnitTest :app:lintRelease :app:assembleRelease
-      - name: Verify Room tests were executed
+      - name: Verify Room and gesture tests were executed
         run: |
           python3 - <<'PY'
           import xml.etree.ElementTree as ET
@@ -38,9 +38,12 @@ jobs:
           results = list(Path('app/build/test-results/testReleaseUnitTest').glob('TEST-*.xml'))
           suites = [ET.parse(p).getroot() for p in results]
           room = next(s for s in suites if s.attrib['name'].endswith('.NativeSyncTest'))
-          assert int(room.attrib['tests']) >= 21
+          assert int(room.attrib['tests']) >= 22
           assert int(room.attrib['failures']) == int(room.attrib['errors']) == int(room.attrib['skipped']) == 0
-          print(sum(int(s.attrib['tests']) for s in suites), 'tests; actual Room restart suite:', room.attrib['tests'])
+          swipe = next(s for s in suites if s.attrib['name'].endswith('.PlanningSwipeTest'))
+          assert int(swipe.attrib['tests']) >= 4
+          assert int(swipe.attrib['failures']) == int(swipe.attrib['errors']) == int(swipe.attrib['skipped']) == 0
+          print(sum(int(s.attrib['tests']) for s in suites), 'tests; actual Room:', room.attrib['tests'], 'Compose gestures:', swipe.attrib['tests'])
           PY
       - name: Package development APK
         run: |

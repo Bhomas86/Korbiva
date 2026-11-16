@@ -65,6 +65,7 @@ dependencies {
     if (roomIntegrationTests) {
         testImplementation("org.robolectric:robolectric:4.14.1")
         testImplementation("androidx.test:core:1.6.1")
+        testImplementation("androidx.compose.ui:ui-test-junit4")
     }
 }
 kapt { arguments { arg("room.schemaLocation", "$projectDir/schemas") } }

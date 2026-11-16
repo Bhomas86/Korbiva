@@ -1,0 +1,45 @@
+{
+  "test": "ap12-permanent-release",
+  "date": "2026-11-16",
+  "passed": true,
+  "scope": "GitHub runner verification and authenticated release metadata; no independent local APK download or phone test",
+  "source_commit": "93d90f552c3fd238c2dcc4ca19fbab9253f5c298",
+  "workflow_run": 43821347415,
+  "workflow_job": 133144897297,
+  "release_url": "https://github.com/Bhomas86/Korbiva/releases/tag/android-0.2.1-beta.1",
+  "application_id": "de.korbiva.app",
+  "version_name": "0.2.1-beta.1",
+  "version_code": 1001,
+  "runner_tests_and_lint_passed": true,
+  "runner_apksigner_verify_passed": true,
+  "runner_package_version_certificate_check_passed": true,
+  "runner_publication_passed": true,
+  "assets": [
+    {
+      "name": "build-info.json",
+      "size": 330,
+      "digest": "sha256:0f982601e3c0ef4df44a7ea520a1b460176f77ef2d8db544a20e7e5fd3c95de4"
+    },
+    {
+      "name": "korbiva.apk",
+      "size": 20215283,
+      "digest": "sha256:ad3cd42baead882fd0392d4b79fb10849e64aa3339933ae68fd8770eeb430e3c"
+    },
+    {
+      "name": "korbiva.apk.sha256",
+      "size": 78,
+      "digest": "sha256:2319785ab409cb1e48bcf35135a8c1b115ad003420cc235128c8e9bdeb83b4ab"
+    },
+    {
+      "name": "signature.txt",
+      "size": 284,
+      "digest": "sha256:ab5e0f4d61b3632d5e12bf4283348b5058d9b8a85058cb3e1723b5162dca03b6"
+    }
+  ],
+  "local_apk_download_performed": false,
+  "local_download_limitation": "Private release asset downloads return 404 in this environment; metadata and job logs accessible through GitHub connector",
+  "environment_protection_rules_independently_verified": false,
+  "real_phone_test_performed": false,
+  "live_nextcloud_test_performed": false,
+  "update_preservation_verified": false
+}

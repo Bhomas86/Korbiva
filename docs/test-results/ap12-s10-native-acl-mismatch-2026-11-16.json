@@ -1,0 +1,13 @@
+{
+  "date": "2026-11-16",
+  "source": "operator_report",
+  "result": {
+    "test": "ap12-single-device-provision",
+    "passed": false,
+    "error_code": "native-new-folder-effective-acl-mismatch",
+    "cloud_changes_possible": true,
+    "deployment_performed": false,
+    "phone_acl_verified": false,
+    "app_write_ready": false
+  }
+}

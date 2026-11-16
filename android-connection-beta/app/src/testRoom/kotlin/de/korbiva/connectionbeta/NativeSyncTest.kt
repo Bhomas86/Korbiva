@@ -105,6 +105,28 @@ class NativeSyncTest {
         assertEquals(1, server.puts); assertEquals(0, store.count(ns))
         assertEquals(2L, store.identity(ns).nextSequence)
     }
+    @Test fun wholeBatchSurvivesRoomRestartAfterLostMiddleReply() = runBlocking {
+        val originals = (0..4).map { enqueue(it, initial.version) }
+        val server = Server()
+        var lost = false
+        val transport = object : SyncTransport by server {
+            override suspend fun submit(item: OutboxItem) {
+                server.submit(item)
+                if (item.sequence == 3L && !lost) { lost = true; throw IOException("lost middle reply") }
+            }
+        }
+        try { engine(transport).pump(ns); fail() } catch (_: IOException) { }
+        assertEquals(3, server.puts); assertEquals(5, store.count(ns))
+        db.close(); reopen()
+        store.pending(ns).zip(originals).forEach { (saved, original) ->
+            assertEquals(original.id, saved.id); assertArrayEquals(original.bytes, saved.bytes)
+        }
+        val final = engine(transport).pump(ns)
+        assertEquals(5, server.puts); assertEquals(0, store.count(ns))
+        assertEquals(6L, store.identity(ns).nextSequence)
+        assertEquals("VERSION_CONFLICT", store.conflicts(ns).single().code)
+        assertEquals(event(4).getAsJsonObject("snapshot").toString(), final.raw)
+    }
     @Test fun uploadAndAdvancedAckWithoutReceiptNeverMeanConfirmed() = runBlocking {
         enqueue(0, initial.version)
         val server = Server().apply { receiptsVisible = false; ackOnly = true }

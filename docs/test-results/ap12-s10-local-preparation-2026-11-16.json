@@ -1,0 +1,22 @@
+{
+  "date": "2026-11-16",
+  "source": "operator_report",
+  "independently_executed_here": false,
+  "result": {
+    "test": "ap12-single-device-preparation",
+    "passed": true,
+    "state_version": 47,
+    "existing_device_bindings": 4,
+    "proposed_new_devices": 1,
+    "backup_verified": true,
+    "rehearsal_passed": true,
+    "rehearsal_version": 48,
+    "original_dataset_and_data_preserved": true,
+    "old_service_changed": false,
+    "cloud_requests": 0,
+    "cloud_checked": false,
+    "phone_acl_verified": false,
+    "deployment_performed": false,
+    "app_write_ready": false
+  }
+}

@@ -1,0 +1,278 @@
+{
+  "test": "ap12-device-session",
+  "date": "2026-11-16",
+  "source_baseline": "93d90f552c3fd238c2dcc4ca19fbab9253f5c298",
+  "release": {
+    "expected_tag": "android-0.2.1-beta.1",
+    "expected_application_id": "de.korbiva.app",
+    "expected_version_code": 1001,
+    "status": "passed",
+    "workflow_url": "https://github.com/Bhomas86/Korbiva/actions/runs/43821347415",
+    "commit": "93d90f552c3fd238c2dcc4ca19fbab9253f5c298",
+    "apk_sha256": "ad3cd42baead882fd0392d4b79fb10849e64aa3339933ae68fd8770eeb430e3c",
+    "signature_verified": true,
+    "verification_scope": "GitHub runner apksigner and package/version/certificate checks; no independent local APK download",
+    "release_url": "https://github.com/Bhomas86/Korbiva/releases/tag/android-0.2.1-beta.1"
+  },
+  "devices": [
+    {
+      "alias": "A",
+      "model": "Samsung Galaxy S10",
+      "android_version": null,
+      "installation_observed": true,
+      "version_name_observed": "0.2.1-beta.1",
+      "account_screen_observed": true,
+      "confirmed_snapshot_version_observed": 48,
+      "device_binding_status": "confirmed_on_phone",
+      "write_access_observed": "confirmed_article_persistence_reported_by_user",
+      "evidence_type": "user_report_and_screenshot",
+      "observation_date": "2026-11-16",
+      "notes": "Nutzer bestätigt Zugriff und Erhalt hinzugefügter Artikel nach erneutem Öffnen. Fünf schnelle Eingaben möglich, aber je ein Synczyklus pro Auftrag; teilweise verschobene Kachel bleibt bei sichtbarem Offlinezustand hängen. Keine privaten Konto-/Server-/Dataset-/Gerätekennungen oder Artikelnamen übernommen. Recovery und Update weiterhin offen."
+    },
+    {
+      "alias": "B",
+      "model": null,
+      "android_version": null
+    }
+  ],
+  "blocks": [
+    {
+      "id": "A",
+      "status": "failed",
+      "devices": {
+        "A": {
+          "status": "failed",
+          "observed": "Rapid consecutive input accepted and articles persist; five queued commands require five synchronization cycles.",
+          "evidence": "user_report",
+          "version_name": "0.2.1-beta.1",
+          "retest_required": true
+        },
+        "B": {
+          "status": "not_run",
+          "observed": null,
+          "evidence": null
+        }
+      }
+    },
+    {
+      "id": "B",
+      "status": "failed",
+      "devices": {
+        "A": {
+          "status": "failed",
+          "observed": "User reports partially swiped row remains displaced; screenshot shows read-only offline state.",
+          "evidence": "user_report_and_screenshot",
+          "version_name": "0.2.1-beta.1",
+          "retest_required": true
+        },
+        "B": {
+          "status": "not_run",
+          "observed": null,
+          "evidence": null
+        }
+      }
+    },
+    {
+      "id": "C",
+      "status": "not_run",
+      "devices": {
+        "A": {
+          "status": "not_run",
+          "observed": null,
+          "evidence": null
+        },
+        "B": {
+          "status": "not_run",
+          "observed": null,
+          "evidence": null
+        }
+      }
+    },
+    {
+      "id": "D",
+      "status": "not_run",
+      "devices": {
+        "A": {
+          "status": "not_run",
+          "observed": null,
+          "evidence": null
+        },
+        "B": {
+          "status": "not_run",
+          "observed": null,
+          "evidence": null
+        }
+      }
+    },
+    {
+      "id": "E",
+      "status": "not_run",
+      "devices": {
+        "A": {
+          "status": "not_run",
+          "observed": null,
+          "evidence": null
+        },
+        "B": {
+          "status": "not_run",
+          "observed": null,
+          "evidence": null
+        }
+      }
+    },
+    {
+      "id": "F",
+      "status": "not_run",
+      "devices": {
+        "A": {
+          "status": "not_run",
+          "observed": null,
+          "evidence": null
+        },
+        "B": {
+          "status": "not_run",
+          "observed": null,
+          "evidence": null
+        }
+      }
+    }
+  ],
+  "real_phone_test_performed": true,
+  "live_nextcloud_test_performed": true,
+  "production_approved": false,
+  "transition": {
+    "old_apps_status": "operator_confirmed_no_active_or_pending_work",
+    "source": "Nutzer-Rückmeldung: Nein. Auf dem alten Stand ist nichts aktiv.",
+    "date": "2026-11-16",
+    "independently_verified": false,
+    "server_backup_verified": false,
+    "new_apps_installed": false,
+    "new_device_bindings_verified": false,
+    "installation_status": "S10 observed; second phone pending",
+    "current_scope": "Only S10 provisioning requested; S25 deferred by user",
+    "running_worker_diagnosis": {
+      "source": "operator_command_output",
+      "date": "2026-11-16",
+      "worker_count_observed": 1,
+      "configured_device_count": 2,
+      "state_version": 6,
+      "domain_model_present": false,
+      "matches_s10_confirmed_snapshot": false,
+      "action": "Preserve running legacy worker; locate existing separate domain lab before S10 provisioning"
+    },
+    "domain_lab_diagnosis": {
+      "source": "operator_command_output",
+      "date": "2026-11-16",
+      "state_version": 47,
+      "matches_s10_dataset": true,
+      "existing_device_bindings": 4,
+      "cloud_state_freshness_independently_verified": false
+    },
+    "single_s10_local_preparation": {
+      "passed": true,
+      "source": "operator_report",
+      "baseline_version": 47,
+      "rehearsal_version": 48,
+      "existing_bindings_preserved": 4,
+      "backup_verified": true,
+      "cloud_checked": false,
+      "phone_acl_verified": false,
+      "deployment_performed": false,
+      "app_write_ready": false
+    },
+    "single_s10_cloud_check": {
+      "passed": true,
+      "source": "operator_report",
+      "state_version": 47,
+      "cloud_snapshot_matches": true,
+      "visible_inbox_devices": 2,
+      "cloud_inbox_operations": 0,
+      "verified_groupfolder_id": 4,
+      "new_folders_ready": false,
+      "phone_acl_verified": false,
+      "deployment_performed": false
+    },
+    "installed_groupfolders_version": {
+      "value": "22.0.6",
+      "source": "operator_occ_output"
+    },
+    "single_s10_provision_attempt": {
+      "source": "operator_report",
+      "passed": false,
+      "error_code": "native-native-TypeError",
+      "cloud_changes_possible": true,
+      "deployment_performed": false,
+      "phone_acl_verified": false,
+      "app_write_ready": false,
+      "next_action": "Read-only native stage/type inspection; do not repeat apply or delete prior record"
+    },
+    "admin_read_policy": {
+      "source": "explicit_operator_request",
+      "scope": "all directories of existing Korbiva domain test groupfolder, including foreign inbox/receipt directories",
+      "read_required": true
+    },
+    "single_s10_bootstrap_diagnosis": {
+      "source": "operator_report",
+      "passed": false,
+      "failed_stage": "bootstrap",
+      "error_class": "TypeError",
+      "expected_type": "string",
+      "actual_type": "false",
+      "call_functions": [
+        "substr",
+        "OC::initPaths"
+      ],
+      "cloud_writes": 0,
+      "partial_new_targets": {},
+      "state_version": 47
+    },
+    "single_s10_provision_after_bootstrap_fix": {
+      "source": "operator_report",
+      "passed": false,
+      "error_code": "native-new-folder-effective-acl-mismatch",
+      "cloud_changes_possible": true,
+      "phone_acl_verified": false,
+      "deployment_performed": false,
+      "app_write_ready": false,
+      "next_action": "Fresh independent read-only occ verification of already-created folders; do not repeat creation"
+    },
+    "single_s10_fresh_acl_verification": {
+      "source": "operator_report",
+      "passed": true,
+      "state_version": 47,
+      "checked_resources": 18,
+      "passed_resources": 18,
+      "admin_directories_checked": 10,
+      "admin_directories_missing_read": 0,
+      "phone_acl_verified": true,
+      "local_provision_record_accepted": true,
+      "negative_http_write_probes_performed": false,
+      "deployment_performed": false,
+      "app_write_ready": false
+    },
+    "single_s10_worker_active": {
+      "source": "operator_report",
+      "passed": true,
+      "state_version": 48,
+      "new_phone_binding_published": true,
+      "preserved_original_bindings": 4,
+      "active_phone_inboxes": 1,
+      "first_cycle_gaps": 0,
+      "phone_ui_confirmation_pending": false
+    },
+    "single_s10_phone_access": {
+      "source": "user_report_and_screenshot",
+      "confirmed_snapshot_version": 48,
+      "access_confirmed_by_user": true,
+      "list_open_button_observed": true,
+      "confirmed_phone_mutation_observed": true
+    },
+    "single_s10_article_persistence": {
+      "source": "user_report",
+      "passed": true,
+      "scope": "added_articles_remain_after_app_reopen",
+      "version_name": "0.2.1-beta.1"
+    }
+  },
+  "verification_scope": "Operator-guided S10 access and article persistence; A/B deviations reported. No independent phone control, full A-F acceptance, negative HTTP or update proof."
+}

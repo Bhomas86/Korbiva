@@ -1,3 +1,5 @@
+> **Aktualisierung 16.11.2026:** AP11/PR #18 und AP12/PR #19 sind gemergt. Wischgesten und Lernranking sind implementiert, die Paketprüfungen erfolgreich. Schlüssel/Sicherung/Secret-Übertragung sind vom Betreiber bestätigt. Permanenter Release 0.2.1-beta.1 ist erfolgreich signiert/geprüft/veröffentlicht. Offen bleiben echte Geräte-/Rechte-/Updateabnahme und Betriebsnachweise. [Aktueller Status](PROJEKTSTATUS.md) hat Vorrang vor den historischen Planungs-/Integrationsständen unten.
+
 # Arbeitsplan: nächste Korbiva-Beta mit dauerhaftem Updateweg
 
 Stand 15.11.2026. Nutzerpräzisierung: „Aufwand“ bedeutet Komplexität und empfohlene Gedankenstufe (gering/mittel/hoch), keine Stunden-/Tagesschätzung. Nutzerauftrag: die drei gemeldeten UX-Punkte und den dauerhaften Updateweg im nächsten Update umsetzen; den einmaligen Übergang mit neuen Geräteordnern akzeptiert. Zuerst Aufwand/Modell planen und offene Fragen schrittweise klären. Keine Veröffentlichung, Schlüsselübertragung oder neue Serverumstellung allein durch diesen Plan.

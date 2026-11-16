@@ -49,11 +49,17 @@ class SyncEngine(private val store: SyncStore, private val transport: SyncTransp
         val cache = store.cached(ns)
         var (snapshot, etag) = transport.snapshot(cache?.let { Contract.snapshot(it.raw) }, cache?.etag)
         store.accept(ns, snapshot, etag)
-        // Bound each pass. No later device sequence is sent before the first is confirmed.
-        repeat(10) {
+        // Pipeline immutable files in sequence; the worker commits each one independently.
+        // A missing receipt must not turn five queued entries into five polling cycles.
+        val batch = store.pending(ns).take(20)
+        if (batch.isEmpty()) return@withLock snapshot
+        if (batch.first().sequence > snapshot.ack(batch.first().device) + 1 ||
+            batch.zipWithNext().any { (a, b) -> a.device != b.device || b.sequence != a.sequence + 1 })
+            throw TestFailure("Lokale Auftragsreihenfolge ist unvollständig. Synchronisierung angehalten.")
+        val sent = mutableListOf<OutboxItem>()
+        for (item in batch) {
             checkForeground()
-            val item = store.first(ns) ?: return@withLock snapshot
-            var receipt = item.receipt ?: transport.receipt(item)
+            val receipt = item.receipt ?: transport.receipt(item)
             if (receipt == null) {
                 if (snapshot.ack(item.device) < item.sequence) {
                     if (!writeAllowed(snapshot)) throw TestFailure("Dieses Gerät ist noch nicht für diesen Datenbestand freigeschaltet.")
@@ -63,16 +69,32 @@ class SyncEngine(private val store: SyncStore, private val transport: SyncTransp
                     if (found == null) { checkForeground(); transport.submit(item) }
                     store.update(item.copy(status = "uploaded_unconfirmed"))
                 }
-                checkForeground()
-                receipt = transport.receipt(item) ?: return@withLock snapshot
+                sent.add(item)
+            } else {
+                OperationReceipt.parse(receipt, item)
+                val received = item.copy(status = "receipt_received", receipt = receipt)
+                store.update(received)
+                sent.add(received)
             }
+        }
+        val confirmations = mutableListOf<Pair<OutboxItem, OperationReceipt>>()
+        for (item in sent) {
+            checkForeground()
+            val receipt = item.receipt ?: transport.receipt(item) ?: break
             val confirmed = OperationReceipt.parse(receipt, item)
             store.update(item.copy(status = "receipt_received", receipt = receipt))
+            confirmations.add(item to confirmed)
+        }
+        if (confirmations.isEmpty()) return@withLock snapshot
+        if (confirmations.any { (item, receipt) -> snapshot.version < receipt.version || snapshot.ack(item.device) < item.sequence }) {
             checkForeground()
             val updated = transport.snapshot(snapshot, etag)
             snapshot = updated.first; etag = updated.second
             store.accept(ns, snapshot, etag)
-            if (snapshot.version < confirmed.version || snapshot.ack(item.device) < item.sequence) return@withLock snapshot
+        }
+        for ((item, confirmed) in confirmations) {
+            checkForeground()
+            if (snapshot.version < confirmed.version || snapshot.ack(item.device) < item.sequence) break
             store.complete(item, confirmed)
         }
         snapshot

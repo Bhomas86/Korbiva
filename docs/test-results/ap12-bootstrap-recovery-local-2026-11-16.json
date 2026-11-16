@@ -1,0 +1,11 @@
+{
+  "test": "ap12-bootstrap-recovery-local",
+  "date": "2026-11-16",
+  "passed": true,
+  "total_local_tests": 43,
+  "bootstrap_regression_tests": 3,
+  "recovery_transition_tests": 6,
+  "actual_php_tests_executed": true,
+  "live_nextcloud_test_performed": false,
+  "scope": "Actual PHP bootstrap-contract regressions and local recovery guard tests; production installation was not executed here"
+}

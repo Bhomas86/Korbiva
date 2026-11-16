@@ -1,0 +1,28 @@
+{
+  "date": "2026-11-16",
+  "source": "operator_report",
+  "result": {
+    "test": "ap12-single-device-fresh-acl-verification",
+    "passed": true,
+    "state_version": 47,
+    "groupfolder_id": 4,
+    "new_folders_ready": true,
+    "checked_resources": 18,
+    "passed_resources": 18,
+    "checks": [],
+    "admin_all_directories_readable": true,
+    "admin_directories_checked": 10,
+    "admin_directories_missing_read": 0,
+    "parent_permissions_safe": true,
+    "cloud_snapshot_matches": true,
+    "verification_scope": "separate-read-only-occ-processes-and-native-inspection",
+    "phone_acl_verified": true,
+    "negative_http_write_probes_performed": false,
+    "cloud_writes": 0,
+    "original_database_changed": false,
+    "old_service_changed": false,
+    "local_provision_record_accepted": true,
+    "deployment_performed": false,
+    "app_write_ready": false
+  }
+}

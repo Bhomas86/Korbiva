@@ -1,0 +1,25 @@
+{
+  "date": "2026-11-16",
+  "source": "operator_report",
+  "independently_executed_here": false,
+  "result": {
+    "test": "ap12-single-device-cloud-check",
+    "passed": true,
+    "state_version": 47,
+    "existing_device_bindings": 4,
+    "cloud_snapshot_matches": true,
+    "visible_inbox_devices": 2,
+    "cloud_inbox_operations": 0,
+    "new_inbox_visible": false,
+    "new_receipts_visible": false,
+    "new_folders_ready": false,
+    "verified_groupfolder_id": 4,
+    "verification_scope": "worker-read-only-snapshot-and-folder-visibility",
+    "phone_acl_verified": false,
+    "negative_http_write_probes_performed": false,
+    "cloud_writes": 0,
+    "old_service_changed": false,
+    "deployment_performed": false,
+    "app_write_ready": false
+  }
+}

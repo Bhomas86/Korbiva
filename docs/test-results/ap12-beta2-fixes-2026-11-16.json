@@ -1,0 +1,74 @@
+{
+  "test": "ap12-beta2-fixes",
+  "date": "2026-11-16",
+  "version_name": "0.2.1-beta.2",
+  "version_code": 1002,
+  "source_sha256": {
+    "android-connection-beta/app/src/main/kotlin/de/korbiva/connectionbeta/SyncEngine.kt": "a822d80ff092bc06d36706fa5b174c3940e609040ef2a1c70fd450d673c5a07c",
+    "android-connection-beta/app/src/main/kotlin/de/korbiva/connectionbeta/PlanningSwipe.kt": "156e4844c1c52ef60ea9f26fe32ad143ffc9373d21afcd6740c6685f4b40bab5",
+    "android-connection-beta/app/src/test/kotlin/de/korbiva/connectionbeta/SyncEngineTest.kt": "d2e9b31097a0ae4c13b152c8d843a213ba6cdacbb6f4e6bbc6c4ce9f89abc3c8",
+    "android-connection-beta/app/src/testRoom/kotlin/de/korbiva/connectionbeta/NativeSyncTest.kt": "d14b06ae64b1adfa067f8b37eed7f6d9312343fec8fb16ca715ce896f8aba79a",
+    "android-connection-beta/app/src/testRoom/kotlin/de/korbiva/connectionbeta/PlanningSwipeTest.kt": "1578c493597303f2208abb385c42b18ef7d0cff3ae494c149e874fd814705613",
+    "android-connection-beta/app/build.gradle.kts": "b624aff19cf7ea8c1425b0889e16894712fc0baa7041dd2e42076783b1272adb",
+    "android-connection-beta/release.properties": "6f103ff7441eab553c289a248b8de257a386f473d323fbe8d283544a44e3da72",
+    ".github/workflows/ap11-android.yml": "d5ee7395bee2e19279d57fafa246cc76d4959d857989de39525ac1d57b4c7b70"
+  },
+  "operator_baseline": {
+    "version_name": "0.2.1-beta.1",
+    "article_persistence_reported": true,
+    "rapid_input_accepted": true,
+    "one_sync_cycle_per_command_reported": true,
+    "partial_swipe_stuck_reported": true,
+    "read_only_offline_state_visible": true
+  },
+  "local": {
+    "jvm_tests": 63,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "lint_passed": true,
+    "review_apk_build_passed": true,
+    "review_apk_signature_verified": true,
+    "review_application_id": "de.korbiva.app.review",
+    "review_version_code": 1002,
+    "review_apk_sha256": "64f06e1b1800ab4ece1bfa8ceb3ad9740708d72ee31681efb2fb6910b27b73be",
+    "all_room_and_compose_tests_compile": true,
+    "room_and_compose_tests_executed": false,
+    "runtime_blocker": "Official Maven Central native runtime redirects to gcp.mirrors.maven.org; HTTP 403 for nativeruntime-dist-compat 1.0.16",
+    "command": "gradle --offline --no-daemon --console=plain -ProomIntegrationTests=false :app:testReleaseUnitTest :app:lintRelease :app:assembleRelease",
+    "gradle_version": "8.13"
+  },
+  "github_package_check": {
+    "status": "passed",
+    "code_commit": "52d546434cccdda696d257b47857285dfbff472c",
+    "workflow_url": "https://github.com/Bhomas86/Korbiva/actions/runs/43863823657",
+    "job_id": 133287148047,
+    "android_tests": 89,
+    "actual_room_tests": 22,
+    "compose_touch_tests": 4,
+    "room_and_compose_failures": 0,
+    "room_and_compose_errors": 0,
+    "room_and_compose_skipped": 0,
+    "lint_passed": true,
+    "review_apk_build_passed": true,
+    "review_apk_signature_verified": true,
+    "verification_scope": "GitHub runner full tests, explicit suite execution checks, lint and review APK; no beta2 physical-phone test"
+  },
+  "permanent_beta2_release_published": false,
+  "beta2_real_phone_retest_performed": false,
+  "worker_source_changed": false,
+  "production_approved": false,
+  "additional_ci": {
+    "worker": {
+      "workflow_url": "https://github.com/Bhomas86/Korbiva/actions/runs/43863823545",
+      "passed": true,
+      "worker_tests": 126,
+      "tool_tests": 271,
+      "tool_skipped": 8
+    },
+    "contract": {
+      "workflow_url": "https://github.com/Bhomas86/Korbiva/actions/runs/43863823478",
+      "passed": true
+    }
+  }
+}

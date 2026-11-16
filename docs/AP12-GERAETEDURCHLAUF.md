@@ -1,0 +1,58 @@
+# AP12 – konkreter Gerätedurchlauf A–F
+
+Stand 16.11.2026. S10-Einrichtung und Artikelerhalt sind bestätigt; A/B zeigen zwei Abweichungen in Beta 1 und benötigen den Beta-2-Nachtest. Kein Block ist vollständig bestanden. [Protokoll](test-results/ap12-device-session-2026-11-16.json), [vollständige Abnahme](AP12-ABNAHME.md). Beide Handys getrennt erfassen; keine privaten Konten, Hosts, Tokens oder echten Artikellisten in Git/Chat aufnehmen.
+
+## Einstieg und Releaseprüfung
+
+1. Der erste permanente Kandidat ist bereits veröffentlicht: [android-0.2.1-beta.1](https://github.com/Bhomas86/Korbiva/releases/tag/android-0.2.1-beta.1), App `de.korbiva.app`, Code `1001`. [Lauf 43821347415](https://github.com/Bhomas86/Korbiva/actions/runs/43821347415) ist erfolgreich; nicht erneut mit demselben Versionscode starten.
+2. Erst nach vollständig erfolgreichem Lauf APK und `build-info.json`, `signature.txt`, `korbiva.apk.sha256` aus demselben Release beziehen. Commit muss dem gebauten main-Stand entsprechen. APK-Hash mit Metadaten und Prüfsummendatei vergleichen; Signierzertifikat muss zur hinterlegten öffentlichen Referenz passen. Review-APK nicht für Block F verwenden.
+3. Nutzer bestätigt am 16.11.2026: Auf dem alten Stand ist nichts aktiv; keine ausstehenden/ungeklärten Änderungen gemeldet. Das ist eine Betreiber-Rückmeldung, kein unabhängig geprüfter Outbox-/Servernachweis. Alte Test-App zunächst installiert lassen. Serverbestand konsistent sichern. Permanente App zusätzlich installieren, pro Handy mit eigenem Konto anmelden; neue eigene Geräte-ID kontrolliert dem vorhandenen Dataset zuordnen. Alte IDs/Sequenzen nicht kopieren. Genau einen Writer betreiben.
+4. Aktuellen Testworker/Bestand, veröffentlichte Gerätebindungen und nötigenfalls kontrolliertes Workerupdate prüfen. Für Schreib-/Rechteproben ausschließlich ausdrücklich freigegebenen Testbestand nutzen. Noch keine Produktionsumschaltung.
+5. Gerät A/B mit Modell, Android-Version, App-Version/Code, APK-Hash und geprüftem Commit im privaten Protokoll erfassen. Öffentlich nur anonymisierte Ergebnisse weitergeben. Block A erst starten, wenn die Geräte angebunden und alte Aufträge geklärt sind.
+
+## A – Oberfläche und schnelle Eingabe (beide Handys)
+
+1. Hell/Dunkel sowie große Schrift und geöffnete Tastatur prüfen: Text, Eingabe und Aktionen bleiben lesbar/bedienbar.
+2. Im Testgeschäft einen neuen künstlichen Produktnamen mit Menge/Einheit eingeben, im Produktdialog speichern. Name/Menge werden übernommen und genau ein Listenposten entsteht.
+3. Mehrere weitere Testartikel rasch nacheinander eintragen. Eine noch ausstehende Menge sofort ändern, eine andere ausstehende Zeile entfernen. Keine globale Warte-Sperre; die bereits vorgemerkten Aufträge sollen gemeinsam hochgeladen werden, ohne pro Artikel auf einen eigenen Workerzyklus zu warten. Nach Bestätigung genau die erwarteten Mengen, keine verlorenen Fremdmengen.
+
+Nachweis: A und B getrennt, konkrete Auffälligkeiten. Bei falschen Mengen abbrechen und Konflikt-/Outboxstatus erhalten.
+
+## B – beide Wischgesten (beide Handys)
+
+1. Testzeile nach links wischen, innerhalb 2s „Rückgängig“: Zeile bleibt, kein Entfernen-Auftrag.
+2. Erneut wischen und Frist verstreichen lassen: Listenposten verschwindet nach Bestätigung, Produkt bleibt im Katalog.
+3. Wischen, sofort Ansicht verlassen; separat Hintergrundwechsel während der Frist: keine nachträgliche ungewollte Entfernung. Ausstehende Zeile ebenfalls prüfen.
+4. Vorschlagsblock nach links ausblenden, wieder einblenden. Andere Artikel bleiben unverändert.
+5. Kurzen Wisch vor der Schwelle loslassen sowie mit abgebrochener Berührung prüfen: Zeile kehrt vollständig zurück. Während einer Teilgeste zur schreibgeschützten Ansicht wechseln: kein hängen gebliebenes Offset/roter Rand. Offline eine neue Entfernung versuchen: kein neuer Auftrag. Danach Verbindung wiederherstellen und erneut wischen.
+
+## C – Zusammenarbeit (A und B gleichzeitig)
+
+1. Beide öffnen dasselbe Testgeschäft, fügen verschiedene Artikel hinzu und ändern kontrolliert Mengen. Endzustand vergleichen.
+2. Gleiche Einkaufssitzung öffnen, Allgemein-/Geschäftsartikel zusammengefasst prüfen. Gruppe kaufen und innerhalb 2s zurücknehmen; danach kaufen und bestätigen lassen.
+3. Teilkauf prüfen, gemeinsame Wagenansicht vergleichen. Einer schließt ab: beide sehen denselben Abschluss, offene Posten bleiben.
+4. Diesen Einkauf wiederherstellen: gleiche Trip-ID, gekaufte Posten bleiben im Wagen. Erneut abschließen: kein Doppelarchiv.
+
+## D – Ausfälle und Lebenszyklus
+
+1. Einen identifizierbaren Testauftrag beginnen; Netz nach Upload vor Antwort beziehungsweise vor Receipt-Abfrage trennen. Appprozess beenden und neu starten, Netz wiederherstellen.
+2. Auftrag wird genau einmal wirksam; ID/Sequenz/Bytes bleiben bei Wiederholung gleich. Für die genaue Unterbrechungsgrenze und Bytegleichheit ist zusätzlich ein kontrollierter Transport-/Worker-Nachweis nötig; bloßes Flugmodus-Tippen belegt diese Grenze nicht.
+3. App in Hintergrund: keine neuen Sync-/Presence-Requests. Server-/Netzbeobachtung verwenden; reine UI-Beobachtung genügt nicht.
+4. Abmeldung/Kontowechsel prüfen: keine Kontovermischung; persistente unklare Aufträge bleiben dem ursprünglichen Konto zugeordnet. Keine erneuten IDs vergeben.
+
+## E – effektive Rechte (Betreiber, beide neuen Gerätebindungen)
+
+1. Gezielte HTTP-Proben gegen die neuen eigenen Inboxpfade: neue unveränderliche Datei erlaubt, bestehende Datei nicht überschreibbar/löschbar.
+2. Fremde Inbox, Snapshot und Receipts dürfen durch Handyidentität nicht verändert werden. Ein 412 wegen create-only-Bedingung ist kein ACL-Verweigerungsnachweis.
+3. Nur freigegebene, eindeutig markierte Testartefakte verwenden. Keine echten Snapshot-/Receipt-Dateien beschädigen; konkrete Probe mit bestehender T09-/ACL-Anleitung abgleichen. Metadatenbefund und reale HTTP-Antwort getrennt festhalten.
+4. Resultate/ACKs/Receipts und fachlich unveränderten Bestand prüfen. Keine pauschale Bereinigung und keine handseitige Rechteerweiterung zur Umgehung eines Fehlers.
+
+## F – echter Updateerhalt (beide Handys)
+
+1. Ersten permanenten Kandidaten installieren und Version/Signierer erfassen. Anmeldung, Theme, Geräte-ID, Sequenz und bestätigten Cache festhalten.
+2. Einen kontrolliert ungeklärten Testauftrag dauerhaft reservieren; zweite permanente APK mit gleichem Signierer/App-ID und **höherem** Code bauen und ohne Deinstallation darüber installieren. Diese zweite Version ist ein eigener gezielter Release, kein wiederholter Build mit Code 1001.
+3. Werte vergleichen, Recovery abschließen: unveränderte Identität, kein Datenverlust, keine doppelte Wirkung. Ein bloßer Wechsel von Test-App zu permanenter App erfüllt F nicht.
+
+## Ergebnisführung
+
+Je Block/Handy `not_run`, `passed`, `failed` oder `blocked` samt Datum, Version/Commit, beobachtetem Ergebnis und anonymisiertem Beleg erfassen. Bloße Vorbereitung oder fehlender Fehlerbericht ist kein Erfolg. Bei Abweichung konkrete Fehlermeldung sichern und abhängige Schritte pausieren. Lernqualität ist bereits künstlich simuliert; auf dem Handy keine zwanzig Testeinkäufe verlangen.

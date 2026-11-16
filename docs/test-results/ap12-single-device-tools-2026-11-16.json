@@ -1,0 +1,14 @@
+{
+  "test": "ap12-single-device-local-tools",
+  "date": "2026-11-16",
+  "passed": true,
+  "python_unittest_cases": 27,
+  "skipped": 0,
+  "php_core_scenarios_within_one_unittest_case": 10,
+  "combined_php_adapter_syntax_checked": true,
+  "php_runtime": "8.4.27 temporary user extraction",
+  "groupfolders_adapter_target": "22.0.6",
+  "live_nextcloud_test_performed": false,
+  "cloud_provisioning_performed_here": false,
+  "scope": "SQLite tests, artificial DAV/occ/native interfaces, actual PHP core execution; no claim of real Nextcloud adapter execution"
+}
