@@ -23,4 +23,15 @@ class DomainContractTest {
         val raw = source(); raw.getAsJsonObject("data").getAsJsonArray("history").first { it.asJsonObject.text("record_type") == "operation" }.asJsonObject.add("actor_user_id", JsonArray())
         assertThrows(TestFailure::class.java) { Contract.snapshot(raw.toString()) }
     }
+    @Test fun malformedLearningMetadataCannotReachRankingUi() {
+        for ((key, value) in listOf("capabilities" to JsonPrimitive("not-an-array"),
+            "learning_since_version" to JsonPrimitive(0), "planning_complete" to JsonPrimitive("true"),
+            "device_owners" to JsonArray())) {
+            val raw = source()
+            val marker = raw.getAsJsonObject("data").getAsJsonArray("history").first { it.asJsonObject.text("record_type") == "dataset" }.asJsonObject
+            marker.add(key, value)
+            assertThrows(TestFailure::class.java) { Contract.snapshot(raw.toString()) }
+        }
+    }
+
 }

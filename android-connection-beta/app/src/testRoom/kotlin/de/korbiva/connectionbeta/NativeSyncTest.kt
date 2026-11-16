@@ -260,4 +260,44 @@ class NativeSyncTest {
         try { SyncEngine(store, server, { true }, { false }).pump(ns); fail() } catch (_: TestFailure) { }
         assertEquals(0, server.puts); assertEquals(1, store.count(ns))
     }
+    @Test fun realDavAdapterAndRoomResumeAfterLostHttpReplyWithoutDuplicatePut() = runBlocking {
+        val item = enqueue(0, initial.version)
+        val e = event(0)
+        var applied = false; var puts = 0
+        val transport = NextcloudDavTransport(LoginSecret("https://cloud.example.test", "test", "alias", "synthetic"), fixture.text("actor_uid"),
+            Wire { method, url, headers, body ->
+                when {
+                    url.endsWith("state/current.json") -> Reply(200, if (applied) e.getAsJsonObject("snapshot").toString() else initial.raw)
+                    url.contains("/receipts/") -> if (applied) Reply(200, e.getAsJsonObject("receipt").toString()) else Reply(404, "")
+                    method == "GET" -> Reply(404, "")
+                    else -> {
+                        assertEquals("PUT", method); assertEquals("*", headers["If-None-Match"])
+                        assertArrayEquals(item.bytes, body!!.toByteArray()); puts++; applied = true
+                        throw IOException("simulated HTTP reply lost after server accepted bytes")
+                    }
+                }
+            })
+        try { engine(transport).pump(ns); fail() } catch (_: IOException) { }
+        db.close(); reopen()
+        assertArrayEquals(item.bytes, store.first(ns)!!.bytes)
+        engine(transport).pump(ns)
+        assertEquals(1, puts); assertEquals(0, store.count(ns))
+    }
+    @Test fun davHttpFailuresKeepIdentitySequenceAndBytesAcrossRoomRestart() = runBlocking {
+        val item = enqueue(0, initial.version)
+        for (status in listOf(401, 403, 429, 503)) {
+            val transport = NextcloudDavTransport(LoginSecret("https://cloud.example.test", "test", "alias", "synthetic"), fixture.text("actor_uid"),
+                Wire { method, url, _, _ -> when {
+                    url.endsWith("state/current.json") -> Reply(200, initial.raw)
+                    method == "GET" -> Reply(404, "")
+                    else -> Reply(status, "")
+                } })
+            try { engine(transport).pump(ns); fail() } catch (failure: HttpFailure) { assertEquals(status, failure.status) }
+            db.close(); reopen()
+            val restored = store.first(ns)!!
+            assertEquals(item.id, restored.id); assertEquals(item.sequence, restored.sequence)
+            assertArrayEquals(item.bytes, restored.bytes); assertEquals(2L, store.identity(ns).nextSequence)
+        }
+    }
+
 }

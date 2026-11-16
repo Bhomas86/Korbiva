@@ -1,5 +1,7 @@
 # Android-Abnahme auf zwei echten Geräten
 
+**Aktuell 16.11.2026:** Die native Schreibintegration aus PR #18 ist gemergt. Die nachfolgenden read-only-/Checkout-Hinweise beschreiben die historische Ausgangslage. Aktueller ausführbarer AP12-Ablauf und offene Nachweise: [AP12-Abnahme](../AP12-ABNAHME.md). Kein bereits bestandener AP12-Handytest.
+
 Vorbereitete Fälle T-15–17 und **V1-01–26**, Modell GPT-6.1 Sol · hoch. Nutzergeräte: S10 Android 12, S25 Android 17; tatsächliche OS-/Build-Version bei Ausführung festhalten. Kein Test ist allein durch eine lokale Compose-/JVM-Prüfung live bestanden. Die aktuelle verbundene App ist noch read-only; Schreib-/Presence-Fälle bleiben bis zur vollständigen Implementierung `blocked`.
 
 ## Ausgangslage und Nachweise

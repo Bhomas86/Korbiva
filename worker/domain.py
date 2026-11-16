@@ -424,7 +424,13 @@ def publish_device_bindings(db):
     owners = dict(db.execute('SELECT device_id,uid FROM device_owners ORDER BY device_id'))
     if not owners or not active(db): return False
     marker = objects(db, 'metadata')[0]
-    updated = dict(marker, client_protocol=1, capabilities=['presence.v1'], device_owners=owners)
+    # A bounded, prospectively captured cohort, never a claim that imported history is complete.
+    # Preserve the watermark on restart/new bindings; record it only in this versioned transaction.
+    since = marker.get('learning_since_version')
+    if type(since) is not int or since < 1:
+        since = db.execute('SELECT state_version FROM metadata WHERE singleton=1').fetchone()[0] + 1
+    updated = dict(marker, client_protocol=1, capabilities=['presence.v1', 'learning.cohort.v1'],
+                   device_owners=owners, learning_since_version=since)
     if updated == marker: return False
     put(db, 'metadata', updated)
     return True
