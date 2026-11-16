@@ -17,8 +17,17 @@
   "devices": [
     {
       "alias": "A",
-      "model": null,
-      "android_version": null
+      "model": "Samsung Galaxy S10",
+      "android_version": null,
+      "installation_observed": true,
+      "version_name_observed": "0.2.1-beta.1",
+      "account_screen_observed": true,
+      "confirmed_snapshot_version_observed": 47,
+      "device_binding_status": "not_approved",
+      "write_access_observed": "read_only",
+      "evidence_type": "user_screenshot",
+      "observation_date": "2026-11-16",
+      "notes": "Kontoansicht und bestätigter Serverstand sichtbar; keine private Konto-/Server-/Dataset-/Gerätekennung oder Bestandsinhalte übernommen. Kein Schreib-/Recovery-/Updateabnahmenachweis."
     },
     {
       "alias": "B",
@@ -134,6 +143,8 @@
     "independently_verified": false,
     "server_backup_verified": false,
     "new_apps_installed": false,
-    "new_device_bindings_verified": false
+    "new_device_bindings_verified": false,
+    "installation_status": "S10 observed; second phone pending",
+    "current_scope": "Only S10 provisioning requested; S25 deferred by user"
   }
 }
