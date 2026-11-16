@@ -1,0 +1,19 @@
+{
+  "test": "ap12-android-ci",
+  "date": "2026-11-16",
+  "passed": true,
+  "source_commit": "a929d0f6c809ec34c69b5f16fa79b69d5f5d6902",
+  "android_tests": 75,
+  "actual_room_tests": 21,
+  "lint_passed": true,
+  "review_apk_build_passed": true,
+  "workflow_run": 43785991740,
+  "workflow_job": 133033640207,
+  "worker_run": 43785991746,
+  "contract_run": 43785991751,
+  "real_phone_test_performed": false,
+  "live_nextcloud_test_performed": false,
+  "permanent_key_created": false,
+  "deployment_performed": false,
+  "scope": "Native Room and real DAV adapter with synthetic Wire; later changes are documentation only"
+}
