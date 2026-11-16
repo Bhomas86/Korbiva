@@ -28,7 +28,7 @@
       "evidence_type": "user_report_and_screenshot",
       "observation_date": "2026-11-16",
       "notes": "Nutzer bestätigt Zugriff und Erhalt hinzugefügter Artikel nach erneutem Öffnen. Fünf schnelle Eingaben möglich, aber je ein Synczyklus pro Auftrag; teilweise verschobene Kachel bleibt bei sichtbarem Offlinezustand hängen. Keine privaten Konto-/Server-/Dataset-/Gerätekennungen oder Artikelnamen übernommen. Recovery und Update weiterhin offen.",
-      "followup_update_status": "beta2_available_installation_not_yet_reported"
+      "followup_update_status": "pending_requests_reported_after_beta2_delivery_version_not_rechecked"
     },
     {
       "alias": "B",
@@ -275,12 +275,22 @@
       "version_name": "0.2.1-beta.1"
     },
     "single_s10_beta2_update": {
-      "status": "not_run",
+      "status": "retest_started_pending_diagnosis",
       "available_version_name": "0.2.1-beta.2",
       "available_version_code": 1002,
       "same_permanent_signer_verified_in_runner": true,
       "phone_installation_reported": false,
       "retest_A_B_required": true
+    },
+    "single_s10_beta2_pending_requests": {
+      "source": "operator_report_and_screenshot",
+      "unconfirmed_requests_observed": 5,
+      "screen_status": "pending_confirmation",
+      "version_name_on_this_screenshot": null,
+      "worker_process_status": "unknown",
+      "cause": "not_established",
+      "read_only_process_check_requested": true,
+      "app_data_reset_performed": false
     }
   },
   "verification_scope": "Operator-guided S10 access and article persistence; A/B deviations reported. No independent phone control, full A-F acceptance, negative HTTP or update proof.",

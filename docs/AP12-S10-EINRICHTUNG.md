@@ -218,3 +218,13 @@ Der Nutzer bestätigt den Erhalt hinzugefügter Artikel nach erneutem Öffnen de
 ## Permanente Beta 2 verfügbar – 16.11.2026
 
 PR #20 ist gemergt. [Beta 0.2.1-beta.2](https://github.com/Bhomas86/Korbiva/releases/tag/android-0.2.1-beta.2) / Code 1002 ist dauerhaft signiert und veröffentlicht; [Nachweis](test-results/ap12-beta2-permanent-release-2026-11-16.json). Über die bestehende permanente S10-App installieren, ohne Deinstallation. Der laufende gebundene Worker benötigt keine Quell-/Konfigurationsänderung. Danach Anmeldung, erhaltene Artikel sowie fünf schnelle Eingaben und die abgebrochene Wischgeste prüfen. Diese Installation und der Nachtest sind noch nicht vom Nutzer bestätigt; A/B bleiben offen beziehungsweise fehlgeschlagen bis zur tatsächlichen Rückmeldung.
+
+## Fünf unbestätigte Aufträge nach Bereitstellung von Beta 2
+
+Der Nutzer meldet, dass keine Aufträge abgearbeitet werden; der Screenshot zeigt fünf unbestätigte Aufträge und ausstehende eigene Hinzufügungen. Eine Versionsnummer ist dort nicht sichtbar. Dies belegt noch nicht, ob Uploads fehlen, der Vordergrund-Worker gestoppt ist oder Bestätigungen nicht übernommen werden. Zunächst lesend Prozessstatus prüfen und letzte KORBIVA-Zeile beziehungsweise Fehlermeldung des Workerterminals erfassen:
+
+```bash
+pgrep -af 'ap12_single_device_worker[.]py|ap11_phone_worker[.]py|worker[.]service'
+```
+
+Der getrennte alte Dienst allein bedient den S10-Fachtest nicht. Laufende Instanz, Diagnose und gegebenenfalls gebundener Wiederanlauf verwenden denselben bestehenden Arbeitsstand und Plan. Ursache und tatsächliches Ergebnis werden im [Sitzungsprotokoll](test-results/ap12-device-session-2026-11-16.json) nachgeführt; kein bestandener Beta-2-Nachtest behauptet.
