@@ -9,7 +9,7 @@
   "room_schema": 4,
   "worker_runtime_sources_changed": false,
   "outbox_format_changed": false,
-  "permanent_release_published": false,
+  "permanent_release_published": true,
   "phone_beta5_test_performed": false,
   "fixture_provenance": "Artificial DomainTests SQLite plus configure_owners and three actual engine.process transactions: presence on, unspecified-quantity purchase, presence off; no private server data",
   "operator_current_message": "pending_confirmation_not_an_error",
@@ -68,5 +68,6 @@
     "worker_url": "https://github.com/Bhomas86/Korbiva/actions/runs/43950183336",
     "contract_url": "https://github.com/Bhomas86/Korbiva/actions/runs/43950182942"
   },
-  "verification_scope": "Synthetic actual-worker fixtures, JVM, real Room restart/ACK/receipt tests, Compose, lint and review APK. Code 1a91abd; afterward documentation only. Permanent beta5 release and S10 retest remain pending."
+  "verification_scope": "Automated package passed for code 1a91abd; permanently signed APK for main edc13ff verified/published in protected runner and authenticated asset/tag metadata. No independent local APK download. Actual beta5 installation and S10 retest remain pending.",
+  "permanent_release_evidence": "ap12-beta5-permanent-release-2026-11-16.json"
 }

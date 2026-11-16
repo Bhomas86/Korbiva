@@ -1,0 +1,97 @@
+{
+  "test": "ap12-complete-shopping-flow-audit",
+  "date": "2026-11-16",
+  "trigger": "operator_reports_hang_after_purchase_undo_expiry_requests_internal_whole_flow_before_build",
+  "base_release": "0.2.1-beta.5",
+  "base_main": "edc13ffab24eb5d927cb2c5288939f72ee5c6684",
+  "prepared_next_version": "0.2.1-beta.6",
+  "prepared_next_version_code": 1006,
+  "new_apk_built": false,
+  "release_started": false,
+  "operator_process_evidence": "only_separate_legacy_service_no_s10_worker",
+  "prior_worker_exit_cause": "not_established",
+  "local_flow_scenarios": 21,
+  "local_flow_scenarios_last_passed": 21,
+  "local_full_jvm_last_passed": 109,
+  "room_flow_scenarios": 21,
+  "room_factory_scenarios": 1,
+  "full_ui_scenarios": 3,
+  "native_execution_status": "passed_ci",
+  "local_native_runtime_download": "HTTP403_on_Maven_GCP_redirect",
+  "room_test_sources_compile": true,
+  "terminal_session_process_tests": 9,
+  "terminal_session_process_tests_passed": true,
+  "worker_bound_sources_identical_to_base": true,
+  "worker_bound_source_file_count": 21,
+  "production_approved": false,
+  "physical_shopping_acceptance_complete": false,
+  "scope": "Actual app orchestration and DAV adapter driven against actual artificial SQLite worker over test Wire; local memory queue plus native Room and real Compose in CI. Not a live Nextcloud/TLS/Keystore/two-phone proof.",
+  "local_full_jvm_failures": 0,
+  "local_lint_passed": true,
+  "local_worker_tests": 126,
+  "local_worker_tests_passed": true,
+  "local_tool_tests": 280,
+  "local_tool_tests_passed": true,
+  "local_tool_tests_optional_skipped": 8,
+  "local_existing_apk_identical_to_beta5_review": true,
+  "pull_request": 25,
+  "ci": {
+    "worker_tools": {
+      "run_id": 43970548229,
+      "job_id": 133661256981,
+      "status": "passed",
+      "worker_tests": 126,
+      "tool_tests": 279,
+      "optional_tool_skips": 8,
+      "code_commit": "0b91a324e0a3a32060e50e02c1c52668f4dac0df"
+    },
+    "contract": {
+      "run_id": 43970548248,
+      "job_id": 133661256786,
+      "status": "passed",
+      "code_commit": "0b91a324e0a3a32060e50e02c1c52668f4dac0df"
+    },
+    "android_initial_attempt": {
+      "run_id": 43968424106,
+      "job_id": 133653853468,
+      "status": "failed",
+      "tests": 177,
+      "failures": 1,
+      "failed_case": "ShoppingFlowRoomAuditTest.foreignPurchaseDuringUndo",
+      "finding": "Test requested refresh while previous native Room poll was still busy, so no new refresh was requested. Test now waits for that poll before refreshing and explicitly asserts observed foreign version before the undo deadline. Purchase/queue assertions retained.",
+      "new_compose_tests_passed": 3
+    },
+    "android": {
+      "run_id": 43970548154,
+      "job_id": 133661257051,
+      "status": "passed",
+      "code_commit": "0b91a324e0a3a32060e50e02c1c52668f4dac0df",
+      "tests": 179,
+      "lint_passed": true,
+      "critical_suites": {
+        "ShoppingFlowAuditTest": 21,
+        "ShoppingFlowRoomAuditTest": 22,
+        "ShoppingScreenAuditTest": 3
+      },
+      "critical_suite_failures_errors_skips": 0,
+      "no_installable_apk_check_passed": true,
+      "all_apk_build_package_upload_steps_skipped": true,
+      "artifact_names": [
+        "ap11-checks-43970548154"
+      ],
+      "artifact_id": 14279580077,
+      "artifact_digest": "sha256:b11fb6a0d103c1563b5cfce9208c2b031cfe49d8dd8467665fa1b323e42abbb9",
+      "independent_local_artifact_zip_read": false,
+      "local_artifact_download_block": "HTTP403_proxy_tunnel"
+    }
+  },
+  "initial_code_commit": "4dd859b1870a7ba818e0424fa8040f1c9dcb77c6",
+  "session_status_followup": "Read-only status can prove delayed startup from the recorded new-run log offset; locally tested after the Android CI source, no Android or bound worker files changed.",
+  "session_status_local_followup_sha256": {
+    "tools/ap12_worker_session.py": "47c2b7c1b1343e05b7643346e3108bea8d5525d8bed789f20993bc44b58c9a66",
+    "tools/tests/test_ap12_worker_session.py": "fdca2d2d26262e187965b439bcf99843f6c79855d424ec8665a097c90eff2beb"
+  },
+  "android_code_commit": "0b91a324e0a3a32060e50e02c1c52668f4dac0df",
+  "android_tree_identical_to_tested_commit": true,
+  "latest_followup_scope": "Only standalone test-worker session readiness, its tests and documentation changed after the Android CI source; full current 280 tool tests passed locally, CI worker/tools 279 belongs to its recorded earlier code commit."
+}

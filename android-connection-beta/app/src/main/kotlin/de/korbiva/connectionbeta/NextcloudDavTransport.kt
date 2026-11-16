@@ -2,11 +2,13 @@ package de.korbiva.connectionbeta
 
 import java.util.Base64
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 
-class NextcloudDavTransport(private val secret: LoginSecret, private val uid: String, private val wire: Wire) : SyncTransport {
+class NextcloudDavTransport(private val secret: LoginSecret, private val uid: String, private val wire: Wire,
+    private val io: CoroutineDispatcher = Dispatchers.IO) : SyncTransport {
     private val client = NextcloudClient(wire)
     private val root = Addresses.snapshot(secret.base, uid, secret.folder).removeSuffix("state/current.json")
     private val auth = mapOf("Authorization" to "Basic " + Base64.getEncoder().encodeToString((secret.login + ":" + secret.password).toByteArray(Charsets.UTF_8)))
@@ -14,11 +16,11 @@ class NextcloudDavTransport(private val secret: LoginSecret, private val uid: St
         if (!item.device.matches(Regex("[0-9a-f]{32}")) || !item.id.matches(Regex("[0-9a-f]{32}")) || item.sequence !in 1..999_999_999_999L) StrictJson.bad()
         return root + area + "/" + item.device + "/" + "%012d".format(java.util.Locale.ROOT, item.sequence) + "_" + item.id + ".json"
     }
-    private suspend fun request(method: String, path: String, headers: Map<String, String> = emptyMap(), body: String? = null): Reply = withContext(Dispatchers.IO) {
+    private suspend fun request(method: String, path: String, headers: Map<String, String> = emptyMap(), body: String? = null): Reply = withContext(io) {
         currentCoroutineContext().ensureActive()
         wire.request(method, path, auth + headers, body)
     }
-    override suspend fun snapshot(previous: Snapshot?, etag: String?) = withContext(Dispatchers.IO) {
+    override suspend fun snapshot(previous: Snapshot?, etag: String?) = withContext(io) {
         currentCoroutineContext().ensureActive(); client.read(secret, previous, etag, uid)
     }
     override suspend fun inspect(item: OutboxItem): ByteArray? {

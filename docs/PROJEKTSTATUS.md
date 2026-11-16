@@ -1,59 +1,41 @@
 # Aktueller Projektstand – 16.11.2026
 
+## Verbindliche Fortsetzung
+
+Der Nutzer verlangt vor einer weiteren APK die **interne Gesamtprüfung des Einkaufsablaufs**. Nach bestätigtem lokalem Undo hängt ein Kauf nach Ablauf der Frist wieder. Die aktuelle lesende Prozessausgabe enthält nur den getrennten alten Dienst, keinen S10-Worker. Der Grund des wiederholten Workerendes ist nicht nachgewiesen. [PR #25](https://github.com/Bhomas86/Korbiva/pull/25) enthält die geprüfte Gesamtprüfung, drei zusätzliche App-Korrekturen und einen kontrollierten Sitzungshalter mit privatem Log. **Beta 6 / Code 1006 ist nur vorbereitet; keine neue APK und kein Release.**
+
+[Prüfmatrix](tests/AP12-EINKAUF-GESAMTPRUEFUNG.md), [strukturierter Prüfbericht](test-results/ap12-shopping-flow-audit-2026-11-16.json), [Sitzungsprotokoll](test-results/ap12-device-session-2026-11-16.json). Lokal 109 JVM-Tests, Lint, 126 Worker- und 280 Werkzeugtests erfolgreich (acht optionale Werkzeugfälle übersprungen). Die neuen 21 Einkaufsdurchläufe laufen zusätzlich mit Native Room; drei Compose-Fälle betätigen die echten Einkaufsdialoge. [Runner-Lauf 43970548154](https://github.com/Bhomas86/Korbiva/actions/runs/43970548154) erfolgreich: 179 Android-Tests und Lint, darunter sämtliche 21 neuen Durchläufe zusätzlich mit Native Room sowie drei neue echte Compose-Bedienfälle. Keine APK erzeugt. PR-Paketprüfung erstellt ausdrücklich keine APK.
+
 ## Implementierung und Integration
 
 - AP10: getrennte lesende Verbindungsvorschau abgeschlossen; T15 A–H auf beiden Handys bestätigt. Historischer Release `t15-beta-5` bleibt unverändert.
-- AP11: native Einkaufs-App, Worker-Fachmodell, Room-Outbox, Receipt-/Snapshot-Bestätigung, Presence, schnelle Folgeänderungen und permanente Updatebasis über PR #18 in main integriert.
-- AP12: beide Wischgesten, Undo, persönliches Lernranking, gemeinsame Einkaufsreihenfolge und Lernsimulation über PR #19 in main integriert. S10-Werkzeuge und Android-Korrekturen über PR #20 integriert; Beta-3-Korrekturen über PR #21 ebenfalls integriert; Beta-3-Basis `29832423331a324141d8efbda58a820acc36e129`; aktuelles Beta-4-Korrekturpaket in PR #23 (siehe unten).
-- Frühere Teil-PRs #12–16 sind im Gesamtpaket enthalten. Der Fachbranch `test/worker-domain-preview` ist ebenfalls integriert; keine erneute Übernahme erforderlich. Tables-/LOCK-/Pilotzweige bleiben historische Referenzen.
+- AP11 und AP12-Basis über PR #18/#19 integriert: native App, SQLite-Single-Writer, Room-Outbox, Receipt/Snapshot, gemeinsame Einkäufe, Presence, Wischgesten und Lernranking. Frühere Teil-PRs #12–16 und der Fachtestbranch sind enthalten.
+- PR #20/#21: Transportfenster und Wisch-/Entfernenkorrekturen. PR #23: persistente Katalogentwürfe, revisionsgebundene Folgeänderungen und auftragsspezifischer Einkaufsstart. PR #24: Anwesenheitsaufträge sperren echte Kaufaktionen nicht mehr.
+- PR #25: tatsächliches App-Modell mit Timer und DAV gegen künstlichen echten SQLite-Worker prüfen; manuell weckbarer Retry, überholte Presence-Ablehnung nach Abschluss und wahrheitsgemäße Speicherfehlermeldung korrigieren. Bestehende gebundene Worker-/PHP-/Credentialquellen bleiben bytegleich.
 
-## Nachweise
+## Letzter veröffentlichter Kandidat und Nachweise
 
 | Bereich | Belegter Stand |
 | --- | --- |
-| Android | [89 erfolgreiche Tests, davon 22 Room- und vier Compose-Gestentests, Lint und Review-APK](https://github.com/Bhomas86/Korbiva/actions/runs/43863823657), Codecommit `52d5464`; danach nur Nachweise und Merge |
-| Worker/Werkzeuge | [Erfolgreicher Paketlauf](https://github.com/Bhomas86/Korbiva/actions/runs/43863823545): 126 Worker- und 271 Werkzeugtests, acht optionale Werkzeugfälle im Runner übersprungen |
-| Sync-Vertrag | [Paketprüfung](https://github.com/Bhomas86/Korbiva/actions/runs/43785991751) und [main nach Merge](https://github.com/Bhomas86/Korbiva/actions/runs/43866797608) erfolgreich |
-| Signierschlüssel | Betreiber bestätigt Windows-Erzeugung, KeePassXC-Sicherung, bytegleichen Wiederherstellungstest und Übertragung der vier Secrets samt öffentlichem Zertifikatsfingerabdruck in `android-release` |
-| Permanenter Release | [0.2.1-beta.4](https://github.com/Bhomas86/Korbiva/releases/tag/android-0.2.1-beta.4), `de.korbiva.app`, Code `1004`, main `a88c141`; [Lauf 43935313460](https://github.com/Bhomas86/Korbiva/actions/runs/43935313460): Tests/Lint, Signatur-/Paket-/Versions-/Zertifikatsprüfung und Veröffentlichung erfolgreich; Signaturbericht identisch zu Beta 1/2 |
-| Release-Nachweis | [Beta-4-Bericht](test-results/ap12-beta4-permanent-release-2026-11-16.json), Runner-/Asset-Prüfung erfolgreich. Keine unabhängige lokale APK-Prüfung; S10-Installation/Nachtest offen. Beta-2-Bericht bleibt historisch erhalten. |
-| Beta-3-Korrekturen | [106 Android-Tests, davon 23 Room- und sechs Gestenfälle](https://github.com/Bhomas86/Korbiva/actions/runs/43890856437), Lint und Review-APK erfolgreich; Code `7642335`, noch kein permanenter Beta-3-Release oder S10-Nachtest |
-| Beta-4-Korrekturen | [124 Android-Tests](https://github.com/Bhomas86/Korbiva/actions/runs/43915082488): 32 Room, neun Compose, 83 JVM; Lint/Review-APK und Worker/Vertrag grün. Code `916558d`, PR #23; permanenter Release erfolgreich, S10-Nachtest offen |
-| Geräteabnahme | Aktuelle S10-Rückmeldung: A Hell/Dunkel funktioniert, übrige bekannte Fehler offen; B sonst gut, Korrektur/Nachtest offen; C blockiert; D teilweise getestet; E serverseitig getestet; F normales Update funktioniert; [Ablauf](AP12-GERAETEDURCHLAUF.md), [Protokoll](test-results/ap12-device-session-2026-11-16.json) |
+| Permanente APK | [Beta 5](https://github.com/Bhomas86/Korbiva/releases/tag/android-0.2.1-beta.5), `de.korbiva.app`, Code 1005, Quelle/Tag `edc13ff`; [Release-Lauf 43952150886](https://github.com/Bhomas86/Korbiva/actions/runs/43952150886) erfolgreich |
+| Signatur | App-ID/Version/höherer Code im Runner geprüft; öffentlicher Signaturbericht identisch zu Beta 1/2/4. [Nachweis](test-results/ap12-beta5-permanent-release-2026-11-16.json); kein unabhängiger lokaler Download der permanenten APK |
+| Beta-5-Paket | [133 Android-Tests](https://github.com/Bhomas86/Korbiva/actions/runs/43950183398): 88 JVM, 36 Room, neun Compose; Lint und damalige Review-APK grün. Worker/Werkzeuge und Vertrag grün. Code `1a91abd`, PR #24 |
+| Schlüssel | Betreiber bestätigt Erzeugung, gesicherte Wiederherstellung und Hinterlegung im Release-Environment. Schutzregeln nicht unabhängig verifiziert; keinen neuen Schlüssel erzeugen |
+| Fachtest S10 | Bestehender Bestand 47→48 additiv freigeschaltet, vier alte Bindungen erhalten. ACL 18/18, Admin liest alle zehn Verzeichnisse. Getrennter alter Dienst unverändert. [Einrichtung und Historie](AP12-S10-EINRICHTUNG.md) |
 
-Die 63 lokalen Android-JVM-Tests sind Teil der 89 CI-Tests. Die frühere Basisprüfung mit 75 Tests bleibt ein historischer Nachweis. Künstliche HTTP-Antworten und echte Room-Datenbanken ersetzen keine Nextcloud-/Handyprüfung. Die Schlüsselerzeugung ist erledigt; die Environment-Schutzregeln sind noch nicht unabhängig verifiziert.
+Frühere vollständige Paketnachweise bleiben in [Beta 3](releases/AP12-BETA3.md), [Beta 4](releases/AP12-BETA4.md) und [Beta 5](releases/AP12-BETA5.md) erhalten. Synthetische HTTP-Antworten und echte lokale Room-Datenbanken ersetzen keine Nextcloud-/Handyprüfung.
 
 ## Aktuelle Betreiberabnahme S10
 
-Hell/Dunkel und normales App-Update sind bestätigt. Die Korrekturen der bekannten A/B-Fehler und des Einkaufsstarts in C liegen im aktuellen Paket; der echte S10-Nachtest bleibt offen ([Issue #22](https://github.com/Bhomas86/Korbiva/issues/22)). D ist bereits teilweise, E laut Betreiber auf dem Server getestet. Vorhandene Ergebnisse zuerst zuordnen und keine pauschale Wiederholung bereits bestätigter Tests verlangen. Die genaue negative HTTP-Fallmatrix und ein kontrolliertes Update mit ungeklärtem Auftrag wurden in dieser Rückmeldung nicht einzeln beschrieben. S25 bleibt zurückgestellt.
+A: Hell/Dunkel funktioniert, bekannte weitere Fehler/Nachtests offen. B: sonst gut, bekannte Korrekturen nachtesten. C: alter Einkaufsstart nach Worker-Wiederaufnahme bei Version 93 bestätigt; anschließend lokales Abhaken/Undo bestätigt. Kauf nach Fristablauf aktuell ohne aktiven S10-Worker blockiert. Abschluss/Restore noch nicht physisch abgenommen. D: teilweise getestet. E: laut Betreiber auf dem Server getestet, vorhandene Ergebnisse zuerst zuordnen. F: normales Update und Listenerhalt bestätigt, darunter Beta 4 mit sichtbarer Versionsnummer.
 
-## Aktuelles Korrekturpaket – Nutzerauftrag ausgeführt
-
-[PR #23 / Beta 4](releases/AP12-BETA4.md) ergänzt persistente Katalogentwürfe und auftragsspezifischen Einkaufsstart. Enthält Beta-3-Korrekturen; Zielversion 0.2.1-beta.4 / Code 1004. Room-Migration 3→4 erhält Identität, Sequenzen, Cache, Planungsentwürfe und unveränderte offene Aufträge. [Aktueller Prüfbericht](test-results/ap12-beta4-2026-11-16.json). Permanenter Release und echte S10-Rückmeldung dürfen erst nach ihrem tatsächlichen Abschluss als bestanden gelten.
+Die jüngste Undo-Rückmeldung stammt aus dem Beta-5-Nachtestkontext; die installierte Versionsnummer wurde dabei nicht unabhängig erneut beobachtet. Keine Wiederholung schon bestätigter Fälle verlangen. Genaue negative HTTP-Fallmatrix, kontrolliertes Update mit ungeklärtem Auftrag und vollständiger Zweigerätenachweis bleiben offen. **Nur S10; S25 ist zurückgestellt.** [Issue #22](https://github.com/Bhomas86/Korbiva/issues/22) bleibt offen.
 
 ## Nächste Schritte
 
-1. [Veröffentlichte permanente Beta 4](https://github.com/Bhomas86/Korbiva/releases/tag/android-0.2.1-beta.4) auf dem S10 als Update installieren, ohne Deinstallation oder Datenlöschung. Anmeldung, vorhandene Artikel und ungeklärte Aufträge erhalten. Anschließend gezielter [Beta-4-Nachtest](releases/AP12-BETA4.md); Worker muss für Serverbestätigungen aktiv sein.
-2. Nur S10; S25 bleibt zurückgestellt. Fachtestbestand 47→48 mit vier erhaltenen alten Bindungen und einer neuen S10-Inbox eingerichtet; Rechteprüfung 18/18, Thomas liest alle zehn Fachtest-Ordner. Der getrennte alte Dienst mit Version 6 bleibt unverändert. Der S10-Vordergrund-Worker war beendet und wurde erfolgreich wiederaufgenommen: Betreiber meldet bis Version 88 insgesamt 23 angewandte/bereinigte Aufträge, keine Ablehnungen oder Lücken. Weitere S10-Befunde: ungefähr 20 Sekunden für acht schnelle Positionen, erste Bestätigung nach ungefähr neun Sekunden; entfernte Zeile erscheint nach Undo-Frist bis zur Serverbestätigung erneut. Beta 3 / Code 1003 enthält über PR #21, mit 106 Android-Tests erfolgreich geprüft und gemergt, dynamische Uploadfenster mit höchstens vier parallelen Anfragen und dauerhaft lokale Ausblendung vorgemerkter Entfernungen. Tatsächlicher Beta-3-Nachtest bleibt offen. [Einrichtung und Historie](AP12-S10-EINRICHTUNG.md), [Beta-3-Plan](releases/AP12-BETA3.md).
-3. AP12 A–F gemäß aktuellem Umfang durchführen und Ergebnisse dokumentieren. Für Block F sind nun zwei permanente APK-Versionen mit gleichem Signierer und steigendem Code vorhanden; tatsächlicher Updateerhalt samt kontrolliert ungeklärtem Auftrag bleibt nachzuweisen.
-4. Offene Betriebsnachweise (T10–14 soweit betroffen), externes Backup/Restore, Monitoring/Retention und konkrete Staging-Bereinigung nachführen.
+1. Interne Gesamtprüfung #25 ist erfolgreich abgeschlossen und nachgewiesen. Ein weiterer APK-Build bleibt ein separater nächster Schritt; dieser Prüflauf hat keine APK erstellt.
+2. Den unveränderten gebundenen S10-Testworker mit dem geprüften Sitzungshalter und privatem Log wiederaufnehmen; erster Bereitschaftszyklus und tatsächlicher Serverfortschritt müssen vom Betreiber bestätigt werden. Kein zweiter Writer, kein neuer Plan, kein Datenreset.
+3. Danach nur fehlende/betroffene S10-Fälle aus [AP12 A–F](AP12-GERAETEDURCHLAUF.md) begleiten: bestätigter Wagen, Abschluss/Restore, schnelle Katalog-/Mengenfolgeeingaben und erforderliche Recovery-/Updatefälle.
+4. Offene Betriebsnachweise T10–14 soweit betroffen, externes Backup/Restore sowie Monitoring/Retention nachführen. Produktionsumschaltung, Boot-Autostart oder Bereinigung werden durch keinen Merge freigegeben.
 
-AP11/AP12-Basis und Beta-2-Korrekturen sind über PR #18–20 integriert und geprüft. Beta 2 ist veröffentlicht; die weiteren S10-Korrekturen für Beta 3 sind über PR #21 ebenfalls gemergt. Vollständige AP12-Geräteabnahme und Produktivfreigabe bleiben offen. Optionale Logos und metrische Vorbelegungen sind spätere Arbeiten; keine Produktionsumschaltung, kein Boot-Autostart und keine Löschung aus einem Merge ableiten.
-
-## Dokumentationsrangfolge
-
-Dieser Status und die aktuellen Nachweise in [AP12-Abnahme](AP12-ABNAHME.md) beschreiben die Fortsetzung. Ältere Integrations-/Planungsberichte und Testprotokolle behalten ihren datierten Umfang. Aus historischen Formulierungen wie „noch implementieren“, „kein Merge“ oder „Schlüssel noch erzeugen“ keinen erneuten Arbeitsauftrag ableiten.
-
-## Jüngste S10-Rückmeldung zu Beta 4
-
-Update und Listenerhalt bestätigt; Screenshot zeigt Beta 4 und bestätigte Version 92. Ein Auftrag unbestätigt. Lesender Prozessbefund des Betreibers: nur getrennter alter Dienst, S10-Vordergrund-Worker nicht aktiv. Gebundenen Wiederanlauf angeleitet; dessen Ergebnis und A/B/C-Nachtest stehen aus. [Sitzungsprotokoll](test-results/ap12-device-session-2026-11-16.json).
-
-**Fortsetzung:** Gebundener S10-Worker erfolgreich wiederaufgenommen: Version 93, ein Auftrag angewandt/bereinigt, keine Ablehnung/Lücke. Betreiber identifiziert diesen Auftrag als den alten Einkaufsstart; Screenshot zeigt „Synchronisiert“ und einen aktiven gemeinsamen Einkauf. Diese S10-Startblockade ist gelöst. Abhaken/Undo/Wagen/Abschluss/Restore und schnelle Folgeeingaben damit nicht automatisch nachgeprüft; Zweigerätenachweis bleibt offen.
-
-**Neuer C-Befund:** Betreiber meldet aktiven Worker mit Version 95 (keine neuen Aufträge) und danach Version 96 (ein Auftrag angewandt/bereinigt, keine Ablehnung/Lücke). S10 zeigt weiterhin gespeicherte Version 95 und „Offline · nur ansehen“, davor einen unbestätigten Auftrag. Der Typ dieses Auftrags ist nicht ermittelt; Statusaktualisierung/Präsenz und Kauf nicht verwechseln. Kauf-/Undo-/Wagennachtest deshalb nicht bestanden. Genauen Fehlermeldungstext im Profil unterhalb der Abmeldeschaltfläche angefordert; kein weiterer Worker-Neustart oder Datenreset angeleitet.
-
-## Folgepaket Beta 5 – Anwesenheitsbedingte Einkaufssperre
-
-Die jüngste Rückmeldung zeigt kurz „Synchronisiert“, nach Wiedereintritt wieder einen offenen Auftrag und den generischen Bestätigungstext. Codebefund: Anwesenheitsaufträge wurden als Einkaufsänderungen gezählt und sperrten Kaufaktionen. [Beta 5 / Code 1005](releases/AP12-BETA5.md) korrigiert diese Trennung, erhält echte Auftragsbestätigung und nutzt die aktuelle Anwesenheit nie als Schreibsperre. Lokale/CI-Prüfung, permanenter Release und gezielter S10-Nachtest getrennt erfassen; Beta 4 bleibt vorerst der letzte veröffentlichte Release.
-
-**Beta-5-Paketprüfung erfolgreich:** [PR #24](https://github.com/Bhomas86/Korbiva/pull/24), Code `1a91abd`, [Android-Lauf 43950183398](https://github.com/Bhomas86/Korbiva/actions/runs/43950183398): **133 Android-Tests**, davon 36 Room und neun Compose; Lint/Review-APK, Worker/Werkzeuge und Vertrag grün. Permanenter Beta-5-Release und echter Gerätenachtest noch offen; [Prüfbericht](test-results/ap12-beta5-2026-11-16.json).
+Dieser Status und [AP12-Abnahme](AP12-ABNAHME.md) bestimmen die Fortsetzung. Historische Planungsberichte behalten ihren datierten Umfang; daraus keinen erneuten Implementierungs- oder Schlüsselerzeugungsauftrag ableiten.

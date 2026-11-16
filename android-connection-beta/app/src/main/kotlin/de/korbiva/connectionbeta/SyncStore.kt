@@ -252,7 +252,8 @@ class RoomSyncStore(private val db: SyncDatabase) : SyncStore {
         val snapshot = dao.snapshot(item.namespace)?.let { Contract.snapshot(it.raw) } ?: StrictJson.bad()
         if (snapshot.version < receipt.version || snapshot.ack(item.device) < item.sequence) throw TestFailure("Fachliche Bestätigung steht noch aus.")
         adoptCatalogs(item.namespace)
-        if (receipt.status == "rejected") dao.insertConflict(SyncConflict(item.id, item.namespace, receipt.code!!, String(item.bytes, Charsets.UTF_8)))
+        if (receipt.status == "rejected" && !receipt.isObsoletePresence(item))
+            dao.insertConflict(SyncConflict(item.id, item.namespace, receipt.code!!, String(item.bytes, Charsets.UTF_8)))
         val edit = dao.edits(item.namespace).firstOrNull { it.wireId == item.id }
         if (edit != null) {
             if (receipt.status == "rejected") dao.saveEdit(edit.copy(wireId = null, status = "conflict"))

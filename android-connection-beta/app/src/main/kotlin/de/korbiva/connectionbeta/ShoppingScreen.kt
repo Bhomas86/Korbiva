@@ -154,9 +154,13 @@ data class ShopDialog(val kind: String, val row: JsonObject? = null, val trip: S
                         for ((product, sources) in commands.open(store).groupBy { it.text("product_id") }.toSortedMap(compareBy<String> { frozenOrder.indexOf(it).takeIf { i -> i >= 0 } ?: Int.MAX_VALUE }.thenBy { commands.name("products", it).lowercase() })) {
                             Card {
                                 Row(Modifier.fillMaxWidth().padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
-                                    Checkbox(model.undoProduct == product, { run { model.checkAfterUndo(tid, product) } }, enabled = model.canEdit || model.undoProduct == product)
+                                    Checkbox(model.undoProduct == product, { run { model.checkAfterUndo(tid, product) } },
+                                        modifier = Modifier.semantics { contentDescription = "Artikel ${commands.name("products", product)}" },
+                                        enabled = model.canEdit || model.undoProduct == product)
                                     Column(Modifier.weight(1f)) { Text(commands.name("products", product), style = MaterialTheme.typography.titleLarge); Text(commands.quantity(sources)); if (model.undoProduct == product) Text("Vorgemerkt · 2 Sekunden Rückgängig") }
-                                    TextButton({ dialog = ShopDialog("purchase.partial", trip = tid, product = product, snapshot = snapshot) }, enabled = model.canEdit) { Text("Details") }
+                                    TextButton({ dialog = ShopDialog("purchase.partial", trip = tid, product = product, snapshot = snapshot) },
+                                        modifier = Modifier.semantics { contentDescription = "Details zu ${commands.name("products", product)}" },
+                                        enabled = model.canEdit) { Text("Details") }
                                 }
                             }
                         }
