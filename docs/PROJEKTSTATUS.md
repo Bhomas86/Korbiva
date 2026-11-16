@@ -55,3 +55,5 @@ Update und Listenerhalt bestätigt; Screenshot zeigt Beta 4 und bestätigte Vers
 ## Folgepaket Beta 5 – Anwesenheitsbedingte Einkaufssperre
 
 Die jüngste Rückmeldung zeigt kurz „Synchronisiert“, nach Wiedereintritt wieder einen offenen Auftrag und den generischen Bestätigungstext. Codebefund: Anwesenheitsaufträge wurden als Einkaufsänderungen gezählt und sperrten Kaufaktionen. [Beta 5 / Code 1005](releases/AP12-BETA5.md) korrigiert diese Trennung, erhält echte Auftragsbestätigung und nutzt die aktuelle Anwesenheit nie als Schreibsperre. Lokale/CI-Prüfung, permanenter Release und gezielter S10-Nachtest getrennt erfassen; Beta 4 bleibt vorerst der letzte veröffentlichte Release.
+
+**Beta-5-Paketprüfung erfolgreich:** [PR #24](https://github.com/Bhomas86/Korbiva/pull/24), Code `1a91abd`, [Android-Lauf 43950183398](https://github.com/Bhomas86/Korbiva/actions/runs/43950183398): **133 Android-Tests**, davon 36 Room und neun Compose; Lint/Review-APK, Worker/Werkzeuge und Vertrag grün. Permanenter Beta-5-Release und echter Gerätenachtest noch offen; [Prüfbericht](test-results/ap12-beta5-2026-11-16.json).

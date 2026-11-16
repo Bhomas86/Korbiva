@@ -1,6 +1,6 @@
 # AP12 – Beta 5: Anwesenheit blockiert keinen Einkauf
 
-Stand 16.11.2026. Ziel `0.2.1-beta.5`, Code **1005**; letzter veröffentlichter permanenter Release bleibt Beta 4 bis zum belegten neuen Release. Paket sammelt die bisherigen Beta-4-Gerätenachweise aus dem fortgesetzten Abnahme-Branch und die Korrektur des wiederkehrenden ausstehenden Auftrags beim Einkaufseintritt.
+Stand 16.11.2026. Ziel `0.2.1-beta.5`, Code **1005**; letzter veröffentlichter permanenter Release bleibt Beta 4 bis zum belegten neuen Release. [PR #24](https://github.com/Bhomas86/Korbiva/pull/24) sammelt die bisherigen Beta-4-Gerätenachweise aus dem fortgesetzten Abnahme-Branch und die Korrektur des wiederkehrenden ausstehenden Auftrags beim Einkaufseintritt.
 
 ## Befund und Korrektur
 
@@ -16,7 +16,7 @@ Room bleibt Schema **4**; keine Änderungen an gebundenen Workerquellen, Sequenz
 
 ## Prüfung
 
-[Prüfbericht](../test-results/ap12-beta5-2026-11-16.json). Zusätzliche künstliche Fixtures stammen aus tatsächlichen SQLite-Workertransaktionen: Anwesenheit an, Kauf eines Artikels mit offener Menge, Anwesenheit aus. JVM prüft gültige Snapshots, unveränderte Kaufrevision durch Anwesenheit, sichtbare echte Kaufwünsche und weiterhin abgewiesene ungültige Presence-Referenzen. Room prüft Kauf hinter Statusauftrag, Neustart mit identischen Bytes/Sequenzen, verlorene Antwort und ACK ohne Receipt für beide Auftragstypen. Lokal **88 JVM-Tests**, Lint, Review-APK mit Signatur-/Paket-/Versionsprüfung sowie acht Vertrags- und drei Release-Werkzeugtests erfolgreich. Room-Testquellen kompilieren. Ein vollständiger CI-Paketlauf prüft nun die tatsächliche Room-/Compose-Ausführung.
+[Prüfbericht](../test-results/ap12-beta5-2026-11-16.json). Zusätzliche künstliche Fixtures stammen aus tatsächlichen SQLite-Workertransaktionen: Anwesenheit an, Kauf eines Artikels mit offener Menge, Anwesenheit aus. JVM prüft gültige Snapshots, unveränderte Kaufrevision durch Anwesenheit, sichtbare echte Kaufwünsche und weiterhin abgewiesene ungültige Presence-Referenzen. Room prüft Kauf hinter Statusauftrag, Neustart mit identischen Bytes/Sequenzen, verlorene Antwort und ACK ohne Receipt für beide Auftragstypen. Lokal **88 JVM-Tests**, Lint, Review-APK mit Signatur-/Paket-/Versionsprüfung sowie acht Vertrags- und drei Release-Werkzeugtests erfolgreich. Room-Testquellen kompilieren. Vollständiger [CI-Paketlauf 43950183398](https://github.com/Bhomas86/Korbiva/actions/runs/43950183398) für Code `1a91abd` erfolgreich: **133 Tests** = 88 JVM + 23 NativeSync + neun CatalogQueue + vier PresenceQueue + sechs PlanningSwipe + drei ShoppingStart. Die ausdrücklich geprüften kritischen Suiten haben keine Fehler/Skips; Lint, Review-APK und Signaturprüfung grün. Worker-/Werkzeuglauf mit 126 Worker- und 271 Werkzeugfällen (acht optionale Skips), Vertrag ebenfalls grün. Danach nur Nachweise/Status ergänzt.
 
 ## Gezielter S10-Nachtest nach permanentem Release
 

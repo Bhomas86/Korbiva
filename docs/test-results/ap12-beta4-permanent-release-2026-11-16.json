@@ -23,7 +23,8 @@
   "runner_verified_code_exceeds_all_prior_permanent_releases": true,
   "verification_scope": "Authenticated GitHub run/job logs and release asset metadata; verification helper executed successfully in protected runner. No independent local APK download.",
   "phone_beta4_installed": true,
-  "phone_retest_performed": false,
+  "phone_retest_performed": true,
   "production_approved": false,
-  "phone_install_evidence": "Operator confirms update and retained lists; screenshot shows 0.2.1-beta.4. Detailed beta4 functional retest remains pending."
+  "phone_install_evidence": "Operator confirms update and retained lists; screenshot shows 0.2.1-beta.4. Detailed beta4 functional retest remains pending.",
+  "phone_retest_status": "partial_see_ap12_device_session_not_full_acceptance"
 }

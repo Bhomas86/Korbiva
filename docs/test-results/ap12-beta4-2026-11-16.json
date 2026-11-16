@@ -8,7 +8,7 @@
   "local_checks_status": "passed",
   "ci_status": "passed",
   "permanent_apk_published": true,
-  "phone_retest_performed": false,
+  "phone_retest_performed": true,
   "room_schema": 4,
   "production_approved": false,
   "worker_sources_changed": false,
@@ -56,6 +56,7 @@
     "worker_url": "https://github.com/Bhomas86/Korbiva/actions/runs/43915082463",
     "contract_url": "https://github.com/Bhomas86/Korbiva/actions/runs/43915082331"
   },
-  "verification_scope": "Automated Android/Room/Compose, synthetic protocol fixtures, worker/tools and contract; permanent signing/release verified in GitHub runner and authenticated asset metadata. Actual S10 beta4 install/retest remains pending.",
-  "permanent_release_evidence": "ap12-beta4-permanent-release-2026-11-16.json"
+  "verification_scope": "Automated package and permanent runner verification passed. Operator confirms beta4 install/list retention and old shopping start after worker resume; subsequent shopping retest attempted but blocked by presence-related editing gate. Full device acceptance remains open.",
+  "permanent_release_evidence": "ap12-beta4-permanent-release-2026-11-16.json",
+  "phone_retest_status": "partial_update_and_list_retention_passed_old_start_confirmed_further_purchase_test_presence_gate_blocked"
 }
