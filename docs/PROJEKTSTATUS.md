@@ -23,7 +23,7 @@ Die 54 lokalen Android-Tests sind Teil der 75 CI-Tests. Künstliche HTTP-Antwort
 ## Nächste Schritte
 
 1. Erfolgreichen permanenten Kandidaten anhand des [Release-Nachweises](test-results/ap12-permanent-release-2026-11-16.json) verwenden. APK-Download auf dem angemeldeten Betreibergerät prüfen; hier liefern private Assetdownloads 404. Runnerprüfung und Release-Metadaten wurden verifiziert, keine zusätzliche lokale APK-Prüfung behaupten.
-2. Vor dem einmaligen App-Wechsel alte Outbox klären, Bestand sichern und neue Gerätebindungen im bestehenden Dataset kontrolliert einrichten. Genau ein Worker; keine neue leere DB.
+2. Aktueller Nutzerumfang: zunächst nur S10. Alte Apps ohne aktive Aufträge gemeldet; Fachtest-DB und S10 bestätigen Version 47, vier bestehende Owner. Der laufende separate Dienst bedient dagegen Version 6 ohne Fachmodell. [Einzelgeräte-Vorbereitung](AP12-S10-EINRICHTUNG.md) nutzen; alte Owner/ACKs/Journal und getrennten Dienst erhalten. Keine neue leere DB.
 3. AP12 A–F auf beiden Handys mit dem konkreten APK durchführen und Ergebnisse dokumentieren. Block F benötigt zusätzlich eine höhere, mit demselben Schlüssel signierte Folgeversion.
 4. Offene Betriebsnachweise (T10–14 soweit betroffen), externes Backup/Restore, Monitoring/Retention und konkrete Staging-Bereinigung nachführen.
 

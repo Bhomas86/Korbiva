@@ -1,0 +1,48 @@
+# AP12 – S10 zunächst einzeln ergänzen
+
+Nutzerauftrag: vorerst nur das S10 einrichten; S25 zurückstellen. Keine vorhandene Gerätebindung ersetzen. Die veröffentlichten permanenten APKs verwenden eine neue eigene Installationsidentität.
+
+## Bestätigte Ausgangslage (Betreiberberichte 16.11.2026)
+
+- S10: Beta 0.2.1-beta.1, Kontoansicht, bestätigter Snapshot Version 47, neue Gerätekennung noch nicht freigeschaltet.
+- Ein laufender Worker bedient die getrennte Dienstkonfiguration: DB-Version 6, zwei konfigurierte Geräte, kein aktives Fachmodell. Diesen alten Dienst nicht umstellen oder neu starten.
+- Die separate Fachtest-DB unter `~/.local/state/korbiva/model-lab/worker.sqlite3` hat Version 47 und vier Gerätebindungen; Dataset stimmt mit dem S10-Screenshot überein. Dieser Abgleich ist eine Betreiber-Rückmeldung, kein neuer Live-Cloud-Nachweis.
+- Alte Apps laut Betreiber ohne aktive/ungeklärte Änderungen. Server-Inboxes und aktuelle ACLs dennoch separat prüfen; aus dieser Rückmeldung keine unabhängigen Protokollnachweise ableiten.
+
+## 1. Lokale Sicherung und Einzelgeräte-Probe
+
+Neuen Paket-Worktree aus `docs/ap12-release-status` verwenden; alte Worktrees und private Labor-/Handypläne behalten. Kein Reset, kein Überschreiben existierender Zielordner. Im gleichen Linux-Benutzerkonto wie die bestehenden Laborartefakte:
+
+```bash
+python3 tools/ap12_single_device.py --expected-version 47 --expected-owners 4 \
+  --output "$HOME/.local/state/korbiva/ap12-s10-preparation-01"
+```
+
+Die beiden lokalen Abfragen benötigen die bestätigte OCS-UID und neue Gerätekennung aus der permanenten S10-App, keine Passwörter. Private IDs nicht in Git/Fixtures übernehmen. Keine feste Serveradresse oder echte Konto-ID im Helfer.
+
+Der Helfer nimmt bestehende zusätzliche Owner aus der aktuellen DB auf, prüft unveränderte historische Bindungen und lehnt bekannte Geräte-IDs, neue unbekannte Konten, geänderte Version/Ownerzahl, offene gespeicherte Clientaufträge und belegte Labor-/Writer-Locks ab. Kein Entfernen von Locks oder Zurücksetzen der alten Codebindung.
+
+Es entsteht ein neuer privater Ordner mit konsistentem `backup.sqlite3`, `rehearsal.sqlite3`, ursprünglicher Laborkonfiguration, einem gebundenen `preparation.json` und zuletzt `READY.json`. Die ursprüngliche DB wird ausschließlich lesend geöffnet. Dataset, alle bisherigen vier Owner, Sequenzen, vollständiges Journal und Einkaufsdaten bleiben erhalten. Nur die Kopie erhält zusätzlich eine Ownerbindung sowie gegebenenfalls die prospektive AP12-Lernhistoriengrenze. Erwartete Probeversion bei unverändertem Ausgangsstand: 48.
+
+`worker.toml` ist ein **schreibgesperrter Entwurf** für genau die explizit angegebene neue Inbox. Er entfernt keine historischen Owner aus der DB. Diese neue Vorbereitung ist kein AP11-Zweihandyplan und darf nicht an dessen bisherigen Aktivierungshelfer übergeben werden. Unvollständige Sicherungsordner ohne READY gelten nicht als erfolgreich; nicht überschreiben.
+
+Soll: `passed=true`, `existing_device_bindings=4`, `proposed_new_devices=1`, `backup_verified=true`, `rehearsal_passed=true`, `cloud_requests=0`, `deployment_performed=false`, `app_write_ready=false`.
+
+## Danach abhängig vom tatsächlichen Bericht
+
+- Vollständigen bestehenden Cloud-Snapshot mit derselben DB vergleichen und sichtbare Inboxes auf ungeklärte Aufträge prüfen.
+- Genau die neue S10-Inbox und den zugehörigen Receipt-Ordner im bestehenden Fachtest-Mount provisionieren; effektive Rechte einschließlich anderer bestehender Konten und Worker prüfen.
+- Einen an Sicherung, Code, Dataset, UID und Gerätekonfiguration gebundenen Aktivierungs-/Wiederanlaufplan prüfen. Vorhandene vier Owner/ACKs/Journal erhalten, nur neue S10-Inbox aktiv bedienen. Keine Prüfungskopie starten.
+- Erst danach den Fachtest-Worker ausdrücklich aktivieren; alten getrennten Dienst und S25 unverändert lassen. Echte negative HTTP- und Geräteschreibtests bleiben separat offen.
+
+Dieser Abschnitt ist ein stufenweiser Ablauf. Lokale Vorbereitung ist kein Cloud-Abgleich, kein ACL-Nachweis und keine ausgeführte Aktivierung. Folgeschritte erst nach dem tatsächlichen Vorbereitungsbericht konkret ausführen.
+
+## Lokale Werkzeugprüfung
+
+Sieben neue Fälle: fortgeschrittener Vier-Owner-Bestand mit echter SQLite-Sicherung und additiver Probe; Erhalt aller Fachdaten/ACKs/Journalzeilen; ungenutzte Geräteidentität/bekanntes Konto; geänderter Ausgangsstand/Dataset; belegte Writer-Sperre; offener Clientauftrag/historische Umbindung; unvollständige Sicherung/Überschreibschutz und getrennte Dienst-DB. Aufruf:
+
+```bash
+python3 -m unittest discover -s tools/tests -p 'test_ap12_single_device.py' -v
+```
+
+Keine echten Konten, privaten Hosts oder echten Gerätekennungen in Tests. Keine neuen vollständigen Actions für Zwischenstände.

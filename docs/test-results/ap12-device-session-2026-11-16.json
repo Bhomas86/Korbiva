@@ -145,6 +145,24 @@
     "new_apps_installed": false,
     "new_device_bindings_verified": false,
     "installation_status": "S10 observed; second phone pending",
-    "current_scope": "Only S10 provisioning requested; S25 deferred by user"
+    "current_scope": "Only S10 provisioning requested; S25 deferred by user",
+    "running_worker_diagnosis": {
+      "source": "operator_command_output",
+      "date": "2026-11-16",
+      "worker_count_observed": 1,
+      "configured_device_count": 2,
+      "state_version": 6,
+      "domain_model_present": false,
+      "matches_s10_confirmed_snapshot": false,
+      "action": "Preserve running legacy worker; locate existing separate domain lab before S10 provisioning"
+    },
+    "domain_lab_diagnosis": {
+      "source": "operator_command_output",
+      "date": "2026-11-16",
+      "state_version": 47,
+      "matches_s10_dataset": true,
+      "existing_device_bindings": 4,
+      "cloud_state_freshness_independently_verified": false
+    }
   }
 }
