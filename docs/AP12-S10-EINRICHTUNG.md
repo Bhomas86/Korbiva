@@ -214,3 +214,7 @@ Als nächstes in einem vorhandenen Testgeschäft einen Testartikel hinzufügen, 
 ## Artikel bleiben erhalten; zwei Gerätebefunde – 16.11.2026
 
 Der Nutzer bestätigt den Erhalt hinzugefügter Artikel nach erneutem Öffnen der App. Fünf schnelle Eingaben sind möglich, benötigen in Beta 0.2.1-beta.1 jedoch fünf Synchronisationszyklen. Außerdem meldet er eine nach unvollständigem Wischen hängen gebliebene Kachel; der Screenshot zeigt gleichzeitig die schreibgeschützte Offlineansicht. A/B sind deshalb mit konkreten Abweichungen erfasst, nicht vollständig bestanden. [Sitzungsprotokoll](test-results/ap12-device-session-2026-11-16.json). Die Android-Korrekturen werden für Beta 0.2.1-beta.2 / Code 1002 vorbereitet. Der laufende Fachtest-Worker benötigt dafür keine Änderung.
+
+## Permanente Beta 2 verfügbar – 16.11.2026
+
+PR #20 ist gemergt. [Beta 0.2.1-beta.2](https://github.com/Bhomas86/Korbiva/releases/tag/android-0.2.1-beta.2) / Code 1002 ist dauerhaft signiert und veröffentlicht; [Nachweis](test-results/ap12-beta2-permanent-release-2026-11-16.json). Über die bestehende permanente S10-App installieren, ohne Deinstallation. Der laufende gebundene Worker benötigt keine Quell-/Konfigurationsänderung. Danach Anmeldung, erhaltene Artikel sowie fünf schnelle Eingaben und die abgebrochene Wischgeste prüfen. Diese Installation und der Nachtest sind noch nicht vom Nutzer bestätigt; A/B bleiben offen beziehungsweise fehlgeschlagen bis zur tatsächlichen Rückmeldung.

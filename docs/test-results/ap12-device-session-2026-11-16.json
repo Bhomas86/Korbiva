@@ -27,7 +27,8 @@
       "write_access_observed": "confirmed_article_persistence_reported_by_user",
       "evidence_type": "user_report_and_screenshot",
       "observation_date": "2026-11-16",
-      "notes": "Nutzer bestätigt Zugriff und Erhalt hinzugefügter Artikel nach erneutem Öffnen. Fünf schnelle Eingaben möglich, aber je ein Synczyklus pro Auftrag; teilweise verschobene Kachel bleibt bei sichtbarem Offlinezustand hängen. Keine privaten Konto-/Server-/Dataset-/Gerätekennungen oder Artikelnamen übernommen. Recovery und Update weiterhin offen."
+      "notes": "Nutzer bestätigt Zugriff und Erhalt hinzugefügter Artikel nach erneutem Öffnen. Fünf schnelle Eingaben möglich, aber je ein Synczyklus pro Auftrag; teilweise verschobene Kachel bleibt bei sichtbarem Offlinezustand hängen. Keine privaten Konto-/Server-/Dataset-/Gerätekennungen oder Artikelnamen übernommen. Recovery und Update weiterhin offen.",
+      "followup_update_status": "beta2_available_installation_not_yet_reported"
     },
     {
       "alias": "B",
@@ -272,7 +273,28 @@
       "passed": true,
       "scope": "added_articles_remain_after_app_reopen",
       "version_name": "0.2.1-beta.1"
+    },
+    "single_s10_beta2_update": {
+      "status": "not_run",
+      "available_version_name": "0.2.1-beta.2",
+      "available_version_code": 1002,
+      "same_permanent_signer_verified_in_runner": true,
+      "phone_installation_reported": false,
+      "retest_A_B_required": true
     }
   },
-  "verification_scope": "Operator-guided S10 access and article persistence; A/B deviations reported. No independent phone control, full A-F acceptance, negative HTTP or update proof."
+  "verification_scope": "Operator-guided S10 access and article persistence; A/B deviations reported. No independent phone control, full A-F acceptance, negative HTTP or update proof.",
+  "followup_release": {
+    "expected_tag": "android-0.2.1-beta.2",
+    "expected_application_id": "de.korbiva.app",
+    "expected_version_code": 1002,
+    "status": "passed",
+    "workflow_url": "https://github.com/Bhomas86/Korbiva/actions/runs/43867588720",
+    "commit": "f8875a8232bc74da3ea1d6e2de5d2145a54b59f9",
+    "apk_sha256": "38fd5502685cacca496125e8a3daa5cce202607ec83dea81c6a1de6e52ec1368",
+    "signature_verified": true,
+    "signature_asset_digest_matches_beta1": true,
+    "release_url": "https://github.com/Bhomas86/Korbiva/releases/tag/android-0.2.1-beta.2",
+    "verification_scope": "GitHub runner and authenticated release metadata; S10 update not yet reported"
+  }
 }

@@ -1,8 +1,8 @@
 {
   "test": "ap12-beta2-permanent-release",
   "date": "2026-11-16",
-  "status": "queued",
-  "passed": null,
+  "status": "completed",
+  "passed": true,
   "source_commit": "f8875a8232bc74da3ea1d6e2de5d2145a54b59f9",
   "merged_pull_request": 20,
   "workflow_run": 43867588720,
@@ -11,11 +11,52 @@
   "version_name": "0.2.1-beta.2",
   "version_code": 1002,
   "operator_start_confirmed": true,
-  "workflow_jobs_created": 0,
+  "workflow_jobs_created": 1,
   "pending_environment_deployments": 0,
-  "publication_verified": false,
+  "publication_verified": true,
   "local_apk_download_performed": false,
   "beta2_real_phone_test_performed": false,
   "update_preservation_verified": false,
-  "production_approved": false
+  "production_approved": false,
+  "workflow_job": 133317577893,
+  "operator_cancel_attempt_failed": true,
+  "build_started_observed_at": "2026-11-16T13:06:50Z",
+  "release_url": "https://github.com/Bhomas86/Korbiva/releases/tag/android-0.2.1-beta.2",
+  "apk_download_url": "https://github.com/Bhomas86/Korbiva/releases/download/android-0.2.1-beta.2/korbiva.apk",
+  "apk_sha256": "38fd5502685cacca496125e8a3daa5cce202607ec83dea81c6a1de6e52ec1368",
+  "published_at": "2026-11-16T13:12:31Z",
+  "assets": [
+    {
+      "name": "build-info.json",
+      "size": 330,
+      "digest": "sha256:184c04c861ce32616ba566df08eefd5900f7b74677d3f3f5f5b228da35977126",
+      "browser_download_url": "https://github.com/Bhomas86/Korbiva/releases/download/android-0.2.1-beta.2/build-info.json"
+    },
+    {
+      "name": "korbiva.apk",
+      "size": 20215283,
+      "digest": "sha256:38fd5502685cacca496125e8a3daa5cce202607ec83dea81c6a1de6e52ec1368",
+      "browser_download_url": "https://github.com/Bhomas86/Korbiva/releases/download/android-0.2.1-beta.2/korbiva.apk"
+    },
+    {
+      "name": "korbiva.apk.sha256",
+      "size": 78,
+      "digest": "sha256:bf70d47c2b5bc864a804d6e49d8991dab8a31852b0b684f381cfaf540664f772",
+      "browser_download_url": "https://github.com/Bhomas86/Korbiva/releases/download/android-0.2.1-beta.2/korbiva.apk.sha256"
+    },
+    {
+      "name": "signature.txt",
+      "size": 284,
+      "digest": "sha256:ab5e0f4d61b3632d5e12bf4283348b5058d9b8a85058cb3e1723b5162dca03b6",
+      "browser_download_url": "https://github.com/Bhomas86/Korbiva/releases/download/android-0.2.1-beta.2/signature.txt"
+    }
+  ],
+  "signature_asset_digest_matches_beta1": true,
+  "runner_tests_and_lint_passed": true,
+  "runner_apksigner_verify_passed": true,
+  "runner_package_version_certificate_check_passed": true,
+  "runner_previous_release_signer_and_higher_code_verified": true,
+  "runner_publication_passed": true,
+  "verification_scope": "GitHub runner verification and authenticated release metadata; no independent local APK download or physical-phone update proof",
+  "environment_protection_rules_independently_verified": false
 }
