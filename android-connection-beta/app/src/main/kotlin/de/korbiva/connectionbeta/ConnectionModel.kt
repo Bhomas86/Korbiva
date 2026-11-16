@@ -24,6 +24,7 @@ class ConnectionModel(application: Application) : AndroidViewModel(application) 
     private val database = SyncDatabase.open(application)
     private val syncStore = RoomSyncStore(database)
     private var namespace: String? = null
+    private var localViewRequest = 0L
     private var shoppingTrip: String? = null
     private var presenceTrip: String? = null
     private var presenceAt = 0L
@@ -32,6 +33,7 @@ class ConnectionModel(application: Application) : AndroidViewModel(application) 
     var undoProduct by mutableStateOf<String?>(null); private set
     private var reserving by mutableStateOf(false)
     var planningEdits by mutableStateOf<List<PlanningEdit>>(emptyList()); private set
+    var pendingRemovalEntryIds by mutableStateOf<Set<String>>(emptySet()); private set
     var pendingProductLines by mutableStateOf<List<ProductListLine>>(emptyList()); private set
     var pendingCount by mutableStateOf(0); private set
     var conflicts by mutableStateOf<List<SyncConflict>>(emptyList()); private set
@@ -52,11 +54,35 @@ class ConnectionModel(application: Application) : AndroidViewModel(application) 
     init {
         try {
             session = store.load()
-            if (session != null) message = "Gespeicherter Stand – Verbindung wird im Vordergrund geprüft."
+            if (session != null) {
+                message = "Gespeicherter Stand – Verbindung wird im Vordergrund geprüft."
+                val saved = session!!
+                saved.snapshot?.takeIf { it.isModelOne }?.let { snapshot ->
+                    val ns = syncNamespace(saved.secret, saved.account.uid, snapshot.dataset!!)
+                    namespace = ns
+                    scope.launch {
+                        try { refreshLocalView(ns, snapshot) }
+                        catch (e: CancellationException) { throw e }
+                        catch (_: Exception) { message = "Lokale Vormerkungen konnten nicht geladen werden. Bitte erneut öffnen." }
+                    }
+                }
+            }
         } catch (_: Exception) {
             try { store.clear() } catch (_: Exception) { /* key already unavailable */ }
             message = "Der geschützte lokale Bestand konnte nicht geöffnet werden. Bitte erneut anmelden."
         }
+    }
+    private suspend fun refreshLocalView(ns: String, snapshot: Snapshot? = session?.snapshot) {
+        val request = ++localViewRequest
+        val items = syncStore.pending(ns)
+        val edits = syncStore.edits(ns)
+        val issues = syncStore.conflicts(ns)
+        if (namespace != ns || request != localViewRequest) return
+        pendingCount = items.size
+        pendingProductLines = pendingProductLines(items, snapshot)
+        planningEdits = edits
+        pendingRemovalEntryIds = pendingPlanningRemovals(items, edits)
+        conflicts = issues
     }
     fun start() { foreground = true; resume() }
     fun stop() {
@@ -135,12 +161,9 @@ class ConnectionModel(application: Application) : AndroidViewModel(application) 
                         device = identity.device
                         val transport = NextcloudDavTransport(original.secret, account.uid, HttpsWire { foreground })
                         val pump = SyncEngine(syncStore, transport, { foreground }, { it.deviceApproved(device, account.uid) })
-                        actualSnapshot = if (syncStore.count(ns) > 0) requests.withLock { pump.pump(ns) } else snapshot
+                        actualSnapshot = if (syncStore.count(ns) > 0) requests.withLock { pump.pump(ns, snapshot to etag) } else snapshot
                         actualEtag = syncStore.cached(ns)?.etag
-                        pendingCount = syncStore.count(ns)
-                        pendingProductLines = pendingProductLines(syncStore.pending(ns), actualSnapshot)
-                        planningEdits = syncStore.edits(ns)
-                        conflicts = syncStore.conflicts(ns)
+                        refreshLocalView(ns, actualSnapshot)
                     }
                     val next = original.copy(account = account, device = device, snapshot = actualSnapshot, etag = actualEtag, checked = Instant.now().toString())
                     store.save(next); session = next; online = true
@@ -193,7 +216,7 @@ class ConnectionModel(application: Application) : AndroidViewModel(application) 
         if (!foreground) return
         val old = session
         namespace?.let { ns -> scope.launch { syncStore.dropCache(ns) } }
-        namespace = null; planningEdits = emptyList(); pendingProductLines = emptyList(); pendingCount = 0; conflicts = emptyList(); shoppingTrip = null; cancelUndo()
+        namespace = null; planningEdits = emptyList(); pendingRemovalEntryIds = emptySet(); pendingProductLines = emptyList(); pendingCount = 0; conflicts = emptyList(); shoppingTrip = null; cancelUndo()
         job?.cancel(); pending = null; waiting = false; online = false
         try { store.clear() } catch (_: Exception) {
             message = "Lokales Abmelden fehlgeschlagen. Bitte die App-Daten über Android entfernen."; return
@@ -220,9 +243,7 @@ class ConnectionModel(application: Application) : AndroidViewModel(application) 
         scope.launch {
             try {
                 syncStore.enqueueBatch(ns, operations, snap.version)
-                pendingCount = syncStore.count(ns)
-                pendingProductLines = pendingProductLines(syncStore.pending(ns))
-                planningEdits = syncStore.edits(ns)
+                refreshLocalView(ns)
                 message = "Änderung vorgemerkt – noch nicht fachlich bestätigt."
                 onQueued(true)
                 resume(force = true)
@@ -237,7 +258,7 @@ class ConnectionModel(application: Application) : AndroidViewModel(application) 
         scope.launch {
             try {
                 syncStore.changeEdit(ns, id, quantity, unit, removed)
-                planningEdits = syncStore.edits(ns); pendingCount = syncStore.count(ns)
+                refreshLocalView(ns)
                 done(); resume(force = true)
             } catch (e: CancellationException) { throw e }
             catch (e: Exception) { failure(e) }

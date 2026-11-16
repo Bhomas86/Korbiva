@@ -287,7 +287,7 @@ data class ShopDialog(val kind: String, val row: JsonObject? = null, val trip: S
     } } else TextButton({ suggestions = true }) { Text("Vorschläge anzeigen") }
     for (edit in model.planningEdits.filter { it.status == "pending" && it.isAddition && it.operation().nullText("store_id") == store }) key(edit.id) {
       PlanningSwipe(model.canPlan && !edit.removed, edit.name,
-        { safely { model.editPlanning(edit.id, edit.quantity, edit.unit, true) } }) { Card {
+        { safely { model.editPlanning(edit.id, edit.quantity, edit.unit, true) } }, removalPending = edit.removed) { Card {
         Column(Modifier.fillMaxWidth().padding(12.dp)) {
             Text(edit.name, style = MaterialTheme.typography.titleLarge)
             Text(if (edit.removed) "Entfernung vorgemerkt" else (edit.quantity ?: "Menge offen") + " " + commands.entity("units", edit.unit).text("symbol"))
@@ -303,7 +303,8 @@ data class ShopDialog(val kind: String, val row: JsonObject? = null, val trip: S
         val edit = model.planningEdits.lastOrNull { !it.isAddition && it.entryId == e.text("entry_id") && it.status == "pending" }
         val removal = commands.remove(e)
         PlanningSwipe(model.canPlan && edit?.removed != true, commands.name("products", e.text("product_id")),
-            { safely { if (edit != null) model.editPlanning(edit.id, edit.quantity, edit.unit, true) else model.submit(removal) } }) { Card {
+            { safely { if (edit != null) model.editPlanning(edit.id, edit.quantity, edit.unit, true) else model.submit(removal) } },
+            removalPending = e.text("entry_id") in model.pendingRemovalEntryIds) { Card {
         Column(Modifier.fillMaxWidth().padding(12.dp)) {
             Text(commands.name("products", e.text("product_id")), style = MaterialTheme.typography.titleLarge)
             TextButton({ if (edit != null) show(ShopDialog("pending.quantity", product = edit.id)) else show(ShopDialog("entry.quantity", row = e.deepCopy())) }, enabled = model.canPlan && edit?.removed != true) { Text(if (edit != null) (if (edit.removed) "Entfernung vorgemerkt" else (edit.quantity ?: "Menge offen") + " · ausstehend") else commands.quantity(listOf(e))) }

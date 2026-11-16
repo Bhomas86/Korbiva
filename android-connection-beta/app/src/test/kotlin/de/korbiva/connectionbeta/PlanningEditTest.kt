@@ -25,4 +25,24 @@ class PlanningEditTest {
     @Test fun ambiguousUnspecifiedMergedAmountIsNotOverwritten() {
         assertThrows(TestFailure::class.java) { nextPlanningOperation(edit(null), snapshot()) }
     }
+    private fun removalWish(): PlanningEdit {
+        val s = snapshot(); val row = s.data.getAsJsonArray("entries")[0].asJsonObject
+        return edit("1", true).copy(source = ShoppingCommands(s).remove(row).toString())
+    }
+    @Test fun aDurableRemovalWishHidesTheConfirmedRowBeforeAnyReceipt() {
+        val wish = removalWish()
+        assertEquals(setOf(wish.entryId), pendingPlanningRemovals(emptyList(), listOf(wish)))
+    }
+    @Test fun rejectedRemovalShowsConfirmedRowAgain() {
+        assertTrue(pendingPlanningRemovals(emptyList(), listOf(removalWish().copy(status = "conflict"))).isEmpty())
+    }
+    @Test fun cancellingOurMergedAdditionDoesNotHideAnotherPersonsRemainingRow() {
+        assertTrue(pendingPlanningRemovals(emptyList(), listOf(edit("1", true))).isEmpty())
+    }
+    @Test fun anActualFollowupRemovalHidesRowEvenWhenWishBeganAsAnAddition() {
+        val wish = edit("1", true)
+        val raw = com.google.gson.JsonObject().apply { add("operation", ShoppingCommands(snapshot()).remove(snapshot().data.getAsJsonArray("entries")[0].asJsonObject)) }
+        val item = OutboxItem("a".repeat(32), "n", "b".repeat(32), 1, raw.toString().toByteArray())
+        assertEquals(setOf(wish.entryId), pendingPlanningRemovals(listOf(item), listOf(wish)))
+    }
 }

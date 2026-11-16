@@ -1,7 +1,7 @@
 package de.korbiva.connectionbeta
 
 import com.google.gson.*
-import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.*
 import org.junit.Test
 import org.junit.Assert.*
 import java.io.IOException
@@ -54,7 +54,7 @@ class SyncEngineTest {
     @Test fun appliedReceiptWithoutNewSnapshotKeepsDurablePendingState() = runBlocking {
         val f = fixture(); val event = f.getAsJsonArray("events")[0].asJsonObject; val r = event.getAsJsonObject("request")
         val initial = Contract.snapshot(f.getAsJsonObject("initial").toString())
-        val item = OutboxItem(r.text("operation_id"), "n", r.text("device_id"), 1, r.toString().toByteArray())
+        val item = OutboxItem(r.text("operation_id"), "n", r.text("device_id"), 1, r.toString().toByteArray(), status = "uploaded_unconfirmed")
         val store = MemoryStore(initial, item)
         val transport = object : SyncTransport {
             override suspend fun snapshot(previous: Snapshot?, etag: String?) = initial to null
@@ -83,6 +83,8 @@ class SyncEngineTest {
         var foreground = true
         var stopAt: Long? = null
         var snapshots = 0
+        var inspections = 0
+        var receiptReads = 0
         val puts = mutableListOf<Long>()
         val files = mutableMapOf<String, ByteArray>()
         val transport = object : SyncTransport {
@@ -91,13 +93,18 @@ class SyncEngineTest {
                 val raw = if (ticked && snapshotVisible) events.last().getAsJsonObject("snapshot").toString() else initial.raw
                 return Contract.snapshot(raw, previous) to null
             }
-            override suspend fun inspect(item: OutboxItem) = files[item.id]
+            override suspend fun inspect(item: OutboxItem): ByteArray? { inspections++; return files[item.id] }
             override suspend fun submit(item: OutboxItem) {
+                files[item.id]?.let {
+                    if (!it.contentEquals(item.bytes)) throw TestFailure("Conflicting artificial file")
+                    return
+                }
                 puts.add(item.sequence); files[item.id] = item.bytes.copyOf()
                 if (stopAt == item.sequence) foreground = false
                 if (failAt == item.sequence) { failAt = null; throw IOException("lost upload response") }
             }
             override suspend fun receipt(item: OutboxItem): String? {
+                receiptReads++
                 if (tickWhenFull && files.size == items.size) ticked = true
                 return if (ticked && receiptsVisible) events.single { it.getAsJsonObject("request").text("operation_id") == item.id }.getAsJsonObject("receipt").toString() else null
             }
@@ -166,5 +173,148 @@ class SyncEngineTest {
         SyncEngine(store, b.transport, { true }, { true }).pump("n")
         assertEquals((1L..20L).toList(), b.puts)
         assertEquals(25, store.count("n")); assertTrue(store.completions.isEmpty())
+    }
+    @Test fun freshBatchNeedsNoReceiptOrInboxReadsBeforeUploading() = runBlocking {
+        val b = Batch()
+        b.pump()
+        assertEquals(5, b.puts.size); assertEquals(0, b.inspections)
+        assertEquals(5, b.receiptReads)
+    }
+    @Test fun inputsReservedWhileFirstPutRunsJoinSamePump() = runBlocking {
+        val b = Batch(); b.store.items.clear(); b.store.items.add(b.items.first())
+        val transport = object : SyncTransport by b.transport {
+            override suspend fun submit(item: OutboxItem) {
+                b.transport.submit(item)
+                if (item.sequence == 1L) b.store.items.addAll(b.items.drop(1))
+            }
+        }
+        SyncEngine(b.store, transport, { true }, { true }).pump("n")
+        assertEquals((1L..5L).toList(), b.puts)
+        assertEquals(0, b.inspections)
+    }
+    @Test fun fourUploadsOverlapAndOutOfOrderRepliesStillCompleteInSequence() = runBlocking {
+        val b = Batch(); b.tickWhenFull = true
+        val allStarted = CompletableDeferred<Unit>()
+        val finished = (1L..4L).associateWith { CompletableDeferred<Unit>() }
+        var inFlight = 0; var peak = 0; var started = 0
+        val completionOrder = mutableListOf<Long>()
+        val transport = object : SyncTransport by b.transport {
+            override suspend fun submit(item: OutboxItem) {
+                assertEquals("uploading", b.store.items.single { it.id == item.id }.status)
+                inFlight++; peak = maxOf(peak, inFlight)
+                if (item.sequence <= 4) {
+                    started++; if (started == 4) allStarted.complete(Unit)
+                    allStarted.await()
+                    if (item.sequence < 4) finished.getValue(item.sequence + 1).await()
+                }
+                b.transport.submit(item); completionOrder.add(item.sequence); inFlight--
+                finished[item.sequence]?.complete(Unit)
+            }
+        }
+        withTimeout(5_000) { SyncEngine(b.store, transport, { true }, { true }).pump("n") }
+        assertEquals(4, peak); assertEquals(listOf(4L, 3L, 2L, 1L, 5L), completionOrder)
+        assertEquals(0, b.store.count("n"))
+        assertEquals(listOf("applied", "rejected", "applied", "applied", "applied"), b.store.completions.map { it.status })
+    }
+    @Test fun reusedFreshSnapshotDoesNotTriggerAnotherInitialGet() = runBlocking {
+        val b = Batch(); b.store.items.clear()
+        val transport = object : SyncTransport by b.transport {
+            override suspend fun snapshot(previous: Snapshot?, etag: String?): Pair<Snapshot, String?> = error("Already read in this foreground cycle")
+        }
+        assertEquals(b.initial, SyncEngine(b.store, transport, { true }, { true }).pump("n", b.initial to "fresh"))
+    }
+    @Test fun aMissingPreviouslyUploadedFileIsRecoveredWithoutChangingIdentity() = runBlocking {
+        val b = Batch(); b.pump()
+        val missing = b.items[2]; b.files.remove(missing.id)
+        b.pump()
+        assertEquals(6, b.puts.size); assertEquals(3L, b.puts.last())
+        assertArrayEquals(missing.bytes, b.files[missing.id])
+        b.ticked = true; b.pump()
+        assertEquals(0, b.store.count("n")); assertEquals(6, b.puts.size)
+    }
+    @Test fun directConditionalUploadResolvesUnclearExistingFileThroughActualDavAdapter() = runBlocking {
+        val b = Batch(); b.store.items.removeAll { it.sequence != 1L }
+        val item = b.items.first(); val calls = mutableListOf<String>()
+        val transport = NextcloudDavTransport(LoginSecret("https://cloud.example.test", "test", "alias", "artificial"), "uid",
+            Wire { method, url, headers, body ->
+                val area = if (url.endsWith("state/current.json")) "state" else if (url.contains("/receipts/")) "receipt" else "inbox"
+                calls.add("$method $area")
+                when {
+                    area == "state" -> Reply(200, b.initial.raw)
+                    area == "receipt" -> Reply(404, "")
+                    method == "PUT" -> { assertEquals("*", headers["If-None-Match"]); assertEquals(String(item.bytes), body); Reply(412, "") }
+                    else -> Reply(200, String(item.bytes))
+                }
+            })
+        SyncEngine(b.store, transport, { true }, { true }).pump("n")
+        assertEquals(listOf("GET state", "PUT inbox", "GET inbox", "GET receipt"), calls)
+        assertEquals("uploaded_unconfirmed", b.store.first("n")!!.status)
+        assertArrayEquals(item.bytes, b.store.first("n")!!.bytes)
+    }
+    @Test fun backgroundTransitionWithFourInFlightDoesNotStartAnotherWindow() = runBlocking {
+        val b = Batch(); val gate = CompletableDeferred<Unit>(); var started = 0
+        val transport = object : SyncTransport by b.transport {
+            override suspend fun submit(item: OutboxItem) {
+                started++; if (started == 4) { b.foreground = false; gate.complete(Unit) }
+                gate.await(); b.transport.submit(item)
+            }
+        }
+        try { withTimeout(5_000) { SyncEngine(b.store, transport, { b.foreground }, { true }).pump("n") }; fail() }
+        catch (_: TestFailure) { }
+        assertEquals(4, started); assertEquals((1L..4L).toSet(), b.puts.toSet())
+        assertEquals(5, b.store.count("n"))
+        b.foreground = true; b.tickWhenFull = true; b.pump()
+        assertEquals(5, b.puts.size); assertEquals(0, b.store.count("n"))
+    }
+    @Test fun parallelReceiptsKeepLaterCommandsPendingUntilFirstReceiptArrives() = runBlocking {
+        val b = Batch(); b.ticked = true
+        val transport = object : SyncTransport by b.transport {
+            override suspend fun receipt(item: OutboxItem) = if (item.sequence == 1L) null else b.transport.receipt(item)
+        }
+        SyncEngine(b.store, transport, { true }, { true }).pump("n")
+        assertEquals(5, b.store.count("n")); assertTrue(b.store.completions.isEmpty())
+        assertTrue(b.store.items.drop(1).all { it.status == "receipt_received" })
+        b.pump(); assertEquals(0, b.store.count("n")); assertTrue(b.puts.isEmpty())
+    }
+    @Test fun receiptReadsOverlapButNeverExceedFourRequests() = runBlocking {
+        val b = Batch(); b.ticked = true
+        val gate = CompletableDeferred<Unit>(); var started = 0; var inFlight = 0; var peak = 0
+        val transport = object : SyncTransport by b.transport {
+            override suspend fun receipt(item: OutboxItem): String? {
+                started++; inFlight++; peak = maxOf(peak, inFlight)
+                if (started == 4) gate.complete(Unit)
+                gate.await(); yield()
+                val raw = b.transport.receipt(item); inFlight--; return raw
+            }
+        }
+        withTimeout(5_000) { SyncEngine(b.store, transport, { true }, { true }).pump("n") }
+        assertEquals(4, peak); assertEquals(5, started); assertEquals(0, b.store.count("n"))
+    }
+    @Test fun eightRapidCommandsUploadInTwoNetworkWindowsBeforeReceiptPolling() = runBlocking {
+        val b = Batch()
+        val items = (1L..8L).map { sequence ->
+            val raw = StrictJson.parse(String(b.items.first().bytes)).apply {
+                addProperty("sequence", sequence); addProperty("operation_id", sequence.toString(16).padStart(32, '0'))
+            }
+            b.items.first().copy(id = raw.text("operation_id"), sequence = sequence, bytes = raw.toString().toByteArray())
+        }
+        val store = MemoryStore(b.initial, items.first(), items.drop(1))
+        val gates = List(2) { CompletableDeferred<Unit>() }; val starts = IntArray(2)
+        var uploaded = 0; var receiptReads = 0
+        val transport = object : SyncTransport {
+            override suspend fun snapshot(previous: Snapshot?, etag: String?) = b.initial to null
+            override suspend fun inspect(item: OutboxItem): ByteArray? = error("No preliminary inbox GET")
+            override suspend fun submit(item: OutboxItem) {
+                val window = ((item.sequence - 1) / 4).toInt()
+                starts[window]++; if (starts[window] == 4) gates[window].complete(Unit)
+                gates[window].await(); uploaded++
+            }
+            override suspend fun receipt(item: OutboxItem): String? {
+                assertEquals(8, uploaded); receiptReads++; return null
+            }
+        }
+        withTimeout(5_000) { SyncEngine(store, transport, { true }, { true }).pump("n") }
+        assertArrayEquals(intArrayOf(4, 4), starts)
+        assertEquals(8, receiptReads); assertEquals(8, store.count("n"))
     }
 }

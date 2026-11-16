@@ -15,6 +15,16 @@ data class PlanningEdit(@PrimaryKey val id: String, val namespace: String, val s
     val isAddition get() = operation().text("type") == "entry.add"
 }
 
+/** Hide a durable removal wish, not an applied server result. Rejected wishes
+ * stop hiding the confirmed row; cancelling a merged addition must not hide
+ * another person's remaining quantity unless an actual entry.remove is queued. */
+fun pendingPlanningRemovals(items: List<OutboxItem>, edits: List<PlanningEdit>): Set<String> {
+    val wishes = edits.filter { it.status == "pending" && !it.isAddition && it.removed }.mapNotNull { it.entryId }
+    val removals = items.map { StrictJson.parse(String(it.bytes, Charsets.UTF_8)).getAsJsonObject("operation") }
+        .filter { it.text("type") == "entry.remove" }.map { it.text("entry_id") }
+    return (wishes + removals).toSet()
+}
+
 /** Translate a newer local wish into a NEW operation; never modify frozen bytes. */
 fun nextPlanningOperation(edit: PlanningEdit, snapshot: Snapshot): JsonObject? {
     if (edit.quantity == edit.sentQuantity && edit.unit == edit.sentUnit && edit.removed == edit.sentRemoved) return null

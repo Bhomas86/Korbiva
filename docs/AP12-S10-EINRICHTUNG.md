@@ -230,3 +230,9 @@ pgrep -af 'ap12_single_device_worker[.]py|ap11_phone_worker[.]py|worker[.]servic
 Der getrennte alte Dienst allein bedient den S10-Fachtest nicht. Laufende Instanz, Diagnose und gegebenenfalls gebundener Wiederanlauf verwenden denselben bestehenden Arbeitsstand und Plan. Ursache und tatsächliches Ergebnis werden im [Sitzungsprotokoll](test-results/ap12-device-session-2026-11-16.json) nachgeführt; kein bestandener Beta-2-Nachtest behauptet.
 
 **Prozessbefund:** Betreiber meldet bei der obigen pgrep-Abfrage ausschließlich den getrennten alten `worker.service`; kein S10-Vordergrund-Worker aktiv. Deshalb ist jetzt der bereits dokumentierte gebundene Wiederanlauf im unveränderten `~/Korbiva-s10-setup` erforderlich (`sudo -v`, anschließend `python3 tools/ap12_single_device_worker.py run --enable-writes --use-sudo`). Ausgangsplan, aktive Datenbank und unveränderliche Handyaufträge bleiben erhalten. Tatsächliche Verarbeitung und der Grund des vorherigen Prozessendes sind noch nicht zurückgemeldet.
+
+## Wiederanlauf bestätigt; weitere S10-Korrekturen für Beta 3
+
+Betreiber meldet wieder laufende Verarbeitung bis **Version 88**: in den gezeigten 15 Zyklen 23 angewandte und bereinigte Aufträge, keine Ablehnung/Wiederholung/Lücke, Gruppengröße höchstens drei. Für ungefähr acht sehr schnelle Positionen berichtet er rund 20 Sekunden bis zur letzten, rund neun Sekunden bis zur ersten Bestätigung. Außerdem erscheint eine entfernte Zeile nach der Undo-Frist bis zur Serverbestätigung erneut. Ursache des vorherigen Prozessendes bleibt unbekannt.
+
+Die weiteren Android-Korrekturen werden als [Beta 3](releases/AP12-BETA3.md) im bestehenden PR #21 gesammelt. Gebundener Serverplan und Workerquellen bleiben unverändert. Die genannten Zeiten sind Betreiberabschätzungen; Verbesserungen der Ende-zu-Ende-Zeit und lokalen Sichtbarkeit erst anhand eines tatsächlichen S10-Nachtests bestätigen.

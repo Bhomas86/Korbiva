@@ -3,8 +3,13 @@ package de.korbiva.connectionbeta
 import com.google.gson.JsonObject
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.sync.withPermit
 
 data class OperationReceipt(val raw: String, val status: String, val version: Long, val code: String?) {
     companion object {
@@ -32,6 +37,7 @@ data class OperationReceipt(val raw: String, val status: String, val version: Lo
 interface SyncTransport {
     suspend fun snapshot(previous: Snapshot?, etag: String?): Pair<Snapshot, String?>
     suspend fun inspect(item: OutboxItem): ByteArray?
+    // Create-only PUT; an existing file is accepted only after byte-for-byte comparison.
     suspend fun submit(item: OutboxItem)
     suspend fun receipt(item: OutboxItem): String?
 }
@@ -44,47 +50,71 @@ class SyncEngine(private val store: SyncStore, private val transport: SyncTransp
         currentCoroutineContext().ensureActive()
         if (!active()) throw TestFailure("Synchronisierung wird bei aktiver App fortgesetzt.")
     }
-    suspend fun pump(ns: String): Snapshot = mutex.withLock {
+    private suspend fun <T> parallel(items: List<OutboxItem>, action: suspend (OutboxItem) -> T): List<T> = coroutineScope {
+        val slots = Semaphore(4)
+        items.map { item -> async { slots.withPermit { checkForeground(); action(item) } } }.awaitAll()
+    }
+    private fun checkQueue(items: List<OutboxItem>, snapshot: Snapshot) {
+        if (items.isEmpty()) return
+        if (items.first().sequence > snapshot.ack(items.first().device) + 1 ||
+            items.zipWithNext().any { (a, b) -> a.device != b.device || b.sequence != a.sequence + 1 })
+            throw TestFailure("Lokale Auftragsreihenfolge ist unvollständig. Synchronisierung angehalten.")
+    }
+    suspend fun pump(ns: String, observed: Pair<Snapshot, String?>? = null): Snapshot = mutex.withLock {
         checkForeground()
         val cache = store.cached(ns)
-        var (snapshot, etag) = transport.snapshot(cache?.let { Contract.snapshot(it.raw) }, cache?.etag)
+        var (snapshot, etag) = observed ?: transport.snapshot(cache?.let { Contract.snapshot(it.raw) }, cache?.etag)
         store.accept(ns, snapshot, etag)
-        // Pipeline immutable files in sequence; the worker commits each one independently.
-        // A missing receipt must not turn five queued entries into five polling cycles.
-        val batch = store.pending(ns).take(20)
-        if (batch.isEmpty()) return@withLock snapshot
-        if (batch.first().sequence > snapshot.ack(batch.first().device) + 1 ||
-            batch.zipWithNext().any { (a, b) -> a.device != b.device || b.sequence != a.sequence + 1 })
-            throw TestFailure("Lokale Auftragsreihenfolge ist unvollständig. Synchronisierung angehalten.")
-        val sent = mutableListOf<OutboxItem>()
-        for (item in batch) {
+        val batch = mutableListOf<OutboxItem>()
+        val justUploaded = mutableSetOf<String>()
+        // Re-read between bounded windows: input reserved while a PUT is in flight
+        // joins this pass. Files may arrive out of order; the worker commits only a
+        // contiguous sequence. IDs, bytes and revision guards remain immutable.
+        while (batch.size < 20) {
             checkForeground()
-            val receipt = item.receipt ?: transport.receipt(item)
-            if (receipt == null) {
-                if (snapshot.ack(item.device) < item.sequence) {
+            val queued = store.pending(ns).take(20)
+            checkQueue(queued, snapshot)
+            val window = queued.filter { item -> batch.none { it.id == item.id } }.take(minOf(4, 20 - batch.size))
+            if (window.isEmpty()) break
+            val uploaded = parallel(window) { item ->
+                if (item.receipt != null) OperationReceipt.parse(item.receipt, item)
+                else if (snapshot.ack(item.device) < item.sequence && item.status in setOf("pending_upload", "uploading")) {
                     if (!writeAllowed(snapshot)) throw TestFailure("Dieses Gerät ist noch nicht für diesen Datenbestand freigeschaltet.")
+                    // Reserve uncertainty before the request. Conditional creation in
+                    // the DAV adapter resolves 403/412 without two preliminary GETs.
+                    store.update(item.copy(status = "uploading"))
+                    checkForeground()
+                    transport.submit(item)
+                    val sent = item.copy(status = "uploaded_unconfirmed")
+                    store.update(sent)
+                    return@parallel sent
+                }
+                item
+            }
+            justUploaded.addAll(uploaded.zip(window).filter { (sent, old) -> sent.status == "uploaded_unconfirmed" && old.status in setOf("pending_upload", "uploading") }.map { it.first.id })
+            batch.addAll(uploaded)
+        }
+        // New uploads have priority over old receipt/inbox probes. Confirmations
+        // use the same small concurrency bound, but local completion stays ordered.
+        val received = parallel(batch) { item ->
+            val raw = item.receipt ?: transport.receipt(item)
+            if (raw != null) item to OperationReceipt.parse(raw, item)
+            else {
+                if (item.status == "uploaded_unconfirmed" && item.id !in justUploaded && snapshot.ack(item.device) < item.sequence) {
                     checkForeground()
                     val found = transport.inspect(item)
                     if (found != null && !found.contentEquals(item.bytes)) throw TestFailure("Widersprüchlicher Auftrag unter derselben ID. Synchronisierung angehalten.")
-                    if (found == null) { checkForeground(); transport.submit(item) }
-                    store.update(item.copy(status = "uploaded_unconfirmed"))
+                    if (found == null) {
+                        if (!writeAllowed(snapshot)) throw TestFailure("Dieses Gerät ist noch nicht für diesen Datenbestand freigeschaltet.")
+                        checkForeground(); transport.submit(item)
+                    }
                 }
-                sent.add(item)
-            } else {
-                OperationReceipt.parse(receipt, item)
-                val received = item.copy(status = "receipt_received", receipt = receipt)
-                store.update(received)
-                sent.add(received)
+                item to null
             }
         }
-        val confirmations = mutableListOf<Pair<OutboxItem, OperationReceipt>>()
-        for (item in sent) {
-            checkForeground()
-            val receipt = item.receipt ?: transport.receipt(item) ?: break
-            val confirmed = OperationReceipt.parse(receipt, item)
-            store.update(item.copy(status = "receipt_received", receipt = receipt))
-            confirmations.add(item to confirmed)
-        }
+        for ((item, receipt) in received) if (receipt != null)
+            store.update(item.copy(status = "receipt_received", receipt = receipt.raw))
+        val confirmations = received.takeWhile { it.second != null }.map { it.first to it.second!! }
         if (confirmations.isEmpty()) return@withLock snapshot
         if (confirmations.any { (item, receipt) -> snapshot.version < receipt.version || snapshot.ack(item.device) < item.sequence }) {
             checkForeground()

@@ -65,15 +65,27 @@ class NativeSyncTest {
         override suspend fun inspect(item: OutboxItem): ByteArray? { calls++; return files[item.id] }
         override suspend fun receipt(item: OutboxItem): String? { calls++; return if (receiptsVisible) forgedReceipt ?: receipts[item.id] else null }
         override suspend fun submit(item: OutboxItem) {
-            calls++; puts++
+            calls++
+            files[item.id]?.let {
+                if (!it.contentEquals(item.bytes)) throw TestFailure("Artificial conflicting existing file")
+                return
+            }
+            puts++; files[item.id] = item.bytes.copyOf()
             val e = fixture.getAsJsonArray("events").map { it.asJsonObject }.single { it.getAsJsonObject("request").text("operation_id") == item.id }
             assertEquals(e.getAsJsonObject("request").getAsJsonObject("operation"), StrictJson.parse(String(item.bytes)).getAsJsonObject("operation"))
             if (ackOnly) {
                 val raw = initial.json.deepCopy(); raw.getAsJsonObject("processed_sequences").addProperty(device, item.sequence)
                 current = Contract.snapshot(raw.toString())
             } else {
-                current = Contract.snapshot(e.getAsJsonObject("snapshot").toString())
-                receipts[item.id] = e.getAsJsonObject("receipt").toString()
+                // DAV accepts files independently. Like the actual worker, this
+                // fixture server commits only the contiguous device prefix.
+                for (event in fixture.getAsJsonArray("events").map { it.asJsonObject }) {
+                    val request = event.getAsJsonObject("request")
+                    if (request.number("sequence") <= current.ack(device)) continue
+                    if (request.number("sequence") != current.ack(device) + 1 || request.text("operation_id") !in files) break
+                    current = Contract.snapshot(event.getAsJsonObject("snapshot").toString())
+                    receipts[request.text("operation_id")] = event.getAsJsonObject("receipt").toString()
+                }
             }
             if (lostReply) { lostReply = false; throw IOException("artificial lost response") }
         }
@@ -116,8 +128,11 @@ class NativeSyncTest {
             }
         }
         try { engine(transport).pump(ns); fail() } catch (_: IOException) { }
-        assertEquals(3, server.puts); assertEquals(5, store.count(ns))
+        assertTrue(server.puts in 1..4); assertEquals(5, store.count(ns))
+        assertArrayEquals(originals[2].bytes, server.files[originals[2].id])
+        assertEquals("uploading", store.pending(ns).single { it.sequence == 3L }.status)
         db.close(); reopen()
+        assertEquals("uploading", store.pending(ns).single { it.sequence == 3L }.status)
         store.pending(ns).zip(originals).forEach { (saved, original) ->
             assertEquals(original.id, saved.id); assertArrayEquals(original.bytes, saved.bytes)
         }
@@ -258,6 +273,25 @@ class NativeSyncTest {
         assertTrue(pending.removed)
         store.changeEdit(ns, pending.id, pending.quantity, pending.unit, true)
         assertEquals(1, store.count(ns)); assertEquals(2L, store.identity(ns).nextSequence)
+    }
+    @Test fun localRemovalSurvivesRoomRestartAndRejectedReceiptMakesRowVisibleAgain() = runBlocking {
+        val c = ShoppingCommands(initial); val row = c.rows("entries").first()
+        store.enqueueBatch(ns, listOf(c.remove(row)), initial.version)
+        val original = store.first(ns)!!
+        assertTrue(row.text("entry_id") in pendingPlanningRemovals(store.pending(ns), store.edits(ns)))
+        db.close(); reopen()
+        assertTrue(row.text("entry_id") in pendingPlanningRemovals(store.pending(ns), store.edits(ns)))
+        assertArrayEquals(original.bytes, store.first(ns)!!.bytes)
+        val ack = initial.json.deepCopy().apply { getAsJsonObject("processed_sequences").addProperty(device, original.sequence) }
+        store.accept(ns, Contract.snapshot(ack.toString()), null)
+        val receipt = event(1).getAsJsonObject("receipt").deepCopy().apply {
+            addProperty("operation_id", original.id); addProperty("sequence", original.sequence)
+            addProperty("state_version", initial.version)
+        }
+        store.complete(original, OperationReceipt.parse(receipt.toString(), original))
+        assertTrue(pendingPlanningRemovals(store.pending(ns), store.edits(ns)).isEmpty())
+        assertEquals("VERSION_CONFLICT", store.conflicts(ns).single().code)
+        assertTrue(ShoppingCommands(Contract.snapshot(store.cached(ns)!!.raw)).rows("entries").any { it.text("entry_id") == row.text("entry_id") })
     }
     @Test fun rapidEditsOfSameConfirmedRowReuseLocalWishWithoutExtraFrozenOperation() = runBlocking {
         val c = ShoppingCommands(initial); val row = c.rows("entries").first(); val unit = row.text("unit_id")

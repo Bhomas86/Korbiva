@@ -14,14 +14,14 @@ Stand 16.11.2026. S10-Einrichtung und Artikelerhalt sind bestätigt; A/B zeigen 
 
 1. Hell/Dunkel sowie große Schrift und geöffnete Tastatur prüfen: Text, Eingabe und Aktionen bleiben lesbar/bedienbar.
 2. Im Testgeschäft einen neuen künstlichen Produktnamen mit Menge/Einheit eingeben, im Produktdialog speichern. Name/Menge werden übernommen und genau ein Listenposten entsteht.
-3. Mehrere weitere Testartikel rasch nacheinander eintragen. Eine noch ausstehende Menge sofort ändern, eine andere ausstehende Zeile entfernen. Keine globale Warte-Sperre; die bereits vorgemerkten Aufträge sollen gemeinsam hochgeladen werden, ohne pro Artikel auf einen eigenen Workerzyklus zu warten. Nach Bestätigung genau die erwarteten Mengen, keine verlorenen Fremdmengen.
+3. Acht weitere Testartikel rasch nacheinander eintragen und Zeit bis zur ersten sowie letzten fachlichen Bestätigung getrennt notieren. Eine noch ausstehende Menge sofort ändern, eine andere ausstehende Zeile entfernen. Keine globale Warte-Sperre; die bereits vorgemerkten Aufträge sollen gemeinsam hochgeladen werden, ohne pro Artikel auf einen eigenen Workerzyklus zu warten. Nach Bestätigung genau die erwarteten Mengen, keine verlorenen Fremdmengen.
 
 Nachweis: A und B getrennt, konkrete Auffälligkeiten. Bei falschen Mengen abbrechen und Konflikt-/Outboxstatus erhalten.
 
 ## B – beide Wischgesten (beide Handys)
 
 1. Testzeile nach links wischen, innerhalb 2s „Rückgängig“: Zeile bleibt, kein Entfernen-Auftrag.
-2. Erneut wischen und Frist verstreichen lassen: Listenposten verschwindet nach Bestätigung, Produkt bleibt im Katalog.
+2. Erneut wischen und Frist verstreichen lassen: Nach dauerhafter lokaler Vormerkung ist die Zeile auch bei noch ausstehender Serverbestätigung ausgeblendet. App erneut öffnen und Fortbestand der Vormerkung prüfen; nach Bestätigung bleibt sie entfernt. Bei gezielt geprüfter Ablehnung wird die bestätigte Zeile wieder sichtbar. Produkt bleibt im Katalog.
 3. Wischen, sofort Ansicht verlassen; separat Hintergrundwechsel während der Frist: keine nachträgliche ungewollte Entfernung. Ausstehende Zeile ebenfalls prüfen.
 4. Vorschlagsblock nach links ausblenden, wieder einblenden. Andere Artikel bleiben unverändert.
 5. Kurzen Wisch vor der Schwelle loslassen sowie mit abgebrochener Berührung prüfen: Zeile kehrt vollständig zurück. Während einer Teilgeste zur schreibgeschützten Ansicht wechseln: kein hängen gebliebenes Offset/roter Rand. Offline eine neue Entfernung versuchen: kein neuer Auftrag. Danach Verbindung wiederherstellen und erneut wischen.

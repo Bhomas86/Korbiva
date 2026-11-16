@@ -13,7 +13,9 @@ import androidx.compose.ui.unit.dp
  * Leaving the screen cancels the timer. A later snapshot must not silently renew its guard. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable fun PlanningSwipe(enabled: Boolean, label: String, remove: () -> Unit,
+    removalPending: Boolean = false,
     content: @Composable () -> Unit) {
+    if (removalPending) return
     var staged by remember { mutableStateOf<(() -> Unit)?>(null) }
     val currentlyEnabled by rememberUpdatedState(enabled)
     val currentRemove by rememberUpdatedState(remove)

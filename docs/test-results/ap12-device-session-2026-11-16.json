@@ -287,12 +287,35 @@
       "unconfirmed_requests_observed": 5,
       "screen_status": "pending_confirmation",
       "version_name_on_this_screenshot": null,
-      "worker_process_status": "s10_foreground_worker_not_running",
+      "worker_process_status": "resumed_server_progress_confirmed",
       "cause": "no_active_s10_worker_observed_reason_for_exit_unknown",
       "read_only_process_check_requested": true,
       "app_data_reset_performed": false,
       "worker_process_evidence": "operator_pgrep_output_only_separate_legacy_worker_service",
-      "next_action": "resume_same_bound_worker_with_existing_plan_and_original_operation_ids"
+      "next_action": "follow_up_transport_latency_and_pending_removal_visibility"
+    },
+    "single_s10_worker_resumed": {
+      "source": "operator_log_and_report",
+      "passed": true,
+      "last_observed_state_version": 88,
+      "cycles_observed": 15,
+      "applied": 23,
+      "rejected": 0,
+      "duplicate": 0,
+      "gaps": 0,
+      "cleaned": 23,
+      "largest_observed_cycle_batch": 3,
+      "reason_for_previous_exit": "not_established"
+    },
+    "single_s10_followup_observations": {
+      "source": "operator_report",
+      "rapid_input_positions_approx": 8,
+      "all_confirmed_after_seconds_approx": 20,
+      "first_confirmation_after_seconds_approx": 9,
+      "timings_instrumented": false,
+      "removal_undo_visible": true,
+      "row_still_visible_after_undo_until_server_confirmation": true,
+      "beta3_retest_performed": false
     }
   },
   "verification_scope": "Operator-guided S10 access and article persistence; A/B deviations reported. No independent phone control, full A-F acceptance, negative HTTP or update proof.",
