@@ -22,12 +22,12 @@
       "installation_observed": true,
       "version_name_observed": "0.2.1-beta.1",
       "account_screen_observed": true,
-      "confirmed_snapshot_version_observed": 47,
-      "device_binding_status": "published_by_worker_phone_confirmation_pending",
-      "write_access_observed": "read_only",
-      "evidence_type": "user_screenshot",
+      "confirmed_snapshot_version_observed": 48,
+      "device_binding_status": "confirmed_on_phone",
+      "write_access_observed": "access_confirmed_by_user_mutation_not_yet_tested",
+      "evidence_type": "user_report_and_screenshot",
       "observation_date": "2026-11-16",
-      "notes": "Kontoansicht und bestätigter Serverstand sichtbar; keine private Konto-/Server-/Dataset-/Gerätekennung oder Bestandsinhalte übernommen. Kein Schreib-/Recovery-/Updateabnahmenachweis."
+      "notes": "Nutzer bestätigt Zugriff; Screenshot zeigt Version 48 und Listen öffnen. Keine private Konto-/Server-/Dataset-/Gerätekennung oder Bestandsinhalte übernommen. Bestätigte Artikeländerung, Recovery und Update weiterhin offen."
     },
     {
       "alias": "B",
@@ -254,7 +254,14 @@
       "preserved_original_bindings": 4,
       "active_phone_inboxes": 1,
       "first_cycle_gaps": 0,
-      "phone_ui_confirmation_pending": true
+      "phone_ui_confirmation_pending": false
+    },
+    "single_s10_phone_access": {
+      "source": "user_report_and_screenshot",
+      "confirmed_snapshot_version": 48,
+      "access_confirmed_by_user": true,
+      "list_open_button_observed": true,
+      "confirmed_phone_mutation_observed": false
     }
   }
 }

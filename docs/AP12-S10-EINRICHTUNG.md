@@ -204,3 +204,9 @@ Wiederanlauf prüft mindestens dieselbe Dataset-/Ownerbindung, unveränderte alt
 Der Betreiber meldet den [erfolgreichen Fachtest-Workerstart](test-results/ap12-s10-worker-active-2026-11-16.json): Version **48**, `new_phone_binding_published=true`, vier bisherige Bindungen erhalten, genau eine aktive Handy-Inbox. Erste Service-Zeile: `neu=0`, `abgelehnt=0`, `wiederholt=0`, `Lücken=0`, `bereinigt=0`. Dies bestätigt die Veröffentlichung der neuen S10-Bindung im vorhandenen Bestand; es ist noch kein neuer Einkaufs-Schreibtest.
 
 Workerterminal weiter offen lassen. Auf dem S10 die permanente App öffnen und prüfen, dass Version 48 geladen wird, die Meldung zur fehlenden Gerätefreischaltung verschwindet und die Listenübersicht Schreibaktionen freigibt. Erst danach die gezielten S10-Schritte aus AP12 A/B durchführen. S25 bleibt auf Nutzerwunsch vorerst zurückgestellt. Vollständige Parallel-/Recovery-/Update- und negative HTTP-Abnahme bleiben offen.
+
+## Bestätigter Zugriff auf dem S10 – 16.11.2026
+
+Der Nutzer bestätigt Zugriff. Der neue Screenshot zeigt die permanente Beta 0.2.1-beta.1, bestätigten Serverstand **48** und „Listen öffnen“. Damit ist die veröffentlichte Gerätebindung auch auf dem Handy angekommen. [Sitzungsprotokoll](test-results/ap12-device-session-2026-11-16.json). Eine tatsächlich bestätigte Artikeländerung ist noch nicht gemeldet.
+
+Als nächstes in einem vorhandenen Testgeschäft einen Testartikel hinzufügen, die Bestätigung abwarten und nach erneutem Öffnen der App auf Erhalt prüfen. Workerterminal dabei offen lassen. Die vollständigen AP12-Blöcke bleiben offen; S25 bleibt zurückgestellt.
