@@ -206,6 +206,21 @@
       "source": "explicit_operator_request",
       "scope": "all directories of existing Korbiva domain test groupfolder, including foreign inbox/receipt directories",
       "read_required": true
+    },
+    "single_s10_bootstrap_diagnosis": {
+      "source": "operator_report",
+      "passed": false,
+      "failed_stage": "bootstrap",
+      "error_class": "TypeError",
+      "expected_type": "string",
+      "actual_type": "false",
+      "call_functions": [
+        "substr",
+        "OC::initPaths"
+      ],
+      "cloud_writes": 0,
+      "partial_new_targets": {},
+      "state_version": 47
     }
   }
 }

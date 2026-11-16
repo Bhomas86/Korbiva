@@ -17,6 +17,15 @@ use OCP\Server;
 // This file is supplied with php -r, followed by the core source. Python wraps errors.
 function korbivaNative(array $input): array {
     define('OC_CONSOLE', true);
+    // php -r has no file entry point; NC34 initPaths calls realpath/ substr on it.
+    $root = realpath('/var/www/nextcloud');
+    $entryPoint = realpath('/var/www/nextcloud/occ');
+    korbivaRequire(is_string($root) && is_string($entryPoint) && is_file($entryPoint)
+        && dirname($entryPoint) === $root, 'verified-nextcloud-cli-entry-required');
+    $_SERVER['SCRIPT_FILENAME'] = $entryPoint;
+    $_SERVER['SCRIPT_NAME'] = '/occ';
+    $_SERVER['PHP_SELF'] = '/occ';
+    korbivaRequire(chdir($root), 'nextcloud-working-directory-unavailable');
     require_once '/var/www/nextcloud/lib/base.php';
     \OC_App::loadApps(['filesystem']);
     korbivaRequire(Server::get(IConfig::class)->getAppValue('groupfolders', 'installed_version') === '22.0.6',
@@ -69,7 +78,7 @@ function korbivaNative(array $input): array {
             $user = $users->get($uid);
             if ($manager->getFolderPermissionsForUser($user, $folder->id) === 0) { return 0; }
             return $aclFactory->getACLManager($user)->getACLPermissionsForPath(
-                $folder->id, $folder->storageId, $rootPath . '/' . $p
+                $folder->id, $folder->storageId, rtrim($rootPath . '/' . $p, '/')
             );
         },
         'rules_digest' => function (array $excluded) use ($ruleManager, $folder, $rootPath): string {

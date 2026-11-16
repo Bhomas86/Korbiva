@@ -115,3 +115,22 @@ Der Diagnosehelfer verwendet den gespeicherten Einzelgeräteplan und die ursprü
 Falls der TypeError erneut auftritt: Rückgabe von Phase, Fehlerklasse, aufgerufenen Funktionsnamen und beteiligten erwarteten/tatsächlichen Typen, soweit aus der PHP-Typmeldung sicher extrahierbar. Keine vollständige Fehlermeldung mit Pfaden/Argumenten, keine UIDs, Hosts oder Passwörter. Bereits lesbar gewordene Zielzustände werden als Teilbefund erhalten. Private fehlende Admin-Pfade bleiben ausschließlich im lokalen gebundenen Inspektionsbericht; öffentlich nur Zählwerte.
 
 Sieben zusätzliche lokale Fälle prüfen Erhalt der ursprünglichen fehlgeschlagenen Akte, keine Änderung der Original-DB, private/öffentliche Ergebnisgrenzen, Unterbrechung vor Credentialzugriff, echte PHP-Typfehler ohne Argumentleck, die Syntax des kombinierten Adapters und eine tatsächlich ausgeführte lesende PHP-Inspektion mit bereits vorhandenem Teilordner und fehlender Admin-Lesesicht. Die eigentliche Fehlerursache wird erst aus dem tatsächlichen LXC-Diagnosebericht bestimmt; noch keine erfolgreiche Reparatur behaupten.
+
+## Bestätigte Bootstrap-Ursache und kontrollierte Wiederaufnahme
+
+Der [LXC-Diagnosebericht](test-results/ap12-s10-bootstrap-diagnosis-2026-11-16.json) zeigt `TypeError` bereits in `bootstrap`: `substr` → `OC::initPaths`, erwartet string, erhalten false. Nextcloud 34 verwendet [in lib/base.php](https://github.com/nextcloud/server/blob/stable34/lib/base.php) `substr(realpath($_SERVER['SCRIPT_FILENAME'] ?? ''), ...)`. Der mit `php -r` gestartete Helfer lieferte keinen verlässlich auflösbaren Dateieinstieg; insbesondere ist sein geerbtes Benutzer-Arbeitsverzeichnis für www-data nicht als Bootstrapbasis geeignet. Der Fehler trat vor den eigentlichen Ordneroperationen des Diagnoseaufrufs auf; der erste schreibend beauftragte Versuch bleibt bis zur frischen nativen Existenzprüfung konservativ als ungeklärt erhalten.
+
+Korrektur: Vor `require_once lib/base.php` den existierenden, aufgelösten `occ`-Pfad und das zugehörige Nextcloud-Verzeichnis prüfen, `SCRIPT_FILENAME`, `SCRIPT_NAME` und `PHP_SELF` setzen und im Kindprozess in das verifizierte Nextcloud-Verzeichnis wechseln. Keine System-/Nextcloud-Datei wird verändert. Drei echte PHP-Regressionsfälle reproduzieren den fehlenden realpath/string-Vertrag, prüfen die tatsächlich verwendete Adapterpräambel vor dem Bootstrap und den Abbruch bei fehlendem occ.
+
+Für **genau die bekannte fehlgeschlagene Fassung ad046c5** gibt es die kontrollierte Wiederaufnahme:
+
+```bash
+sudo -v
+python3 tools/ap12_single_device_provision.py --resume-bootstrap --apply --use-sudo
+```
+
+Der Aufruf akzeptiert ausschließlich die an denselben privaten Plan und den überprüften alten Quellhash gebundene Akte in Phase `calling-native`. Vor jeglicher lokalen Umbindung und Cloud-Schreibaktion erfolgt mit dem korrigierten Adapter eine neue **lesende native Inspektion**: Original-DB/Sicherung/Cloud identisch, beide Ziele wirklich nicht vorhanden (privilegierte native Sicht), sichere Elternrechte und Admin-Lesesicht in allen vorhandenen Fachtest-Verzeichnissen. Bei Teilordnern, unbekannter alter Fassung, fehlender Lesesicht oder weiteren nativen Fehlern erfolgt kein neuer mkdir-/ACL-Aufruf und die alte Akte bleibt unverändert. Sichere Diagnosefelder weiterer nativer Fehler werden zurückgemeldet.
+
+Erst nach dem Nachweis wird die vollständige alte Akte unter `previous_attempt` und der frische Befund unter `bootstrap_recovery_proof` im lokalen Provisionierungsprotokoll erhalten. Danach wird der neue `calling-native`-Stand **vor** dem ersten Ordneraufruf dauerhaft gespeichert und die oben beschriebene enge Provisionierung ausgeführt. Keine Datei wird gelöscht, keine bestehende Sicherung ersetzt und keine Geräteidentität neu vergeben. Ein weiterer unklarer Fehler derselben neuen Fassung kann nicht nochmals mit diesem Ausnahmepfad blind wiederholt werden.
+
+Sechs zusätzliche Tests prüfen diesen Übergang: Erhalt des alten Nachweises und der DB, unbekannte Quellbindung, tatsächlich vorhandene Teilordner, fehlende Admin-Lesesicht/unsichere Elternrechte, erneute Unterbrechung und datensparsame Fehlerrückgabe. Zusammen mit den drei Bootstrapfällen und den bisherigen Tests sind **43 lokale Prüffälle erfolgreich**. Tatsächliche erfolgreiche Provisionierung auf dem LXC bleibt bis zum neuen Betreiberbericht offen; diese Korrektur allein ist keine Geräte-/ACL-/Schreibabnahme.

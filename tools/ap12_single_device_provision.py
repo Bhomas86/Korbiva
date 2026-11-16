@@ -21,6 +21,9 @@ from tools import nextcloud_acl_audit as policy
 from worker import engine
 
 NATIVE_FILES = ('tools/nextcloud_single_device_core.php', 'tools/nextcloud_single_device.php')
+# Reviewed native/driver bytes of the first attempt (ad046c5); only this failed
+# source is eligible for empty-target bootstrap recovery, never arbitrary plans.
+FAILED_BOOTSTRAP_SOURCE_HASH = 'b86d669dca8d9209e182e3cb207ae4c6a9bedf9a7e80ead742f576868281cd9b'
 
 
 def native_call(payload, runner=subprocess.run):
@@ -111,7 +114,9 @@ def verify_remote(client, plan, baseline, folder_id):
     prep.require(all(not client.dav.list_operations(d) for d in visible), 'cloud-inbox-not-empty-do-not-reset')
 
 
-def run(directory, apply=False, use_sudo=False, factory=None, native=None, checker=None, remote_check=None):
+def run(directory, apply=False, use_sudo=False, factory=None, native=None, checker=None, remote_check=None,
+        resume_bootstrap=False, inspector=None):
+    prep.require(not resume_bootstrap or apply, 'bootstrap-resume-requires-apply')
     directory, original, plan, cfg = cloud.load_plan(directory)
     _, report = prep.private_json(directory / 'cloud-check/run.json')
     prep.require(report.get('plan_binding') == prep.digest(prep.json_bytes(plan))
@@ -127,9 +132,14 @@ def run(directory, apply=False, use_sudo=False, factory=None, native=None, check
     binding = prep.digest(prep.json_bytes([plan, folder_id, source_hash]))
     with probe.Ledger(directory / 'provision') as ledger, cloud.baseline_guard(plan, cfg) as db:
         prior = ledger.load()
-        prep.require(prior is None or prior.get('binding') == binding, 'provision-code-or-plan-changed')
-        if apply and prior is not None:
-            prep.require(prior.get('phase') in ('provisioned', 'verified'), 'incomplete-provisioning-requires-inspection')
+        if resume_bootstrap:
+            old_binding = prep.digest(prep.json_bytes([plan, folder_id, FAILED_BOOTSTRAP_SOURCE_HASH]))
+            prep.require(prior is not None and prior.get('binding') == old_binding
+                         and prior.get('phase') == 'calling-native', 'reviewed-bootstrap-failure-required')
+        else:
+            prep.require(prior is None or prior.get('binding') == binding, 'provision-code-or-plan-changed')
+            if apply and prior is not None:
+                prep.require(prior.get('phase') in ('provisioned', 'verified'), 'incomplete-provisioning-requires-inspection')
         selected = copy.deepcopy(original); selected['config'] = cfg
         client = factory(selected) if factory else credential.worker_client(selected, use_sudo, credential.source_path())
         prep.require(client.uid == worker, 'worker-ocs-identity-mismatch')
@@ -140,8 +150,30 @@ def run(directory, apply=False, use_sudo=False, factory=None, native=None, check
                        device=next(iter(plan['proposed_phone'])), owner=owner, worker=worker, admin=admin,
                        users=users, expected_projection=baseline,
                        completed_ids=prior.get('native', {}).get('directory_ids', {}) if prior else {})
-        if apply and prior is None:
-            ledger.save(dict(binding=binding, phase='calling-native'))  # Durable BEFORE any mkdir/ACL write.
+        history = {k: prior[k] for k in ('previous_attempt', 'bootstrap_recovery_proof')
+                   if prior is not None and k in prior}
+        if resume_bootstrap:
+            from tools import ap12_single_device_diagnose as diagnosis
+            proof = (inspector or diagnosis.call_native)(dict(payload, apply=False))
+            if proof.get('passed') is not True:
+                public = {k: proof[k] for k in ('error_class', 'failed_stage', 'native_line', 'call_functions',
+                          'expected_type', 'actual_type', 'partial_new_targets') if k in proof}
+                raise prep.PreparationError('bootstrap-inspection-not-confirmed', diagnosis=public)
+            targets = proof.get('new_targets', {})
+            prep.require(proof.get('passed') is True and proof.get('cloud_writes') == 0
+                         and set(targets) == {'inbox', 'receipts'}
+                         and all(row.get('exists') is False for row in targets.values()),
+                         'fresh-native-proof-of-absent-targets-required')
+            prep.require(proof.get('unsafe_parent_permission_rows') == 0
+                         and proof.get('admin_all_directories_readable') is True
+                         and proof.get('admin_directories_missing_read') == 0
+                         and type(proof.get('admin_directories_checked')) is int
+                         and 0 < proof['admin_directories_checked'] <= 512,
+                         'safe-parents-and-admin-read-required')
+            validate(client, plan, baseline, folder_id)
+            history = dict(previous_attempt=prior, bootstrap_recovery_proof=proof)
+        if apply and (prior is None or resume_bootstrap):
+            ledger.save(dict(binding=binding, phase='calling-native', **history))  # Before any mkdir/ACL write.
         outcome = (native or native_call)(payload)
         prep.require(outcome.get('passed') is True, 'native-provision-not-confirmed')
         if not apply:
@@ -152,7 +184,7 @@ def run(directory, apply=False, use_sudo=False, factory=None, native=None, check
         ids = outcome.get('directory_ids', {})
         prep.require(set(ids) == {'inbox', 'receipts'} and all(type(v) is int and v > 0 for v in ids.values())
                      and ids['inbox'] != ids['receipts'], 'native-directory-ids-not-confirmed')
-        saved = dict(binding=binding, phase='provisioned', native=outcome)
+        saved = dict(binding=binding, phase='provisioned', native=outcome, **history)
         ledger.save(saved)
         checks = (checker or effective_checks)(original, plan, folder_id)
         prep.require(bool(checks), 'effective-acl-checks-required')
@@ -179,13 +211,15 @@ def main(argv=None):
     p.add_argument('--plan', default='~/.local/state/korbiva/ap12-s10-preparation-01')
     p.add_argument('--apply', action='store_true')
     p.add_argument('--use-sudo', action='store_true')
+    p.add_argument('--resume-bootstrap', action='store_true', help='Only reviewed failed source; fresh read-only proof, archive old attempt')
     args = p.parse_args(argv)
-    try: result = run(args.plan, args.apply, args.use_sudo)
+    try: result = run(args.plan, args.apply, args.use_sudo, resume_bootstrap=args.resume_bootstrap)
     except (Exception, KeyboardInterrupt) as exc:
         result = dict(test='ap12-single-device-provision', passed=False,
                       error_code=str(exc) if isinstance(exc, (prep.PreparationError, probe.ProbeError)) else type(exc).__name__,
                       cloud_changes_possible=args.apply, deployment_performed=False, phone_acl_verified=False,
                       app_write_ready=False)
+        if isinstance(exc, prep.PreparationError): result.update(exc.details)
         if isinstance(exc, probe.DiagnosticFailure): result.update(failed_stage=exc.stage, error_code=exc.error_code)
     print(json.dumps(result, ensure_ascii=False, indent=2))
     return 0 if result['passed'] else 2
