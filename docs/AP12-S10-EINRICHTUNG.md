@@ -71,3 +71,28 @@ python3 -m unittest discover -s tools/tests -p 'test_ap12_single_device.py' -v
 Keine echten Konten, privaten Hosts oder echten Gerätekennungen in Tests. Keine neuen vollständigen Actions für Zwischenstände.
 
 Der Cloud-Helfer ist zusätzlich mit neun Fällen geprüft: passende/abweichende Snapshots, sichtbare/fehlende neue Ordner, offene alte Aufträge, unbekannte Ordner, geänderte Original-DB vor Credentialzugriff, geänderte Sicherung/Konfiguration, während der Prüfung geänderter Snapshot sowie 403 und inkonsistente/gefälschte Ordnerantworten. Zusammen 16 lokale Fälle für beide Einzelgerätehelfer. Diese Tests verwenden ausschließlich künstliches DAV, keine echten Cloud-Nachweise.
+
+## 3. Genau zwei S10-Ordner mit nativer Groupfolders-Schnittstelle
+
+Der Betreiber hat die installierte Version **22.0.6** bestätigt. Der Helfer verwendet genau deren [MountProvider](https://github.com/nextcloud/groupfolders/blob/v22.0.6/lib/Mount/MountProvider.php), [FolderManager](https://github.com/nextcloud/groupfolders/blob/v22.0.6/lib/Folder/FolderManager.php) und [ACL-RuleManager](https://github.com/nextcloud/groupfolders/blob/v22.0.6/lib/ACL/RuleManager.php). Der vollständige Operator-Mount entspricht der Vorgehensweise des offiziellen [ACL-Kommandos](https://github.com/nextcloud/groupfolders/blob/v22.0.6/lib/Command/ACL.php). Keine Rohdateisystem-/SQL-Manipulation, kein Öffnen von Containerrechten.
+
+Zunächst den Paket-Worktree ohne Reset fortschreiben. Danach im gleichen Linux-Konto:
+
+```bash
+sudo -v
+python3 tools/ap12_single_device_provision.py --apply --use-sudo
+```
+
+Ohne `--apply` ist der Helfer eine lesende Vorschau. Mit `--apply` erfolgen tatsächliche Änderungen ausschließlich an `inbox/<neues-S10>` und `receipts/<neues-S10>` im über DAV verifizierten Gruppenordner. Ziel-ID, Mount, UID und Gerätekennung stammen aus dem gebundenen privaten Plan; keine neuen Eingaben und keine geratenen Konto-/Serverwerte. Die native Codeübergabe erfolgt auf der Befehlszeile ohne private Daten, diese ausschließlich über stdin. Die PHP-Ausgabe enthält keine Passwortwerte. Der vorhandene Workerzugang wird lediglich für lesende OCS-/DAV-Prüfungen im Speicher wiederverwendet.
+
+Vor dem ersten mkdir: ursprüngliche DB/Plan/Code/Sicherung prüfen, bestehende Labor-/Client-/Writer-Locks halten, vollständigen Cloud-Snapshot und leere bekannte Inboxes erneut prüfen. Native Prüfung verlangt exakt Groupfolders 22.0.6, passende Gruppenordner-ID/Mount, existierende Konten, vorhandene Elternordner und ausschließlich Lese-/keine Rechte auf Elternordnern für bekannte Beteiligte. Ein nicht durch diesen Plan als erfolgreich angelegt nachgewiesener bereits vorhandener Zielordner führt zum Abbruch. Fehlende oder unklare native Schnittstellen führen zu einem Fehlerbericht; keine automatische Ersatzmethode.
+
+Wirkung: genau die zwei leeren neuen Geräteordner über den nativen Storage anlegen, ihre neuen Cacheeinträge gezielt scannen, auf diesen beiden Ordnern volle Vererbungsmaske setzen. Bestehende Gruppen-/Team-Zuordnungen erhalten dort explizit keine Rechte; individuelle Regeln erlauben dem S10-Konto Read/Create in seiner Inbox und Read bei Receipts, dem Worker Read/Delete in der Inbox sowie Read/Create bei Receipts. Andere historische Konten erhalten dort keine Rechte, ausgenommen die vorhandene dokumentierte reine Lesesicht des ACL-Verwalters, falls dieser vom neuen Handy-Konto verschieden ist. Keine Änderung bestehender Geräte-/State-/Containerregeln.
+
+Die native Prüfung vergleicht vor/nach alle übrigen ACL-Regeln, übrige Inbox-/Receipt-Verzeichniseinträge und den vollständigen Snapshot. Danach prüft der Python-Helfer die effektiven Rechte zusätzlich durch getrennte lesende `occ groupfolders:permissions --test`-Aufrufe, erneut den Cloud-Bestand und beide neuen Ordner mit dem Workerzugang. Die Zahl der Prüfziele hängt von den unterschiedlichen historischen Konten ab. `phone_acl_verified=true` ist weiterhin nur ein Metadatenbeleg; echte negative HTTP-Proben sind nicht enthalten.
+
+Die Original-SQLite bleibt lesend geöffnet. Kein Owner/ACK/Journal wird verändert, kein Worker gestartet und der getrennte Dienst nicht angefasst. Deshalb bleibt auch nach erfolgreicher Ordneranlage `app_write_ready=false`; die App bleibt bis zur expliziten Veröffentlichung ihrer Bindung lesend.
+
+Wiederanlauf: Vor dem ersten nativen Aufruf wird `provision/run.json` dauerhaft gespeichert. Ein vollständig erfolgreiches Provisionieren wird an Code, Plan und exakte neue Datei-IDs gebunden. Eine Wiederholung prüft diese IDs, Leere und Rechte, überschreibt aber keine Regeln erneut. Bei Unterbrechung mit unklarem Ergebnis vor dem gespeicherten nativen Erfolg stoppt ein erneuter Apply-Aufruf mit `incomplete-provisioning-requires-inspection`. Dann gezielt diagnostizieren; keine Lock-/Protokolldatei löschen, keine vorhandenen Ordner übernehmen und keine automatische Bereinigung.
+
+Lokale Prüfung dieses Standes: **27 erfolgreiche Python-Unittest-Fälle** für Vorbereitung, Cloud-Abgleich und Provisionierungssteuerung. Darin wurde der echte PHP-Kern mit **zehn Szenarien** ausgeführt; diese zehn sind Bestandteil des einen PHP-Kerntestfalls, nicht zusätzlich zur Gesamtzahl gezählt. Ein weiterer Fall prüft die Syntax des tatsächlich kombinierten nativen Adapters. PHP läuft hierfür temporär im Benutzerverzeichnis, keine Installation auf dem LXC verlangt. Native Nextcloud-/Groupfolders-Integration wird erst durch den tatsächlichen Betreiberlauf nachgewiesen; lokale Adaptertests verwenden künstliche Schnittstellen.

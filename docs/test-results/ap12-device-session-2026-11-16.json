@@ -187,6 +187,10 @@
       "new_folders_ready": false,
       "phone_acl_verified": false,
       "deployment_performed": false
+    },
+    "installed_groupfolders_version": {
+      "value": "22.0.6",
+      "source": "operator_occ_output"
     }
   }
 }
