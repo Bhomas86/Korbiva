@@ -422,7 +422,7 @@
     "version_name": "0.2.1-beta.4",
     "version_code": 1004,
     "pull_request": 23,
-    "status": "s10_old_shopping_start_confirmed_further_retests_pending",
+    "status": "s10_shopping_retest_blocked_phone_offline_at95_worker96",
     "device_retest_performed": false,
     "code_commit": "916558d7d46e23da03298f0cce26b97c6dd18db3",
     "android_tests": 124,
@@ -443,5 +443,36 @@
     "server_version": 93,
     "two_device_test_performed": false,
     "purchase_undo_cart_finish_restore_retested": false
+  },
+  "latest_beta4_shopping_confirmation_block": {
+    "source": "operator_worker_log_and_screenshots",
+    "version_name": "0.2.1-beta.4",
+    "worker_cycles": [
+      {
+        "state_version": 95,
+        "applied": 0,
+        "rejected": 0,
+        "duplicates": 0,
+        "gaps": 0,
+        "cleaned": 0
+      },
+      {
+        "state_version": 96,
+        "applied": 1,
+        "rejected": 0,
+        "duplicates": 0,
+        "gaps": 0,
+        "cleaned": 1
+      }
+    ],
+    "phone_cached_version": 95,
+    "phone_offline_read_only_observed": true,
+    "prior_phone_pending_count": 1,
+    "operation_type": "not_established_could_include_presence",
+    "purchase_applied_not_proven": true,
+    "exact_phone_error_text": "requested_pending",
+    "worker_restart_requested_again": false,
+    "app_data_reset_performed": false,
+    "buy_undo_cart_test_passed": false
   }
 }
