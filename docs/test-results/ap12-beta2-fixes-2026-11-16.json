@@ -39,11 +39,36 @@
     "gradle_version": "8.13"
   },
   "github_package_check": {
-    "status": "pending",
-    "reason": "Execute actual Room restart and Compose touch regression tests unavailable locally"
+    "status": "passed",
+    "code_commit": "52d546434cccdda696d257b47857285dfbff472c",
+    "workflow_url": "https://github.com/Bhomas86/Korbiva/actions/runs/43863823657",
+    "job_id": 133287148047,
+    "android_tests": 89,
+    "actual_room_tests": 22,
+    "compose_touch_tests": 4,
+    "room_and_compose_failures": 0,
+    "room_and_compose_errors": 0,
+    "room_and_compose_skipped": 0,
+    "lint_passed": true,
+    "review_apk_build_passed": true,
+    "review_apk_signature_verified": true,
+    "verification_scope": "GitHub runner full tests, explicit suite execution checks, lint and review APK; no beta2 physical-phone test"
   },
   "permanent_beta2_release_published": false,
   "beta2_real_phone_retest_performed": false,
   "worker_source_changed": false,
-  "production_approved": false
+  "production_approved": false,
+  "additional_ci": {
+    "worker": {
+      "workflow_url": "https://github.com/Bhomas86/Korbiva/actions/runs/43863823545",
+      "passed": true,
+      "worker_tests": 126,
+      "tool_tests": 271,
+      "tool_skipped": 8
+    },
+    "contract": {
+      "workflow_url": "https://github.com/Bhomas86/Korbiva/actions/runs/43863823478",
+      "passed": true
+    }
+  }
 }

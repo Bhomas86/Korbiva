@@ -1,6 +1,6 @@
 # AP12 – Beta 0.2.1-beta.2 / Code 1002
 
-Vorbereitete Folgeversion für die beiden S10-Befunde aus Beta 1. Noch nicht veröffentlicht; maßgeblich sind [Projektstatus](../PROJEKTSTATUS.md) und [Prüfprotokoll](../test-results/ap12-beta2-fixes-2026-11-16.json).
+Vorbereitete Folgeversion für die beiden S10-Befunde aus Beta 1. Automatisierte Paketprüfung erfolgreich: 89 Android-Tests einschließlich 22 Room- und vier Compose-Gestentests, Lint und Review-APK. Noch nicht permanent veröffentlicht; maßgeblich sind [Projektstatus](../PROJEKTSTATUS.md) und [Prüfprotokoll](../test-results/ap12-beta2-fixes-2026-11-16.json).
 
 ## Änderungen
 
