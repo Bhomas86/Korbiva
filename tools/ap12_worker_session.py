@@ -78,6 +78,19 @@ def result(**fields):
                 boot_autostart_configured=False, auto_restart_configured=False, **fields)
 
 
+def first_cycle(directory, offset):
+    if type(offset) is not int or offset < 0:
+        return None
+    fd = os.open(Path(directory).expanduser() / 'worker.log', os.O_RDONLY | os.O_NOFOLLOW)
+    with os.fdopen(fd, 'rb') as stream:
+        info = os.fstat(stream.fileno())
+        if not stat.S_ISREG(info.st_mode) or info.st_uid != os.getuid() or info.st_size < offset:
+            raise ValueError('unsafe-or-truncated-log-file')
+        stream.seek(offset)
+        match = CYCLE.search(stream.read(262144).decode('utf-8', errors='replace'))
+    return dict(zip(('version', 'applied', 'rejected', 'duplicates', 'gaps', 'cleaned'), map(int, match.groups()))) if match else None
+
+
 def start(directory, command, cwd, *, find_existing=lambda: None, wait_ready=30):
     for pid, process in list(_CHILDREN.items()):
         if process.poll() is not None:
@@ -85,7 +98,8 @@ def start(directory, command, cwd, *, find_existing=lambda: None, wait_ready=30)
     with Ledger(directory) as ledger:
         record = ledger.load()
         if running(record):
-            return result(started=False, already_running=True, detached=True, pid=record['pid'])
+            return result(started=False, already_running=True, detached=True, pid=record['pid'],
+                          worker_ready=first_cycle(directory, record.get('log_offset')) is not None)
         found = find_existing()
         if found is not None:
             return result(started=False, already_running=True, detached=False, pid=found,
@@ -113,14 +127,12 @@ def start(directory, command, cwd, *, find_existing=lambda: None, wait_ready=30)
         if record is None:
             return result(started=False, worker_ready=False, reason='worker-exited-see-private-log')
         record['schema'] = 1
+        record['log_offset'] = offset
         ledger.save(record)
         deadline = time.monotonic() + wait_ready
         while True:
-            with log.open('rb') as stream:
-                stream.seek(offset)
-                match = CYCLE.search(stream.read(262144).decode('utf-8', errors='replace'))
-            if match:
-                cycle = dict(zip(('version', 'applied', 'rejected', 'duplicates', 'gaps', 'cleaned'), map(int, match.groups())))
+            cycle = first_cycle(directory, offset)
+            if cycle:
                 return result(started=True, detached=True, worker_ready=True, pid=child.pid, first_cycle=cycle,
                               log_private=True, app_write_ready=False)
             if child.poll() is not None:
@@ -134,7 +146,10 @@ def start(directory, command, cwd, *, find_existing=lambda: None, wait_ready=30)
 def status(directory):
     path = Path(directory).expanduser() / 'run.json'
     record = prep.private_json(path)[1] if path.exists() or path.is_symlink() else None
-    return result(running=running(record), pid=record.get('pid') if record else None)
+    active = running(record)
+    cycle = first_cycle(directory, record.get('log_offset')) if active else None
+    return result(running=active, pid=record.get('pid') if record else None,
+                  worker_ready=active and cycle is not None, first_cycle=cycle, app_write_ready=False)
 
 
 def stop(directory):

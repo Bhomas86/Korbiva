@@ -16,10 +16,10 @@
   "room_flow_scenarios": 21,
   "room_factory_scenarios": 1,
   "full_ui_scenarios": 3,
-  "native_execution_status": "corrected_test_timing_and_added_quantity_race_pending_ci_recheck",
+  "native_execution_status": "passed_ci",
   "local_native_runtime_download": "HTTP403_on_Maven_GCP_redirect",
   "room_test_sources_compile": true,
-  "terminal_session_process_tests": 8,
+  "terminal_session_process_tests": 9,
   "terminal_session_process_tests_passed": true,
   "worker_bound_sources_identical_to_base": true,
   "worker_bound_source_file_count": 21,
@@ -30,24 +30,26 @@
   "local_lint_passed": true,
   "local_worker_tests": 126,
   "local_worker_tests_passed": true,
-  "local_tool_tests": 279,
+  "local_tool_tests": 280,
   "local_tool_tests_passed": true,
   "local_tool_tests_optional_skipped": 8,
   "local_existing_apk_identical_to_beta5_review": true,
   "pull_request": 25,
   "ci": {
     "worker_tools": {
-      "run_id": 43968424096,
-      "job_id": 133653853956,
+      "run_id": 43970548229,
+      "job_id": 133661256981,
       "status": "passed",
       "worker_tests": 126,
       "tool_tests": 279,
-      "optional_tool_skips": 8
+      "optional_tool_skips": 8,
+      "code_commit": "0b91a324e0a3a32060e50e02c1c52668f4dac0df"
     },
     "contract": {
-      "run_id": 43968424302,
-      "job_id": 133653852825,
-      "status": "passed"
+      "run_id": 43970548248,
+      "job_id": 133661256786,
+      "status": "passed",
+      "code_commit": "0b91a324e0a3a32060e50e02c1c52668f4dac0df"
     },
     "android_initial_attempt": {
       "run_id": 43968424106,
@@ -58,7 +60,38 @@
       "failed_case": "ShoppingFlowRoomAuditTest.foreignPurchaseDuringUndo",
       "finding": "Test requested refresh while previous native Room poll was still busy, so no new refresh was requested. Test now waits for that poll before refreshing and explicitly asserts observed foreign version before the undo deadline. Purchase/queue assertions retained.",
       "new_compose_tests_passed": 3
+    },
+    "android": {
+      "run_id": 43970548154,
+      "job_id": 133661257051,
+      "status": "passed",
+      "code_commit": "0b91a324e0a3a32060e50e02c1c52668f4dac0df",
+      "tests": 179,
+      "lint_passed": true,
+      "critical_suites": {
+        "ShoppingFlowAuditTest": 21,
+        "ShoppingFlowRoomAuditTest": 22,
+        "ShoppingScreenAuditTest": 3
+      },
+      "critical_suite_failures_errors_skips": 0,
+      "no_installable_apk_check_passed": true,
+      "all_apk_build_package_upload_steps_skipped": true,
+      "artifact_names": [
+        "ap11-checks-43970548154"
+      ],
+      "artifact_id": 14279580077,
+      "artifact_digest": "sha256:b11fb6a0d103c1563b5cfce9208c2b031cfe49d8dd8467665fa1b323e42abbb9",
+      "independent_local_artifact_zip_read": false,
+      "local_artifact_download_block": "HTTP403_proxy_tunnel"
     }
   },
-  "initial_code_commit": "4dd859b1870a7ba818e0424fa8040f1c9dcb77c6"
+  "initial_code_commit": "4dd859b1870a7ba818e0424fa8040f1c9dcb77c6",
+  "session_status_followup": "Read-only status can prove delayed startup from the recorded new-run log offset; locally tested after the Android CI source, no Android or bound worker files changed.",
+  "session_status_local_followup_sha256": {
+    "tools/ap12_worker_session.py": "47c2b7c1b1343e05b7643346e3108bea8d5525d8bed789f20993bc44b58c9a66",
+    "tools/tests/test_ap12_worker_session.py": "fdca2d2d26262e187965b439bcf99843f6c79855d424ec8665a097c90eff2beb"
+  },
+  "android_code_commit": "0b91a324e0a3a32060e50e02c1c52668f4dac0df",
+  "android_tree_identical_to_tested_commit": true,
+  "latest_followup_scope": "Only standalone test-worker session readiness, its tests and documentation changed after the Android CI source; full current 280 tool tests passed locally, CI worker/tools 279 belongs to its recorded earlier code commit."
 }

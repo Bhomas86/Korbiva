@@ -93,6 +93,20 @@ class TerminalSessionTests(unittest.TestCase):
         self.assertFalse(result['worker_ready']); self.assertTrue(result['started'])
         self.assertIn('version=999', log.read_text())
 
+    def test_read_only_status_confirms_slow_preflight_without_restarting(self):
+        command = [sys.executable, '-u', '-c', "import time; time.sleep(.2); "
+                   "print('KORBIVA version=124 neu=0 abgelehnt=0 wiederholt=0 Lücken=0 bereinigt=0',flush=True); time.sleep(60)"]
+        started = self.start(command=command, wait_ready=.01)
+        self.assertFalse(started['worker_ready'])
+        self.assertFalse(session.status(self.directory)['worker_ready'])
+        deadline = time.monotonic() + 3
+        while not session.status(self.directory)['worker_ready'] and time.monotonic() < deadline:
+            time.sleep(.02)
+        current = session.status(self.directory)
+        self.assertTrue(current['worker_ready']); self.assertEqual(started['pid'], current['pid'])
+        self.assertEqual(current['first_cycle']['version'], 124)
+        self.assertFalse(current['app_write_ready'])
+
     def test_process_detection_is_bound_to_exact_checkout_script(self):
         script = Path(self.temp.name) / 'ap12_single_device_worker.py'
         script.write_text('import time; time.sleep(60)')

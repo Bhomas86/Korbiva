@@ -257,7 +257,7 @@ sudo -v &&
 python3 tools/ap12_worker_session.py start --enable-writes --use-sudo
 ```
 
-Das Terminal bis `worker_ready: true` geöffnet lassen: Der erste neue KORBIVA-Zyklus bestätigt den erfolgreichen privilegierten Preflight. Der Helfer erhält den bestehenden Worker über einen SSH-Hangup und schreibt sein Protokoll privat nach `~/.local/state/korbiva/ap12-s10-terminal/worker.log`. Meldet er `preflight-still-running-keep-terminal-open`, das Terminal weiter offen lassen; keine zweite Instanz starten. Bei `worker-exited-see-private-log` den Fehler aus diesem lokalen Protokoll prüfen. Keine Passwörter oder Token weitergeben. Ein schon laufender Vordergrundworker wird unverändert erhalten; in diesem Fall dessen Terminal weiterhin offen lassen.
+Das Terminal bis `worker_ready: true` geöffnet lassen: Der erste neue KORBIVA-Zyklus bestätigt den erfolgreichen privilegierten Preflight. Der Helfer erhält den bestehenden Worker über einen SSH-Hangup und schreibt sein Protokoll privat nach `~/.local/state/korbiva/ap12-s10-terminal/worker.log`. Meldet er `preflight-still-running-keep-terminal-open`, das Terminal weiter offen lassen und mit `python3 tools/ap12_worker_session.py status` lesend nachprüfen, bis `running: true` und `worker_ready: true` gemeldet werden; keine zweite Instanz starten. Bei `worker-exited-see-private-log` den Fehler aus diesem lokalen Protokoll prüfen. Keine Passwörter oder Token weitergeben. Ein schon laufender Vordergrundworker wird unverändert erhalten; in diesem Fall dessen Terminal weiterhin offen lassen.
 
 Lesender Status und gezielter Stop ausschließlich des vom Helfer verwalteten Prozesses:
 

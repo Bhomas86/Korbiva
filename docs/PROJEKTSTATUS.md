@@ -2,9 +2,9 @@
 
 ## Verbindliche Fortsetzung
 
-Der Nutzer verlangt vor einer weiteren APK die **interne Gesamtprüfung des Einkaufsablaufs**. Nach bestätigtem lokalem Undo hängt ein Kauf nach Ablauf der Frist wieder. Die aktuelle lesende Prozessausgabe enthält nur den getrennten alten Dienst, keinen S10-Worker. Der Grund des wiederholten Workerendes ist nicht nachgewiesen. [PR #25](https://github.com/Bhomas86/Korbiva/pull/25) sammelt Gesamtprüfung, drei zusätzliche App-Korrekturen und einen kontrollierten Sitzungshalter mit privatem Log. **Beta 6 / Code 1006 ist nur vorbereitet; keine neue APK und kein Release.**
+Der Nutzer verlangt vor einer weiteren APK die **interne Gesamtprüfung des Einkaufsablaufs**. Nach bestätigtem lokalem Undo hängt ein Kauf nach Ablauf der Frist wieder. Die aktuelle lesende Prozessausgabe enthält nur den getrennten alten Dienst, keinen S10-Worker. Der Grund des wiederholten Workerendes ist nicht nachgewiesen. [PR #25](https://github.com/Bhomas86/Korbiva/pull/25) enthält die geprüfte Gesamtprüfung, drei zusätzliche App-Korrekturen und einen kontrollierten Sitzungshalter mit privatem Log. **Beta 6 / Code 1006 ist nur vorbereitet; keine neue APK und kein Release.**
 
-[Prüfmatrix](tests/AP12-EINKAUF-GESAMTPRUEFUNG.md), [strukturierter Prüfbericht](test-results/ap12-shopping-flow-audit-2026-11-16.json), [Sitzungsprotokoll](test-results/ap12-device-session-2026-11-16.json). Lokal 109 JVM-Tests, Lint, 126 Worker- und 279 Werkzeugtests erfolgreich (acht optionale Werkzeugfälle übersprungen). Die neuen 21 Einkaufsdurchläufe laufen zusätzlich mit Native Room; drei Compose-Fälle betätigen die echten Einkaufsdialoge. Diese Runner-Ausführung bleibt bis zum tatsächlichen Ergebnis offen. PR-Paketprüfung erstellt ausdrücklich keine APK.
+[Prüfmatrix](tests/AP12-EINKAUF-GESAMTPRUEFUNG.md), [strukturierter Prüfbericht](test-results/ap12-shopping-flow-audit-2026-11-16.json), [Sitzungsprotokoll](test-results/ap12-device-session-2026-11-16.json). Lokal 109 JVM-Tests, Lint, 126 Worker- und 280 Werkzeugtests erfolgreich (acht optionale Werkzeugfälle übersprungen). Die neuen 21 Einkaufsdurchläufe laufen zusätzlich mit Native Room; drei Compose-Fälle betätigen die echten Einkaufsdialoge. [Runner-Lauf 43970548154](https://github.com/Bhomas86/Korbiva/actions/runs/43970548154) erfolgreich: 179 Android-Tests und Lint, darunter sämtliche 21 neuen Durchläufe zusätzlich mit Native Room sowie drei neue echte Compose-Bedienfälle. Keine APK erzeugt. PR-Paketprüfung erstellt ausdrücklich keine APK.
 
 ## Implementierung und Integration
 
@@ -33,7 +33,7 @@ Die jüngste Undo-Rückmeldung stammt aus dem Beta-5-Nachtestkontext; die instal
 
 ## Nächste Schritte
 
-1. Internes Paket #25 einschließlich echter Native-Room- und Compose-Ausführung abschließen und Nachweise erfassen, bevor ein weiterer APK-Build erwogen wird.
+1. Interne Gesamtprüfung #25 ist erfolgreich abgeschlossen und nachgewiesen. Ein weiterer APK-Build bleibt ein separater nächster Schritt; dieser Prüflauf hat keine APK erstellt.
 2. Den unveränderten gebundenen S10-Testworker mit dem geprüften Sitzungshalter und privatem Log wiederaufnehmen; erster Bereitschaftszyklus und tatsächlicher Serverfortschritt müssen vom Betreiber bestätigt werden. Kein zweiter Writer, kein neuer Plan, kein Datenreset.
 3. Danach nur fehlende/betroffene S10-Fälle aus [AP12 A–F](AP12-GERAETEDURCHLAUF.md) begleiten: bestätigter Wagen, Abschluss/Restore, schnelle Katalog-/Mengenfolgeeingaben und erforderliche Recovery-/Updatefälle.
 4. Offene Betriebsnachweise T10–14 soweit betroffen, externes Backup/Restore sowie Monitoring/Retention nachführen. Produktionsumschaltung, Boot-Autostart oder Bereinigung werden durch keinen Merge freigegeben.
