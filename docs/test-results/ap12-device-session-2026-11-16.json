@@ -365,6 +365,22 @@
       "removal_undo_visible": true,
       "row_still_visible_after_undo_until_server_confirmation": true,
       "beta3_retest_performed": false
+    },
+    "single_s10_beta4_update": {
+      "source": "operator_report_and_screenshots",
+      "version_name": "0.2.1-beta.4",
+      "update_confirmed": true,
+      "list_retention_confirmed": true,
+      "snapshot_version": 92,
+      "unconfirmed_requests": 1,
+      "pending_operation_type": "unknown",
+      "phone_outbox_inspected": false,
+      "worker_process_evidence": "operator_pgrep_only_separate_legacy_service_no_s10_worker",
+      "current_s10_worker_active": false,
+      "restart_instructed": true,
+      "restart_confirmed": false,
+      "previous_exit_reason": "not_established",
+      "app_data_reset_performed": false
     }
   },
   "verification_scope": "Operator-guided S10 tests: light/dark and ordinary update reported successful, known A/B failures, C blocked, D partial, E server tests reported. No complete two-device acceptance or invented per-case HTTP/pending-update proof.",
@@ -397,13 +413,18 @@
     "version_name": "0.2.1-beta.4",
     "version_code": 1004,
     "pull_request": 23,
-    "status": "permanent_release_passed_waiting_for_s10_update_and_retest",
+    "status": "s10_update_and_list_retention_confirmed_worker_restart_pending",
     "device_retest_performed": false,
     "code_commit": "916558d7d46e23da03298f0cce26b97c6dd18db3",
     "android_tests": 124,
     "android_ci_run_id": 43915082488,
     "release_url": "https://github.com/Bhomas86/Korbiva/releases/tag/android-0.2.1-beta.4",
     "release_run_id": 43935313460,
-    "apk_sha256": "b7589a1662531f7b047ade9b397f701373167488086f9bfe3c8a15468e1b6f9d"
+    "apk_sha256": "b7589a1662531f7b047ade9b397f701373167488086f9bfe3c8a15468e1b6f9d",
+    "phone_update_confirmed": true,
+    "list_retention_confirmed": true,
+    "version_name_observed": "0.2.1-beta.4",
+    "confirmed_snapshot_version_observed": 92,
+    "unconfirmed_requests_observed": 1
   }
 }

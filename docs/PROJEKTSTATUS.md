@@ -43,3 +43,7 @@ AP11/AP12-Basis und Beta-2-Korrekturen sind über PR #18–20 integriert und gep
 ## Dokumentationsrangfolge
 
 Dieser Status und die aktuellen Nachweise in [AP12-Abnahme](AP12-ABNAHME.md) beschreiben die Fortsetzung. Ältere Integrations-/Planungsberichte und Testprotokolle behalten ihren datierten Umfang. Aus historischen Formulierungen wie „noch implementieren“, „kein Merge“ oder „Schlüssel noch erzeugen“ keinen erneuten Arbeitsauftrag ableiten.
+
+## Jüngste S10-Rückmeldung zu Beta 4
+
+Update und Listenerhalt bestätigt; Screenshot zeigt Beta 4 und bestätigte Version 92. Ein Auftrag unbestätigt. Lesender Prozessbefund des Betreibers: nur getrennter alter Dienst, S10-Vordergrund-Worker nicht aktiv. Gebundenen Wiederanlauf angeleitet; dessen Ergebnis und A/B/C-Nachtest stehen aus. [Sitzungsprotokoll](test-results/ap12-device-session-2026-11-16.json).

@@ -236,3 +236,9 @@ Der getrennte alte Dienst allein bedient den S10-Fachtest nicht. Laufende Instan
 Betreiber meldet wieder laufende Verarbeitung bis **Version 88**: in den gezeigten 15 Zyklen 23 angewandte und bereinigte Aufträge, keine Ablehnung/Wiederholung/Lücke, Gruppengröße höchstens drei. Für ungefähr acht sehr schnelle Positionen berichtet er rund 20 Sekunden bis zur letzten, rund neun Sekunden bis zur ersten Bestätigung. Außerdem erscheint eine entfernte Zeile nach der Undo-Frist bis zur Serverbestätigung erneut. Ursache des vorherigen Prozessendes bleibt unbekannt.
 
 Die weiteren Android-Korrekturen werden als [Beta 3](releases/AP12-BETA3.md) im bestehenden PR #21 gesammelt. Gebundener Serverplan und Workerquellen bleiben unverändert. Die genannten Zeiten sind Betreiberabschätzungen; Verbesserungen der Ende-zu-Ende-Zeit und lokalen Sichtbarkeit erst anhand eines tatsächlichen S10-Nachtests bestätigen.
+
+## Beta 4: Update erhalten, ein Auftrag ohne aktiven S10-Worker
+
+Betreiber bestätigt Beta-4-Update und Listenerhalt; Screenshot zeigt `0.2.1-beta.4`, bestätigten Stand 92 und einen unbestätigten Auftrag. Keine privaten Inhalte oder Kennungen übernommen. Erneute `pgrep`-Ausgabe zeigt ausschließlich den getrennten alten `worker.service`, keinen `ap12_single_device_worker.py`. Das ist der aktuelle Prozessbefund; Typ und Serverstatus des einzelnen Auftrags wurden nicht untersucht.
+
+Den bereits autorisierten gebundenen S10-Wiederanlauf im vorhandenen Setup verwenden; keinen zweiten Writer und keinen neuen Plan erzeugen. Terminal geöffnet lassen, letzte KORBIVA-/Fehlerzeilen und Verschwinden der unbestätigten Anzeige zurückmelden. Keine App-Daten, Sequenzen, Inbox oder Receipts löschen. Grund des wiederholten Prozessendes und dauerhafter Betrieb sind dadurch nicht geklärt; kein Boot-Autostart eingerichtet.
