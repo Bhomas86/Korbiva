@@ -25,6 +25,8 @@ class PlanningSwipeTest {
     @get:Rule val compose = createEmptyComposeRule()
     private lateinit var activity: ActivityController<ComponentActivity>
     private val enabled = mutableStateOf(true)
+    private val removalPending = mutableStateOf(false)
+    private var hideOnCommit = false
     private var removed = 0
     @Before fun setup() {
         compose.runOnUiThread {
@@ -32,7 +34,7 @@ class PlanningSwipeTest {
             activity.get().setContent {
                 MaterialTheme {
                     Box(Modifier.width(320.dp)) {
-                        PlanningSwipe(enabled.value, "Testartikel", { removed++ }) {
+                        PlanningSwipe(enabled.value, "Testartikel", { removed++; if (hideOnCommit) removalPending.value = true }, removalPending = removalPending.value) {
                             Card(Modifier.fillMaxWidth().height(100.dp).testTag("row")) { Text("Testartikel") }
                         }
                     }
@@ -75,6 +77,27 @@ class PlanningSwipeTest {
         compose.waitForIdle(); assertCentred()
         compose.runOnIdle { enabled.value = true }
         compose.mainClock.advanceTimeBy(3_000)
+        compose.waitForIdle(); assertCentred()
+    }
+    @Test fun expiredUndoHidesDurablyQueuedRemovalWithoutWaitingForServer() {
+        hideOnCommit = true
+        row().performTouchInput { swipeLeft(durationMillis = 600) }
+        compose.onNodeWithText("Rückgängig").assertExists()
+        compose.mainClock.advanceTimeBy(2_100)
+        compose.waitForIdle()
+        row().assertDoesNotExist()
+        compose.runOnIdle { assertEquals(1, removed) }
+        compose.runOnIdle { enabled.value = false }
+        row().assertDoesNotExist()
+        compose.runOnIdle { removalPending.value = false }
+        row().assertExists()
+    }
+    @Test fun restoredPendingRemovalStaysHiddenWhileOfflineAndReturnsAfterRejection() {
+        compose.runOnIdle { removalPending.value = true; enabled.value = false }
+        row().assertDoesNotExist()
+        compose.runOnIdle { enabled.value = true }
+        row().assertDoesNotExist()
+        compose.runOnIdle { removalPending.value = false }
         compose.waitForIdle(); assertCentred()
     }
 }

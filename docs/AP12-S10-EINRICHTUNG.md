@@ -214,3 +214,25 @@ Als nächstes in einem vorhandenen Testgeschäft einen Testartikel hinzufügen, 
 ## Artikel bleiben erhalten; zwei Gerätebefunde – 16.11.2026
 
 Der Nutzer bestätigt den Erhalt hinzugefügter Artikel nach erneutem Öffnen der App. Fünf schnelle Eingaben sind möglich, benötigen in Beta 0.2.1-beta.1 jedoch fünf Synchronisationszyklen. Außerdem meldet er eine nach unvollständigem Wischen hängen gebliebene Kachel; der Screenshot zeigt gleichzeitig die schreibgeschützte Offlineansicht. A/B sind deshalb mit konkreten Abweichungen erfasst, nicht vollständig bestanden. [Sitzungsprotokoll](test-results/ap12-device-session-2026-11-16.json). Die Android-Korrekturen werden für Beta 0.2.1-beta.2 / Code 1002 vorbereitet. Der laufende Fachtest-Worker benötigt dafür keine Änderung.
+
+## Permanente Beta 2 verfügbar – 16.11.2026
+
+PR #20 ist gemergt. [Beta 0.2.1-beta.2](https://github.com/Bhomas86/Korbiva/releases/tag/android-0.2.1-beta.2) / Code 1002 ist dauerhaft signiert und veröffentlicht; [Nachweis](test-results/ap12-beta2-permanent-release-2026-11-16.json). Über die bestehende permanente S10-App installieren, ohne Deinstallation. Der laufende gebundene Worker benötigt keine Quell-/Konfigurationsänderung. Danach Anmeldung, erhaltene Artikel sowie fünf schnelle Eingaben und die abgebrochene Wischgeste prüfen. Diese Installation und der Nachtest sind noch nicht vom Nutzer bestätigt; A/B bleiben offen beziehungsweise fehlgeschlagen bis zur tatsächlichen Rückmeldung.
+
+## Fünf unbestätigte Aufträge nach Bereitstellung von Beta 2
+
+Der Nutzer meldet, dass keine Aufträge abgearbeitet werden; der Screenshot zeigt fünf unbestätigte Aufträge und ausstehende eigene Hinzufügungen. Eine Versionsnummer ist dort nicht sichtbar. Dies belegt noch nicht, ob Uploads fehlen, der Vordergrund-Worker gestoppt ist oder Bestätigungen nicht übernommen werden. Zunächst lesend Prozessstatus prüfen und letzte KORBIVA-Zeile beziehungsweise Fehlermeldung des Workerterminals erfassen:
+
+```bash
+pgrep -af 'ap12_single_device_worker[.]py|ap11_phone_worker[.]py|worker[.]service'
+```
+
+Der getrennte alte Dienst allein bedient den S10-Fachtest nicht. Laufende Instanz, Diagnose und gegebenenfalls gebundener Wiederanlauf verwenden denselben bestehenden Arbeitsstand und Plan. Ursache und tatsächliches Ergebnis werden im [Sitzungsprotokoll](test-results/ap12-device-session-2026-11-16.json) nachgeführt; kein bestandener Beta-2-Nachtest behauptet.
+
+**Prozessbefund:** Betreiber meldet bei der obigen pgrep-Abfrage ausschließlich den getrennten alten `worker.service`; kein S10-Vordergrund-Worker aktiv. Deshalb ist jetzt der bereits dokumentierte gebundene Wiederanlauf im unveränderten `~/Korbiva-s10-setup` erforderlich (`sudo -v`, anschließend `python3 tools/ap12_single_device_worker.py run --enable-writes --use-sudo`). Ausgangsplan, aktive Datenbank und unveränderliche Handyaufträge bleiben erhalten. Tatsächliche Verarbeitung und der Grund des vorherigen Prozessendes sind noch nicht zurückgemeldet.
+
+## Wiederanlauf bestätigt; weitere S10-Korrekturen für Beta 3
+
+Betreiber meldet wieder laufende Verarbeitung bis **Version 88**: in den gezeigten 15 Zyklen 23 angewandte und bereinigte Aufträge, keine Ablehnung/Wiederholung/Lücke, Gruppengröße höchstens drei. Für ungefähr acht sehr schnelle Positionen berichtet er rund 20 Sekunden bis zur letzten, rund neun Sekunden bis zur ersten Bestätigung. Außerdem erscheint eine entfernte Zeile nach der Undo-Frist bis zur Serverbestätigung erneut. Ursache des vorherigen Prozessendes bleibt unbekannt.
+
+Die weiteren Android-Korrekturen werden als [Beta 3](releases/AP12-BETA3.md) im bestehenden PR #21 gesammelt. Gebundener Serverplan und Workerquellen bleiben unverändert. Die genannten Zeiten sind Betreiberabschätzungen; Verbesserungen der Ende-zu-Ende-Zeit und lokalen Sichtbarkeit erst anhand eines tatsächlichen S10-Nachtests bestätigen.

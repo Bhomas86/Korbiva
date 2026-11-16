@@ -54,7 +54,7 @@
     "review_apk_signature_verified": true,
     "verification_scope": "GitHub runner full tests, explicit suite execution checks, lint and review APK; no beta2 physical-phone test"
   },
-  "permanent_beta2_release_published": false,
+  "permanent_beta2_release_published": true,
   "beta2_real_phone_retest_performed": false,
   "worker_source_changed": false,
   "production_approved": false,
@@ -70,5 +70,6 @@
       "workflow_url": "https://github.com/Bhomas86/Korbiva/actions/runs/43863823478",
       "passed": true
     }
-  }
+  },
+  "permanent_release_evidence": "ap12-beta2-permanent-release-2026-11-16.json"
 }

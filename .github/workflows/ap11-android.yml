@@ -38,10 +38,10 @@ jobs:
           results = list(Path('app/build/test-results/testReleaseUnitTest').glob('TEST-*.xml'))
           suites = [ET.parse(p).getroot() for p in results]
           room = next(s for s in suites if s.attrib['name'].endswith('.NativeSyncTest'))
-          assert int(room.attrib['tests']) >= 22
+          assert int(room.attrib['tests']) >= 23
           assert int(room.attrib['failures']) == int(room.attrib['errors']) == int(room.attrib['skipped']) == 0
           swipe = next(s for s in suites if s.attrib['name'].endswith('.PlanningSwipeTest'))
-          assert int(swipe.attrib['tests']) >= 4
+          assert int(swipe.attrib['tests']) >= 6
           assert int(swipe.attrib['failures']) == int(swipe.attrib['errors']) == int(swipe.attrib['skipped']) == 0
           print(sum(int(s.attrib['tests']) for s in suites), 'tests; actual Room:', room.attrib['tests'], 'Compose gestures:', swipe.attrib['tests'])
           PY
