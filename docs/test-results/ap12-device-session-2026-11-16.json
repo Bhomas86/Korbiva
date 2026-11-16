@@ -397,10 +397,13 @@
     "version_name": "0.2.1-beta.4",
     "version_code": 1004,
     "pull_request": 23,
-    "status": "automated_package_passed_permanent_release_and_s10_retest_pending",
+    "status": "permanent_release_passed_waiting_for_s10_update_and_retest",
     "device_retest_performed": false,
     "code_commit": "916558d7d46e23da03298f0cce26b97c6dd18db3",
     "android_tests": 124,
-    "android_ci_run_id": 43915082488
+    "android_ci_run_id": 43915082488,
+    "release_url": "https://github.com/Bhomas86/Korbiva/releases/tag/android-0.2.1-beta.4",
+    "release_run_id": 43935313460,
+    "apk_sha256": "b7589a1662531f7b047ade9b397f701373167488086f9bfe3c8a15468e1b6f9d"
   }
 }
