@@ -1,6 +1,6 @@
 # AP12 – Beta 4: offene S10-Punkte für den Nachtest
 
-Stand: 16.11.2026. Nutzerauftrag: bekannte A/B-Fehler und Einkaufsblockade bearbeiten. Paket: [PR #23](https://github.com/Bhomas86/Korbiva/pull/23), `0.2.1-beta.4`, Code **1004**. Enthält die bereits geprüften Beta-3-Korrekturen; Beta 3 wurde bislang nicht als permanente APK veröffentlicht. Letzte veröffentlichte permanente APK bleibt Beta 2, bis ein erfolgreicher neuer Release belegt ist.
+Stand: 16.11.2026. Nutzerauftrag: bekannte A/B-Fehler und Einkaufsblockade bearbeiten. Paket: [PR #23](https://github.com/Bhomas86/Korbiva/pull/23), `0.2.1-beta.4`, Code **1004**. Enthält die bereits geprüften Beta-3-Korrekturen; Beta 3 wurde bislang nicht als permanente APK veröffentlicht. Beta 4 ist inzwischen dauerhaft signiert und veröffentlicht.
 
 ## Verhalten
 
@@ -15,7 +15,11 @@ Room wird von Schema **3 auf 4** erweitert. Die Migration ergänzt ausschließli
 
 [Prüfbericht](../test-results/ap12-beta4-2026-11-16.json). Lokal **83 JVM-Tests**, Lint, Review-APK samt Signatur-/Paket-/Versionsprüfung und drei Release-Werkzeugtests erfolgreich. Alle Room-/Compose-Testquellen kompilieren. Neue Regressionen prüfen unabhängige Anlagen, wiederholte Umbenennungen, echte Einheitenfolgeänderungen, Neustart, Ablehnung, fremde Revisionen, Migration mit ungeklärtem Auftrag und die tatsächliche Compose-Startanzeige. Vollständiger [Paketlauf 43915082488](https://github.com/Bhomas86/Korbiva/actions/runs/43915082488) für Code `916558d` erfolgreich: **124 Android-Tests** = 83 JVM + 23 NativeSync + neun CatalogQueue + sechs PlanningSwipe + drei ShoppingStart; neue Room-/Compose-Suiten ohne Fehler/Skip, Lint und Review-APK samt Signaturprüfung erfolgreich. Worker-/Werkzeuglauf: 126 Worker-Tests, 271 Werkzeugfälle mit acht optionalen Skips. Sync-Vertrag ebenfalls grün. Lokal kompilieren sämtliche Tests; die tatsächliche Room-/Compose-Ausführung ist im Runner belegt. Danach nur Nachweise/Status korrigiert.
 
-## Gezielter S10-Nachtest nach permanentem Release
+## Permanenter Release erfolgreich
+
+[Lauf 43935313460](https://github.com/Bhomas86/Korbiva/actions/runs/43935313460) für main `a88c141` erfolgreich: vollständige Tests/Lint, permanente APK-Signatur, App-ID `de.korbiva.app`, Version/Code und Zertifikat gegen die hinterlegte Referenz sowie höheren Code gegenüber allen vorherigen permanenten Releases geprüft. [Beta 4 herunterladen](https://github.com/Bhomas86/Korbiva/releases/download/android-0.2.1-beta.4/korbiva.apk). Der SHA-256 des Signaturberichts stimmt mit Beta 1 und 2 überein. [Nachweis](../test-results/ap12-beta4-permanent-release-2026-11-16.json) anhand Runner und authentifizierter Asset-Metadaten; kein unabhängiger lokaler APK-Download. S10-Update und Listenerhalt sind inzwischen vom Betreiber bestätigt; Screenshot zeigt Beta 4 und Serverversion 92. Ein Auftrag ist noch unbestätigt. Erneute lesende Prozessprüfung zeigt nur den getrennten alten Dienst, keinen S10-Worker. Gebundenen Vordergrund-Worker wiederaufnehmen und tatsächliche Bestätigung nachweisen; Grund des Prozessendes unbekannt. Fachlicher Beta-4-Nachtest bleibt offen.
+
+## Gezielter S10-Nachtest
 
 1. Beta 4 als Update derselben Installation aufspielen. Keine Deinstallation oder Löschung lokaler App-Daten. Bestehende Anmeldung, Darstellung und Artikel erhalten.
 2. Mehrere Produkte/Geschäfte hintereinander anlegen und umbenennen. Denselben Eintrag vor Bestätigung nochmals ändern; Mengen verschiedener und derselben Position nacheinander ändern. Letzter Wunsch muss nach Bestätigung erhalten bleiben; keine globale Serverwarte-Sperre.

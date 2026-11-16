@@ -76,3 +76,7 @@ Diese Teil- und Erfolgsnachweise erhalten. Für die nächste Bearbeitung bekannt
 ## Aktuelles Korrekturpaket für den Nachtest
 
 Der anschließende Nutzerauftrag beauftragt die Bearbeitung der offenen A/B-Punkte und der C-Blockade. [Beta 4 / PR #23](releases/AP12-BETA4.md) ergänzt dauerhafte Katalogentwürfe ohne globale Synchronisationssperre und einen auf den tatsächlichen Startauftrag begrenzten Einkaufs-Wartezustand; die Beta-3-Transport-/Entfernen-/Wischkorrekturen sind enthalten. Automatisierte Prüfung und tatsächlicher S10-Nachtest werden getrennt dokumentiert. Bestätigte Teilprüfungen bleiben erhalten; gezielt die geänderten Eingabe-, Wisch-, Start- und Updatefälle nachtesten.
+
+## Anwesenheitssperre – Beta 5
+
+Beim Beta-4-Nachtest kehrte ein ausstehender Auftrag beim Einkaufseintritt zurück. Anwesenheitsaufträge zählten im Code fälschlich als Einkaufsänderungen und sperrten Kaufaktionen. [Beta 5 / PR #24](releases/AP12-BETA5.md) trennt diese Zählung bei unverändert dauerhaftem, sequenzgebundenem Transport und erhält die Sperre echter offener Kaufänderungen. Paketprüfung: 133 Android-Tests, Lint/Review-APK, Worker/Werkzeuge und Vertrag erfolgreich. Permanenter Release und gezielter S10-Kauf-/Undo-/Wagennachtest offen. Bereits bestätigte Beta-4-Teilnachweise bleiben bestehen.

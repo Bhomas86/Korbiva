@@ -34,10 +34,11 @@ class ConnectionModel(application: Application) : AndroidViewModel(application) 
     private var reserving by mutableStateOf(false)
     var planningEdits by mutableStateOf<List<PlanningEdit>>(emptyList()); private set
     var catalogEdits by mutableStateOf<List<CatalogEdit>>(emptyList()); private set
-    var pendingOperations by mutableStateOf<List<JsonObject>>(emptyList()); private set
+    private var pendingWork by mutableStateOf(PendingWork.empty())
+    val pendingOperations: List<JsonObject> get() = pendingWork.operations
     var pendingRemovalEntryIds by mutableStateOf<Set<String>>(emptySet()); private set
     var pendingProductLines by mutableStateOf<List<ProductListLine>>(emptyList()); private set
-    var pendingCount by mutableStateOf(0); private set
+    val pendingCount: Int get() = pendingWork.changeCount
     var conflicts by mutableStateOf<List<SyncConflict>>(emptyList()); private set
     val canEdit: Boolean get() = canPlan && pendingCount == 0
     val canPlan: Boolean get() = foreground && online && !reserving && undoProduct == null && session?.let {
@@ -81,11 +82,10 @@ class ConnectionModel(application: Application) : AndroidViewModel(application) 
         val catalogs = syncStore.catalogs(ns)
         val issues = syncStore.conflicts(ns)
         if (namespace != ns || request != localViewRequest) return
-        pendingCount = items.size
+        pendingWork = PendingWork.from(items)
         pendingProductLines = pendingProductLines(items, snapshot)
         planningEdits = edits
         catalogEdits = catalogs
-        pendingOperations = outboxOperations(items)
         pendingRemovalEntryIds = pendingPlanningRemovals(items, edits)
         conflicts = issues
     }
@@ -190,7 +190,7 @@ class ConnectionModel(application: Application) : AndroidViewModel(application) 
                     message = if (pendingCount > 0) "Änderung übertragen oder noch ungeklärt – fachliche Bestätigung steht aus." else if (snapshot.isModelOne) "Verbindung bestätigt" else
                         "Verbindung bestätigt · Legacy-Bestand ohne Fachmodell 1. Nur Verbindungsmetadaten verfügbar."
                     updatePresence(next)
-                    if (pendingCount > 0) pause = 1_000L
+                    if (pendingWork.totalCount > 0) pause = 1_000L
                     retry = 5_000L
                 } catch (e: CancellationException) { throw e }
                 catch (e: Exception) {
@@ -236,7 +236,7 @@ class ConnectionModel(application: Application) : AndroidViewModel(application) 
         if (!foreground) return
         val old = session
         namespace?.let { ns -> scope.launch { syncStore.dropCache(ns) } }
-        namespace = null; planningEdits = emptyList(); catalogEdits = emptyList(); pendingOperations = emptyList(); pendingRemovalEntryIds = emptySet(); pendingProductLines = emptyList(); pendingCount = 0; conflicts = emptyList(); shoppingTrip = null; cancelUndo()
+        namespace = null; planningEdits = emptyList(); catalogEdits = emptyList(); pendingWork = PendingWork.empty(); pendingRemovalEntryIds = emptySet(); pendingProductLines = emptyList(); conflicts = emptyList(); shoppingTrip = null; cancelUndo()
         job?.cancel(); pending = null; waiting = false; online = false
         try { store.clear() } catch (_: Exception) {
             message = "Lokales Abmelden fehlgeschlagen. Bitte die App-Daten über Android entfernen."; return
@@ -318,7 +318,7 @@ class ConnectionModel(application: Application) : AndroidViewModel(application) 
         val initials = s.account.displayName.split(Regex("\\s+")).mapNotNull { it.firstOrNull { c -> c.isLetter() } }.take(2).joinToString("").ifEmpty { "K" }
         val operation = JsonObject().apply { addProperty("type", "presence.update"); addProperty("trip_id", id); addProperty("active", activeTrip != null); addProperty("initials", initials) }
         syncStore.enqueue(ns, operation, snap.version)
-        pendingCount = syncStore.count(ns)
+        refreshLocalView(ns, snap)
         presenceTrip = activeTrip; presenceAt = System.nanoTime()
     }
     override fun onCleared() { foreground = false; scope.cancel(); database.close() }

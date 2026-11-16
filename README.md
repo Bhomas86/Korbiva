@@ -2,7 +2,7 @@
 
 **Korbiva** ist eine native Android-Einkaufslisten-App in Entwicklung mit gemeinsam genutzten Daten auf einer selbst gehosteten Nextcloud.
 
-> **Aktuell 16.11.2026:** AP11 und AP12-Basis sind in main integriert. Dauerhaft signierte [Beta 0.2.1-beta.2](https://github.com/Bhomas86/Korbiva/releases/tag/android-0.2.1-beta.2) ist veröffentlicht; S10-Zugriff, Artikelerhalt, Hell/Dunkel und normales Update sind vom Nutzer bestätigt. Weitere Transport-/Entfernen-Korrekturen sind über PR #21 integriert. Das aktuelle [Beta-4-Paket / PR #23](docs/releases/AP12-BETA4.md) bearbeitet die offenen Eingabesperren und den Einkaufsstart und enthält diese Korrekturen. Vollständige Geräteabnahme bleibt offen; S25 ist zurückgestellt. [Verbindlicher Projektstatus](docs/PROJEKTSTATUS.md), [AP12-Abnahme](docs/AP12-ABNAHME.md).
+> **Aktuell 16.11.2026:** AP11 und AP12-Basis sind in main integriert. Dauerhaft signierte [Beta 0.2.1-beta.4](https://github.com/Bhomas86/Korbiva/releases/tag/android-0.2.1-beta.4) ist geprüft und veröffentlicht; S10-Zugriff, Artikelerhalt, Hell/Dunkel und normales Update sind vom Nutzer bestätigt. Weitere Transport-/Entfernen-Korrekturen sind über PR #21 integriert. Beta 4 ist installiert, Listen bleiben erhalten und der alte Einkaufsstart wurde nach Worker-Wiederaufnahme bestätigt. Das aktuelle [Beta-5-Paket / PR #24](docs/releases/AP12-BETA5.md) korrigiert die durch Anwesenheitsmeldungen ausgelöste Einkaufssperre; neuer permanenter Release und gezielter Nachtest sind offen. Vollständige Geräteabnahme bleibt offen; S25 ist zurückgestellt. [Verbindlicher Projektstatus](docs/PROJEKTSTATUS.md), [AP12-Abnahme](docs/AP12-ABNAHME.md).
 
 > **AP10 abgeschlossen:** Die getrennte lesende Verbindungsvorschau wurde als [t15-beta-5](https://github.com/Bhomas86/Korbiva/releases/tag/t15-beta-5) veröffentlicht; T15 A–H sind auf beiden Handys bestätigt. Dieser historische Nachweis ersetzt keine Schreib-/Recovery-Abnahme der neuen App. [Abschluss und Grenzen](docs/ABSCHLUSS-AP10.md).
 
@@ -61,4 +61,4 @@ Die [sieben verlinkten HTML-Vorschauseiten](docs/ui-references/demo/README.md) z
 ## Lizenz
 Noch nicht festgelegt.
 
-Aktuelles S10-Korrekturpaket für den gezielten Nachtest: [AP12 Beta 4](docs/releases/AP12-BETA4.md), [Projektstatus](docs/PROJEKTSTATUS.md). Bestehende Betreiberergebnisse bleiben erhalten; neue Geräteergebnisse werden gesondert erfasst.
+Aktuelles S10-Korrekturpaket für den gezielten Nachtest: [AP12 Beta 5](docs/releases/AP12-BETA5.md), [Projektstatus](docs/PROJEKTSTATUS.md). Bestehende Betreiberergebnisse bleiben erhalten; neue Geräteergebnisse werden gesondert erfasst.

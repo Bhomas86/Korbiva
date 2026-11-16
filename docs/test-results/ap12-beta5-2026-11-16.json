@@ -1,0 +1,72 @@
+{
+  "test": "ap12-beta5-presence-regression",
+  "date": "2026-11-16",
+  "version_name": "0.2.1-beta.5",
+  "version_code": 1005,
+  "base_main": "a88c14105dfb07ddf25663a817ee53005583ac34",
+  "local_status": "passed",
+  "full_ci_status": "passed",
+  "room_schema": 4,
+  "worker_runtime_sources_changed": false,
+  "outbox_format_changed": false,
+  "permanent_release_published": false,
+  "phone_beta5_test_performed": false,
+  "fixture_provenance": "Artificial DomainTests SQLite plus configure_owners and three actual engine.process transactions: presence on, unspecified-quantity purchase, presence off; no private server data",
+  "operator_current_message": "pending_confirmation_not_an_error",
+  "earlier_offline_cause": "not_established",
+  "all_room_test_sources_compile": true,
+  "contract_tool_tests": {
+    "passed": true,
+    "tests": 8
+  },
+  "signing_tool_tests": {
+    "passed": true,
+    "tests": 3
+  },
+  "expected_full_android_tests": 133,
+  "local_jvm": {
+    "tests": 88,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "lint": "passed",
+  "review_apk": {
+    "built": true,
+    "package": "de.korbiva.app.review",
+    "version_name": "0.2.1-beta.5-review",
+    "version_code": 1005,
+    "signature_verified": true,
+    "permanent_signer": false,
+    "sha256": "1a832700674c08e2538f8dc1898044738d91712e9e9c60e102c1ef69fbcb8944"
+  },
+  "android_source_manifest_sha256": "1a342190d73e5e9555dc2101ce445830f494e7aab6bb7606329d98bdfd558c38",
+  "manifest_scope": "Sorted Android Kotlin sources, release.properties, app Gradle, AP11 workflow, presence fixture; path, NUL, file bytes, NUL",
+  "code_commit": "1a91abdbce4b9a603c5fa5572fcee82c35742c99",
+  "pull_request": 24,
+  "ci": {
+    "android_run_id": 43950183398,
+    "android_job_id": 133590285345,
+    "worker_run_id": 43950183336,
+    "worker_job_id": 133590285880,
+    "contract_run_id": 43950182942,
+    "android_tests": 133,
+    "plain_jvm_tests": 88,
+    "native_sync_tests": 23,
+    "catalog_queue_tests": 9,
+    "presence_queue_tests": 4,
+    "compose_swipe_tests": 6,
+    "compose_start_tests": 3,
+    "pending_work_jvm_tests": 5,
+    "critical_suites_skipped": 0,
+    "lint": "passed",
+    "review_apk_and_signature": "passed",
+    "worker_tests": 126,
+    "tool_tests": 271,
+    "optional_tool_skips": 8,
+    "android_url": "https://github.com/Bhomas86/Korbiva/actions/runs/43950183398",
+    "worker_url": "https://github.com/Bhomas86/Korbiva/actions/runs/43950183336",
+    "contract_url": "https://github.com/Bhomas86/Korbiva/actions/runs/43950182942"
+  },
+  "verification_scope": "Synthetic actual-worker fixtures, JVM, real Room restart/ACK/receipt tests, Compose, lint and review APK. Code 1a91abd; afterward documentation only. Permanent beta5 release and S10 retest remain pending."
+}

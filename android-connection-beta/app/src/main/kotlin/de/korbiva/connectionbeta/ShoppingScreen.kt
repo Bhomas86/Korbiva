@@ -88,7 +88,7 @@ data class ShopDialog(val kind: String, val row: JsonObject? = null, val trip: S
                 }
                 TextButton({ model.enterTrip(null); settings() }) { Text("Profil", color = Color.White) }
             }
-            Text(when { !model.online -> "Offline · nur ansehen"; model.pendingCount > 0 -> "${model.pendingCount} Auftrag noch unbestätigt"; !snapshot.deviceApproved(s.device, s.account.uid) -> "Verbunden · Gerät noch nicht zum Schreiben freigeschaltet"; else -> "Synchronisiert" }, color = Color.White)
+            Text(when { !model.online -> if (model.busy) "Verbindung wird geprüft · nur ansehen" else "Offline · nur ansehen"; model.pendingCount > 0 -> "${model.pendingCount} Auftrag noch unbestätigt"; !snapshot.deviceApproved(s.device, s.account.uid) -> "Verbunden · Gerät noch nicht zum Schreiben freigeschaltet"; else -> "Synchronisiert" }, color = Color.White)
         }
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             if (model.conflicts.isNotEmpty()) Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer)) {
