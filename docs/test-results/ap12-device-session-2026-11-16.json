@@ -373,14 +373,23 @@
       "list_retention_confirmed": true,
       "snapshot_version": 92,
       "unconfirmed_requests": 1,
-      "pending_operation_type": "unknown",
+      "pending_operation_type": "trip.start_operator_identified_old_request",
       "phone_outbox_inspected": false,
       "worker_process_evidence": "operator_pgrep_only_separate_legacy_service_no_s10_worker",
-      "current_s10_worker_active": false,
+      "current_s10_worker_active": "operator_run_progress_confirmed",
       "restart_instructed": true,
-      "restart_confirmed": false,
+      "restart_confirmed": true,
       "previous_exit_reason": "not_established",
-      "app_data_reset_performed": false
+      "app_data_reset_performed": false,
+      "post_restart_version": 93,
+      "post_restart_applied": 1,
+      "post_restart_rejected": 0,
+      "post_restart_duplicates": 0,
+      "post_restart_gaps": 0,
+      "post_restart_cleaned": 1,
+      "phone_shows_synchronized": true,
+      "phone_shows_active_shared_trip": true,
+      "remaining_unconfirmed_requests_observed": 0
     }
   },
   "verification_scope": "Operator-guided S10 tests: light/dark and ordinary update reported successful, known A/B failures, C blocked, D partial, E server tests reported. No complete two-device acceptance or invented per-case HTTP/pending-update proof.",
@@ -413,7 +422,7 @@
     "version_name": "0.2.1-beta.4",
     "version_code": 1004,
     "pull_request": 23,
-    "status": "s10_update_and_list_retention_confirmed_worker_restart_pending",
+    "status": "s10_old_shopping_start_confirmed_further_retests_pending",
     "device_retest_performed": false,
     "code_commit": "916558d7d46e23da03298f0cce26b97c6dd18db3",
     "android_tests": 124,
@@ -426,5 +435,13 @@
     "version_name_observed": "0.2.1-beta.4",
     "confirmed_snapshot_version_observed": 92,
     "unconfirmed_requests_observed": 1
+  },
+  "latest_beta4_shopping_start": {
+    "source": "operator_identification_and_screenshot_after_worker_restart",
+    "passed": true,
+    "scope": "single_S10_old_pending_shopping_start_confirmed_after_worker_resume",
+    "server_version": 93,
+    "two_device_test_performed": false,
+    "purchase_undo_cart_finish_restore_retested": false
   }
 }

@@ -47,3 +47,5 @@ Dieser Status und die aktuellen Nachweise in [AP12-Abnahme](AP12-ABNAHME.md) bes
 ## Jüngste S10-Rückmeldung zu Beta 4
 
 Update und Listenerhalt bestätigt; Screenshot zeigt Beta 4 und bestätigte Version 92. Ein Auftrag unbestätigt. Lesender Prozessbefund des Betreibers: nur getrennter alter Dienst, S10-Vordergrund-Worker nicht aktiv. Gebundenen Wiederanlauf angeleitet; dessen Ergebnis und A/B/C-Nachtest stehen aus. [Sitzungsprotokoll](test-results/ap12-device-session-2026-11-16.json).
+
+**Fortsetzung:** Gebundener S10-Worker erfolgreich wiederaufgenommen: Version 93, ein Auftrag angewandt/bereinigt, keine Ablehnung/Lücke. Betreiber identifiziert diesen Auftrag als den alten Einkaufsstart; Screenshot zeigt „Synchronisiert“ und einen aktiven gemeinsamen Einkauf. Diese S10-Startblockade ist gelöst. Abhaken/Undo/Wagen/Abschluss/Restore und schnelle Folgeeingaben damit nicht automatisch nachgeprüft; Zweigerätenachweis bleibt offen.
