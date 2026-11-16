@@ -42,3 +42,9 @@ Lokal erfolgreich: **54 Android-JVM-Tests**, Lint/Review-APK, **126 Worker-Tests
 | F – Update | Zwei aufeinanderfolgende APKs gleicher permanenter Kennung/Signatur mit steigender Versionsnummer installieren, ohne Deinstallation | Anmeldung, Theme, Geräte-ID, Sequenz, bestätigter Cache und unklare Outbox bleiben erhalten |
 
 Die bestehenden 26 fachlichen Fälle in [Android-Abnahme](tests/ANDROID-ABNAHME.md) bleiben referenziert; diese Blöcke bündeln die Durchführung und behaupten keine neuen bestandenen Gerätetests. Lernqualität wird simuliert; auf dem Handy genügt die Bedienung der Vorschlagsleiste. Optionale Logos und spätere Einheitenvorbelegungen sind keine stillschweigend erledigten Funktionen. Vollständige AP12-Abnahme erst mit dokumentierten echten Nachweisen.
+
+## Betreiber-Rückmeldung zur Signierung – 16.11.2026
+
+Der Nutzer hat die Erstellung auf Windows, die Sicherung als KeePassXC-Anhang und den Export der Sicherung durchgeführt. Der Helfer `publish-secrets` meldet `passed: true` und `published_secrets: true`. Damit sind Keystore-Prüfung, bytegleiche wiederhergestellte Sicherung sowie Übertragung der vier Environment-Secrets und des öffentlichen Zertifikatsfingerabdrucks erfolgreich zurückgemeldet. Das frühere fehlende Environment wurde im Einrichtungsablauf behoben. Private Datei, Passwort und Fingerabdruck wurden hier nicht übernommen. Die im JSON verbleibende Eigenschaft `backup_required` ist ein allgemeiner Hinweis, kein Fehler oder fehlgeschlagener Vergleich.
+
+Ein tatsächlicher Releasebuild, die Prüfung seiner Signatur und die Handy-/Updateabnahme stehen weiterhin aus. Konfiguration der Environment-Schutzregeln ist durch die Rückmeldung zur Secret-Übertragung allein nicht unabhängig nachgewiesen.
