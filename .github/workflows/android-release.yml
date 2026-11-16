@@ -1,0 +1,62 @@
+name: Korbiva permanent signed release
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: korbiva-permanent-release
+  cancel-in-progress: false
+jobs:
+  release:
+    if: github.ref == 'refs/heads/main'
+    environment: android-release
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    defaults:
+      run:
+        working-directory: android-connection-beta
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools
+      - run: sdkmanager 'platforms;android-35' 'build-tools;35.0.0'
+      - name: Full tests and lint without release secrets
+        run: ./gradlew --no-daemon :app:testReleaseUnitTest :app:lintRelease
+      - name: Sign and verify permanent APK
+        env:
+          ANDROID_SIGNING_KEYSTORE_BASE64: ${{ secrets.ANDROID_SIGNING_KEYSTORE_BASE64 }}
+          ANDROID_SIGNING_STORE_PASSWORD: ${{ secrets.ANDROID_SIGNING_STORE_PASSWORD }}
+          ANDROID_SIGNING_KEY_PASSWORD: ${{ secrets.ANDROID_SIGNING_KEY_PASSWORD }}
+          ANDROID_SIGNING_KEY_ALIAS: ${{ secrets.ANDROID_SIGNING_KEY_ALIAS }}
+          ANDROID_SIGNING_CERT_SHA256: ${{ vars.ANDROID_SIGNING_CERT_SHA256 }}
+        run: |
+          set -euo pipefail
+          test -n "$ANDROID_SIGNING_KEYSTORE_BASE64"
+          test -n "$ANDROID_SIGNING_CERT_SHA256"
+          export ANDROID_SIGNING_STORE_FILE="$RUNNER_TEMP/korbiva-release.p12"
+          trap 'rm -f "$ANDROID_SIGNING_STORE_FILE"' EXIT
+          umask 077
+          printf '%s' "$ANDROID_SIGNING_KEYSTORE_BASE64" | base64 --decode > "$ANDROID_SIGNING_STORE_FILE"
+          ./gradlew --no-daemon -Pdistribution=release :app:assembleRelease
+          mkdir -p release-output
+          cp app/build/outputs/apk/release/app-release.apk release-output/korbiva.apk
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --print-certs release-output/korbiva.apk > release-output/signature.txt
+          python3 ../tools/verify_android_release.py --output release-output
+      - name: Publish immutable release
+        run: |
+          set -euo pipefail
+          version=$(sed -n 's/^versionName=//p' release.properties)
+          flags=()
+          if [[ "$version" == *beta* ]]; then flags+=(--prerelease); fi
+          gh release create "android-$version" release-output/* --target "$GITHUB_SHA" "${flags[@]}" --title "Korbiva $version" --notes "Geprüfte dauerhaft signierte APK. Einmaliger Übergang aus der bisherigen Test-App; danach normale Updates derselben Installation."

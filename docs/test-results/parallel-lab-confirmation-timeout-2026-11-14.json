@@ -1,0 +1,9 @@
+{
+  "test": "korbiva-model-lab-parallel",
+  "passed": false,
+  "resume_same_lab": true,
+  "error_code": "parallel-confirmation-timeout-resume-same-lab",
+  "app_write_ready": false,
+  "old_service_actions": [],
+  "client_deletes": 0
+}

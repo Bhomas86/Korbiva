@@ -1,0 +1,10 @@
+{
+  "test": "korbiva-model-lab",
+  "passed": false,
+  "resume_same_lab": true,
+  "app_write_ready": false,
+  "error_code": "read-not-confirmed-http-423",
+  "old_service_actions": [],
+  "client_deletes": 0,
+  "failed_stage": "account_A.read_inbox"
+}

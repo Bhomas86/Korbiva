@@ -1,0 +1,307 @@
+package de.korbiva.connectionbeta
+
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.withTransform
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.google.gson.*
+
+data class ShopDialog(val kind: String, val row: JsonObject? = null, val trip: String? = null,
+    val product: String? = null, val operation: JsonObject? = null, val snapshot: Snapshot? = null,
+    val initialName: String = "", val buildBatch: ((JsonObject) -> List<JsonObject>)? = null,
+    val onQueued: (() -> Unit)? = null)
+
+@Composable fun CartIcon(color: Color = Color.White) {
+    Canvas(Modifier.size(30.dp).semantics { contentDescription = "Einkaufswagen" }) {
+        withTransform({ scale(size.width / 36f, size.height / 32f, pivot = androidx.compose.ui.geometry.Offset.Zero) }) {
+            val p = Path().apply { moveTo(2f, 3f); lineTo(7f, 3f); lineTo(12f, 23f); lineTo(29f, 23f); lineTo(33f, 9f); lineTo(9f, 9f) }
+            drawPath(p, color, style = Stroke(2.6f, cap = androidx.compose.ui.graphics.StrokeCap.Round, join = androidx.compose.ui.graphics.StrokeJoin.Round))
+            drawCircle(color, 2f, androidx.compose.ui.geometry.Offset(14f, 29f))
+            drawCircle(color, 2f, androidx.compose.ui.geometry.Offset(27f, 29f))
+        }
+    }
+}
+
+@Composable fun ShoppingScreen(model: ConnectionModel, dark: Boolean, settings: () -> Unit) {
+    val s = model.session ?: return
+    val snapshot = s.snapshot ?: return
+    val commands = ShoppingCommands(snapshot)
+    var page by rememberSaveable { mutableStateOf("home") }
+    var dialog by remember { mutableStateOf<ShopDialog?>(null) }
+    var error by remember { mutableStateOf<String?>(null) }
+    var cartOpen by rememberSaveable(page) { mutableStateOf(false) }
+    var observedTrip by rememberSaveable(page) { mutableStateOf<String?>(null) }
+    var historyFilter by rememberSaveable { mutableStateOf<String?>(null) }
+    val cardText = if (dark) Color(0xFFF0F5F1) else Color(0xFF17271D)
+    val green = Color(0xFF126546)
+    val mint = if (dark) Color(0xFF254839) else Color(0xFFD9F4E4)
+    val yellow = if (dark) Color(0xFF5B481F) else Color(0xFFFFE6A5)
+    val store = page.takeIf { it.startsWith("prepare:") || it.startsWith("shop:") }?.substringAfter(':')?.takeUnless { it == "general" }
+    val trip = if (page.startsWith("shop:") && store != null) commands.tripFor(store) else null
+    fun run(action: () -> Unit) { try { action(); error = null } catch (e: Exception) { error = (e as? TestFailure)?.safeMessage ?: "Diese Änderung ist im aktuellen Stand nicht möglich." } }
+    fun navigate(target: String) { if (page != target) model.enterTrip(null); page = target }
+    fun shop(id: String) {
+        navigate("shop:$id")
+        if (commands.tripFor(id) == null && commands.open(id).isNotEmpty()) run { model.submit(commands.start(id)) }
+    }
+    LaunchedEffect(trip?.nullText("id"), page) { model.enterTrip(trip?.text("id")); if (trip != null) observedTrip = trip.text("id") }
+    DisposableEffect(Unit) { onDispose { model.enterTrip(null) } }
+    Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing).imePadding()) {
+        Column(Modifier.fillMaxWidth().background(Brush.linearGradient(listOf(Color(0xFF08774F), Color(0xFF3E9D55)))).padding(18.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text(if (page == "home") "Korbiva" else when { page.startsWith("prepare:") -> "Vorbereiten"; page.startsWith("shop:") -> "Einkaufen"; page == "history" -> "Verlauf"; page == "manage" -> "Verwalten"; else -> "Einkaufsdetails" }, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 28.sp)
+                    Text(if (page == "home") "Alles für deinen nächsten Einkauf." else store?.let { commands.name("stores", it) } ?: "Gemeinsame Listen", color = Color.White)
+                }
+                TextButton({ model.enterTrip(null); settings() }) { Text("Profil", color = Color.White) }
+            }
+            Text(when { !model.online -> "Offline · nur ansehen"; model.pendingCount > 0 -> "${model.pendingCount} Auftrag noch unbestätigt"; !snapshot.deviceApproved(s.device, s.account.uid) -> "Verbunden · Gerät noch nicht zum Schreiben freigeschaltet"; else -> "Synchronisiert" }, color = Color.White)
+        }
+        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            if (model.conflicts.isNotEmpty()) Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer)) {
+                Column(Modifier.padding(12.dp)) {
+                    Text("Nicht gespeichert: " + model.conflicts.joinToString { productConflictLabel(it, model.conflicts) + conflictText(it.code) })
+                    Text("Bitte den aktuellen Stand prüfen. Änderungen werden nicht automatisch mit neuen Revisionen wiederholt.")
+                    TextButton({ model.clearConflicts() }) { Text("Verstanden") }
+                }
+            }
+            error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+            when {
+                page == "home" -> {
+                    val active = commands.rows("trips").filter { it.text("state") == "active" }
+                    if (active.isNotEmpty()) {
+                        Text("AKTUELLER EINKAUF", fontWeight = FontWeight.Bold)
+                        for (t in active) Card(colors = CardDefaults.cardColors(containerColor = yellow, contentColor = cardText)) {
+                            Column(Modifier.fillMaxWidth().padding(16.dp)) {
+                                Text("Gemeinsamer Einkauf läuft", fontWeight = FontWeight.Bold)
+                                Text(commands.name("stores", t.text("store_id")), style = MaterialTheme.typography.headlineSmall)
+                                Button({ shop(t.text("store_id")) }, colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFD96908))) { Text("Fortsetzen  ›") }
+                            }
+                        }
+                    }
+                    Text("ALLGEMEIN", fontWeight = FontWeight.Bold)
+                    Card(Modifier.fillMaxWidth().clickable { navigate("prepare:general") }, colors = CardDefaults.cardColors(containerColor = mint, contentColor = cardText)) {
+                        Column(Modifier.padding(18.dp)) { Text("Allgemeine Liste  ›", style = MaterialTheme.typography.titleLarge); Text("${commands.planned(null).map { it.text("product_id") }.distinct().size} Artikel offen") }
+                    }
+                    Text("DEINE GESCHÄFTE", fontWeight = FontWeight.Bold)
+                    val pastels = if (dark) listOf(Color(0xFF254839), Color(0xFF51372F), Color(0xFF40324D)) else listOf(Color(0xFFE2F2E8), Color(0xFFFFEBE0), Color(0xFFF0EAFB))
+                    for ((index, e) in commands.rows("stores").sortedBy { it.text("name").lowercase() }.withIndex()) Card(colors = CardDefaults.cardColors(containerColor = pastels[index % 3], contentColor = cardText)) {
+                        Row(Modifier.fillMaxWidth().padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Text(e.text("name").take(2), Modifier.background(mint, RoundedCornerShape(12.dp)).padding(12.dp), fontWeight = FontWeight.Bold, fontSize = 22.sp)
+                            Column(Modifier.weight(1f).clickable { navigate("prepare:${e.text("id")}") }.padding(12.dp)) {
+                                Text(e.text("name"), style = MaterialTheme.typography.titleLarge)
+                                Text("${commands.planned(e.text("id")).map { it.text("product_id") }.distinct().size} Artikel offen")
+                            }
+                            FilledIconButton({ shop(e.text("id")) }, Modifier.size(56.dp), colors = IconButtonDefaults.filledIconButtonColors(containerColor = green)) { CartIcon() }
+                        }
+                    }
+                    OutlinedButton({ dialog = ShopDialog("store.create") }, enabled = model.canEdit, modifier = Modifier.fillMaxWidth()) { Text("Geschäft hinzufügen") }
+                    TextButton({ navigate("manage") }) { Text("Produkte, Einheiten und Geschäfte verwalten") }
+                }
+                page.startsWith("prepare:") -> {
+                    Preparation(model, commands, store, { dialog = it }, { run(it) })
+                    if (store != null) Button({ shop(store) }, Modifier.fillMaxWidth()) { CartIcon(); Spacer(Modifier.width(10.dp)); Text("Bei ${commands.name("stores", store)} einkaufen") }
+                    else OutlinedButton({ navigate("choose") }, Modifier.fillMaxWidth()) { Text("Geschäft zum Einkaufen wählen") }
+                }
+                page.startsWith("shop:") -> {
+                    if (trip == null) {
+                        Text(if (model.pendingCount > 0) "Gemeinsamer Einkauf wird vorbereitet …" else if (observedTrip != null) "Der gemeinsame Einkauf wurde beendet. Offene Posten bleiben auf ihren Listen." else "Kein aktiver Einkauf. Eine leere Liste eröffnet keine neue Sitzung.")
+                        if (store != null && commands.open(store).isNotEmpty()) Button({ run { model.submit(commands.start(store)) } }, enabled = model.canEdit) { Text("Einkauf starten") }
+                    } else {
+                        val tid = trip.text("id")
+                        val people = commands.rows("presence").filter { it.text("trip_id") == tid && model.online &&
+                            model.serverNowMillis?.let { now -> java.time.Instant.parse(it.text("expires_at")).toEpochMilli() > now } == true }
+                        if (people.isNotEmpty()) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            for (p in people.distinctBy { it.text("actor_user_id") }) Text(p.text("initials"), Modifier.background(mint, CircleShape).padding(12.dp), fontWeight = FontWeight.Bold)
+                        }
+                        Text("Alphabetisch · Gewohnheit bei ausreichender bestätigter Historie", style = MaterialTheme.typography.bodySmall)
+                        for ((product, sources) in commands.open(store).groupBy { it.text("product_id") }.toSortedMap(compareBy { commands.name("products", it).lowercase() })) {
+                            Card {
+                                Row(Modifier.fillMaxWidth().padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                                    Checkbox(model.undoProduct == product, { run { model.checkAfterUndo(tid, product) } }, enabled = model.canEdit || model.undoProduct == product)
+                                    Column(Modifier.weight(1f)) { Text(commands.name("products", product), style = MaterialTheme.typography.titleLarge); Text(commands.quantity(sources)); if (model.undoProduct == product) Text("Vorgemerkt · 2 Sekunden Rückgängig") }
+                                    TextButton({ dialog = ShopDialog("purchase.partial", trip = tid, product = product, snapshot = snapshot) }, enabled = model.canEdit) { Text("Details") }
+                                }
+                            }
+                        }
+                        val purchased = commands.purchases(tid).groupBy { it.text("product_id") }
+                        Card(colors = CardDefaults.cardColors(containerColor = mint, contentColor = cardText)) {
+                            Column(Modifier.fillMaxWidth().padding(12.dp)) {
+                                TextButton({ cartOpen = !cartOpen }) { CartIcon(if (dark) Color(0xFF8AD9B2) else green); Spacer(Modifier.width(10.dp)); Text("Einkaufswagen · ${purchased.size} Artikel  ${if (cartOpen) "⌃" else "⌄"}") }
+                                if (cartOpen) for ((product, parts) in purchased) {
+                                    Text(commands.name("products", product), fontWeight = FontWeight.Bold); Text(commands.quantity(parts, purchased = true))
+                                    Row {
+                                        TextButton({ run { model.submit(commands.undo(tid, product)) } }, enabled = model.canEdit) { Text("Rückgängig") }
+                                        TextButton({ dialog = ShopDialog("purchase.return", trip = tid, product = product, snapshot = snapshot) }, enabled = model.canEdit) { Text("Teilmenge zurück") }
+                                    }
+                                }
+                            }
+                        }
+                        Button({ dialog = ShopDialog("finish", trip = tid, operation = commands.finish(tid), snapshot = snapshot) }, Modifier.fillMaxWidth().heightIn(min = 56.dp), enabled = model.canEdit && purchased.isNotEmpty()) { Text("Einkauf abschließen") }
+                    }
+                }
+                page == "history" -> {
+                    Choice("Geschäft", historyFilter, listOf(null to "Alle Geschäfte") + commands.rows("stores").map { it.text("id") to it.text("name") }) { historyFilter = it }
+                    val trips = commands.rows("trips").filter { it.text("state") == "closed" && (historyFilter == null || it.text("store_id") == historyFilter) }.sortedByDescending { it.nullText("finished_at") }
+                    if (trips.isEmpty()) Text("Noch keine abgeschlossenen Einkäufe.")
+                    for (t in trips) Card(Modifier.fillMaxWidth().clickable { navigate("detail:${t.text("id")}") }, colors = CardDefaults.cardColors(containerColor = mint, contentColor = cardText)) {
+                        Column(Modifier.padding(16.dp)) { Text(commands.name("stores", t.text("store_id")), style = MaterialTheme.typography.titleLarge); Text(t.nullText("finished_at") ?: ""); Text("${commands.purchases(t.text("id")).map { it.text("product_id") }.distinct().size} Artikel  ›") }
+                    }
+                }
+                page.startsWith("detail:") -> {
+                    val tid = page.substringAfter(':')
+                    val t = commands.entity("trips", tid)
+                    Text(commands.name("stores", t.text("store_id")), style = MaterialTheme.typography.headlineSmall)
+                    for ((product, parts) in commands.purchases(tid).groupBy { it.text("product_id") }) {
+                        Text(commands.name("products", product), fontWeight = FontWeight.Bold); Text(commands.quantity(parts, true))
+                    }
+                    OutlinedButton({ dialog = ShopDialog("restore", trip = tid, operation = commands.restore(tid)) }, enabled = model.canEdit && t.text("state") == "closed") { Text("Einkauf wiederherstellen") }
+                    Text("Dieselbe Sitzung wird wieder geöffnet. Gekaufte Artikel bleiben im gemeinsamen Wagen.")
+                    if (t.text("state") == "active") Button({ shop(t.text("store_id")) }) { Text("Gemeinsamen Einkauf fortsetzen") }
+                }
+                page == "manage" -> {
+                    for ((table, title, kind) in listOf(Triple("stores", "Geschäfte", "store"), Triple("products", "Produkte", "product"), Triple("units", "Einheiten", "unit"))) {
+                        Text(title, style = MaterialTheme.typography.titleLarge)
+                        OutlinedButton({ dialog = ShopDialog("$kind.create") }, enabled = model.canEdit) { Text("Neu anlegen") }
+                        for (r in commands.rows(table).sortedBy { it.text("name").lowercase() }) Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                            Text(r.text("name"), Modifier.weight(1f))
+                            if (kind != "unit") TextButton({ dialog = ShopDialog("$kind.rename", row = r.deepCopy()) }, enabled = model.canEdit) { Text("Umbenennen") }
+                            if (kind == "product") TextButton({ dialog = ShopDialog("product.units", row = r.deepCopy()) }, enabled = model.canEdit) { Text("Einheiten") }
+                        }
+                    }
+                }
+                else -> for (e in commands.rows("stores")) OutlinedButton({ shop(e.text("id")) }, Modifier.fillMaxWidth()) { CartIcon(if (dark) Color(0xFF8AD9B2) else green); Spacer(Modifier.width(10.dp)); Text(e.text("name")) }
+            }
+            if (!snapshot.deviceApproved(s.device, s.account.uid)) {
+                Text("Dieses Gerät ist noch nicht zum Bearbeiten freigeschaltet. Der bestätigte Bestand bleibt lesbar.", style = MaterialTheme.typography.bodySmall)
+                TextButton({ model.enterTrip(null); settings() }) { Text("Gerätefreischaltung anzeigen") }
+            }
+            if (model.pendingCount > 0 || !model.online) Text(model.message, style = MaterialTheme.typography.bodySmall)
+        }
+        NavigationBar {
+            for ((target, label) in listOf("home" to "Listen", "choose" to "Einkaufen", "history" to "Verlauf")) NavigationBarItem(
+                selected = page == target || target == "choose" && page.startsWith("shop:"), onClick = { navigate(target) },
+                icon = { if (target == "choose") CartIcon(MaterialTheme.colorScheme.primary) else Text(if (target == "home") "☷" else "↶", fontSize = 26.sp) }, label = { Text(label) })
+        }
+    }
+    dialog?.let { spec -> ShoppingDialog(spec, model, commands, { dialog = null }, { operation -> run { model.submitBatch(spec.buildBatch?.invoke(operation) ?: listOf(operation)) { queued -> if (queued) { spec.onQueued?.invoke(); dialog = null } } } }) }
+}
+
+@Composable fun Choice(label: String, selected: String?, options: List<Pair<String?, String>>, choose: (String?) -> Unit) {
+    var expanded by remember { mutableStateOf(false) }
+    Box {
+        OutlinedButton({ expanded = true }) { Text("$label: ${options.firstOrNull { it.first == selected }?.second ?: "Auswählen"}") }
+        DropdownMenu(expanded, { expanded = false }) { for ((id, text) in options) DropdownMenuItem(text = { Text(text) }, onClick = { choose(id); expanded = false }) }
+    }
+}
+
+@Composable private fun Preparation(model: ConnectionModel, commands: ShoppingCommands, store: String?, show: (ShopDialog) -> Unit, safely: (() -> Unit) -> Unit) {
+    var name by rememberSaveable(store) { mutableStateOf("") }
+    var amount by rememberSaveable(store) { mutableStateOf("") }
+    var unit by rememberSaveable(store) { mutableStateOf<String?>(null) }
+    val planning = rememberSaveable(store) { freshId() }
+    var suggestions by rememberSaveable(store) { mutableStateOf(true) }
+    var chosen by rememberSaveable(store) { mutableStateOf(listOf<String>()) }
+    var merge by remember { mutableStateOf<JsonObject?>(null) }
+    val products = commands.rows("products")
+    val selected = products.firstOrNull { it.text("name").equals(name.trim(), true) }
+    LaunchedEffect(selected?.nullText("id")) { unit = selected?.nullText("default_unit_id") }
+    fun createProduct() = safely {
+        val quantity = quantityInput(amount)
+        show(ShopDialog("product.create", initialName = name.trim(), buildBatch = { product ->
+            productAndListEntry(product, store, quantity, planning, commands)
+        }, onQueued = { name = ""; amount = ""; unit = null }))
+    }
+    fun add() = safely {
+        if (!model.canPlan) throw TestFailure("Bearbeiten erst bei bestätigter Verbindung und freigeschaltetem Gerät.")
+        val p = selected
+        if (p == null) { createProduct(); return@safely }
+        val operation = commands.add(p.text("id"), store, quantityInput(amount), unit ?: throw TestFailure("Bitte eine Einheit auswählen."), planning)
+        val foreign = commands.rows("entries").any { it.get("removed") == JsonPrimitive(false) && it.text("product_id") == p.text("id") && it.nullText("store_id") != store }
+        if (foreign) merge = commands.add(p.text("id"), store, quantityInput(amount), unit!!, planning, merge = true)
+        else { model.submit(operation); name = ""; amount = "" }
+    }
+    OutlinedTextField(name, { name = it }, label = { Text("Artikel") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+    if (name.isNotBlank() && selected == null) {
+        for (p in searchProducts(products, name).take(6)) TextButton({ name = p.text("name"); chosen = chosen + p.text("id") }) { Text(p.text("name")) }
+        TextButton({ createProduct() }, enabled = model.canPlan) { Text("Neuen Artikel anlegen") }
+    }
+    OutlinedTextField(amount, { amount = it }, label = { Text("Menge (optional)") }, modifier = Modifier.fillMaxWidth(), singleLine = true,
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Done), keyboardActions = KeyboardActions(onDone = { add() }))
+    Choice("Einheit", unit, commands.rows("units").filter { u -> selected?.getAsJsonArray("unit_ids")?.any { it.asString == u.text("id") } == true }.map { it.text("id") to it.text("symbol") }) { unit = it }
+    Button({ add() }, enabled = model.canPlan && name.isNotBlank(), modifier = Modifier.fillMaxWidth()) { Text("Hinzufügen") }
+    if (suggestions) Card {
+        Column(Modifier.fillMaxWidth().padding(12.dp)) {
+            Text("Vorschläge", fontWeight = FontWeight.Bold)
+            val existing = commands.planned(store).map { it.text("product_id") }.toSet()
+            val offered = products.filter { it.text("id") !in existing && it.text("id") !in chosen }.sortedBy { it.text("name").lowercase() }.take(6)
+            for (pair in offered.chunked(2)) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                for (p in pair) SuggestionChip(onClick = { name = p.text("name"); chosen = chosen + p.text("id") }, label = { Text(p.text("name")) }, modifier = Modifier.weight(1f))
+            }
+            TextButton({ suggestions = false }) { Text("Vorschläge ausblenden") }
+        }
+    } else TextButton({ suggestions = true }) { Text("Vorschläge anzeigen") }
+    for (edit in model.planningEdits.filter { it.status == "pending" && it.isAddition && it.operation().nullText("store_id") == store }) Card {
+        Column(Modifier.fillMaxWidth().padding(12.dp)) {
+            Text(edit.name, style = MaterialTheme.typography.titleLarge)
+            Text(if (edit.removed) "Entfernung vorgemerkt" else (edit.quantity ?: "Menge offen") + " " + commands.entity("units", edit.unit).text("symbol"))
+            Text("Ausstehende eigene Hinzufügung · noch nicht endgültig bestätigt")
+            if (!edit.removed) Row {
+                TextButton({ show(ShopDialog("pending.quantity", product = edit.id)) }, enabled = model.canPlan) { Text("Menge ändern") }
+                TextButton({ model.editPlanning(edit.id, edit.quantity, edit.unit, true) }, enabled = model.canPlan) { Text("Entfernen") }
+            }
+        }
+    }
+    for (e in commands.planned(store).sortedBy { commands.name("products", it.text("product_id")).lowercase() }) Card {
+        val edit = model.planningEdits.lastOrNull { !it.isAddition && it.entryId == e.text("entry_id") && it.status == "pending" }
+        Column(Modifier.fillMaxWidth().padding(12.dp)) {
+            Text(commands.name("products", e.text("product_id")), style = MaterialTheme.typography.titleLarge)
+            TextButton({ if (edit != null) show(ShopDialog("pending.quantity", product = edit.id)) else show(ShopDialog("entry.quantity", row = e.deepCopy())) }, enabled = model.canPlan && edit?.removed != true) { Text(if (edit != null) (if (edit.removed) "Entfernung vorgemerkt" else (edit.quantity ?: "Menge offen") + " · ausstehend") else commands.quantity(listOf(e))) }
+            Row {
+                TextButton({ show(ShopDialog("entry.move", row = e.deepCopy())) }, enabled = model.canEdit) { Text("Verschieben / mehr") }
+                TextButton({ if (edit != null) model.editPlanning(edit.id, edit.quantity, edit.unit, true) else model.submit(commands.remove(e)) }, enabled = model.canPlan) { Text("Entfernen") }
+            }
+        }
+    }
+    val undo = commands.rows("history").filter { it.nullText("record_type") == "operation" && it.nullText("actor_user_id") == model.session?.account?.uid &&
+        it.getAsJsonObject("operation")?.nullText("type")?.startsWith("entry.") == true }.maxByOrNull { it.number("state_version") }
+    if (undo != null) TextButton({ model.submit(obj("planning.undo", "operation_id" to undo.text("id"))) }, enabled = model.canEdit) { Text("Letzte Planung rückgängig") }
+    merge?.let { operation -> AlertDialog(onDismissRequest = { merge = null }, title = { Text("Artikel ist auch auf einer anderen Liste") },
+        text = { Text("Die Quelllisten bleiben getrennt, wenn du nicht ausdrücklich zusammenlegst.") },
+        confirmButton = { TextButton({ model.submit(operation); merge = null; name = ""; amount = "" }) { Text("Zusammenlegen") } },
+        dismissButton = { TextButton({ operation.remove("merge_source_revisions"); model.submit(operation); merge = null; name = ""; amount = "" }) { Text("Getrennt behalten") } }) }
+}
+
+fun conflictText(code: String) = when (code) {
+    "LOCAL_DEPENDENCY_CONFLICT" -> "Die Folgeänderung konnte nicht sicher angewendet werden. Bitte den bestätigten Posten prüfen."
+    "VERSION_CONFLICT", "SOURCE_CHANGED", "GROUP_CHANGED", "PURCHASE_CHANGED" -> "Der Datenstand wurde zwischenzeitlich geändert."
+    "RESTORE_NEWER_STORE_TRIP" -> "In diesem Geschäft wurde bereits ein neuer Einkauf begonnen."
+    "RESTORE_TOO_OLD" -> "Seitdem wurden mindestens drei weitere Einkäufe abgeschlossen."
+    "TRIP_NOT_ACTIVE" -> "Der Einkauf ist bereits beendet."
+    "PERMISSION_DENIED" -> "Die Geräteberechtigung fehlt."
+    "TARGET_DUPLICATE" -> "Im Ziel ist der Artikel bereits vorhanden. Bitte das Zusammenlegen ausdrücklich wählen."
+    else -> code
+}

@@ -1,0 +1,10 @@
+{
+  "test": "korbiva-model-lab-check",
+  "passed": true,
+  "writes_to_nextcloud": false,
+  "three_distinct_uids": true,
+  "exact_device_folders": true,
+  "operator_acl_review": true,
+  "app_write_ready": false,
+  "old_service_actions": []
+}

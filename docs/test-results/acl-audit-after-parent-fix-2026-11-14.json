@@ -1,0 +1,29 @@
+{
+  "evidence_type": "extracted-findings-from-user-report",
+  "source_test": "korbiva-model-lab-acl-readonly",
+  "passed": false,
+  "three_distinct_uids": true,
+  "corrected_parent_resources": ["A/inbox", "A/receipts"],
+  "mismatches": [
+    {
+      "account": "A",
+      "target": "inbox_A",
+      "http_status": 207,
+      "observed_rights": ["read"],
+      "expected_rights": ["read", "create_files", "create_folders"],
+      "mismatched_rights": ["create_files", "create_folders"]
+    }
+  ],
+  "hidden_resources_unverified": 3,
+  "visible_metadata_matches": false,
+  "permissions_matrix_complete": false,
+  "negative_http_write_probes_performed": false,
+  "t09_complete": false,
+  "verification_scope": "DAV-permission-metadata-and-read-visibility",
+  "nextcloud_writes_performed": false,
+  "cloud_state_preserved": true,
+  "client_records_changed": false,
+  "app_write_ready": false,
+  "old_service_actions": [],
+  "client_deletes": 0
+}

@@ -15,7 +15,7 @@ import sys
 import threading
 import tomllib
 
-from worker.engine import ProtocolError, sqlite_db
+from worker.engine import ProtocolError, DomainRejection, sqlite_db
 from worker.processor import MAX_DEVICES, SyncError, checked_devices, run_once
 from worker.webdav import NextcloudDav, TransientDavError
 
@@ -45,7 +45,7 @@ def read_config(path):
     if set(nc) not in ({"url", "username", "mount"},
                        {"url", "username", "mount", "password_file"}):
         raise ConfigError("Nextcloud-Konfiguration unvollständig")
-    if set(wk) != {"database", "poll_seconds", "devices"}:
+    if set(wk) not in ({"database", "poll_seconds", "devices"}, {"database", "poll_seconds", "devices", "device_owners"}):
         raise ConfigError("Worker-Konfiguration unvollständig")
     if set(safety) != {"test_only", "allow_writes"}:
         raise ConfigError("Sicherheitskonfiguration unvollständig")
@@ -64,6 +64,9 @@ def read_config(path):
         raise ConfigError("SQLite-Pfad ungültig")
     if type(wk["poll_seconds"]) is not int or not 3 <= wk["poll_seconds"] <= 300:
         raise ConfigError("Pollingintervall muss 3–300 Sekunden betragen")
+    owners = wk.get("device_owners", {})
+    if not isinstance(wk.get("devices"), list) or not isinstance(owners, dict) or any(not isinstance(k,str) or k not in wk.get("devices", []) or not isinstance(v,str) or not v.strip() or len(v)>512 or any(ord(c)<32 for c in v) for k,v in owners.items()):
+        raise ConfigError("Ungültige vertrauenswürdige Geräte-/UID-Zuordnung")
     devices = wk["devices"]
     if not isinstance(devices, list) or not devices or len(devices) > MAX_DEVICES:
         raise ConfigError("Feste Liste von 1–20 Geräte-UUIDs erforderlich")
@@ -200,6 +203,11 @@ def execute(cfg, mode, enable_writes=False, transport=None, on_cycle=None):
     with WriterLock(cfg["worker"]["database"]):
         db = sqlite_db(cfg["worker"]["database"])
         try:
+            from worker.domain import configure_owners
+            try:
+                configure_owners(db, cfg["worker"].get("device_owners", {}))
+            except (ValueError, DomainRejection) as exc:
+                raise ConfigError("Geräte-/UID-Zuordnung widersprüchlich") from exc
             allowed = AllowedTransport(dav, cfg["worker"]["devices"])
             if mode == "once":
                 return run_once(db, allowed)

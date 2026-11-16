@@ -1,0 +1,10 @@
+{
+  "test": "korbiva-model-lab",
+  "passed": false,
+  "resume_same_lab": true,
+  "app_write_ready": false,
+  "error_code": "SyncError",
+  "old_service_actions": [],
+  "client_deletes": 0,
+  "failed_stage": "worker.list_devices"
+}

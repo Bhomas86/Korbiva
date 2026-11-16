@@ -1,0 +1,1140 @@
+{
+  "schema_version": 1,
+  "project": "Korbiva",
+  "prepared_on": "2026-11-14",
+  "model": "GPT-6.1 Sol · hoch (high)",
+  "scope": "API-A–D und AP-10–14; Vorbereitung, keine Live-Abnahme",
+  "cases": [
+    {
+      "id": "T-01",
+      "title": "Lokale Worker-, Transport- und Ausfallregression",
+      "stage": "offline",
+      "model": "GPT-6.1 Sol · hoch (high)",
+      "preparation": "ready",
+      "requires": [],
+      "steps": [
+        "Gesamte isolierte Python-Suite ausführen; keine realen Zugänge laden."
+      ],
+      "expected": "Keine Fehler; vier echte SIGKILL-Kindprozesse und HTTP-/ETag-/ACK-/Sequenz-/Quarantäne-Gegenbeispiele bestehen.",
+      "evidence_required": [
+        "Datum und geprüfter Commit/APK-Hash",
+        "Ergebnis und anonymisierter Nachweis"
+      ],
+      "source": [
+        "worker/tests/test_engine.py",
+        "worker/tests/test_processor.py",
+        "worker/tests/test_webdav.py",
+        "worker/tests/test_service.py",
+        "worker/tests/test_domain.py",
+        "worker/tests/test_process_crash.py"
+      ],
+      "command": "python3 tools/nextcloud_test_suite.py --phase offline"
+    },
+    {
+      "id": "T-02",
+      "title": "1000 Deltas mit zwei Verbindungen und Replay",
+      "stage": "offline",
+      "model": "GPT-6.1 Sol · hoch (high)",
+      "preparation": "ready",
+      "requires": [],
+      "steps": [
+        "Zwei Verbindungen schreiben je 500 Deltas von 0.001; jeden Auftrag bytegleich wiederholen."
+      ],
+      "expected": "Aus 1 wird exakt 2; 1001 Journalzeilen einschließlich Anlage; Revision/Version 1001; ACK A=501, B=500.",
+      "evidence_required": [
+        "Datum und geprüfter Commit/APK-Hash",
+        "Ergebnis und anonymisierter Nachweis"
+      ],
+      "source": [
+        "worker/tests/test_qualification.py"
+      ],
+      "command": null
+    },
+    {
+      "id": "T-03",
+      "title": "WAL-Sicherung und getrenntes Restore",
+      "stage": "offline",
+      "model": "GPT-6.1 Sol · hoch (high)",
+      "preparation": "ready",
+      "requires": [],
+      "steps": [
+        "Bei offener WAL-DB per SQLite-Backup-API sichern.",
+        "Original weiterführen; Kopie öffnen, Projektion und vollständiges Journal vergleichen.",
+        "Ältere Kopie gegen neueren Cloudstand prüfen; ursprünglichen Auftrag nach Restore wiederholen."
+      ],
+      "expected": "Integrität ok, Sicherungsstand exakt, alter Stand darf Cloud nicht überschreiben, Replay ohne neue Mutation.",
+      "evidence_required": [
+        "Datum und geprüfter Commit/APK-Hash",
+        "Ergebnis und anonymisierter Nachweis"
+      ],
+      "source": [
+        "worker/tests/test_qualification.py"
+      ],
+      "command": null
+    },
+    {
+      "id": "T-04",
+      "title": "Zwei OCS-Konten und SQLite/Cloud lesend",
+      "stage": "current",
+      "model": "GPT-6.1 Sol · hoch (high)",
+      "preparation": "ready",
+      "requires": [],
+      "steps": [
+        "Vorliegenden Nutzerbericht Version 6 heranziehen.",
+        "Bei geändertem Bestand/ungeklärter Inkonsistenz gezielt erneut prüfen."
+      ],
+      "expected": "Zwei unterschiedliche UIDs; beide Projektionen identisch, Integrität ok. Am 14.11.2026 bereits nachgewiesen.",
+      "evidence_required": [
+        "Datum und geprüfter Commit/APK-Hash",
+        "Ergebnis und anonymisierter Nachweis"
+      ],
+      "source": [
+        "docs/test-results/worker-readiness-2026-11-14.json"
+      ],
+      "command": "python3 tools/nextcloud_worker_readiness.py --accounts"
+    },
+    {
+      "id": "T-05",
+      "title": "Kandidatenmigration auf Datenbankkopie",
+      "stage": "current",
+      "model": "GPT-6.1 Sol · hoch (high)",
+      "preparation": "ready",
+      "requires": [],
+      "steps": [
+        "Vorliegenden Bericht zum Code 88329b0 heranziehen.",
+        "Nur bei neuem migrationsrelevantem Code/Bestand den Kopientest wiederholen."
+      ],
+      "expected": "Version 6, sechs Einträge/Operationen unverändert; sechs synthetische Prüfungen erfolgreich. Bereits nachgewiesen; keine Live-Aktivierung.",
+      "evidence_required": [
+        "Datum und geprüfter Commit/APK-Hash",
+        "Ergebnis und anonymisierter Nachweis"
+      ],
+      "source": [
+        "docs/test-results/worker-candidate-preview-2026-11-14.json"
+      ],
+      "command": "python3 tools/nextcloud_worker_candidate.py"
+    },
+    {
+      "id": "T-06",
+      "title": "Zwei echte Inboxes, Rejection und Replay",
+      "stage": "current",
+      "model": "GPT-6.1 Sol · hoch (high)",
+      "preparation": "ready",
+      "requires": [
+        "Vorhandene zwei Testkonten und deren App-Passwörter vor Ort",
+        "Aktiver Legacy-Testworker; keine parallelen Clients mit denselben Geräte-IDs"
+      ],
+      "steps": [
+        "Bestehenden Testworker weiterlaufen lassen; A/B exklusiv für diese Diagnose nutzen.",
+        "Gemeinsamen Einstieg mit --phase current ausführen.",
+        "Bei Abbruch denselben Befehl mit derselben privaten Laufdatei wiederholen."
+      ],
+      "expected": "Cloud-only: zwei ENTITY_NOT_FOUND-Receipts, je ein ACK-Fortschritt, Cloud-Fachdaten/Version unverändert, Replay bytegleich und Inboxes leer; Snapshots für beide Konten identisch. HTTP-Intervallüberschneidung separat bewerten. Journalzahl/SQLite-Gleichheit ohne optionales --verify-local-db ausdrücklich ungeprüft.",
+      "evidence_required": [
+        "Datum und geprüfter Commit/APK-Hash",
+        "Ergebnis und anonymisierter Nachweis"
+      ],
+      "source": [
+        "docs/WORKER-LIVE-INBOX-TEST.md"
+      ],
+      "command": "python3 tools/nextcloud_test_suite.py --phase current",
+      "last_evidence": {
+        "date": "2026-11-14",
+        "status": "passed",
+        "scope": "cloud-only",
+        "source": "docs/test-results/worker-live-inbox-replay-2026-11-14.json",
+        "note": "Nutzerbericht; keine direkte Journal-/SQLiteprüfung."
+      }
+    },
+    {
+      "id": "T-07",
+      "title": "Isolierter Fachbestand und kontrollierte Bereitstellung",
+      "stage": "isolated-live",
+      "model": "GPT-6.1 Sol · hoch (high)",
+      "preparation": "ready",
+      "requires": [
+        "Konkreter separater Mount/DB/Geräteplan vom Betreiber bestätigt",
+        "Kandidatenbereitstellung ausdrücklich freigegeben; kein Autostart"
+      ],
+      "steps": [
+        "Privaten konkreten Laborplan mit prepare erzeugen; dann dessen neue Nextcloud-Unterordner/ACLs einrichten und check --acl-checked ausführen. Alter Dienst bleibt unverändert.",
+        "Unbenutzten separaten Test-Mount, neue SQLite und eigene Geräte-IDs zuordnen.",
+        "Ein-Worker-Zuordnung und Konto-/Inbox-ACLs prüfen; alten Testworker unverändert lassen.",
+        "Katalog auf neuem Bestand anlegen und catalog.activate mit aktueller Version ausführen.",
+        "Nichtleeren Fachsnapshot über beide Konten lesen; marker/model_version und stabile Dataset-ID vergleichen."
+      ],
+      "expected": "Ein Writer je Mount, Modell 1 für beide identisch, keine Legacy-Daten umgedeutet und keine aktive DB ersetzt.",
+      "evidence_required": [
+        "Datum und geprüfter Commit/APK-Hash",
+        "Ergebnis und anonymisierter Nachweis"
+      ],
+      "source": [
+        "docs/FACHVERTRAG-V1.md",
+        "docs/tests/BETRIEBSTESTS.md",
+        "docs/WORKER-MODEL-LAB.md",
+        "tools/nextcloud_model_lab.py"
+      ],
+      "command": "python3 tools/nextcloud_model_lab.py prepare"
+    },
+    {
+      "id": "T-08",
+      "title": "Angewandte parallele Änderungen und Namenskonflikte",
+      "stage": "isolated-live",
+      "model": "GPT-6.1 Sol · hoch (high)",
+      "preparation": "ready",
+      "requires": [
+        "T-07",
+        "Bestätigter echter Schreib-/Receipt-Client"
+      ],
+      "steps": [
+        "Nach bestandenem 28-Schritt-Labor nextcloud_parallel_lab.py test bei weiterhin laufendem Laborworker ausführen; eigener persistenter Parallel-Lauf, ursprünglichen Nachweis behalten.",
+        "A/B legen verschiedene Testposten an und lesen ihre applied-Receipts.",
+        "A/B erhöhen denselben bezifferten Posten parallel um 1 und 2.",
+        "Produkt-/Geschäftsname und Produkteinheiten: beide senden konkurrierende Änderungen mit derselben Ausgangsrevision; genau ein beliebiger Gewinner.",
+        "Ursprüngliche erfolgreiche PUT-Intervalle jedes Paars müssen überlappen. Alle Aufträge bytegleich wiederholen, Receipts und unveränderten Fachstand prüfen.",
+        "Keine automatische neue Revision für den Verlierer; bewusste Neuladen-/Entwurfswahl bleibt Android-UI-Nachweis."
+      ],
+      "expected": "14 neue Aufträge: 11 applied, drei VERSION_CONFLICT, plus 14 bytegleiche Replays. Summe von 2 auf 5, zweiter Posten 1. Jeder Konflikt hat genau einen Gewinner, keine stillen Überschreibungen oder Einheitenumdeutungen. Ursprüngliche Request-Intervalle beider Konten überlappen, Archiv unverändert. Cloud-only, Journal ungeprüft, Android-UI separat.",
+      "evidence_required": [
+        "Datum und geprüfter Commit/APK-Hash",
+        "Ergebnis und anonymisierter Nachweis"
+      ],
+      "source": [
+        "docs/tests/BETRIEBSTESTS.md",
+        "docs/KATALOGREVISIONEN-AP11.md",
+        "docs/WORKER-MODEL-LAB.md",
+        "docs/WORKER-PARALLEL-LAB.md",
+        "tools/nextcloud_parallel_lab.py",
+        "tools/model_test_cases.py"
+      ],
+      "command": "python3 tools/nextcloud_parallel_lab.py test",
+      "last_evidence": {
+        "date": "2026-11-14",
+        "status": "passed",
+        "scope": "cloud-only; Python-Fach-/Parallelteil",
+        "source": "docs/test-results/parallel-lab-passed-2026-11-14.json",
+        "code_commit": "c3b90b2",
+        "note": "Nutzerbericht: alle sieben ursprünglichen Uploadpaare überlappend; 14 Aufträge, Menge 5/zweiter Posten 1, drei Konflikte, Akteure/Archiv/Replay geprüft. Journal direkt ungeprüft; Android-UI und zusätzliche Trip-Nebenläufigkeit separat offen."
+      }
+    },
+    {
+      "id": "T-09",
+      "title": "Effektive ACLs und Gerätezuordnung",
+      "stage": "isolated-live",
+      "model": "GPT-6.1 Sol · hoch (high)",
+      "preparation": "ready",
+      "requires": [
+        "T-07",
+        "Betreiber kann effektive ACLs lesen",
+        "Ausdrücklich disponierbare Datei im isolierten Test-Mount",
+        "Bestandener T-08-Paralleltest und unveränderter gespeicherter Endstand",
+        "Eigener Laborworker geordnet pausiert; alter Dienst bleibt unverändert",
+        "Lesender occ-Zugang /var/www/nextcloud/occ als www-data; Groupfolder-ID wird am Laborroot ermittelt"
+      ],
+      "steps": [
+        "Vollständigen Ablauf WORKER-T09-COMPLETE verwenden; nur eigenen Vordergrund-Laborworker pausieren.",
+        "nextcloud_t09.py --use-sudo --operator-sudo führt zuerst sichtbare Rechte und drei feste occ --test-Auswertungen für verborgene B-Ressourcen lesend aus.",
+        "55 HTTP-Schritte mit positiven Kontrollen an neuen reservierten Dateien ausführen; bestehende Mutationen, Snapshot und echte Receipts ausschließlich lesen.",
+        "Worker entfernt genau zwei neue Inbox-Proben. Drei neue State-/Receipt-Nachweisdateien bleiben bestehen, keine globale Bereinigung.",
+        "Bei Fehler identisch wiederaufnehmen und Worker angehalten lassen; bei unerwartetem Zugriff manuelle Prüfung statt Reset/Reparatur. Worker erst nach passed=true und safe_to_restart_lab_worker=true starten.",
+        "Bei bereits beobachtetem 412 auf negativer bestehender Prüffile-Probe den kontrollierten neuen Wiederaufnahme-Einstieg verwenden; Originalbedingungen nicht ändern und 412 nicht als Denial zählen."
+      ],
+      "expected": "B darf nur eigene Inbox anlegen; kein fremdes Lesen/Erstellen, kein State-/Receipt-Schreiben; Worker nur erforderliche Rechte. A-Admin-Ausnahme getrennt dokumentiert.",
+      "evidence_required": [
+        "Datum und geprüfter Commit/APK-Hash",
+        "Ergebnis und anonymisierter Nachweis"
+      ],
+      "source": [
+        "docs/tests/BETRIEBSTESTS.md",
+        "docs/WORKER-ACL-AUDIT.md",
+        "tools/nextcloud_acl_audit.py",
+        "docs/WORKER-T09-COMPLETE.md",
+        "tools/nextcloud_t09.py",
+        "docs/WORKER-T09-412-RESUME.md",
+        "tools/nextcloud_t09_resume.py"
+      ],
+      "command": "python3 tools/nextcloud_t09.py --use-sudo --operator-sudo",
+      "last_evidence": {
+        "date": "2026-11-14",
+        "status": "passed",
+        "scope": "Isoliertes Labor: effektive ACLs und reservierte HTTP-Proben",
+        "source": "docs/test-results/t09-complete-passed-2026-11-14.json",
+        "code_commit": "875e244",
+        "original_code_commit": "ee06cca",
+        "note": "Nutzerbericht: drei effektive Denials, 55 logische HTTP-Prüfungen plus vier getrennte Denialproben nach 412. Originalbedingungen/Code, Fachstand/ACKs/echte Receipts erhalten. Zwei neue Inbox-Dateien vom Worker entfernt; drei neue State-/Receipt-Prüfdateien bleiben. Kein direkter Journal-/Androidnachweis."
+      },
+      "resume_command": "python3 tools/nextcloud_t09_resume.py --use-sudo --operator-sudo"
+    },
+    {
+      "id": "T-10",
+      "title": "Echte Netz- und HTTP-Ausfälle",
+      "stage": "isolated-live",
+      "model": "GPT-6.1 Sol · hoch (high)",
+      "preparation": "ready",
+      "requires": [
+        "T-07",
+        "Vollständige persistente App-Schreibsitzung",
+        "Isolierter Fehleradapter ohne Produktivverkehr"
+      ],
+      "steps": [
+        "Nur den Testclient bzw. einen vorgeschalteten Testadapter unterbrechen: vor PUT, nach PUT vor Antwort, vor Receipt, vor ausreichend neuem Snapshot.",
+        "Gezielt 401, 403, 412, 429 und 5xx über Testadapter liefern; danach Resume."
+      ],
+      "expected": "Keine neue ID/Sequenz/Bytes beim unklaren Auftrag; Receipt plus Snapshot nötig. 401/403 invalidiert eigene Ansicht, Outbox bleibt. Backoff und Vordergrundgrenze eingehalten.",
+      "evidence_required": [
+        "Datum und geprüfter Commit/APK-Hash",
+        "Ergebnis und anonymisierter Nachweis"
+      ],
+      "source": [
+        "docs/tests/BETRIEBSTESTS.md"
+      ],
+      "command": null
+    },
+    {
+      "id": "T-11",
+      "title": "Echter Worker-Abbruch und Neustart mit Nextcloud",
+      "stage": "operations",
+      "model": "GPT-6.1 Sol · hoch (high)",
+      "preparation": "ready",
+      "requires": [
+        "T-07",
+        "Betreiberfreigabe für konkret benannten Testprozess und vier Abbruchpunkte"
+      ],
+      "steps": [
+        "Nur isolierten Testworker vor COMMIT, nach COMMIT, nach Snapshot und nach Receipt gezielt anhalten.",
+        "Denselben Worker mit derselben DB/Mount-Zuordnung starten und Journal/Receipts/Inbox/Cloud vergleichen.",
+        "Keine ältere DB als Writer verwenden."
+      ],
+      "expected": "Vor COMMIT kein Teilzustand; danach genau eine Anwendung und identische Receipts; Cleanup erst nach Publikation. Kein Beweis für Stromausfall.",
+      "evidence_required": [
+        "Datum und geprüfter Commit/APK-Hash",
+        "Ergebnis und anonymisierter Nachweis"
+      ],
+      "source": [
+        "worker/tests/test_process_crash.py",
+        "docs/tests/BETRIEBSTESTS.md"
+      ],
+      "command": null
+    },
+    {
+      "id": "T-12",
+      "title": "Externe Sicherung und Wiederherstellung",
+      "stage": "operations",
+      "model": "GPT-6.1 Sol · hoch (high)",
+      "preparation": "ready",
+      "requires": [
+        "Benannter externer Speicher und Betreiberfreigabe für Übertragung",
+        "T-03"
+      ],
+      "steps": [
+        "Konsistente SQLite-Sicherung mit Versions-/Journalnachweis erstellen.",
+        "Auf ausdrücklich gewählten getrennten Speicher übertragen und Prüfsumme vergleichen.",
+        "Zurück in neue lokale Datei wiederherstellen und lesend prüfen.",
+        "Aktiven neueren Cloudbestand niemals mit älterem Restore beschreiben."
+      ],
+      "expected": "Integrität, Version, Projektion und Journal identisch; auch nach Verlust des ursprünglichen LXC verfügbar.",
+      "evidence_required": [
+        "Datum und geprüfter Commit/APK-Hash",
+        "Ergebnis und anonymisierter Nachweis"
+      ],
+      "source": [
+        "docs/tests/BETRIEBSTESTS.md"
+      ],
+      "command": null
+    },
+    {
+      "id": "T-13",
+      "title": "Protokollfehler, Sequenzlücken und Quarantäne",
+      "stage": "isolated-live",
+      "model": "GPT-6.1 Sol · hoch (high)",
+      "preparation": "ready",
+      "requires": [
+        "T-07",
+        "Eigene disponierbare Queue; geplante Ausfallzeit",
+        "Keine laufenden Android-Clients auf diesem Bestand"
+      ],
+      "steps": [
+        "A-Sequenz n+2 vor n+1 einstellen, während B einen gültigen Auftrag sendet.",
+        "Auf reservierter Testqueue ungültiges JSON, widersprüchlichen Replay und unbekanntes Schema einstellen.",
+        "Nur nach Diagnose n+1 mit unveränderten Daten nachliefern."
+      ],
+      "expected": "Keine übersprungene Sequenz; B nur im vertragsgemäß tolerierten Fall weiter. Bei kaputtem Protokoll fail-closed, keine stille Löschung. Quarantäne ist noch keine implementierte Produktfunktion.",
+      "evidence_required": [
+        "Datum und geprüfter Commit/APK-Hash",
+        "Ergebnis und anonymisierter Nachweis"
+      ],
+      "source": [
+        "docs/tests/BETRIEBSTESTS.md"
+      ],
+      "command": null
+    },
+    {
+      "id": "T-14",
+      "title": "Leerlauf, Last, Retention und Logs",
+      "stage": "operations",
+      "model": "GPT-6.1 Sol · hoch (high)",
+      "preparation": "ready",
+      "requires": [
+        "T-07",
+        "Freigegebenes Lastfenster, keine fremden Clients",
+        "Messzugang ohne geheime Request-Inhalte"
+      ],
+      "steps": [
+        "10 Minuten ohne neue Aufträge Request-/Versionszähler beobachten.",
+        "1000 Testmutationen in höchstens 50er-Batches pro Gerät senden; pro Batch Bestätigungen abwarten.",
+        "Logs auf Token/Host/Inhalte prüfen; Archiv-/Receipt-Aufbewahrung ohne Löschen kontrollieren."
+      ],
+      "expected": "Kein Snapshot-PUT im Leerlauf; keine verlorenen/Doppelmutationen; keine unbegrenzten Queues. Messwerte und Grenzen dokumentiert, kein automatisch bestandener Leistungsgrenzwert.",
+      "evidence_required": [
+        "Datum und geprüfter Commit/APK-Hash",
+        "Ergebnis und anonymisierter Nachweis"
+      ],
+      "source": [
+        "docs/tests/BETRIEBSTESTS.md"
+      ],
+      "command": null
+    },
+    {
+      "id": "T-15",
+      "title": "Android-Anmeldung und lesende Kontotrennung",
+      "stage": "android-read",
+      "model": "GPT-6.1 Sol · hoch (high)",
+      "preparation": "ready",
+      "requires": [
+        "Bereitgestellte signierte connectedDebug-APK",
+        "T-07 für sichtbare Fachansicht; Legacy darf nur Verbindungsmetadaten zeigen"
+      ],
+      "steps": [
+        "Auf S10/Android 12 und S25/Android 17 Browser-Login v2 mit verschiedenen Konten durchführen.",
+        "Gleichen bestätigten Dataset-Stand, Offlineansicht, Abmelden und Kontowechsel prüfen.",
+        "Tokenwiderruf nur für den ausgewählten Testtoken; Screenshots ohne Secrets."
+      ],
+      "expected": "OCS-Konten getrennt, gemeinsamer Bestand, keine Fake-Daten. Offline nur lesen; kein alter fremder Cache/Profilrest; anderer Nutzer unverändert.",
+      "evidence_required": [
+        "Datum und geprüfter Commit/APK-Hash",
+        "Ergebnis und anonymisierter Nachweis"
+      ],
+      "source": [
+        "docs/tests/ANDROID-ABNAHME.md"
+      ],
+      "command": null
+    },
+    {
+      "id": "T-16",
+      "title": "Presence, Lernen und App-Recovery",
+      "stage": "android-write",
+      "model": "GPT-6.1 Sol · hoch (high)",
+      "preparation": "ready",
+      "requires": [
+        "T-07",
+        "Vollständige UI-/Repository-/Outbox-Anbindung",
+        "Implementierte serverseitige Presence/TTL und bestätigte Lernakteure"
+      ],
+      "steps": [
+        "Beide öffnen denselben Einkauf; A wechselt Hintergrund, B beobachtet Presence bis TTL.",
+        "Persönliche Planung mit verschiedener Reihenfolge erfassen; gemeinsam kaufen, Undo/Restore/erneuten Abschluss prüfen.",
+        "App während unklarem Auftrag beenden und wieder öffnen; kein Device-/Seq-Reset."
+      ],
+      "expected": "Keine neuen Requests im Hintergrund; Presence keine Sperre. Planung persönlich, Kaufreihenfolge gemeinsam, unbekannte Abdeckung alphabetisch. Keine verlorenen/doppelten Vorgänge.",
+      "evidence_required": [
+        "Datum und geprüfter Commit/APK-Hash",
+        "Ergebnis und anonymisierter Nachweis"
+      ],
+      "source": [
+        "docs/tests/ANDROID-ABNAHME.md"
+      ],
+      "command": null
+    },
+    {
+      "id": "T-17",
+      "title": "APK-Update, Sicherheit und Bedienbarkeit",
+      "stage": "release",
+      "model": "GPT-6.1 Sol · hoch (high)",
+      "preparation": "ready",
+      "requires": [
+        "Installierbare Folge-APK mit nachgewiesen gleicher Signatur",
+        "Ausgewählte Testinstallationen und Geräte"
+      ],
+      "steps": [
+        "Folge-APK mit gleicher Kennung/Signatur über bestehende Testinstallation aktualisieren.",
+        "Hell/Dunkel, große Schrift, Tastatur und Einhandbedienung auf beiden Handys prüfen.",
+        "Secrets/Backup-Ausschlüsse, HTTPS/Redirect, Logo-Cache und Abmeldung prüfen."
+      ],
+      "expected": "Update ohne Deinstallation/Datenverlust; UI benutzbar, keine geheimen Daten in Git/Logs/ungeschütztem Backup. Keine automatische Produktionsveröffentlichung.",
+      "evidence_required": [
+        "Datum und geprüfter Commit/APK-Hash",
+        "Ergebnis und anonymisierter Nachweis"
+      ],
+      "source": [
+        "docs/tests/ANDROID-ABNAHME.md"
+      ],
+      "command": null
+    },
+    {
+      "id": "V1-01",
+      "title": "Kaltstart; Allgemein-/Geschäftszeile bzw. separaten Wagen antippen",
+      "stage": "android-ui",
+      "model": "GPT-6.1 Sol · hoch (high)",
+      "preparation": "ready",
+      "requires": [
+        "Passender freigegebener APK-Stand",
+        "Lokale Vorschau nur als lokale UI-Prüfung werten"
+      ],
+      "steps": [
+        "Ausgangslage und Aktion: Kaltstart; Allgemein-/Geschäftszeile bzw. separaten Wagen antippen",
+        "Auf beiden Zielgeräten nach ANDROID-ABNAHME ausführen und Erwartung vergleichen."
+      ],
+      "expected": "Start in Listenübersicht; Hauptbereich öffnet Vorbereitung, Wagen den richtigen Einkauf. Freigegebene Gestaltung und einheitliche Vektorform bleiben erhalten.",
+      "evidence_required": [
+        "Datum und geprüfter Commit/APK-Hash",
+        "Ergebnis und anonymisierter Nachweis"
+      ],
+      "source": [
+        "docs/ABNAHMEKRITERIEN-V1.md",
+        "docs/tests/ANDROID-ABNAHME.md"
+      ],
+      "command": null
+    },
+    {
+      "id": "V1-02",
+      "title": "Geschäft häufig und kürzlich genutzt, anderes länger nicht genutzt",
+      "stage": "android-ui",
+      "model": "GPT-6.1 Sol · hoch (high)",
+      "preparation": "ready",
+      "requires": [
+        "Passender freigegebener APK-Stand",
+        "Lokale Vorschau nur als lokale UI-Prüfung werten"
+      ],
+      "steps": [
+        "Ausgangslage und Aktion: Geschäft häufig und kürzlich genutzt, anderes länger nicht genutzt",
+        "Auf beiden Zielgeräten nach ANDROID-ABNAHME ausführen und Erwartung vergleichen."
+      ],
+      "expected": "Kombination aus Häufigkeit und letztem Einkauf bestimmt Reihenfolge; alle Geschäfte bleiben erreichbar. Formel/Gleichstände anhand festgelegter künstlicher Historien prüfen, keine Deaktivierung.",
+      "evidence_required": [
+        "Datum und geprüfter Commit/APK-Hash",
+        "Ergebnis und anonymisierter Nachweis"
+      ],
+      "source": [
+        "docs/ABNAHMEKRITERIEN-V1.md",
+        "docs/tests/ANDROID-ABNAHME.md"
+      ],
+      "command": null
+    },
+    {
+      "id": "V1-03",
+      "title": "Suche/Chip antippen, danach Menge prüfen und bestätigen",
+      "stage": "android-ui",
+      "model": "GPT-6.1 Sol · hoch (high)",
+      "preparation": "ready",
+      "requires": [
+        "Passender freigegebener APK-Stand",
+        "Lokale Vorschau nur als lokale UI-Prüfung werten"
+      ],
+      "steps": [
+        "Ausgangslage und Aktion: Suche/Chip antippen, danach Menge prüfen und bestätigen",
+        "Auf beiden Zielgeräten nach ANDROID-ABNAHME ausführen und Erwartung vergleichen."
+      ],
+      "expected": "Auswahl füllt nur Eingabe; erst Enter/Häkchen speichert. Teilwort-/Tippfehlersuche funktioniert ohne Aliasverwaltung oder graue Inline-Ergänzung.",
+      "evidence_required": [
+        "Datum und geprüfter Commit/APK-Hash",
+        "Ergebnis und anonymisierter Nachweis"
+      ],
+      "source": [
+        "docs/ABNAHMEKRITERIEN-V1.md",
+        "docs/tests/ANDROID-ABNAHME.md"
+      ],
+      "command": null
+    },
+    {
+      "id": "V1-04",
+      "title": "Milch zweimal ohne Menge in derselben Liste hinzufügen",
+      "stage": "android-ui",
+      "model": "GPT-6.1 Sol · hoch (high)",
+      "preparation": "ready",
+      "requires": [
+        "Passender freigegebener APK-Stand",
+        "Lokale Vorschau nur als lokale UI-Prüfung werten"
+      ],
+      "steps": [
+        "Ausgangslage und Aktion: Milch zweimal ohne Menge in derselben Liste hinzufügen",
+        "Auf beiden Zielgeräten nach ANDROID-ABNAHME ausführen und Erwartung vergleichen."
+      ],
+      "expected": "Hinweis „Menge angeben?“. Ohne weitere Eingabe genau ein Posten mit unbestimmter Menge, keine implizite 1.",
+      "evidence_required": [
+        "Datum und geprüfter Commit/APK-Hash",
+        "Ergebnis und anonymisierter Nachweis"
+      ],
+      "source": [
+        "docs/ABNAHMEKRITERIEN-V1.md",
+        "docs/tests/ANDROID-ABNAHME.md"
+      ],
+      "command": null
+    },
+    {
+      "id": "V1-05",
+      "title": "Unbestimmte Milch + neue 2 l; danach erneute Eingabe ohne Menge",
+      "stage": "android-ui",
+      "model": "GPT-6.1 Sol · hoch (high)",
+      "preparation": "ready",
+      "requires": [
+        "Passender freigegebener APK-Stand",
+        "Lokale Vorschau nur als lokale UI-Prüfung werten"
+      ],
+      "steps": [
+        "Ausgangslage und Aktion: Unbestimmte Milch + neue 2 l; danach erneute Eingabe ohne Menge",
+        "Auf beiden Zielgeräten nach ANDROID-ABNAHME ausführen und Erwartung vergleichen."
+      ],
+      "expected": "Zuerst vorhandenen Posten auf 2 l setzen, danach 2 l behalten. Jeweils Hinweis ohne Bestätigung; keine Dublette. Null/negative Zahleneingaben nicht speichern.",
+      "evidence_required": [
+        "Datum und geprüfter Commit/APK-Hash",
+        "Ergebnis und anonymisierter Nachweis"
+      ],
+      "source": [
+        "docs/ABNAHMEKRITERIEN-V1.md",
+        "docs/tests/ANDROID-ABNAHME.md"
+      ],
+      "command": null
+    },
+    {
+      "id": "V1-06",
+      "title": "Gleicher Artikel innerhalb derselben Liste, kompatible Mengen; bzw. gleicher Artikel in anderer Liste",
+      "stage": "android-ui",
+      "model": "GPT-6.1 Sol · hoch (high)",
+      "preparation": "ready",
+      "requires": [
+        "Passender freigegebener APK-Stand",
+        "Lokale Vorschau nur als lokale UI-Prüfung werten"
+      ],
+      "steps": [
+        "Ausgangslage und Aktion: Gleicher Artikel innerhalb derselben Liste, kompatible Mengen; bzw. gleicher Artikel in anderer Liste",
+        "Auf beiden Zielgeräten nach ANDROID-ABNAHME ausführen und Erwartung vergleichen."
+      ],
+      "expected": "In derselben Liste addieren, Änderung mit Undo kenntlich machen. Zwischen Listen Zusammenlegefrage erhalten und „getrennt behalten“ respektieren; keine stille Zusammenführung.",
+      "evidence_required": [
+        "Datum und geprüfter Commit/APK-Hash",
+        "Ergebnis und anonymisierter Nachweis"
+      ],
+      "source": [
+        "docs/ABNAHMEKRITERIEN-V1.md",
+        "docs/tests/ANDROID-ABNAHME.md"
+      ],
+      "command": null
+    },
+    {
+      "id": "V1-07",
+      "title": "Allgemein 2 l + Geschäft 1 l; andere Fälle 2 Becher + 300 g bzw. fehlende Menge",
+      "stage": "android-ui",
+      "model": "GPT-6.1 Sol · hoch (high)",
+      "preparation": "ready",
+      "requires": [
+        "Passender freigegebener APK-Stand",
+        "Lokale Vorschau nur als lokale UI-Prüfung werten"
+      ],
+      "steps": [
+        "Ausgangslage und Aktion: Allgemein 2 l + Geschäft 1 l; andere Fälle 2 Becher + 300 g bzw. fehlende Menge",
+        "Auf beiden Zielgeräten nach ANDROID-ABNAHME ausführen und Erwartung vergleichen."
+      ],
+      "expected": "Einkauf zeigt eine Produktzeile: 3 l oder getrennte Mengenbestandteile ohne erfundene Umrechnung. Herkunft nur auf ausdrücklichen Detailabruf.",
+      "evidence_required": [
+        "Datum und geprüfter Commit/APK-Hash",
+        "Ergebnis und anonymisierter Nachweis"
+      ],
+      "source": [
+        "docs/ABNAHMEKRITERIEN-V1.md",
+        "docs/tests/ANDROID-ABNAHME.md"
+      ],
+      "command": null
+    },
+    {
+      "id": "V1-08",
+      "title": "Artikel antippen und innerhalb zweier Sekunden rückgängig machen; alternativ Ansicht verlassen/App in Hintergrund",
+      "stage": "android-write",
+      "model": "GPT-6.1 Sol · hoch (high)",
+      "preparation": "ready",
+      "requires": [
+        "T-07",
+        "Vollständige native Schreib-/Outbox-Integration",
+        "Zwei verschiedene Testkonten"
+      ],
+      "steps": [
+        "Ausgangslage und Aktion: Artikel antippen und innerhalb zweier Sekunden rückgängig machen; alternativ Ansicht verlassen/App in Hintergrund",
+        "Auf beiden Zielgeräten nach ANDROID-ABNAHME ausführen und Erwartung vergleichen."
+      ],
+      "expected": "Kein bestätigtes Kaufevent, keine fremde Sichtbarkeit und kein Lerneinfluss. Beim Verlassen ungesendeten Haken erkennbar abbrechen, später nicht nachsenden.",
+      "evidence_required": [
+        "Datum und geprüfter Commit/APK-Hash",
+        "Ergebnis und anonymisierter Nachweis"
+      ],
+      "source": [
+        "docs/ABNAHMEKRITERIEN-V1.md",
+        "docs/tests/ANDROID-ABNAHME.md"
+      ],
+      "command": null
+    },
+    {
+      "id": "V1-09",
+      "title": "3 l geplant, zweimal 1 l kaufen",
+      "stage": "android-write",
+      "model": "GPT-6.1 Sol · hoch (high)",
+      "preparation": "ready",
+      "requires": [
+        "T-07",
+        "Vollständige native Schreib-/Outbox-Integration",
+        "Zwei verschiedene Testkonten"
+      ],
+      "steps": [
+        "Ausgangslage und Aktion: 3 l geplant, zweimal 1 l kaufen",
+        "Auf beiden Zielgeräten nach ANDROID-ABNAHME ausführen und Erwartung vergleichen."
+      ],
+      "expected": "Eine Wagenzeile 2 l und offene Restmenge 1 l; Herkunftsanteile und Einzeloperationen intern erhalten.",
+      "evidence_required": [
+        "Datum und geprüfter Commit/APK-Hash",
+        "Ergebnis und anonymisierter Nachweis"
+      ],
+      "source": [
+        "docs/ABNAHMEKRITERIEN-V1.md",
+        "docs/tests/ANDROID-ABNAHME.md"
+      ],
+      "command": null
+    },
+    {
+      "id": "V1-10",
+      "title": "Wagenzeile vollständig rückgängig; offener Rest inzwischen von 1 l auf 2 l erhöht",
+      "stage": "android-write",
+      "model": "GPT-6.1 Sol · hoch (high)",
+      "preparation": "ready",
+      "requires": [
+        "T-07",
+        "Vollständige native Schreib-/Outbox-Integration",
+        "Zwei verschiedene Testkonten"
+      ],
+      "steps": [
+        "Ausgangslage und Aktion: Wagenzeile vollständig rückgängig; offener Rest inzwischen von 1 l auf 2 l erhöht",
+        "Auf beiden Zielgeräten nach ANDROID-ABNAHME ausführen und Erwartung vergleichen."
+      ],
+      "expected": "Gekaufte 2 l an ihre Ursprungslisten zurückgeben, neue offene 2 l erhalten: insgesamt 4 l offen. Nicht eindeutig auflösbare Konflikte anzeigen.",
+      "evidence_required": [
+        "Datum und geprüfter Commit/APK-Hash",
+        "Ergebnis und anonymisierter Nachweis"
+      ],
+      "source": [
+        "docs/ABNAHMEKRITERIEN-V1.md",
+        "docs/tests/ANDROID-ABNAHME.md"
+      ],
+      "command": null
+    },
+    {
+      "id": "V1-11",
+      "title": "Im Wagen 1 l Allgemein + 1 l Geschäft; „Teilmenge zurück“, 1 l Allgemein auswählen",
+      "stage": "android-write",
+      "model": "GPT-6.1 Sol · hoch (high)",
+      "preparation": "ready",
+      "requires": [
+        "T-07",
+        "Vollständige native Schreib-/Outbox-Integration",
+        "Zwei verschiedene Testkonten"
+      ],
+      "steps": [
+        "Ausgangslage und Aktion: Im Wagen 1 l Allgemein + 1 l Geschäft; „Teilmenge zurück“, 1 l Allgemein auswählen",
+        "Auf beiden Zielgeräten nach ANDROID-ABNAHME ausführen und Erwartung vergleichen."
+      ],
+      "expected": "Nur Allgemein erhält 1 l zurück; 1 l Geschäft bleibt im Wagen. Herkunft ausschließlich im Detaildialog sichtbar; kein doppeltes Undo.",
+      "evidence_required": [
+        "Datum und geprüfter Commit/APK-Hash",
+        "Ergebnis und anonymisierter Nachweis"
+      ],
+      "source": [
+        "docs/ABNAHMEKRITERIEN-V1.md",
+        "docs/tests/ANDROID-ABNAHME.md"
+      ],
+      "command": null
+    },
+    {
+      "id": "V1-12",
+      "title": "Teilkauf 2 l bei Allgemein 2 l + Geschäft 1 l",
+      "stage": "android-write",
+      "model": "GPT-6.1 Sol · hoch (high)",
+      "preparation": "ready",
+      "requires": [
+        "T-07",
+        "Vollständige native Schreib-/Outbox-Integration",
+        "Zwei verschiedene Testkonten"
+      ],
+      "steps": [
+        "Ausgangslage und Aktion: Teilkauf 2 l bei Allgemein 2 l + Geschäft 1 l",
+        "Auf beiden Zielgeräten nach ANDROID-ABNAHME ausführen und Erwartung vergleichen."
+      ],
+      "expected": "Standardverteilung: Geschäft 1 l und Allgemein 1 l gekauft; Allgemein 1 l offen. Bei unbestimmten/inkompatiblen Anteilen explizite Auswahl statt Schätzung.",
+      "evidence_required": [
+        "Datum und geprüfter Commit/APK-Hash",
+        "Ergebnis und anonymisierter Nachweis"
+      ],
+      "source": [
+        "docs/ABNAHMEKRITERIEN-V1.md",
+        "docs/tests/ANDROID-ABNAHME.md"
+      ],
+      "command": null
+    },
+    {
+      "id": "V1-13",
+      "title": "Allgemein und gewählte Geschäftsliste leer, nur andere Geschäftsliste gefüllt",
+      "stage": "android-write",
+      "model": "GPT-6.1 Sol · hoch (high)",
+      "preparation": "ready",
+      "requires": [
+        "T-07",
+        "Vollständige native Schreib-/Outbox-Integration",
+        "Zwei verschiedene Testkonten"
+      ],
+      "steps": [
+        "Ausgangslage und Aktion: Allgemein und gewählte Geschäftsliste leer, nur andere Geschäftsliste gefüllt",
+        "Auf beiden Zielgeräten nach ANDROID-ABNAHME ausführen und Erwartung vergleichen."
+      ],
+      "expected": "Keine neue Sitzung und keine neue Restore-Sperre. Ein offener Artikel ohne Menge in Allgemein oder gewähltem Geschäft reicht dagegen zum Start.",
+      "evidence_required": [
+        "Datum und geprüfter Commit/APK-Hash",
+        "Ergebnis und anonymisierter Nachweis"
+      ],
+      "source": [
+        "docs/ABNAHMEKRITERIEN-V1.md",
+        "docs/tests/ANDROID-ABNAHME.md"
+      ],
+      "command": null
+    },
+    {
+      "id": "V1-14",
+      "title": "Bestehender Einkauf: offene Liste leer, Wagen gefüllt",
+      "stage": "android-write",
+      "model": "GPT-6.1 Sol · hoch (high)",
+      "preparation": "ready",
+      "requires": [
+        "T-07",
+        "Vollständige native Schreib-/Outbox-Integration",
+        "Zwei verschiedene Testkonten"
+      ],
+      "steps": [
+        "Ausgangslage und Aktion: Bestehender Einkauf: offene Liste leer, Wagen gefüllt",
+        "Auf beiden Zielgeräten nach ANDROID-ABNAHME ausführen und Erwartung vergleichen."
+      ],
+      "expected": "Einkauf bleibt fortsetzbar und abschließbar; keine automatische Beendigung als Leerfall.",
+      "evidence_required": [
+        "Datum und geprüfter Commit/APK-Hash",
+        "Ergebnis und anonymisierter Nachweis"
+      ],
+      "source": [
+        "docs/ABNAHMEKRITERIEN-V1.md",
+        "docs/tests/ANDROID-ABNAHME.md"
+      ],
+      "command": null
+    },
+    {
+      "id": "V1-15",
+      "title": "Nachträglich alle relevanten Artikel entfernt/verschoben, Wagen leer",
+      "stage": "android-write",
+      "model": "GPT-6.1 Sol · hoch (high)",
+      "preparation": "ready",
+      "requires": [
+        "T-07",
+        "Vollständige native Schreib-/Outbox-Integration",
+        "Zwei verschiedene Testkonten"
+      ],
+      "steps": [
+        "Ausgangslage und Aktion: Nachträglich alle relevanten Artikel entfernt/verschoben, Wagen leer",
+        "Auf beiden Zielgeräten nach ANDROID-ABNAHME ausführen und Erwartung vergleichen."
+      ],
+      "expected": "Nach Aufklärung ausstehender Vorgänge automatisch für beide beenden; Hinweis ohne Bestätigung, kein Kaufarchiv/Lerneinfluss. Eröffnung bleibt nachweisbar und sperrt älteren Restore. Keine manuelle Verwerfen-Aktion nötig.",
+      "evidence_required": [
+        "Datum und geprüfter Commit/APK-Hash",
+        "Ergebnis und anonymisierter Nachweis"
+      ],
+      "source": [
+        "docs/ABNAHMEKRITERIEN-V1.md",
+        "docs/tests/ANDROID-ABNAHME.md"
+      ],
+      "command": null
+    },
+    {
+      "id": "V1-16",
+      "title": "Beide Konten öffnen dieselbe Kette und arbeiten parallel",
+      "stage": "android-write",
+      "model": "GPT-6.1 Sol · hoch (high)",
+      "preparation": "ready",
+      "requires": [
+        "T-07",
+        "Vollständige native Schreib-/Outbox-Integration",
+        "Zwei verschiedene Testkonten"
+      ],
+      "steps": [
+        "Ausgangslage und Aktion: Beide Konten öffnen dieselbe Kette und arbeiten parallel",
+        "Auf beiden Zielgeräten nach ANDROID-ABNAHME ausführen und Erwartung vergleichen."
+      ],
+      "expected": "Eine aktive gemeinsame Sitzung, gemeinsamer Wagen. Presence nur bei dieser Einkaufsansicht im Vordergrund; keine Kaufentscheidung anhand von Presence.",
+      "evidence_required": [
+        "Datum und geprüfter Commit/APK-Hash",
+        "Ergebnis und anonymisierter Nachweis"
+      ],
+      "source": [
+        "docs/ABNAHMEKRITERIEN-V1.md",
+        "docs/tests/ANDROID-ABNAHME.md"
+      ],
+      "command": null
+    },
+    {
+      "id": "V1-17",
+      "title": "Einer schließt ab, anderer hat noch lokalen Haken; Produkt ist teilweise offen und gekauft",
+      "stage": "android-write",
+      "model": "GPT-6.1 Sol · hoch (high)",
+      "preparation": "ready",
+      "requires": [
+        "T-07",
+        "Vollständige native Schreib-/Outbox-Integration",
+        "Zwei verschiedene Testkonten"
+      ],
+      "steps": [
+        "Ausgangslage und Aktion: Einer schließt ab, anderer hat noch lokalen Haken; Produkt ist teilweise offen und gekauft",
+        "Auf beiden Zielgeräten nach ANDROID-ABNAHME ausführen und Erwartung vergleichen."
+      ],
+      "expected": "Genau ein finaler Einkauf, offene Posten bleiben. Fremder ungesendeter Haken wird erkennbar abgebrochen. Dialog zählt offene/gekaufte Produktgruppen getrennt, keine Mengenaddition als Artikelzahl.",
+      "evidence_required": [
+        "Datum und geprüfter Commit/APK-Hash",
+        "Ergebnis und anonymisierter Nachweis"
+      ],
+      "source": [
+        "docs/ABNAHMEKRITERIEN-V1.md",
+        "docs/tests/ANDROID-ABNAHME.md"
+      ],
+      "command": null
+    },
+    {
+      "id": "V1-18",
+      "title": "Zulässigen Archivkauf wiederherstellen und erneut abschließen",
+      "stage": "android-write",
+      "model": "GPT-6.1 Sol · hoch (high)",
+      "preparation": "ready",
+      "requires": [
+        "T-07",
+        "Vollständige native Schreib-/Outbox-Integration",
+        "Zwei verschiedene Testkonten"
+      ],
+      "steps": [
+        "Ausgangslage und Aktion: Zulässigen Archivkauf wiederherstellen und erneut abschließen",
+        "Auf beiden Zielgeräten nach ANDROID-ABNAHME ausführen und Erwartung vergleichen."
+      ],
+      "expected": "Dieselbe `trip_uuid`; Käufe bleiben abgehakt im Wagen, offene bleiben offen. Nur aktuell finaler Abschluss zählt fürs Lernen, keine Dubletten.",
+      "evidence_required": [
+        "Datum und geprüfter Commit/APK-Hash",
+        "Ergebnis und anonymisierter Nachweis"
+      ],
+      "source": [
+        "docs/ABNAHMEKRITERIEN-V1.md",
+        "docs/tests/ANDROID-ABNAHME.md"
+      ],
+      "command": null
+    },
+    {
+      "id": "V1-19",
+      "title": "Nach Archivkauf neue Sitzung derselben Kette eröffnet, später auch beendet",
+      "stage": "android-write",
+      "model": "GPT-6.1 Sol · hoch (high)",
+      "preparation": "ready",
+      "requires": [
+        "T-07",
+        "Vollständige native Schreib-/Outbox-Integration",
+        "Zwei verschiedene Testkonten"
+      ],
+      "steps": [
+        "Ausgangslage und Aktion: Nach Archivkauf neue Sitzung derselben Kette eröffnet, später auch beendet",
+        "Auf beiden Zielgeräten nach ANDROID-ABNAHME ausführen und Erwartung vergleichen."
+      ],
+      "expected": "Älterer Restore bleibt gesperrt, einschließlich automatisch leer beendeter neuer Sitzung. Archiv lesbar, verständlicher Sperrgrund.",
+      "evidence_required": [
+        "Datum und geprüfter Commit/APK-Hash",
+        "Ergebnis und anonymisierter Nachweis"
+      ],
+      "source": [
+        "docs/ABNAHMEKRITERIEN-V1.md",
+        "docs/tests/ANDROID-ABNAHME.md"
+      ],
+      "command": null
+    },
+    {
+      "id": "V1-20",
+      "title": "Archivkauf mit zwei bzw. drei neueren Abschlüssen anderer Geschäfte",
+      "stage": "android-write",
+      "model": "GPT-6.1 Sol · hoch (high)",
+      "preparation": "ready",
+      "requires": [
+        "T-07",
+        "Vollständige native Schreib-/Outbox-Integration",
+        "Zwei verschiedene Testkonten"
+      ],
+      "steps": [
+        "Ausgangslage und Aktion: Archivkauf mit zwei bzw. drei neueren Abschlüssen anderer Geschäfte",
+        "Auf beiden Zielgeräten nach ANDROID-ABNAHME ausführen und Erwartung vergleichen."
+      ],
+      "expected": "Zwei allein sperren noch nicht; drei sperren. Wiederholter Abschluss derselben Sitzung erhöht die Zahl eigenständiger Käufe nicht.",
+      "evidence_required": [
+        "Datum und geprüfter Commit/APK-Hash",
+        "Ergebnis und anonymisierter Nachweis"
+      ],
+      "source": [
+        "docs/ABNAHMEKRITERIEN-V1.md",
+        "docs/tests/ANDROID-ABNAHME.md"
+      ],
+      "command": null
+    },
+    {
+      "id": "V1-21",
+      "title": "Artikel und Geschäft umbenennen, alte Einkäufe anzeigen",
+      "stage": "android-ui",
+      "model": "GPT-6.1 Sol · hoch (high)",
+      "preparation": "ready",
+      "requires": [
+        "Passender freigegebener APK-Stand",
+        "Lokale Vorschau nur als lokale UI-Prüfung werten"
+      ],
+      "steps": [
+        "Ausgangslage und Aktion: Artikel und Geschäft umbenennen, alte Einkäufe anzeigen",
+        "Auf beiden Zielgeräten nach ANDROID-ABNAHME ausführen und Erwartung vergleichen."
+      ],
+      "expected": "Aktuelle Namen über unveränderte IDs, Namen-Snapshot nur Fallback. Historische Mengen/Einheiten/Herkunft unverändert; Umbenennung setzt Lernen nicht zurück.",
+      "evidence_required": [
+        "Datum und geprüfter Commit/APK-Hash",
+        "Ergebnis und anonymisierter Nachweis"
+      ],
+      "source": [
+        "docs/ABNAHMEKRITERIEN-V1.md",
+        "docs/tests/ANDROID-ABNAHME.md"
+      ],
+      "command": null
+    },
+    {
+      "id": "V1-22",
+      "title": "Beide Nutzer planen in anderer Reihenfolge; beide arbeiten im selben Geschäft ab",
+      "stage": "android-write",
+      "model": "GPT-6.1 Sol · hoch (high)",
+      "preparation": "ready",
+      "requires": [
+        "T-07",
+        "Vollständige native Schreib-/Outbox-Integration",
+        "Zwei verschiedene Testkonten"
+      ],
+      "steps": [
+        "Ausgangslage und Aktion: Beide Nutzer planen in anderer Reihenfolge; beide arbeiten im selben Geschäft ab",
+        "Auf beiden Zielgeräten nach ANDROID-ABNAHME ausführen und Erwartung vergleichen."
+      ],
+      "expected": "Planungsmodelle persönlich je Nextcloud-ID; Abhakmodell gemeinsam je Geschäft. Sechs nachfüllbare Vorschläge, keine schon aktiven/übernommenen erneut; keine automatische Umordnung während Einkauf. Schwellen/Einfügeordnung in AP-03/09 präzisieren.",
+      "evidence_required": [
+        "Datum und geprüfter Commit/APK-Hash",
+        "Ergebnis und anonymisierter Nachweis"
+      ],
+      "source": [
+        "docs/ABNAHMEKRITERIEN-V1.md",
+        "docs/tests/ANDROID-ABNAHME.md"
+      ],
+      "command": null
+    },
+    {
+      "id": "V1-23",
+      "title": "Login/neues Gerät, Rechteentzug, offline und Abmelden",
+      "stage": "android-write",
+      "model": "GPT-6.1 Sol · hoch (high)",
+      "preparation": "ready",
+      "requires": [
+        "T-07",
+        "Vollständige native Schreib-/Outbox-Integration",
+        "Zwei verschiedene Testkonten"
+      ],
+      "steps": [
+        "Ausgangslage und Aktion: Login/neues Gerät, Rechteentzug, offline und Abmelden",
+        "Auf beiden Zielgeräten nach ANDROID-ABNAHME ausführen und Erwartung vergleichen."
+      ],
+      "expected": "Eigener Login Flow v2 und geschützter Gerätetoken; gleicher freigegebener Bestand. Offline zuletzt bestätigte Ansicht nur lesbar. Rechteentzug/Abmelden bereinigt betroffene lokale Daten, gemeinsame Serverdaten bleiben erhalten.",
+      "evidence_required": [
+        "Datum und geprüfter Commit/APK-Hash",
+        "Ergebnis und anonymisierter Nachweis"
+      ],
+      "source": [
+        "docs/ABNAHMEKRITERIEN-V1.md",
+        "docs/tests/ANDROID-ABNAHME.md"
+      ],
+      "command": null
+    },
+    {
+      "id": "V1-24",
+      "title": "Gleichzeitige Änderungen, Timeout nach Senden, Crash während Abschluss/Restore/Leerbeendigung",
+      "stage": "android-write",
+      "model": "GPT-6.1 Sol · hoch (high)",
+      "preparation": "ready",
+      "requires": [
+        "T-07",
+        "Vollständige native Schreib-/Outbox-Integration",
+        "Zwei verschiedene Testkonten"
+      ],
+      "steps": [
+        "Ausgangslage und Aktion: Gleichzeitige Änderungen, Timeout nach Senden, Crash während Abschluss/Restore/Leerbeendigung",
+        "Auf beiden Zielgeräten nach ANDROID-ABNAHME ausführen und Erwartung vergleichen."
+      ],
+      "expected": "Keine verlorene Erhöhung, kein Doppelarchiv; unbekannte Ergebnisse anhand stabiler Operationen aufklären. Keine teilweise ausgeführte Gruppe als abgeschlossen zeigen; unsichere Integration blockieren.",
+      "evidence_required": [
+        "Datum und geprüfter Commit/APK-Hash",
+        "Ergebnis und anonymisierter Nachweis"
+      ],
+      "source": [
+        "docs/ABNAHMEKRITERIEN-V1.md",
+        "docs/tests/ANDROID-ABNAHME.md"
+      ],
+      "command": null
+    },
+    {
+      "id": "V1-25",
+      "title": "Logo fehlt bzw. ist zentral gespeichert; neues Gerät",
+      "stage": "android-ui",
+      "model": "GPT-6.1 Sol · hoch (high)",
+      "preparation": "ready",
+      "requires": [
+        "Passender freigegebener APK-Stand",
+        "Lokale Vorschau nur als lokale UI-Prüfung werten"
+      ],
+      "steps": [
+        "Ausgangslage und Aktion: Logo fehlt bzw. ist zentral gespeichert; neues Gerät",
+        "Auf beiden Zielgeräten nach ANDROID-ABNAHME ausführen und Erwartung vergleichen."
+      ],
+      "expected": "Kürzel-/Textfallback erhält Bedienbarkeit. Gespeichertes Logo über Nextcloud Files/Versionsreferenz nachladen und cachen; kein permanenter Fremdseitenabruf.",
+      "evidence_required": [
+        "Datum und geprüfter Commit/APK-Hash",
+        "Ergebnis und anonymisierter Nachweis"
+      ],
+      "source": [
+        "docs/ABNAHMEKRITERIEN-V1.md",
+        "docs/tests/ANDROID-ABNAHME.md"
+      ],
+      "command": null
+    },
+    {
+      "id": "V1-26",
+      "title": "Private Folge-APK auf S10 Android 12 und S25 Android 17",
+      "stage": "android-ui",
+      "model": "GPT-6.1 Sol · hoch (high)",
+      "preparation": "ready",
+      "requires": [
+        "Passender freigegebener APK-Stand",
+        "Lokale Vorschau nur als lokale UI-Prüfung werten"
+      ],
+      "steps": [
+        "Ausgangslage und Aktion: Private Folge-APK auf S10 Android 12 und S25 Android 17",
+        "Auf beiden Zielgeräten nach ANDROID-ABNAHME ausführen und Erwartung vergleichen."
+      ],
+      "expected": "Update mit stabiler Kennung/Signatur ohne Deinstallation; Schriftvergrößerung, Tastatur und Touch-Ziele bedienbar. Keine Secrets in Git/Logs/ungeschützten Backups. Tatsächliche Prüfung noch ausstehend.",
+      "evidence_required": [
+        "Datum und geprüfter Commit/APK-Hash",
+        "Ergebnis und anonymisierter Nachweis"
+      ],
+      "source": [
+        "docs/ABNAHMEKRITERIEN-V1.md",
+        "docs/tests/ANDROID-ABNAHME.md"
+      ],
+      "command": null
+    }
+  ]
+}

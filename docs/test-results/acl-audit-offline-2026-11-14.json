@@ -1,0 +1,22 @@
+{
+  "test": "korbiva-acl-audit-offline",
+  "status": "passed",
+  "tests": 60,
+  "new_acl_tests": 14,
+  "modules": [
+    "tools.tests.test_acl_audit",
+    "tools.tests.test_service_credential",
+    "tools.tests.test_parallel_lab",
+    "tools.tests.test_test_suite"
+  ],
+  "failures": [],
+  "errors": [],
+  "live_requests": 0,
+  "service_actions": [],
+  "pinned_lab_files_unchanged": true,
+  "existing_client_libraries_unchanged": true,
+  "live_acl_evidence": false,
+  "t09_complete": false,
+  "app_write_ready": false,
+  "scope": "Synthetic DAV metadata and temporary SQLite test fixtures; no live Nextcloud evidence"
+}

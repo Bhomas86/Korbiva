@@ -1,0 +1,48 @@
+{
+  "date": "2026-11-15",
+  "scope": "AP-11 implementation CI; no live-device or production acceptance",
+  "android_head_commit": "08163c0b214ae1083ef842e81d61843d5aa31ba2",
+  "worker_head_commit": "386f13753f0be9a4dc132410c747f3d6aa763ece",
+  "pull_requests": [
+    12,
+    13
+  ],
+  "worker_tests": {
+    "count": 125,
+    "result": "passed",
+    "workflow_run": 43734111775
+  },
+  "tool_tests": {
+    "count": 160,
+    "result": "passed",
+    "workflow_run": 43734111775
+  },
+  "android_tests": {
+    "count": 52,
+    "actual_room_tests": 12,
+    "skipped_room_tests": 0,
+    "result": "passed",
+    "workflow_run": 43734569164,
+    "job": 132874207807
+  },
+  "release_lint": {
+    "result": "passed",
+    "local_warnings": [
+      "GradleDependency",
+      "KaptUsageInsteadOfKsp"
+    ],
+    "local_information_count": 2
+  },
+  "release_apk": {
+    "build": "passed",
+    "signature_verification": "passed",
+    "application_id": "de.korbiva.app.ap11.dev",
+    "version": "0.2.0-ap11-dev",
+    "temporary_test_signature": true,
+    "artifact_id": 14169967358
+  },
+  "worker_fixture_sha256": "c662c33f42b118a0c77844cf3803c1d4061b91cb24953d8aa52189b58564cbee",
+  "device_writing_tests": "not yet performed",
+  "deployment_performed": false,
+  "ap11_closed": false
+}

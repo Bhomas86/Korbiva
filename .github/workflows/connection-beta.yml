@@ -6,10 +6,6 @@ on:
     paths:
       - 'android-connection-beta/**'
       - '.github/workflows/connection-beta.yml'
-  pull_request:
-    paths:
-      - 'android-connection-beta/**'
-      - '.github/workflows/connection-beta.yml'
   workflow_dispatch:
 
 permissions:
@@ -21,7 +17,7 @@ concurrency:
 
 jobs:
   build:
-    if: github.event_name != 'pull_request' || github.head_ref != 'beta/t15-connection'
+    if: github.ref == 'refs/heads/beta/t15-connection'
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     defaults:

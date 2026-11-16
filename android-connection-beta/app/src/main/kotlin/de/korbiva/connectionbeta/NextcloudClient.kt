@@ -5,7 +5,8 @@ import java.net.URL
 import java.util.Base64
 import javax.net.ssl.HttpsURLConnection
 
-data class Reply(val status: Int, val body: String, val etag: String? = null, val retryAfterMillis: Long = 0)
+data class Reply(val status: Int, val body: String, val etag: String? = null, val retryAfterMillis: Long = 0,
+    val serverTimeMillis: Long? = null, val receivedAtNanos: Long = System.nanoTime())
 fun interface Wire { fun request(method: String, url: String, headers: Map<String, String>, body: String?): Reply }
 
 class HttpsWire(private val isForeground: () -> Boolean) : Wire {
@@ -27,6 +28,8 @@ class HttpsWire(private val isForeground: () -> Boolean) : Wire {
                 connection.outputStream.use { it.write(bytes) }
             }
             val status = connection.responseCode
+            val headerAt = System.nanoTime()
+            val serverTime = runCatching { java.time.ZonedDateTime.parse(connection.getHeaderField("Date"), java.time.format.DateTimeFormatter.RFC_1123_DATE_TIME).toInstant().toEpochMilli() }.getOrNull()
             // Error bodies can contain private data or HTML. Never display/log/persist them.
             if (status != 200) {
                 val retry = connection.getHeaderField("Retry-After")?.let { value ->
@@ -35,7 +38,7 @@ class HttpsWire(private val isForeground: () -> Boolean) : Wire {
                             .toInstant().toEpochMilli() - System.currentTimeMillis()
                     }.getOrDefault(0).coerceIn(0, 604800_000)
                 } ?: 0
-                return Reply(status, "", retryAfterMillis = retry)
+                return Reply(status, "", retryAfterMillis = retry, serverTimeMillis = serverTime, receivedAtNanos = headerAt)
             }
             val length = connection.contentLengthLong
             if (length > 4 * 1024 * 1024) StrictJson.bad()
@@ -50,13 +53,15 @@ class HttpsWire(private val isForeground: () -> Boolean) : Wire {
                 }
             }
             val raw = Charsets.UTF_8.newDecoder().decode(java.nio.ByteBuffer.wrap(output.toByteArray())).toString()
-            return Reply(status, raw, connection.getHeaderField("ETag")?.takeIf { it.length <= 512 && !it.any(Char::isISOControl) })
+            return Reply(status, raw, connection.getHeaderField("ETag")?.takeIf { it.length <= 512 && !it.any(Char::isISOControl) }, serverTimeMillis = serverTime, receivedAtNanos = headerAt)
         } finally { connection.disconnect() }
     }
 }
 
 /** No inbox/PUT/MKCOL/LOCK/PROPFIND methods. DELETE is restricted to this device's token. */
 class NextcloudClient(private val wire: Wire) {
+    @Volatile var serverClock: Pair<Long, Long>? = null
+        private set
     private val jsonHeaders = mapOf("Accept" to "application/json", "OCS-APIRequest" to "true")
     private fun auth(s: LoginSecret) = jsonHeaders + ("Authorization" to "Basic " +
         Base64.getEncoder().encodeToString((s.login + ":" + s.password).toByteArray(Charsets.UTF_8)))
@@ -82,6 +87,7 @@ class NextcloudClient(private val wire: Wire) {
     fun read(s: LoginSecret, previous: Snapshot?, etag: String?, davUser: String = s.login): Pair<Snapshot, String?> {
         val r = wire.request("GET", Addresses.snapshot(s.base, davUser, s.folder),
             auth(s) + if (etag != null && previous != null) mapOf("If-None-Match" to etag) else emptyMap(), null)
+        serverClock = r.serverTimeMillis?.let { it to r.receivedAtNanos }
         if (r.status == 304 && previous != null) return previous to etag
         if (r.status != 200) throw HttpFailure(r.status, r.retryAfterMillis)
         return Contract.snapshot(r.body, previous) to r.etag

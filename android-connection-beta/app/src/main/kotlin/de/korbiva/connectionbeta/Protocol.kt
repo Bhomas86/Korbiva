@@ -160,6 +160,9 @@ object Contract {
             if (StrictJson.integer(it, "model_version") != 1L) StrictJson.bad()
             StrictJson.text(it, "id").also { id -> if (!hex.matches(id)) StrictJson.bad() }
         }
+        if (dataset != null) {
+            try { DomainContract.validate(data) } catch (e: TestFailure) { throw e } catch (_: Exception) { StrictJson.bad() }
+        }
         if (previous != null) {
             if (version < previous.version || dataset != previous.dataset) throw TestFailure("Dataset oder Versionsfolge hat sich unerwartet geändert. Bitte den Testbestand prüfen.")
             val old = previous.json.getAsJsonObject("processed_sequences")

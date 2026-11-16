@@ -13,6 +13,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -37,24 +38,31 @@ class MainActivity : ComponentActivity() {
 @Composable private fun BetaApp(model: ConnectionModel, openBrowser: (String) -> Unit) {
     var server by rememberSaveable { mutableStateOf("") }
     var folder by rememberSaveable { mutableStateOf("") }
-    var theme by rememberSaveable { mutableStateOf("System") }
+    val context = LocalContext.current
+    val appearance = remember { context.getSharedPreferences("appearance", android.content.Context.MODE_PRIVATE) }
+    var theme by rememberSaveable { mutableStateOf(appearance.getString("theme", "System") ?: "System") }
+    LaunchedEffect(theme) { appearance.edit().putString("theme", theme).apply() }
     var confirmLogout by remember { mutableStateOf(false) }
+    var shopping by rememberSaveable { mutableStateOf(true) }
     val dark = theme == "Dunkel" || theme == "System" && isSystemInDarkTheme()
     val colors = if (dark) darkColorScheme(primary = Color(0xFF8AD9B2), background = Color(0xFF14221C))
         else lightColorScheme(primary = Color(0xFF176343), background = Color(0xFFF7FAF5), secondaryContainer = Color(0xFFDFF1E5))
     MaterialTheme(colorScheme = colors) {
-        Surface(Modifier.fillMaxSize()) {
+        Surface(Modifier.fillMaxSize(), color = colors.background, contentColor = colors.onBackground) {
+        if (shopping && model.session?.snapshot?.isModelOne == true) {
+            ShoppingScreen(model, dark) { shopping = false }
+        } else {
             Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing).imePadding()) {
                 Surface(color = Color(0xFF145D43), contentColor = Color.White) {
                     Column(Modifier.fillMaxWidth().padding(20.dp)) {
                         Text("Korbiva", fontSize = 30.sp, fontWeight = FontWeight.Bold)
-                        Text("Verbindungstest · Beta ${BuildConfig.VERSION_NAME}")
+                        Text("Konto und Verbindung · ${BuildConfig.VERSION_NAME}")
                     }
                 }
                 Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
                     Text("Mit deiner Nextcloud verbinden", style = MaterialTheme.typography.headlineSmall)
                     Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer)) {
-                        Text("T-15 · Diese rekonstruierte Testversion prüft Anmeldung und Lesen. Einkaufsdaten bleiben unverändert.", Modifier.padding(16.dp))
+                        Text("Gemeinsame Einkaufslisten. Änderungen werden erst nach Bestätigung des Workers gespeichert.", Modifier.padding(16.dp))
                     }
                     val s = model.session
                     if (s == null) {
@@ -74,10 +82,13 @@ class MainActivity : ComponentActivity() {
                             TextButton({ model.cancelLogin() }) { Text("Anmeldung abbrechen") }
                         }
                     } else {
+                        if (s.snapshot?.isModelOne == true) Button({ shopping = true }, Modifier.fillMaxWidth()) { Text("Listen öffnen") }
                         Text(s.account.displayName, style = MaterialTheme.typography.titleLarge)
                         Text("Konto: ${s.account.uid}")
                         Text("Server: ${s.secret.base}", style = MaterialTheme.typography.bodySmall)
                         Text("Syncordner: ${s.secret.folder}", style = MaterialTheme.typography.bodySmall)
+                        Text("Gerätekennung zur Freischaltung: ${s.device}", style = MaterialTheme.typography.bodySmall)
+                        if (s.snapshot?.deviceApproved(s.device, s.account.uid) != true) Text("Dieses Gerät muss für den gemeinsamen Bestand einzeln freigeschaltet werden. Bis dahin bleiben die Listen schreibgeschützt.")
                         val snap = s.snapshot
                         if (snap != null) {
                             Card {
@@ -108,7 +119,7 @@ class MainActivity : ComponentActivity() {
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         for (choice in listOf("System", "Hell", "Dunkel")) FilterChip(selected = theme == choice, onClick = { theme = choice }, label = { Text(choice) })
                     }
-                    Text("Automatisch nur im Vordergrund · Offline nur ansehen\nKeine Einkaufsaktionen, keine Presence, kein Hintergrunddienst.", style = MaterialTheme.typography.bodySmall)
+                    Text("Automatisch nur im Vordergrund · Offline nur ansehen\nUnklare Aufträge bleiben bei Abmeldung getrennt vom lesenden Cache erhalten und werden bei erneuter Anmeldung mit demselben Konto geklärt.", style = MaterialTheme.typography.bodySmall)
                 }
             }
         }
@@ -116,5 +127,6 @@ class MainActivity : ComponentActivity() {
             text = { Text("Lokale Kontodaten und Cache werden entfernt. Gemeinsame Einkaufsdaten bleiben auf Nextcloud. Der eigene App-Token wird nach Möglichkeit widerrufen.") },
             confirmButton = { TextButton({ confirmLogout = false; server = ""; folder = ""; model.logout() }) { Text("Abmelden") } },
             dismissButton = { TextButton({ confirmLogout = false }) { Text("Abbrechen") } })
+        }
     }
 }

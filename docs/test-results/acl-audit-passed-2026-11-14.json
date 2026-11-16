@@ -1,0 +1,375 @@
+{
+  "test": "korbiva-model-lab-acl-readonly",
+  "passed": true,
+  "three_distinct_uids": true,
+  "checks": [
+    {
+      "account": "A",
+      "target": "lab_root",
+      "passed": true,
+      "permissions_verified": true,
+      "http_status": 207,
+      "mount_root_content_update_unknown": true,
+      "observed_rights": [
+        "read",
+        "create_files",
+        "create_folders"
+      ]
+    },
+    {
+      "account": "A",
+      "target": "inbox",
+      "passed": true,
+      "permissions_verified": true,
+      "http_status": 207,
+      "observed_rights": [
+        "read"
+      ]
+    },
+    {
+      "account": "A",
+      "target": "receipts",
+      "passed": true,
+      "permissions_verified": true,
+      "http_status": 207,
+      "observed_rights": [
+        "read"
+      ]
+    },
+    {
+      "account": "A",
+      "target": "state",
+      "passed": true,
+      "permissions_verified": true,
+      "http_status": 207,
+      "observed_rights": [
+        "read"
+      ]
+    },
+    {
+      "account": "A",
+      "target": "snapshot",
+      "passed": true,
+      "permissions_verified": true,
+      "http_status": 207,
+      "observed_rights": [
+        "read"
+      ]
+    },
+    {
+      "account": "A",
+      "target": "inbox_A",
+      "passed": true,
+      "permissions_verified": true,
+      "http_status": 207,
+      "observed_rights": [
+        "read",
+        "create_files",
+        "create_folders"
+      ]
+    },
+    {
+      "account": "A",
+      "target": "inbox_B",
+      "passed": true,
+      "permissions_verified": true,
+      "http_status": 207,
+      "observed_rights": [
+        "read"
+      ],
+      "trusted_acl_admin_read_exception": true
+    },
+    {
+      "account": "A",
+      "target": "receipts_A",
+      "passed": true,
+      "permissions_verified": true,
+      "http_status": 207,
+      "observed_rights": [
+        "read"
+      ]
+    },
+    {
+      "account": "A",
+      "target": "receipts_B",
+      "passed": true,
+      "permissions_verified": true,
+      "http_status": 207,
+      "observed_rights": [
+        "read"
+      ],
+      "trusted_acl_admin_read_exception": true
+    },
+    {
+      "account": "A",
+      "target": "receipt_A_file",
+      "passed": true,
+      "permissions_verified": true,
+      "http_status": 207,
+      "observed_rights": [
+        "read"
+      ]
+    },
+    {
+      "account": "A",
+      "target": "receipt_B_file",
+      "passed": true,
+      "permissions_verified": true,
+      "http_status": 207,
+      "observed_rights": [
+        "read"
+      ],
+      "trusted_acl_admin_read_exception": true
+    },
+    {
+      "account": "B",
+      "target": "lab_root",
+      "passed": true,
+      "permissions_verified": true,
+      "http_status": 207,
+      "mount_root_content_update_unknown": true,
+      "observed_rights": [
+        "read"
+      ]
+    },
+    {
+      "account": "B",
+      "target": "inbox",
+      "passed": true,
+      "permissions_verified": true,
+      "http_status": 207,
+      "observed_rights": [
+        "read"
+      ]
+    },
+    {
+      "account": "B",
+      "target": "receipts",
+      "passed": true,
+      "permissions_verified": true,
+      "http_status": 207,
+      "observed_rights": [
+        "read"
+      ]
+    },
+    {
+      "account": "B",
+      "target": "state",
+      "passed": true,
+      "permissions_verified": true,
+      "http_status": 207,
+      "observed_rights": [
+        "read"
+      ]
+    },
+    {
+      "account": "B",
+      "target": "snapshot",
+      "passed": true,
+      "permissions_verified": true,
+      "http_status": 207,
+      "observed_rights": [
+        "read"
+      ]
+    },
+    {
+      "account": "B",
+      "target": "inbox_A",
+      "passed": true,
+      "permissions_verified": false,
+      "http_status": 404,
+      "visibility_denied": true,
+      "effective_permissions_unknown": true,
+      "note": "Hidden resource: create/update/delete/share denial needs operator ACL evidence"
+    },
+    {
+      "account": "B",
+      "target": "inbox_B",
+      "passed": true,
+      "permissions_verified": true,
+      "http_status": 207,
+      "observed_rights": [
+        "read",
+        "create_files",
+        "create_folders"
+      ]
+    },
+    {
+      "account": "B",
+      "target": "receipts_A",
+      "passed": true,
+      "permissions_verified": false,
+      "http_status": 404,
+      "visibility_denied": true,
+      "effective_permissions_unknown": true,
+      "note": "Hidden resource: create/update/delete/share denial needs operator ACL evidence"
+    },
+    {
+      "account": "B",
+      "target": "receipts_B",
+      "passed": true,
+      "permissions_verified": true,
+      "http_status": 207,
+      "observed_rights": [
+        "read"
+      ]
+    },
+    {
+      "account": "B",
+      "target": "receipt_A_file",
+      "passed": true,
+      "permissions_verified": false,
+      "http_status": 404,
+      "visibility_denied": true,
+      "effective_permissions_unknown": true,
+      "note": "Hidden resource: create/update/delete/share denial needs operator ACL evidence"
+    },
+    {
+      "account": "B",
+      "target": "receipt_B_file",
+      "passed": true,
+      "permissions_verified": true,
+      "http_status": 207,
+      "observed_rights": [
+        "read"
+      ]
+    },
+    {
+      "account": "worker",
+      "target": "lab_root",
+      "passed": true,
+      "permissions_verified": true,
+      "http_status": 207,
+      "mount_root_content_update_unknown": true,
+      "observed_rights": [
+        "read"
+      ]
+    },
+    {
+      "account": "worker",
+      "target": "inbox",
+      "passed": true,
+      "permissions_verified": true,
+      "http_status": 207,
+      "observed_rights": [
+        "read"
+      ]
+    },
+    {
+      "account": "worker",
+      "target": "receipts",
+      "passed": true,
+      "permissions_verified": true,
+      "http_status": 207,
+      "observed_rights": [
+        "read"
+      ]
+    },
+    {
+      "account": "worker",
+      "target": "state",
+      "passed": true,
+      "permissions_verified": true,
+      "http_status": 207,
+      "observed_rights": [
+        "read",
+        "update",
+        "create_files",
+        "create_folders",
+        "rename",
+        "move"
+      ]
+    },
+    {
+      "account": "worker",
+      "target": "snapshot",
+      "passed": true,
+      "permissions_verified": true,
+      "http_status": 207,
+      "observed_rights": [
+        "read",
+        "update",
+        "rename",
+        "move"
+      ]
+    },
+    {
+      "account": "worker",
+      "target": "inbox_A",
+      "passed": true,
+      "permissions_verified": true,
+      "http_status": 207,
+      "observed_rights": [
+        "read",
+        "delete"
+      ]
+    },
+    {
+      "account": "worker",
+      "target": "inbox_B",
+      "passed": true,
+      "permissions_verified": true,
+      "http_status": 207,
+      "observed_rights": [
+        "read",
+        "delete"
+      ]
+    },
+    {
+      "account": "worker",
+      "target": "receipts_A",
+      "passed": true,
+      "permissions_verified": true,
+      "http_status": 207,
+      "observed_rights": [
+        "read",
+        "create_files",
+        "create_folders"
+      ]
+    },
+    {
+      "account": "worker",
+      "target": "receipts_B",
+      "passed": true,
+      "permissions_verified": true,
+      "http_status": 207,
+      "observed_rights": [
+        "read",
+        "create_files",
+        "create_folders"
+      ]
+    },
+    {
+      "account": "worker",
+      "target": "receipt_A_file",
+      "passed": true,
+      "permissions_verified": true,
+      "http_status": 207,
+      "observed_rights": [
+        "read"
+      ]
+    },
+    {
+      "account": "worker",
+      "target": "receipt_B_file",
+      "passed": true,
+      "permissions_verified": true,
+      "http_status": 207,
+      "observed_rights": [
+        "read"
+      ]
+    }
+  ],
+  "hidden_resources_unverified": 3,
+  "visible_metadata_matches": true,
+  "permissions_matrix_complete": false,
+  "negative_http_write_probes_performed": false,
+  "t09_complete": false,
+  "verification_scope": "DAV-permission-metadata-and-read-visibility",
+  "nextcloud_writes_performed": false,
+  "cloud_state_preserved": true,
+  "client_records_changed": false,
+  "app_write_ready": false,
+  "old_service_actions": [],
+  "client_deletes": 0
+}

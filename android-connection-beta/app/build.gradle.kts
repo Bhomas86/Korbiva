@@ -1,27 +1,51 @@
+import java.util.Properties
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
     id("org.jetbrains.kotlin.plugin.compose")
+    id("org.jetbrains.kotlin.kapt")
 }
+val roomIntegrationTests = providers.gradleProperty("roomIntegrationTests").orElse("true").get().toBooleanStrict()
+val releaseMetadata = Properties().apply { rootProject.file("release.properties").inputStream().use { load(it) } }
+val distribution = providers.gradleProperty("distribution").orElse("review").get()
+require(distribution in setOf("review", "release")) { "Unknown distribution" }
+val signedRelease = distribution == "release"
+fun signingValue(key: String): String = providers.environmentVariable(key).orNull?.takeIf { it.isNotBlank() }
+    ?: error("Missing protected signing configuration: $key")
 android {
     namespace = "de.korbiva.connectionbeta"
     compileSdk = 35
     defaultConfig {
-        applicationId = "de.korbiva.app.connectiontest.beta"
+        applicationId = if (signedRelease) "de.korbiva.app" else "de.korbiva.app.review"
         minSdk = 31
         targetSdk = 35
-        versionCode = providers.environmentVariable("BETA_VERSION_CODE").orElse("1").get().toInt()
-        versionName = "0.1.0-t15-beta"
+        versionCode = releaseMetadata.getProperty("versionCode").toInt()
+        versionName = releaseMetadata.getProperty("versionName") + if (signedRelease) "" else "-review"
+    }
+    signingConfigs {
+        if (signedRelease) create("permanent") {
+            storeFile = file(signingValue("ANDROID_SIGNING_STORE_FILE"))
+            storePassword = signingValue("ANDROID_SIGNING_STORE_PASSWORD")
+            keyAlias = signingValue("ANDROID_SIGNING_KEY_ALIAS")
+            keyPassword = signingValue("ANDROID_SIGNING_KEY_PASSWORD")
+        }
     }
     buildTypes {
         release {
             isDebuggable = false
             isMinifyEnabled = false
-            // Testsignatur außerhalb des Repos. CI erzeugt eine eigene einmalige Betasignatur.
-            signingConfig = signingConfigs.getByName("debug")
+            // Only the explicitly selected release distribution can use the permanent key.
+            signingConfig = signingConfigs.getByName(if (signedRelease) "permanent" else "debug")
         }
     }
     buildFeatures { compose = true; buildConfig = true }
+    testOptions {
+        unitTests.isIncludeAndroidResources = true
+        unitTests.all { it.testLogging.exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL }
+    }
+    sourceSets.getByName("test").resources.srcDir("../../contracts/sync-v1")
+    sourceSets.getByName("test").resources.srcDir("schemas")
+    if (roomIntegrationTests) sourceSets.getByName("test").java.srcDir("src/testRoom/kotlin")
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
@@ -34,5 +58,13 @@ dependencies {
     implementation("androidx.compose.material3:material3")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.7.3")
     implementation("com.google.code.gson:gson:2.11.0")
+    implementation("androidx.room:room-runtime:2.8.3")
+    implementation("androidx.room:room-ktx:2.8.3")
+    kapt("androidx.room:room-compiler:2.8.3")
     testImplementation("junit:junit:4.13.2")
+    if (roomIntegrationTests) {
+        testImplementation("org.robolectric:robolectric:4.14.1")
+        testImplementation("androidx.test:core:1.6.1")
+    }
 }
+kapt { arguments { arg("room.schemaLocation", "$projectDir/schemas") } }

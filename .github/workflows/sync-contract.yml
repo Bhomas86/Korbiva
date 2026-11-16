@@ -1,6 +1,8 @@
 name: Korbiva Sync-API-v1 contract
 
 on:
+  pull_request:
+    types: [ready_for_review]
   push:
     branches:
       - docs/single-writer-api-v1
@@ -14,14 +16,7 @@ on:
       - 'AGENTS.md'
       - 'README.md'
       - '.github/workflows/sync-contract.yml'
-  pull_request:
-    paths:
-      - 'contracts/sync-v1/**'
-      - 'tools/tests/test_sync_api_contract.py'
-      - 'docs/**'
-      - 'AGENTS.md'
-      - 'README.md'
-      - '.github/workflows/sync-contract.yml'
+
   workflow_dispatch:
 
 permissions:
