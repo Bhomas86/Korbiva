@@ -1,6 +1,6 @@
 # AP12 – konkreter Gerätedurchlauf A–F
 
-Stand 16.11.2026. Die Blöcke sind vorbereitet, noch nicht als bestanden bestätigt. [Protokoll](test-results/ap12-device-session-2026-11-16.json), [vollständige Abnahme](AP12-ABNAHME.md). Beide Handys getrennt erfassen; keine privaten Konten, Hosts, Tokens oder echten Artikellisten in Git/Chat aufnehmen.
+Stand 16.11.2026. S10-Einrichtung und Artikelerhalt sind bestätigt; A/B zeigen zwei Abweichungen in Beta 1 und benötigen den Beta-2-Nachtest. Kein Block ist vollständig bestanden. [Protokoll](test-results/ap12-device-session-2026-11-16.json), [vollständige Abnahme](AP12-ABNAHME.md). Beide Handys getrennt erfassen; keine privaten Konten, Hosts, Tokens oder echten Artikellisten in Git/Chat aufnehmen.
 
 ## Einstieg und Releaseprüfung
 
@@ -14,7 +14,7 @@ Stand 16.11.2026. Die Blöcke sind vorbereitet, noch nicht als bestanden bestät
 
 1. Hell/Dunkel sowie große Schrift und geöffnete Tastatur prüfen: Text, Eingabe und Aktionen bleiben lesbar/bedienbar.
 2. Im Testgeschäft einen neuen künstlichen Produktnamen mit Menge/Einheit eingeben, im Produktdialog speichern. Name/Menge werden übernommen und genau ein Listenposten entsteht.
-3. Mehrere weitere Testartikel rasch nacheinander eintragen. Eine noch ausstehende Menge sofort ändern, eine andere ausstehende Zeile entfernen. Keine globale Warte-Sperre; nach Bestätigung genau die erwarteten Mengen, keine verlorenen Fremdmengen.
+3. Mehrere weitere Testartikel rasch nacheinander eintragen. Eine noch ausstehende Menge sofort ändern, eine andere ausstehende Zeile entfernen. Keine globale Warte-Sperre; die bereits vorgemerkten Aufträge sollen gemeinsam hochgeladen werden, ohne pro Artikel auf einen eigenen Workerzyklus zu warten. Nach Bestätigung genau die erwarteten Mengen, keine verlorenen Fremdmengen.
 
 Nachweis: A und B getrennt, konkrete Auffälligkeiten. Bei falschen Mengen abbrechen und Konflikt-/Outboxstatus erhalten.
 
@@ -24,7 +24,7 @@ Nachweis: A und B getrennt, konkrete Auffälligkeiten. Bei falschen Mengen abbre
 2. Erneut wischen und Frist verstreichen lassen: Listenposten verschwindet nach Bestätigung, Produkt bleibt im Katalog.
 3. Wischen, sofort Ansicht verlassen; separat Hintergrundwechsel während der Frist: keine nachträgliche ungewollte Entfernung. Ausstehende Zeile ebenfalls prüfen.
 4. Vorschlagsblock nach links ausblenden, wieder einblenden. Andere Artikel bleiben unverändert.
-5. Offline eine neue Entfernung versuchen: kein neuer Auftrag. Danach Verbindung wiederherstellen.
+5. Kurzen Wisch vor der Schwelle loslassen sowie mit abgebrochener Berührung prüfen: Zeile kehrt vollständig zurück. Während einer Teilgeste zur schreibgeschützten Ansicht wechseln: kein hängen gebliebenes Offset/roter Rand. Offline eine neue Entfernung versuchen: kein neuer Auftrag. Danach Verbindung wiederherstellen und erneut wischen.
 
 ## C – Zusammenarbeit (A und B gleichzeitig)
 

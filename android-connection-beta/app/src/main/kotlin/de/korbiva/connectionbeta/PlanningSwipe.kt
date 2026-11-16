@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
 
 
@@ -15,25 +16,35 @@ import androidx.compose.ui.unit.dp
     content: @Composable () -> Unit) {
     var staged by remember { mutableStateOf<(() -> Unit)?>(null) }
     val currentlyEnabled by rememberUpdatedState(enabled)
+    val currentRemove by rememberUpdatedState(remove)
     val scope = rememberCoroutineScope()
-    DisposableEffect(staged) {
-        val captured = staged
+    LaunchedEffect(enabled) { if (!enabled) staged = null }
+    DisposableEffect(staged, enabled) {
+        val captured = staged?.takeIf { enabled }
         val timer = captured?.let { UndoWindow.start(scope, { currentlyEnabled }, it, {}, { staged = null }) }
         onDispose { timer?.cancel() }
     }
-    val state = rememberSwipeToDismissBoxState(confirmValueChange = { value ->
-        if (value == SwipeToDismissBoxValue.EndToStart && enabled && staged == null) staged = remove
-        false
-    })
     if (staged != null) Card {
         Row(Modifier.fillMaxWidth().padding(12.dp)) {
             Text("$label · Entfernung vorgemerkt", Modifier.weight(1f))
             TextButton({ staged = null }) { Text("Rückgängig") }
         }
-    } else SwipeToDismissBox(state, enableDismissFromStartToEnd = false,
-        enableDismissFromEndToStart = enabled,
-        backgroundContent = { Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.errorContainer).padding(16.dp)) { Text("Entfernen") } }) {
+    } else if (!enabled) {
         Box(Modifier.fillMaxWidth()) { content() }
+    } else {
+        // Dispose the drag state during Undo/read-only mode. Reusing it can preserve a
+        // cancelled offset when connectivity or a local reservation disables gestures.
+        val state = rememberSwipeToDismissBoxState(confirmValueChange = { value ->
+            if (value == SwipeToDismissBoxValue.EndToStart && currentlyEnabled && staged == null) staged = currentRemove
+            false
+        })
+        SwipeToDismissBox(state, modifier = Modifier.clip(CardDefaults.shape), enableDismissFromStartToEnd = false,
+            backgroundContent = {
+                if (state.dismissDirection != SwipeToDismissBoxValue.Settled)
+                    Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.errorContainer).padding(16.dp)) { Text("Entfernen") }
+            }) {
+            Box(Modifier.fillMaxWidth()) { content() }
+        }
     }
 }
 
@@ -44,6 +55,7 @@ import androidx.compose.ui.unit.dp
         false
     })
     SwipeToDismissBox(state, enableDismissFromStartToEnd = false,
+        modifier = Modifier.clip(CardDefaults.shape),
         backgroundContent = { Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surfaceVariant).padding(16.dp)) { Text("Ausblenden") } }) {
         Box(Modifier.fillMaxWidth()) { content() }
     }

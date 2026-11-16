@@ -2,7 +2,7 @@
 
 **Korbiva** ist eine native Android-Einkaufslisten-App in Entwicklung mit gemeinsam genutzten Daten auf einer selbst gehosteten Nextcloud.
 
-> **Aktuell 16.11.2026:** AP11 (PR #18) und AP12-Ergänzungen (PR #19) sind in main integriert. Wischgesten und Lernranking sind implementiert und automatisiert geprüft. Die dauerhaft signierte [Beta 0.2.1-beta.1](https://github.com/Bhomas86/Korbiva/releases/tag/android-0.2.1-beta.1) ist erfolgreich geprüft und veröffentlicht; echte Geräte-/Rechte-/Updateabnahme steht noch aus. [Verbindlicher Projektstatus](docs/PROJEKTSTATUS.md), [AP12-Abnahme](docs/AP12-ABNAHME.md).
+> **Aktuell 16.11.2026:** AP11 (PR #18) und AP12-Ergänzungen (PR #19) sind in main integriert. Wischgesten und Lernranking sind implementiert und automatisiert geprüft. Die dauerhaft signierte [Beta 0.2.1-beta.1](https://github.com/Bhomas86/Korbiva/releases/tag/android-0.2.1-beta.1) ist erfolgreich geprüft und veröffentlicht; S10-Zugriff und Artikelerhalt sind bestätigt. Beta 0.2.1-beta.2 / Code 1002 mit Stapelübertragung und Wischkorrektur ist in Vorbereitung; vollständige Geräte-/Rechte-/Updateabnahme bleibt offen. [Verbindlicher Projektstatus](docs/PROJEKTSTATUS.md), [AP12-Abnahme](docs/AP12-ABNAHME.md).
 
 > **AP10 abgeschlossen:** Die getrennte lesende Verbindungsvorschau wurde als [t15-beta-5](https://github.com/Bhomas86/Korbiva/releases/tag/t15-beta-5) veröffentlicht; T15 A–H sind auf beiden Handys bestätigt. Dieser historische Nachweis ersetzt keine Schreib-/Recovery-Abnahme der neuen App. [Abschluss und Grenzen](docs/ABSCHLUSS-AP10.md).
 

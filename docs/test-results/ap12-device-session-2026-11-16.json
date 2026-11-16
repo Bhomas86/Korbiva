@@ -24,10 +24,10 @@
       "account_screen_observed": true,
       "confirmed_snapshot_version_observed": 48,
       "device_binding_status": "confirmed_on_phone",
-      "write_access_observed": "access_confirmed_by_user_mutation_not_yet_tested",
+      "write_access_observed": "confirmed_article_persistence_reported_by_user",
       "evidence_type": "user_report_and_screenshot",
       "observation_date": "2026-11-16",
-      "notes": "Nutzer bestätigt Zugriff; Screenshot zeigt Version 48 und Listen öffnen. Keine private Konto-/Server-/Dataset-/Gerätekennung oder Bestandsinhalte übernommen. Bestätigte Artikeländerung, Recovery und Update weiterhin offen."
+      "notes": "Nutzer bestätigt Zugriff und Erhalt hinzugefügter Artikel nach erneutem Öffnen. Fünf schnelle Eingaben möglich, aber je ein Synczyklus pro Auftrag; teilweise verschobene Kachel bleibt bei sichtbarem Offlinezustand hängen. Keine privaten Konto-/Server-/Dataset-/Gerätekennungen oder Artikelnamen übernommen. Recovery und Update weiterhin offen."
     },
     {
       "alias": "B",
@@ -38,12 +38,14 @@
   "blocks": [
     {
       "id": "A",
-      "status": "not_run",
+      "status": "failed",
       "devices": {
         "A": {
-          "status": "not_run",
-          "observed": null,
-          "evidence": null
+          "status": "failed",
+          "observed": "Rapid consecutive input accepted and articles persist; five queued commands require five synchronization cycles.",
+          "evidence": "user_report",
+          "version_name": "0.2.1-beta.1",
+          "retest_required": true
         },
         "B": {
           "status": "not_run",
@@ -54,12 +56,14 @@
     },
     {
       "id": "B",
-      "status": "not_run",
+      "status": "failed",
       "devices": {
         "A": {
-          "status": "not_run",
-          "observed": null,
-          "evidence": null
+          "status": "failed",
+          "observed": "User reports partially swiped row remains displaced; screenshot shows read-only offline state.",
+          "evidence": "user_report_and_screenshot",
+          "version_name": "0.2.1-beta.1",
+          "retest_required": true
         },
         "B": {
           "status": "not_run",
@@ -133,8 +137,8 @@
       }
     }
   ],
-  "real_phone_test_performed": false,
-  "live_nextcloud_test_performed": false,
+  "real_phone_test_performed": true,
+  "live_nextcloud_test_performed": true,
   "production_approved": false,
   "transition": {
     "old_apps_status": "operator_confirmed_no_active_or_pending_work",
@@ -261,7 +265,14 @@
       "confirmed_snapshot_version": 48,
       "access_confirmed_by_user": true,
       "list_open_button_observed": true,
-      "confirmed_phone_mutation_observed": false
+      "confirmed_phone_mutation_observed": true
+    },
+    "single_s10_article_persistence": {
+      "source": "user_report",
+      "passed": true,
+      "scope": "added_articles_remain_after_app_reopen",
+      "version_name": "0.2.1-beta.1"
     }
-  }
+  },
+  "verification_scope": "Operator-guided S10 access and article persistence; A/B deviations reported. No independent phone control, full A-F acceptance, negative HTTP or update proof."
 }

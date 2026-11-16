@@ -210,3 +210,7 @@ Workerterminal weiter offen lassen. Auf dem S10 die permanente App öffnen und p
 Der Nutzer bestätigt Zugriff. Der neue Screenshot zeigt die permanente Beta 0.2.1-beta.1, bestätigten Serverstand **48** und „Listen öffnen“. Damit ist die veröffentlichte Gerätebindung auch auf dem Handy angekommen. [Sitzungsprotokoll](test-results/ap12-device-session-2026-11-16.json). Eine tatsächlich bestätigte Artikeländerung ist noch nicht gemeldet.
 
 Als nächstes in einem vorhandenen Testgeschäft einen Testartikel hinzufügen, die Bestätigung abwarten und nach erneutem Öffnen der App auf Erhalt prüfen. Workerterminal dabei offen lassen. Die vollständigen AP12-Blöcke bleiben offen; S25 bleibt zurückgestellt.
+
+## Artikel bleiben erhalten; zwei Gerätebefunde – 16.11.2026
+
+Der Nutzer bestätigt den Erhalt hinzugefügter Artikel nach erneutem Öffnen der App. Fünf schnelle Eingaben sind möglich, benötigen in Beta 0.2.1-beta.1 jedoch fünf Synchronisationszyklen. Außerdem meldet er eine nach unvollständigem Wischen hängen gebliebene Kachel; der Screenshot zeigt gleichzeitig die schreibgeschützte Offlineansicht. A/B sind deshalb mit konkreten Abweichungen erfasst, nicht vollständig bestanden. [Sitzungsprotokoll](test-results/ap12-device-session-2026-11-16.json). Die Android-Korrekturen werden für Beta 0.2.1-beta.2 / Code 1002 vorbereitet. Der laufende Fachtest-Worker benötigt dafür keine Änderung.
