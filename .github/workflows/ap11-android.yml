@@ -1,4 +1,4 @@
-name: Korbiva AP11 Android Integration
+name: Korbiva Android Paketprüfung
 on:
   pull_request:
     types: [ready_for_review]
@@ -38,7 +38,7 @@ jobs:
           results = list(Path('app/build/test-results/testReleaseUnitTest').glob('TEST-*.xml'))
           suites = [ET.parse(p).getroot() for p in results]
           room = next(s for s in suites if s.attrib['name'].endswith('.NativeSyncTest'))
-          assert int(room.attrib['tests']) >= 19
+          assert int(room.attrib['tests']) >= 21
           assert int(room.attrib['failures']) == int(room.attrib['errors']) == int(room.attrib['skipped']) == 0
           print(sum(int(s.attrib['tests']) for s in suites), 'tests; actual Room restart suite:', room.attrib['tests'])
           PY
@@ -47,7 +47,7 @@ jobs:
           mkdir -p ../ap11-artifacts
           cp app/build/outputs/apk/release/app-release.apk ../ap11-artifacts/korbiva-review.apk
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs ../ap11-artifacts/korbiva-review.apk > ../ap11-artifacts/APK-SIGNATURE.txt
-          cp ../docs/AP11-NATIVE-INTEGRATION.md ../ap11-artifacts/
+          cp ../docs/AP12-ABNAHME.md ../ap11-artifacts/
           cd ../ap11-artifacts
           sha256sum korbiva-review.apk > korbiva-review.apk.sha256
           printf 'source_commit=%s\napplication_id=de.korbiva.app.review\n' "$GITHUB_SHA" > BUILD-INFO.txt

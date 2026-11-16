@@ -49,6 +49,9 @@ data class ShopDialog(val kind: String, val row: JsonObject? = null, val trip: S
     val s = model.session ?: return
     val snapshot = s.snapshot ?: return
     val commands = ShoppingCommands(snapshot)
+    val learning = remember(snapshot.raw) { LearningRanking.from(commands) }
+    var frozenOrder by remember { mutableStateOf<List<String>>(emptyList()) }
+    var frozenTrip by remember { mutableStateOf<String?>(null) }
     var page by rememberSaveable { mutableStateOf("home") }
     var dialog by remember { mutableStateOf<ShopDialog?>(null) }
     var error by remember { mutableStateOf<String?>(null) }
@@ -66,6 +69,13 @@ data class ShopDialog(val kind: String, val row: JsonObject? = null, val trip: S
     fun shop(id: String) {
         navigate("shop:$id")
         if (commands.tripFor(id) == null && commands.open(id).isNotEmpty()) run { model.submit(commands.start(id)) }
+    }
+    LaunchedEffect(trip?.nullText("id")) {
+        val id = trip?.nullText("id")
+        if (id != frozenTrip) {
+            frozenTrip = id
+            frozenOrder = store?.let { learning.purchaseOrder(it) } ?: emptyList()
+        }
     }
     LaunchedEffect(trip?.nullText("id"), page) { model.enterTrip(trip?.text("id")); if (trip != null) observedTrip = trip.text("id") }
     DisposableEffect(Unit) { onDispose { model.enterTrip(null) } }
@@ -122,7 +132,7 @@ data class ShopDialog(val kind: String, val row: JsonObject? = null, val trip: S
                     TextButton({ navigate("manage") }) { Text("Produkte, Einheiten und Geschäfte verwalten") }
                 }
                 page.startsWith("prepare:") -> {
-                    Preparation(model, commands, store, { dialog = it }, { run(it) })
+                    Preparation(model, commands, learning, store, { dialog = it }, { run(it) })
                     if (store != null) Button({ shop(store) }, Modifier.fillMaxWidth()) { CartIcon(); Spacer(Modifier.width(10.dp)); Text("Bei ${commands.name("stores", store)} einkaufen") }
                     else OutlinedButton({ navigate("choose") }, Modifier.fillMaxWidth()) { Text("Geschäft zum Einkaufen wählen") }
                 }
@@ -137,8 +147,8 @@ data class ShopDialog(val kind: String, val row: JsonObject? = null, val trip: S
                         if (people.isNotEmpty()) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             for (p in people.distinctBy { it.text("actor_user_id") }) Text(p.text("initials"), Modifier.background(mint, CircleShape).padding(12.dp), fontWeight = FontWeight.Bold)
                         }
-                        Text("Alphabetisch · Gewohnheit bei ausreichender bestätigter Historie", style = MaterialTheme.typography.bodySmall)
-                        for ((product, sources) in commands.open(store).groupBy { it.text("product_id") }.toSortedMap(compareBy { commands.name("products", it).lowercase() })) {
+                        Text(if (frozenOrder.isEmpty()) "Alphabetisch · noch keine ausreichende bestätigte Lernhistorie" else "Gewohnte Reihenfolge · für diesen Einkauf beibehalten", style = MaterialTheme.typography.bodySmall)
+                        for ((product, sources) in commands.open(store).groupBy { it.text("product_id") }.toSortedMap(compareBy<String> { frozenOrder.indexOf(it).takeIf { i -> i >= 0 } ?: Int.MAX_VALUE }.thenBy { commands.name("products", it).lowercase() })) {
                             Card {
                                 Row(Modifier.fillMaxWidth().padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
                                     Checkbox(model.undoProduct == product, { run { model.checkAfterUndo(tid, product) } }, enabled = model.canEdit || model.undoProduct == product)
@@ -218,7 +228,7 @@ data class ShopDialog(val kind: String, val row: JsonObject? = null, val trip: S
     }
 }
 
-@Composable private fun Preparation(model: ConnectionModel, commands: ShoppingCommands, store: String?, show: (ShopDialog) -> Unit, safely: (() -> Unit) -> Unit) {
+@Composable private fun Preparation(model: ConnectionModel, commands: ShoppingCommands, learning: LearningRanking, store: String?, show: (ShopDialog) -> Unit, safely: (() -> Unit) -> Unit) {
     var name by rememberSaveable(store) { mutableStateOf("") }
     var amount by rememberSaveable(store) { mutableStateOf("") }
     var unit by rememberSaveable(store) { mutableStateOf<String?>(null) }
@@ -227,6 +237,18 @@ data class ShopDialog(val kind: String, val row: JsonObject? = null, val trip: S
     var chosen by rememberSaveable(store) { mutableStateOf(listOf<String>()) }
     var merge by remember { mutableStateOf<JsonObject?>(null) }
     val products = commands.rows("products")
+    // Freeze the displayed chips while typing or a background snapshot arrives.
+    var offeredIds by remember(store) { mutableStateOf<List<String>>(emptyList()) }
+    val existingIds = commands.planned(store).map { it.text("product_id") }.toSet() +
+        model.planningEdits.filter { it.status == "pending" && it.isAddition && !it.removed && it.operation().nullText("store_id") == store }
+            .map { it.operation().text("product_id") }
+    LaunchedEffect(store, chosen, existingIds) {
+        val excluded = existingIds + chosen
+        val keep = offeredIds.filter { it !in excluded && products.any { p -> p.text("id") == it } }
+        val ranked = learning.suggestions(products, model.session!!.account.uid, store, excluded + keep.toSet(), chosen,
+            model.serverNowMillis?.let { java.time.Instant.ofEpochMilli(it) } ?: java.time.Instant.EPOCH)
+        offeredIds = (keep + ranked.map { it.text("id") }).take(6)
+    }
     val selected = products.firstOrNull { it.text("name").equals(name.trim(), true) }
     LaunchedEffect(selected?.nullText("id")) { unit = selected?.nullText("default_unit_id") }
     fun createProduct() = safely {
@@ -253,18 +275,19 @@ data class ShopDialog(val kind: String, val row: JsonObject? = null, val trip: S
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Done), keyboardActions = KeyboardActions(onDone = { add() }))
     Choice("Einheit", unit, commands.rows("units").filter { u -> selected?.getAsJsonArray("unit_ids")?.any { it.asString == u.text("id") } == true }.map { it.text("id") to it.text("symbol") }) { unit = it }
     Button({ add() }, enabled = model.canPlan && name.isNotBlank(), modifier = Modifier.fillMaxWidth()) { Text("Hinzufügen") }
-    if (suggestions) Card {
+    if (suggestions) SuggestionSwipe({ suggestions = false }) { Card {
         Column(Modifier.fillMaxWidth().padding(12.dp)) {
             Text("Vorschläge", fontWeight = FontWeight.Bold)
-            val existing = commands.planned(store).map { it.text("product_id") }.toSet()
-            val offered = products.filter { it.text("id") !in existing && it.text("id") !in chosen }.sortedBy { it.text("name").lowercase() }.take(6)
+            val offered = offeredIds.filter { it !in existingIds && it !in chosen }.mapNotNull { id -> products.firstOrNull { it.text("id") == id } }
             for (pair in offered.chunked(2)) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 for (p in pair) SuggestionChip(onClick = { name = p.text("name"); chosen = chosen + p.text("id") }, label = { Text(p.text("name")) }, modifier = Modifier.weight(1f))
             }
             TextButton({ suggestions = false }) { Text("Vorschläge ausblenden") }
         }
-    } else TextButton({ suggestions = true }) { Text("Vorschläge anzeigen") }
-    for (edit in model.planningEdits.filter { it.status == "pending" && it.isAddition && it.operation().nullText("store_id") == store }) Card {
+    } } else TextButton({ suggestions = true }) { Text("Vorschläge anzeigen") }
+    for (edit in model.planningEdits.filter { it.status == "pending" && it.isAddition && it.operation().nullText("store_id") == store }) key(edit.id) {
+      PlanningSwipe(model.canPlan && !edit.removed, edit.name,
+        { safely { model.editPlanning(edit.id, edit.quantity, edit.unit, true) } }) { Card {
         Column(Modifier.fillMaxWidth().padding(12.dp)) {
             Text(edit.name, style = MaterialTheme.typography.titleLarge)
             Text(if (edit.removed) "Entfernung vorgemerkt" else (edit.quantity ?: "Menge offen") + " " + commands.entity("units", edit.unit).text("symbol"))
@@ -275,8 +298,12 @@ data class ShopDialog(val kind: String, val row: JsonObject? = null, val trip: S
             }
         }
     }
-    for (e in commands.planned(store).sortedBy { commands.name("products", it.text("product_id")).lowercase() }) Card {
+    } }
+    for (e in commands.planned(store).sortedBy { commands.name("products", it.text("product_id")).lowercase() }) key(e.text("entry_id")) {
         val edit = model.planningEdits.lastOrNull { !it.isAddition && it.entryId == e.text("entry_id") && it.status == "pending" }
+        val removal = commands.remove(e)
+        PlanningSwipe(model.canPlan && edit?.removed != true, commands.name("products", e.text("product_id")),
+            { safely { if (edit != null) model.editPlanning(edit.id, edit.quantity, edit.unit, true) else model.submit(removal) } }) { Card {
         Column(Modifier.fillMaxWidth().padding(12.dp)) {
             Text(commands.name("products", e.text("product_id")), style = MaterialTheme.typography.titleLarge)
             TextButton({ if (edit != null) show(ShopDialog("pending.quantity", product = edit.id)) else show(ShopDialog("entry.quantity", row = e.deepCopy())) }, enabled = model.canPlan && edit?.removed != true) { Text(if (edit != null) (if (edit.removed) "Entfernung vorgemerkt" else (edit.quantity ?: "Menge offen") + " · ausstehend") else commands.quantity(listOf(e))) }
@@ -286,6 +313,7 @@ data class ShopDialog(val kind: String, val row: JsonObject? = null, val trip: S
             }
         }
     }
+    } }
     val undo = commands.rows("history").filter { it.nullText("record_type") == "operation" && it.nullText("actor_user_id") == model.session?.account?.uid &&
         it.getAsJsonObject("operation")?.nullText("type")?.startsWith("entry.") == true }.maxByOrNull { it.number("state_version") }
     if (undo != null) TextButton({ model.submit(obj("planning.undo", "operation_id" to undo.text("id"))) }, enabled = model.canEdit) { Text("Letzte Planung rückgängig") }

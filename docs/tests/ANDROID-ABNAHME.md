@@ -1,5 +1,7 @@
 # Android-Abnahme auf zwei echten Geräten
 
+**Aktuell 16.11.2026:** Die native Schreibintegration aus PR #18 ist gemergt. Die nachfolgenden read-only-/Checkout-Hinweise beschreiben die historische Ausgangslage. Aktueller ausführbarer AP12-Ablauf und offene Nachweise: [AP12-Abnahme](../AP12-ABNAHME.md). Kein bereits bestandener AP12-Handytest.
+
 Vorbereitete Fälle T-15–17 und **V1-01–26**, Modell GPT-6.1 Sol · hoch. Nutzergeräte: S10 Android 12, S25 Android 17; tatsächliche OS-/Build-Version bei Ausführung festhalten. Kein Test ist allein durch eine lokale Compose-/JVM-Prüfung live bestanden. Die aktuelle verbundene App ist noch read-only; Schreib-/Presence-Fälle bleiben bis zur vollständigen Implementierung `blocked`.
 
 ## Ausgangslage und Nachweise
@@ -46,15 +48,15 @@ Testkatalog und vollständige Soll-Ergebnisse: [catalog.json](catalog.json), [ve
 3. **V1-25:** Kein Logo, defektes Logo und zentral gespeichertes Logo auf neuem Gerät: Kürzel/Textfallback bedienbar, Version/Cache lädt korrekt, kein permanenter Fremdwebsite-Abruf. Ist der tatsächliche Logotransport noch nicht implementiert, Fall begründet blockieren.
 4. **V1-26/T-17:** Folge-APK gleicher Kennung/Signatur ohne Deinstallation über Testinstallation installieren; Verbindung/Cache/Identität und unklare Outbox erhalten. Hell/Dunkel, große Systemschrift, Tastatur offen/geschlossen, kleine S10-Fläche und S25-Fläche prüfen. Touchziele, abgeschnittene Texte, Wagen/Abschluss, Zurücktaste und Einhandbedienung dokumentieren. Settings vor/nach der Prüfung gezielt wiederherstellen.
 
-## Bereits vorbereitete technische Android-Prüfungen
+## Aktuelle technische Android-Prüfungen
 
-Diese Befehle erst im vollständigen App-Checkout mit vorhandenem JDK/SDK und ausgewähltem Testgerät ausführen. Sie ersetzen keinen echten Login mit zwei Konten. Keine unbekannten Handys pauschal installieren/abmelden oder Daten löschen.
+Im Checkout mit JDK 21 und Android SDK 35:
 
 ```bash
-./gradlew --offline --no-daemon --console=plain --max-workers=1 :app:testLocalDebugUnitTest
-./gradlew --offline --no-daemon --console=plain --max-workers=1 :app:connectedLocalDebugAndroidTest
-./gradlew --offline --no-daemon --console=plain --max-workers=1 :app:connectedConnectedDebugAndroidTest
-./gradlew --offline --no-daemon --console=plain --max-workers=1 :app:lintLocalDebug :app:lintConnectedDebug
+cd android-connection-beta
+./gradlew --no-daemon --console=plain -ProomIntegrationTests=true :app:testReleaseUnitTest :app:lintRelease :app:assembleRelease
 ```
 
-IME-/große-Schrift-Sonderfälle benötigen die in [ANDROID-BUILD](../ANDROID-BUILD.md) beschriebenen Voraussetzungen. Einen erfolgreichen vollständigen Lauf nicht ohne betroffene Änderung wiederholen. Der Diagnosebranch allein enthält weder Gradle-/App-Checkout noch eine freigegebene produktive APK; keine Befehle als dort bereits ausführbar ausgeben.
+Die Room-Suite benötigt zusätzlich Robolectric-Abhängigkeiten. Bei lokal gesperrtem Maven-Mirror führt `-ProomIntegrationTests=false` ausschließlich die JVM-Suite aus; das darf nicht als echter Room-Nachweis bezeichnet werden. Die früher dokumentierten `LocalDebug`-/`ConnectedDebug`-Flavors sind im rekonstruierten Checkout nicht vorhanden. Es existiert derzeit keine automatisierte Instrumentation dieser echten Zwei-Handy-Abnahme; die manuellen Blöcke stehen im AP12-Ablauf. APK-Installation und Signierschlüssel erst nach den dort genannten Voraussetzungen.
+
+Einen erfolgreichen vollständigen Lauf nicht ohne betroffene Änderung wiederholen. Historische T15-Ergebnisse ersetzen weder Schreib-/Recoverytests noch den echten Updateerhalt.

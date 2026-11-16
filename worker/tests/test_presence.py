@@ -96,3 +96,14 @@ class PresenceTests(unittest.TestCase):
             self.assertEqual(marker['device_owners'][ident(94)], 'user-prebound')
             self.assertEqual(state(db)['state_version'], 1)
         finally: db.close()
+
+    def test_learning_cohort_is_prospective_and_never_claims_complete_imported_history(self):
+        marker = next(p for p in self.data('history') if p['record_type']=='dataset')
+        self.assertIn('learning.cohort.v1', marker['capabilities'])
+        self.assertGreater(marker['learning_since_version'], 0)
+        self.assertFalse(marker['planning_complete'])
+        self.assertFalse(marker['purchases_complete'])
+        watermark = marker['learning_since_version']
+        configure_owners(self.db, {ident(93): 'user-d'})
+        after = next(p for p in self.data('history') if p['record_type']=='dataset')
+        self.assertEqual(after['learning_since_version'], watermark)

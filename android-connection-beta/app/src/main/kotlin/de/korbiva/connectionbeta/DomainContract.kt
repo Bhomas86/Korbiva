@@ -64,6 +64,23 @@ object DomainContract {
         }
         for (r in rows("history").values) {
             if (r.text("record_type") !in listOf("dataset", "operation")) StrictJson.bad()
+            if (r.text("record_type") == "dataset") {
+                r.get("capabilities")?.let { caps ->
+                    if (!caps.isJsonArray || caps.asJsonArray.any { !it.isJsonPrimitive || !it.asJsonPrimitive.isString }) StrictJson.bad()
+                }
+                r.get("device_owners")?.let { owners ->
+                    if (!owners.isJsonObject) StrictJson.bad()
+                    owners.asJsonObject.entrySet().forEach { (device, uid) ->
+                        id(device)
+                        if (!uid.isJsonPrimitive || !uid.asJsonPrimitive.isString || uid.asString.isBlank()) StrictJson.bad()
+                    }
+                }
+                for (flag in listOf("planning_complete", "purchases_complete")) r.get(flag)?.let {
+                    if (!it.isJsonPrimitive || !it.asJsonPrimitive.isBoolean) StrictJson.bad()
+                }
+                r.get("learning_since_version")?.let { if (r.number("learning_since_version") < 1) StrictJson.bad() }
+                if (r.getAsJsonArray("capabilities")?.any { it.asString == "learning.cohort.v1" } == true && !r.has("learning_since_version")) StrictJson.bad()
+            }
             if (r.text("record_type") == "operation") {
                 r.get("actor_user_id")?.takeUnless { it.isJsonNull }?.let { if (!it.isJsonPrimitive || !it.asJsonPrimitive.isString) StrictJson.bad() }
                 val operation = r.get("operation")?.takeIf { it.isJsonObject }?.asJsonObject ?: StrictJson.bad()

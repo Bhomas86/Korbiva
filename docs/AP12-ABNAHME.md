@@ -1,0 +1,50 @@
+# AP12 – Umsetzung und vorbereitete Geräteabnahme
+
+Stand 16.11.2026, aufbauend auf dem gemergten AP11-Paket PR #18. Arbeitsbranch `feature/ap12-acceptance`; ein gemeinsamer Paket-PR, keine Einzel-PRs. Keine Serverumstellung, echte Schlüsselerzeugung oder Geräteinstallation durch diese Arbeiten.
+
+## Implementiert
+
+- Linkswisch einer bestätigten oder ausstehenden Planungszeile: zwei Sekunden lokale Vormerkung mit Rückgängig. Erst danach wird die Entfernung dauerhaft reserviert. Navigation bricht die lokale Vormerkung ab; ohne aktive Verbindung/Schreibberechtigung entsteht kein Auftrag. Originalrevisionen werden nicht durch inzwischen eingetroffene Revisionen ersetzt. Produktstamm bleibt erhalten.
+- Linkswisch des Vorschlagsblocks blendet nur diesen Block für die aktuelle Planung aus. Einblendbutton und vorhandene Entfernen-Aktionen bleiben als Alternative zur Geste.
+- Persönliches Vorschlagsranking mit bestätigter Häufigkeit, Aktualität und Geschäftsbezug; persönliche Reihenfolgen ab zehn aussagekräftigen Planungen mit mindestens zwei verschiedenen Artikeln, graduell verstärkt. Übergänge erfordern mindestens drei Beobachtungen. Saisonbonus erst bei Beobachtungen desselben Monats aus mindestens zwei Jahren. Keine externe KI oder neuen privaten Netzwerkdienste.
+- Sechs nachfüllbare Vorschläge, aktive/übernommene und lokal ausstehende Produkte ausgeschlossen. Angezeigte Chips bleiben beim Tippen und bei Hintergrundaktualisierung stabil; Lücken werden ergänzt. Suchtreffer behalten ihre Suchübereinstimmung als Reihenfolge.
+- Gemeinsame Abhakreihenfolge je Geschäft aus mindestens zehn final geschlossenen Sitzungen und mindestens drei Beobachtungen je Produkt. Wiederherstellung zählt dieselbe Trip-ID nicht doppelt; stornierte Käufe und erneut aktive Sitzungen zählen nicht als final. Während des Einkaufs bleibt die geladene Reihenfolge stabil.
+
+## Begrenzte Lernhistorie statt erfundener Vollständigkeit
+
+Der vorhandene Datensatz markiert `planning_complete` und `purchases_complete` als false. Diese Aussagen bleiben unverändert. Beim nächsten ausdrücklich vom Betreiber gestarteten, aktualisierten Worker mit verifizierten Gerätebindungen wird zusätzlich `learning.cohort.v1` mit `learning_since_version` versioniert publiziert. Der Startwert bleibt bei Neustart und zusätzlichen Bindungen erhalten. Kein Deployment wird hier automatisch ausgeführt.
+
+Android lernt nur aus Ereignissen ab dieser Grenze mit serverseitigem Actor und passender veröffentlichter Gerätebindung. Für Käufe muss auch der Sitzungsstart innerhalb dieser Historie liegen; alle berücksichtigten Käufer müssen gebunden sein. Alte/anonyme Ereignisse werden nicht Personen zugeschrieben. Ohne ausreichende Daten bleibt die alphabetische Reihenfolge. Der Start der Datenerfassung bedeutet also nicht, dass bereits zehn Planungen vorliegen.
+
+Die Simulation verwendet **künstliche, realitätsnahe Daten**, keine behaupteten echten Haushaltseinkäufe: zwanzig Planungen/Einkäufe, getrennte Nutzer/Geschäfte, Schwelle vor zehn, Ausschlüsse, doppelte Sitzungen, zukünftige Ereignisse sowie Historiengrenze/Undo. Keine zwanzig manuellen Testeinkäufe erforderlich. Echte private Historie wurde nicht gelesen oder ins Repository kopiert.
+
+## Automatisierte Prüfung
+
+Die Suite `LearningRankingTest` prüft die Simulation und den Snapshot-Adapter. `UndoWindowTest` prüft den auch für Wischen genutzten Timer einschließlich Abbruch ohne Auftrag. `NativeSyncTest` ergänzt Room-Neustartprüfungen mit dem tatsächlichen `NextcloudDavTransport` und einem künstlichen Wire: verlorene HTTP-Antwort nach Annahme, Wiederanlauf ohne zweiten PUT, 401/403/429/503 mit erhaltenen Bytes/Identität/Sequenz. Dies sind keine echten Nextcloud-/ACL-Nachweise.
+
+Lokal erfolgreich: **54 Android-JVM-Tests**, Lint/Review-APK, **126 Worker-Tests** und **203 Werkzeugtests**. [Lokales Prüfprotokoll](test-results/ap12-local-2026-11-16.json) mit Quellstand und Abgrenzungen. **GitHub erfolgreich:** [Paketlauf 43785991740](https://github.com/Bhomas86/Korbiva/actions/runs/43785991740) mit **75 Android-Tests, davon 21 echte Room-Fälle**, Lint und APK-Build. [CI-Prüfprotokoll](test-results/ap12-android-ci-2026-11-16.json). Worker-/Werkzeuglauf und Sync-Vertragsprüfung ebenfalls grün. Nach dem geprüften Codecommit wurden ausschließlich Nachweise/Anleitungen geändert. GitHub Actions nur gezielt zum Paketabschluss; keine Wiederholung je Zwischenpush.
+
+## Vor dem nächsten Handytest – Betreiber erforderlich
+
+1. **Windows-PC ist vom Nutzer für die Erstellung gewählt.** Erst kurz vor diesem Test dauerhaften Signierschlüssel erzeugen, im Passwortmanager sichern und Wiederherstellung vergleichen, GitHub-Environment schützen und Secrets setzen. Anleitung: [Dauerhafte Beta](releases/DAUERHAFTE-BETA.md). Private Schlüssel/Passwörter nicht in den Chat oder ins Repository senden.
+2. Nach Review/Merge eine dauerhaft signierte APK bauen. Bisherige Serverdaten und ungeklärte Outbox vor dem einmaligen Wechsel der App-Kennung prüfen. Keine Deinstallation mit unklaren Aufträgen.
+3. Aktualisierung des isolierten Testworkers kontrolliert vorbereiten und freigeben; genau einen Writer, Backup, richtigen Datenbestand und Geräte-/OCS-/ACL-Bindungen beibehalten. Neue App-Geräte einzeln binden. Kein Produktionswechsel/Boot-Autostart durch AP12-Codeprüfung.
+
+## Kompakte manuelle Testblöcke (noch offen)
+
+| Block | Auf beiden Handys prüfen | Nachweis |
+| --- | --- | --- |
+| A – Oberfläche/Eingabe | Dunkelmodus, große Schrift/Tastatur; fehlenden Artikelnamen und Menge übernehmen; mehrere Artikel ohne Serverwarten; ausstehende Menge ändern/entfernen | Version/Commit, tatsächliches Verhalten |
+| B – Wischen | Links entfernen, rechtzeitig Rückgängig; nochmals wischen und bestätigen lassen; Navigation/Hintergrund während Frist; Vorschläge aus-/einblenden; offline keine neue Entfernung | Produkt bleibt im Katalog, kein Doppelauftrag |
+| C – Zusammenarbeit | A/B planen und ändern parallel; Teilkauf, 2s-Kauf-Undo, gemeinsamer Wagen, Abschluss/Restore derselben Sitzung | Version/Bestand auf beiden Geräten, keine verlorenen Mengen/Doppelarchive |
+| D – Ausfälle | Netz nach Upload vor Antwort bzw. während Receipt-Abfrage trennen, Appprozess beenden/neustarten; Hintergrund, Abmeldung/Kontowechsel | gleiche Auftrags-ID/Sequenz/Bytes; kein weiterer Hintergrundrequest; keine Kontovermischung |
+| E – Rechte | Eigene Inbox darf neue Datei erstellen, aber keine bestehende überschreiben/löschen; fremde Inbox sowie Snapshot/Receipts nicht beschreibbar | gezielte negative HTTP-Proben nur im freigegebenen Testbestand; effektive ACL-Metadaten allein genügen nicht |
+| F – Update | Zwei aufeinanderfolgende APKs gleicher permanenter Kennung/Signatur mit steigender Versionsnummer installieren, ohne Deinstallation | Anmeldung, Theme, Geräte-ID, Sequenz, bestätigter Cache und unklare Outbox bleiben erhalten |
+
+Die bestehenden 26 fachlichen Fälle in [Android-Abnahme](tests/ANDROID-ABNAHME.md) bleiben referenziert; diese Blöcke bündeln die Durchführung und behaupten keine neuen bestandenen Gerätetests. Lernqualität wird simuliert; auf dem Handy genügt die Bedienung der Vorschlagsleiste. Optionale Logos und spätere Einheitenvorbelegungen sind keine stillschweigend erledigten Funktionen. Vollständige AP12-Abnahme erst mit dokumentierten echten Nachweisen.
+
+## Betreiber-Rückmeldung zur Signierung – 16.11.2026
+
+Der Nutzer hat die Erstellung auf Windows, die Sicherung als KeePassXC-Anhang und den Export der Sicherung durchgeführt. Der Helfer `publish-secrets` meldet `passed: true` und `published_secrets: true`. Damit sind Keystore-Prüfung, bytegleiche wiederhergestellte Sicherung sowie Übertragung der vier Environment-Secrets und des öffentlichen Zertifikatsfingerabdrucks erfolgreich zurückgemeldet. Das frühere fehlende Environment wurde im Einrichtungsablauf behoben. Private Datei, Passwort und Fingerabdruck wurden hier nicht übernommen. Die im JSON verbleibende Eigenschaft `backup_required` ist ein allgemeiner Hinweis, kein Fehler oder fehlgeschlagener Vergleich.
+
+Ein tatsächlicher Releasebuild, die Prüfung seiner Signatur und die Handy-/Updateabnahme stehen weiterhin aus. Konfiguration der Environment-Schutzregeln ist durch die Rückmeldung zur Secret-Übertragung allein nicht unabhängig nachgewiesen.

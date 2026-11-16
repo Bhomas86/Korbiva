@@ -1,3 +1,5 @@
+> **Aktuell 16.11.2026:** AP11-Schreibintegration ist gemergt; die folgenden früheren Blockaden sind historisch. Aktueller AP12-Stand und offene echte Nachweise: [AP12-Abnahme](../AP12-ABNAHME.md).
+
 # Korbiva: vorbereitetes Gesamttestpaket
 
 Stand 14.11.2026, API-A–D und AP-10–14. **Zugelassenes Denkmodell: GPT-6.1 Sol · hoch (`high`)**, in dieser Sitzung bestätigt. Alle 43 Prüffälle sind in [catalog.json](catalog.json) mit Reihenfolge, Voraussetzungen, Schritten, Soll-Ergebnis und benötigtem Nachweis hinterlegt. Enthalten sind sämtliche 26 verbindlichen V1-Abnahmefälle. Vorbereitung bedeutet nicht bestanden; die Aufgabenpakete bleiben bis zu ihren echten Nachweisen offen.

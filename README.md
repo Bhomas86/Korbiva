@@ -2,6 +2,8 @@
 
 **Korbiva** ist eine native Android-Einkaufslisten-App in Entwicklung mit gemeinsam genutzten Daten auf einer selbst gehosteten Nextcloud.
 
+> **Aktuell 16.11.2026:** AP11-Kern über [PR #18](https://github.com/Bhomas86/Korbiva/pull/18) in main integriert. Die vom Nutzer abgegrenzten Folgearbeiten und Android-Abnahme werden gesammelt in [AP12 / PR #19](https://github.com/Bhomas86/Korbiva/pull/19) bearbeitet. [Aktueller Ablauf und offene Gerätenachweise](docs/AP12-ABNAHME.md). Der folgende AP10-Abschnitt bleibt historischer Abschlussnachweis.
+
 > **Projektstand (15. November 2026): AP-10 abgeschlossen – getrennte, lesende Android-Verbindungsvorschau.** Die rekonstruierte [Verbindungsbeta](android-connection-beta/README.md) ist gebaut und als [Beta veröffentlicht](https://github.com/Bhomas86/Korbiva/releases/tag/t15-beta-5). Alle acht T-15-Prüfschritte auf beiden Handys wurden vom Nutzer als bestanden bestätigt. Umfang, Nachweise und Grenzen stehen im [AP-10-Abschluss](docs/ABSCHLUSS-AP10.md). Der Worker-Kern ist über PR #7 integriert; neuere Fach-/Laborarbeiten liegen separat auf `test/worker-domain-preview`. Die AP-11-Änderungen werden gesammelt in [Paket-PR #18](https://github.com/Bhomas86/Korbiva/pull/18) geprüft. [Paketumfang und Release-Einrichtung](docs/releases/DAUERHAFTE-BETA.md). [Implementierter Umfang und offene Punkte](docs/AP11-NATIVE-INTEGRATION.md); noch keine produktive Freigabe oder AP-11-Abnahme.
 
 ## Konzept
