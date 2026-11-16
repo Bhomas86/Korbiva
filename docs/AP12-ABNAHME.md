@@ -22,7 +22,7 @@ Die Simulation verwendet **künstliche, realitätsnahe Daten**, keine behauptete
 
 Die Suite `LearningRankingTest` prüft die Simulation und den Snapshot-Adapter. `UndoWindowTest` prüft den auch für Wischen genutzten Timer einschließlich Abbruch ohne Auftrag. `NativeSyncTest` ergänzt Room-Neustartprüfungen mit dem tatsächlichen `NextcloudDavTransport` und einem künstlichen Wire: verlorene HTTP-Antwort nach Annahme, Wiederanlauf ohne zweiten PUT, 401/403/429/503 mit erhaltenen Bytes/Identität/Sequenz. Dies sind keine echten Nextcloud-/ACL-Nachweise.
 
-Prüfzahlen und Quellstand werden nach dem Paketlauf ergänzt. GitHub Actions nur gezielt zum Paketabschluss; keine Wiederholung je Zwischenpush.
+Lokal erfolgreich: **54 Android-JVM-Tests**, Lint/Review-APK, **126 Worker-Tests** und **203 Werkzeugtests**. [Lokales Prüfprotokoll](test-results/ap12-local-2026-11-16.json) mit Quellstand und Abgrenzungen. Der gezielte GitHub-Lauf ergänzt die 21 echten Room-Fälle. GitHub Actions nur gezielt zum Paketabschluss; keine Wiederholung je Zwischenpush.
 
 ## Vor dem nächsten Handytest – Betreiber erforderlich
 

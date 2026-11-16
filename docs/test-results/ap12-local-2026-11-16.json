@@ -1,0 +1,22 @@
+{
+  "test": "ap12-local-package",
+  "date": "2026-11-16",
+  "code_commit": "a929d0f6c809ec34c69b5f16fa79b69d5f5d6902",
+  "passed": true,
+  "android_jvm_tests": 54,
+  "room_tests_executed_locally": false,
+  "lint_passed": true,
+  "review_apk_build_passed": true,
+  "worker_tests": 126,
+  "tool_tests": 203,
+  "learning_simulation": "synthetic twenty-session histories; no real household data",
+  "real_nextcloud_test_performed": false,
+  "real_phone_test_performed": false,
+  "permanent_key_created": false,
+  "deployment_performed": false,
+  "commands": [
+    "./gradlew --offline --no-daemon --console=plain -ProomIntegrationTests=false :app:testReleaseUnitTest :app:lintRelease :app:assembleRelease",
+    "python3 -m unittest discover -s worker/tests",
+    "python3 -m unittest discover -s tools/tests"
+  ]
+}
