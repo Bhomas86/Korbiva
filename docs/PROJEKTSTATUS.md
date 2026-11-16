@@ -15,14 +15,14 @@
 | Worker/Werkzeuge | [Erfolgreicher Paketlauf](https://github.com/Bhomas86/Korbiva/actions/runs/43785991746); lokales AP12-Protokoll: 126 Worker- und 203 Werkzeugtests |
 | Sync-Vertrag | [Paketprüfung](https://github.com/Bhomas86/Korbiva/actions/runs/43785991751) und [main nach Merge](https://github.com/Bhomas86/Korbiva/actions/runs/43818190434) erfolgreich |
 | Signierschlüssel | Betreiber bestätigt Windows-Erzeugung, KeePassXC-Sicherung, bytegleichen Wiederherstellungstest und Übertragung der vier Secrets samt öffentlichem Zertifikatsfingerabdruck in `android-release` |
-| Permanenter Release | Vorgesehen: `de.korbiva.app`, `0.2.1-beta.1`, Code `1001`. Bei der Bestandsprüfung noch kein `android-*`-Release vorhanden; [Releaseworkflow 43821347415](https://github.com/Bhomas86/Korbiva/actions/runs/43821347415) läuft auf `93d90f5`. Noch kein erfolgreicher Release-/Signaturnachweis |
+| Permanenter Release | [0.2.1-beta.1](https://github.com/Bhomas86/Korbiva/releases/tag/android-0.2.1-beta.1), `de.korbiva.app`, Code `1001`, gebaut aus `93d90f5`; [Lauf 43821347415](https://github.com/Bhomas86/Korbiva/actions/runs/43821347415): Tests/Lint, APK-Signatur-/Paket-/Versions-/Zertifikatsprüfung und Veröffentlichung erfolgreich |
 | Geräteabnahme | AP12-Blöcke A–F noch nicht durchgeführt; [Ablauf](AP12-GERAETEDURCHLAUF.md), [Protokoll](test-results/ap12-device-session-2026-11-16.json) |
 
 Die 54 lokalen Android-Tests sind Teil der 75 CI-Tests. Künstliche HTTP-Antworten und echte Room-Datenbanken ersetzen keine Nextcloud-/Handyprüfung. Die Schlüsselerzeugung ist erledigt; die Environment-Schutzregeln sind noch nicht unabhängig verifiziert.
 
 ## Nächste Schritte
 
-1. Releaseworkflow auf main abschließen; Signaturbericht, Build-Metadaten, Prüfsumme und Quellcommit des permanenten APK prüfen.
+1. Erfolgreichen permanenten Kandidaten anhand des [Release-Nachweises](test-results/ap12-permanent-release-2026-11-16.json) verwenden. APK-Download auf dem angemeldeten Betreibergerät prüfen; hier liefern private Assetdownloads 404. Runnerprüfung und Release-Metadaten wurden verifiziert, keine zusätzliche lokale APK-Prüfung behaupten.
 2. Vor dem einmaligen App-Wechsel alte Outbox klären, Bestand sichern und neue Gerätebindungen im bestehenden Dataset kontrolliert einrichten. Genau ein Worker; keine neue leere DB.
 3. AP12 A–F auf beiden Handys mit dem konkreten APK durchführen und Ergebnisse dokumentieren. Block F benötigt zusätzlich eine höhere, mit demselben Schlüssel signierte Folgeversion.
 4. Offene Betriebsnachweise (T10–14 soweit betroffen), externes Backup/Restore, Monitoring/Retention und konkrete Staging-Bereinigung nachführen.

@@ -2,7 +2,7 @@
 
 ## Projektphase
 
-**Aktuell 16.11.2026:** AP11 über PR #18 und AP12-Ergänzungen über PR #19 sind in main integriert. Verbindliche Fortsetzung: [Projektstatus](docs/PROJEKTSTATUS.md), [AP12-Abnahme](docs/AP12-ABNAHME.md) und [Gerätedurchlauf A–F](docs/AP12-GERAETEDURCHLAUF.md). Wischgesten, Lernranking und Room-/WebDAV-Integration nicht erneut von null beginnen. Der permanente Signierschlüssel ist laut Betreiber erzeugt, gesichert und als Environment-Secrets hinterlegt. Tatsächlicher Release-/Signatur-/Update- und Zweigerätenachweis bleibt offen.
+**Aktuell 16.11.2026:** AP11 über PR #18 und AP12-Ergänzungen über PR #19 sind in main integriert. Verbindliche Fortsetzung: [Projektstatus](docs/PROJEKTSTATUS.md), [AP12-Abnahme](docs/AP12-ABNAHME.md) und [Gerätedurchlauf A–F](docs/AP12-GERAETEDURCHLAUF.md). Wischgesten, Lernranking und Room-/WebDAV-Integration nicht erneut von null beginnen. Der permanente Signierschlüssel ist laut Betreiber erzeugt, gesichert und als Environment-Secrets hinterlegt. Permanenter Release `0.2.1-beta.1` ist im GitHub-Runner erfolgreich auf Signatur/Paket/Version geprüft und veröffentlicht; Update-/Zweigerätenachweis bleibt offen.
 
 AP10 bleibt der abgeschlossene lesende T15-Nachweis; die rekonstruierte Basis liegt unter `android-connection-beta/`. Historische App-Kennung `de.korbiva.app.connectiontest.beta`, Review-Kennung `de.korbiva.app.review`, permanente App `de.korbiva.app`. Die Beta ist eine Rekonstruktion, nicht die wiedergefundene frühere App. Kein AP-Abschluss oder Merge erteilt eine Produktions-, Autostart- oder Bereinigungsfreigabe.
 

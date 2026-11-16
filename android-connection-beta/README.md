@@ -8,7 +8,7 @@ Stand 16.11.2026: AP11 und AP12-Ergänzungen sind in main integriert. Dieses Ver
 | Aktueller Review-Build (Standard) | `de.korbiva.app.review` | temporär, kein regulärer Updatepfad |
 | Permanenter Release (`-Pdistribution=release`) | `de.korbiva.app` | dauerhafter Schlüssel aus `android-release`, kein Debug-Fallback |
 
-Nächster permanenter Kandidat gemäß `release.properties`: `0.2.1-beta.1`, Code `1001`. Schlüssel/Sicherung/Secrets sind vom Betreiber bestätigt; erfolgreicher permanenter APK-/Update-/Gerätenachweis steht aus. [Projektstatus](../docs/PROJEKTSTATUS.md), [Releaseverfahren](../docs/releases/DAUERHAFTE-BETA.md), [Gerätedurchlauf](../docs/AP12-GERAETEDURCHLAUF.md).
+Permanenter Kandidat gemäß `release.properties`: [0.2.1-beta.1](https://github.com/Bhomas86/Korbiva/releases/tag/android-0.2.1-beta.1), Code `1001`, erfolgreich signiert/geprüft/veröffentlicht. Schlüssel/Sicherung/Secrets sind vom Betreiber bestätigt; Update-/Gerätenachweis steht aus. [Projektstatus](../docs/PROJEKTSTATUS.md), [Releaseverfahren](../docs/releases/DAUERHAFTE-BETA.md), [Gerätedurchlauf](../docs/AP12-GERAETEDURCHLAUF.md).
 
 ## Lokale Prüfung
 

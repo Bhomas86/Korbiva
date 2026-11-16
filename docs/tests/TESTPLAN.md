@@ -1,4 +1,4 @@
-> **Aktualisierung 16.11.2026:** AP11/PR #18 und AP12/PR #19 sind gemergt. Wischgesten und Lernranking sind implementiert, die Paketprüfungen erfolgreich. Schlüssel/Sicherung/Secret-Übertragung sind vom Betreiber bestätigt. Offen bleiben permanenter Release, echte Geräte-/Rechte-/Updateabnahme und Betriebsnachweise. [Aktueller Status](../PROJEKTSTATUS.md) hat Vorrang vor den historischen Planungs-/Integrationsständen unten.
+> **Aktualisierung 16.11.2026:** AP11/PR #18 und AP12/PR #19 sind gemergt. Wischgesten und Lernranking sind implementiert, die Paketprüfungen erfolgreich. Schlüssel/Sicherung/Secret-Übertragung sind vom Betreiber bestätigt. Permanenter Release 0.2.1-beta.1 ist erfolgreich signiert/geprüft/veröffentlicht. Offen bleiben echte Geräte-/Rechte-/Updateabnahme und Betriebsnachweise. [Aktueller Status](../PROJEKTSTATUS.md) hat Vorrang vor den historischen Planungs-/Integrationsständen unten.
 
 > **Aktuell 16.11.2026:** AP11-Schreibintegration ist gemergt; die folgenden früheren Blockaden sind historisch. Aktueller AP12-Stand und offene echte Nachweise: [AP12-Abnahme](../AP12-ABNAHME.md).
 

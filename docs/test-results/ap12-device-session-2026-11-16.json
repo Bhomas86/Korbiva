@@ -6,11 +6,13 @@
     "expected_tag": "android-0.2.1-beta.1",
     "expected_application_id": "de.korbiva.app",
     "expected_version_code": 1001,
-    "status": "in_progress",
+    "status": "passed",
     "workflow_url": "https://github.com/Bhomas86/Korbiva/actions/runs/43821347415",
     "commit": "93d90f552c3fd238c2dcc4ca19fbab9253f5c298",
-    "apk_sha256": null,
-    "signature_verified": false
+    "apk_sha256": "ad3cd42baead882fd0392d4b79fb10849e64aa3339933ae68fd8770eeb430e3c",
+    "signature_verified": true,
+    "verification_scope": "GitHub runner apksigner and package/version/certificate checks; no independent local APK download",
+    "release_url": "https://github.com/Bhomas86/Korbiva/releases/tag/android-0.2.1-beta.1"
   },
   "devices": [
     {
