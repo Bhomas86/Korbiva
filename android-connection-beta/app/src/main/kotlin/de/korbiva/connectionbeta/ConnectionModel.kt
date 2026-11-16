@@ -14,15 +14,15 @@ import java.time.Instant
 import java.util.UUID
 import com.google.gson.JsonObject
 
-class ConnectionModel(application: Application) : AndroidViewModel(application) {
-    private val store = EncryptedStore(application)
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+class ConnectionModel internal constructor(application: Application, private val dependencies: ConnectionDependencies) : AndroidViewModel(application) {
+    constructor(application: Application) : this(application, ConnectionDependencies.production(application))
+    private val store = dependencies.sessions
+    private val scope = dependencies.scope
     private val requests = Mutex()
     private val wake = Channel<Unit>(Channel.CONFLATED)
     @Volatile private var foreground = false
-    private val client = NextcloudClient(HttpsWire { foreground })
-    private val database = SyncDatabase.open(application)
-    private val syncStore = RoomSyncStore(database)
+    private val client = NextcloudClient(dependencies.wire { foreground })
+    private val syncStore = dependencies.queue
     private var namespace: String? = null
     private var localViewRequest = 0L
     private var shoppingTrip: String? = null
@@ -44,7 +44,7 @@ class ConnectionModel(application: Application) : AndroidViewModel(application) 
     val canPlan: Boolean get() = foreground && online && !reserving && undoProduct == null && session?.let {
         it.snapshot?.deviceApproved(it.device, it.account.uid) == true
     } == true
-    val serverNowMillis: Long? get() = client.serverClock?.let { (server, at) -> server + (System.nanoTime() - at) / 1_000_000 }
+    val serverNowMillis: Long? get() = client.serverClock?.let { (server, at) -> server + (dependencies.nanoTime() - at) / 1_000_000 }
     private var job: Job? = null
     private var pending: PendingLogin? = null
     private var pendingSince = 0L
@@ -112,7 +112,7 @@ class ConnectionModel(application: Application) : AndroidViewModel(application) 
     private suspend fun <T> network(block: () -> T): T = requests.withLock {
         currentCoroutineContext().ensureActive()
         if (!foreground) throw CancellationException()
-        withContext(Dispatchers.IO) { block() }
+        withContext(dependencies.io) { block() }
     }
     fun begin(server: String, folder: String, browser: (String) -> Unit) {
         if (!foreground || busy || session != null) return
@@ -144,7 +144,7 @@ class ConnectionModel(application: Application) : AndroidViewModel(application) 
             while (isActive && foreground && (session != null || pending != null)) {
                 busy = true
                 var pause = 5_000L
-                var failed = false
+                var serverPauseRequired = false
                 try {
                     val p = pending
                     if (p != null) {
@@ -179,7 +179,7 @@ class ConnectionModel(application: Application) : AndroidViewModel(application) 
                         namespace = ns
                         val identity = syncStore.attach(ns, device, snapshot, etag)
                         device = identity.device
-                        val transport = NextcloudDavTransport(original.secret, account.uid, HttpsWire { foreground })
+                        val transport = NextcloudDavTransport(original.secret, account.uid, dependencies.wire { foreground }, dependencies.io)
                         val pump = SyncEngine(syncStore, transport, { foreground }, { it.deviceApproved(device, account.uid) })
                         actualSnapshot = if (syncStore.count(ns) > 0) requests.withLock { pump.pump(ns, snapshot to etag) } else snapshot
                         actualEtag = syncStore.cached(ns)?.etag
@@ -194,14 +194,18 @@ class ConnectionModel(application: Application) : AndroidViewModel(application) 
                     retry = 5_000L
                 } catch (e: CancellationException) { throw e }
                 catch (e: Exception) {
-                    failed = true
                     failure(e)
                     if (e is HttpFailure && e.status in listOf(401, 403, 404)) break
                     if (e !is IOException && e !is HttpFailure) break
                     pause = maxOf(retry, (e as? HttpFailure)?.retryAfterMillis ?: 0)
+                    serverPauseRequired = e is HttpFailure && e.retryAfterMillis > 0
                     retry = (retry * 2).coerceAtMost(60_000)
                 } finally { busy = false }
-                if (failed) delay(pause) else withTimeoutOrNull(pause) { wake.receive() }
+                if (serverPauseRequired) {
+                    delay(pause)
+                    // A manual retry cannot bypass an explicit server Retry-After.
+                    while (wake.tryReceive().isSuccess) { }
+                } else withTimeoutOrNull(pause) { wake.receive() }
             }
         }
     }
@@ -229,7 +233,7 @@ class ConnectionModel(application: Application) : AndroidViewModel(application) 
             e is HttpFailure -> message = "Serverantwort HTTP ${e.status}. Kein neuer Datenstand bestätigt."
             e is TestFailure -> message = e.safeMessage
             e is IOException -> message = "Offline oder TLS-/Netzverbindung fehlgeschlagen. Der zuletzt bestätigte Stand ist nur lesbar."
-            else -> message = "Verbindung oder geschützte Speicherung fehlgeschlagen. Es wurden keine Einkaufsdaten geschrieben."
+            else -> message = "Verbindung oder geschützte Speicherung fehlgeschlagen. Bestätigung und gespeicherten Stand bitte erneut prüfen."
         }
     }
     fun logout() {
@@ -303,7 +307,7 @@ class ConnectionModel(application: Application) : AndroidViewModel(application) 
             foreground && shoppingTrip == trip && current != null && runCatching { ShoppingCommands(current).check(trip, product) == operation }.getOrDefault(false)
         }, commit = { undoProduct = null; submit(operation) }, aborted = {
             message = "Vorgemerkter Kauf abgebrochen: Ansicht oder Artikelstand wurde geändert."
-        }, finished = { if (undoEpoch == token) { undoProduct = null; undoJob = null } })
+        }, finished = { if (undoEpoch == token) { undoProduct = null; undoJob = null } }, wait = dependencies.undoWait)
     }
     private suspend fun updatePresence(s: SavedSession) {
         val ns = namespace ?: return
@@ -313,13 +317,13 @@ class ConnectionModel(application: Application) : AndroidViewModel(application) 
             it.asJsonObject.get("id")?.asString == wanted && it.asJsonObject.get("state")?.asString == "active"
         } }
         if (activeTrip == null && presenceTrip == null) return
-        if (activeTrip == presenceTrip && System.nanoTime() - presenceAt < 15_000_000_000L) return
+        if (activeTrip == presenceTrip && dependencies.nanoTime() - presenceAt < 15_000_000_000L) return
         val id = activeTrip ?: presenceTrip ?: return
         val initials = s.account.displayName.split(Regex("\\s+")).mapNotNull { it.firstOrNull { c -> c.isLetter() } }.take(2).joinToString("").ifEmpty { "K" }
         val operation = JsonObject().apply { addProperty("type", "presence.update"); addProperty("trip_id", id); addProperty("active", activeTrip != null); addProperty("initials", initials) }
         syncStore.enqueue(ns, operation, snap.version)
         refreshLocalView(ns, snap)
-        presenceTrip = activeTrip; presenceAt = System.nanoTime()
+        presenceTrip = activeTrip; presenceAt = dependencies.nanoTime()
     }
-    override fun onCleared() { foreground = false; scope.cancel(); database.close() }
+    override fun onCleared() { foreground = false; scope.cancel(); dependencies.close() }
 }

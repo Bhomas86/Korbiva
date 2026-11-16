@@ -12,3 +12,7 @@ class PendingWork private constructor(val operations: List<JsonObject>) {
         fun empty() = PendingWork(emptyList())
     }
 }
+
+/** The closed trip already supersedes its advisory lease; no purchase was lost. */
+fun OperationReceipt.isObsoletePresence(item: OutboxItem): Boolean = status == "rejected" &&
+    code == "TRIP_NOT_ACTIVE" && outboxOperations(listOf(item)).single().text("type") == "presence.update"

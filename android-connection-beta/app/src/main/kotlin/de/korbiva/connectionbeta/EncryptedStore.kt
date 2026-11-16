@@ -14,8 +14,14 @@ import javax.crypto.spec.GCMParameterSpec
 
 data class SavedSession(val secret: LoginSecret, val account: Account, val snapshot: Snapshot?, val etag: String?, val checked: String?, val device: String)
 
+interface SessionStorage {
+    fun load(): SavedSession?
+    fun save(s: SavedSession)
+    fun clear()
+}
+
 /** Token, profile and confirmed snapshot share one authenticated, atomic, backup-excluded file. */
-class EncryptedStore(context: Context) {
+class EncryptedStore(context: Context) : SessionStorage {
     private val file = AtomicFile(File(context.noBackupFilesDir, "connection-t15.enc"))
     private val alias = "korbiva.connection.t15.v1"
     private val aad = "Korbiva-T15-Store-v1".toByteArray()
@@ -27,7 +33,7 @@ class EncryptedStore(context: Context) {
             generateKey()
         }
     }
-    @Synchronized fun load(): SavedSession? {
+    @Synchronized override fun load(): SavedSession? {
         if (!file.baseFile.exists()) return null
         val bytes = file.openRead().use { input ->
             val out = java.io.ByteArrayOutputStream()
@@ -51,7 +57,7 @@ class EncryptedStore(context: Context) {
         val snapshot = optional("snapshot")?.let { Contract.snapshot(it) }
         return SavedSession(secret, Account(text("uid"), text("display")), snapshot, optional("etag"), optional("checked"), text("device"))
     }
-    @Synchronized fun save(s: SavedSession) {
+    @Synchronized override fun save(s: SavedSession) {
         val obj = JsonObject().apply {
             addProperty("base", s.secret.base); addProperty("folder", s.secret.folder)
             addProperty("login", s.secret.login); addProperty("password", s.secret.password)
@@ -68,7 +74,7 @@ class EncryptedStore(context: Context) {
         try { output.write(bytes); file.finishWrite(output) }
         catch (e: Exception) { file.failWrite(output); throw e }
     }
-    @Synchronized fun clear() {
+    @Synchronized override fun clear() {
         file.delete()
         KeyStore.getInstance("AndroidKeyStore").apply { load(null); if (containsAlias(alias)) deleteEntry(alias) }
     }
