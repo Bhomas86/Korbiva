@@ -228,3 +228,5 @@ pgrep -af 'ap12_single_device_worker[.]py|ap11_phone_worker[.]py|worker[.]servic
 ```
 
 Der getrennte alte Dienst allein bedient den S10-Fachtest nicht. Laufende Instanz, Diagnose und gegebenenfalls gebundener Wiederanlauf verwenden denselben bestehenden Arbeitsstand und Plan. Ursache und tatsächliches Ergebnis werden im [Sitzungsprotokoll](test-results/ap12-device-session-2026-11-16.json) nachgeführt; kein bestandener Beta-2-Nachtest behauptet.
+
+**Prozessbefund:** Betreiber meldet bei der obigen pgrep-Abfrage ausschließlich den getrennten alten `worker.service`; kein S10-Vordergrund-Worker aktiv. Deshalb ist jetzt der bereits dokumentierte gebundene Wiederanlauf im unveränderten `~/Korbiva-s10-setup` erforderlich (`sudo -v`, anschließend `python3 tools/ap12_single_device_worker.py run --enable-writes --use-sudo`). Ausgangsplan, aktive Datenbank und unveränderliche Handyaufträge bleiben erhalten. Tatsächliche Verarbeitung und der Grund des vorherigen Prozessendes sind noch nicht zurückgemeldet.

@@ -287,10 +287,12 @@
       "unconfirmed_requests_observed": 5,
       "screen_status": "pending_confirmation",
       "version_name_on_this_screenshot": null,
-      "worker_process_status": "unknown",
-      "cause": "not_established",
+      "worker_process_status": "s10_foreground_worker_not_running",
+      "cause": "no_active_s10_worker_observed_reason_for_exit_unknown",
       "read_only_process_check_requested": true,
-      "app_data_reset_performed": false
+      "app_data_reset_performed": false,
+      "worker_process_evidence": "operator_pgrep_output_only_separate_legacy_worker_service",
+      "next_action": "resume_same_bound_worker_with_existing_plan_and_original_operation_ids"
     }
   },
   "verification_scope": "Operator-guided S10 access and article persistence; A/B deviations reported. No independent phone control, full A-F acceptance, negative HTTP or update proof.",
