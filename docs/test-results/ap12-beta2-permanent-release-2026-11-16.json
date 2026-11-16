@@ -1,0 +1,21 @@
+{
+  "test": "ap12-beta2-permanent-release",
+  "date": "2026-11-16",
+  "status": "queued",
+  "passed": null,
+  "source_commit": "f8875a8232bc74da3ea1d6e2de5d2145a54b59f9",
+  "merged_pull_request": 20,
+  "workflow_run": 43867588720,
+  "workflow_url": "https://github.com/Bhomas86/Korbiva/actions/runs/43867588720",
+  "application_id": "de.korbiva.app",
+  "version_name": "0.2.1-beta.2",
+  "version_code": 1002,
+  "operator_start_confirmed": true,
+  "workflow_jobs_created": 0,
+  "pending_environment_deployments": 0,
+  "publication_verified": false,
+  "local_apk_download_performed": false,
+  "beta2_real_phone_test_performed": false,
+  "update_preservation_verified": false,
+  "production_approved": false
+}
