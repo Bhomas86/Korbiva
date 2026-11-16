@@ -1,0 +1,880 @@
+{
+  "schema_version": 1,
+  "device_id": "0000000000000000000000000000005c",
+  "actor_uid": "artificial-presence-user",
+  "trip_id": "0000000000000000000000000000520e",
+  "product_id": "00000000000000000000000000000002",
+  "initial": {
+    "schema_version": 1,
+    "state_version": 8,
+    "processed_sequences": {
+      "0000000000000000000000000000005a": 7
+    },
+    "data": {
+      "stores": [
+        {
+          "id": "00000000000000000000000000000003",
+          "name": "Markt",
+          "revision": 1
+        },
+        {
+          "id": "00000000000000000000000000000004",
+          "name": "Anderer Markt",
+          "revision": 1
+        }
+      ],
+      "products": [
+        {
+          "default_unit_id": "00000000000000000000000000000001",
+          "id": "00000000000000000000000000000002",
+          "name": "Milch",
+          "revision": 1,
+          "unit_ids": [
+            "00000000000000000000000000000001"
+          ]
+        }
+      ],
+      "units": [
+        {
+          "base_factor": "1",
+          "compatibility_key": "volume",
+          "id": "00000000000000000000000000000001",
+          "name": "Liter",
+          "revision": 1,
+          "symbol": "l"
+        }
+      ],
+      "entries": [
+        {
+          "entry_id": "00000000000000000000000000002afd",
+          "product_id": "00000000000000000000000000000002",
+          "list_scope": "general",
+          "store_id": null,
+          "quantity": null,
+          "unit_id": "00000000000000000000000000000001",
+          "revision": 1,
+          "removed": false
+        }
+      ],
+      "trips": [
+        {
+          "completion_revision": 0,
+          "creation_ordinal": 1,
+          "finished_at": null,
+          "first_completion_ordinal": null,
+          "first_finished_at": null,
+          "id": "0000000000000000000000000000520e",
+          "is_final": false,
+          "revision": 1,
+          "started_at": "2026-11-16T20:19:53.668872+00:00",
+          "state": "active",
+          "store_id": "00000000000000000000000000000003",
+          "store_name_fallback": "Markt"
+        }
+      ],
+      "purchased_entries": [],
+      "history": [
+        {
+          "capabilities": [
+            "presence.v1",
+            "learning.cohort.v1"
+          ],
+          "client_protocol": 1,
+          "device_owners": {
+            "0000000000000000000000000000005c": "artificial-presence-user"
+          },
+          "id": "a18db7f937d1494b90283d2e7681685c",
+          "learning_since_version": 6,
+          "model_version": 1,
+          "planning_complete": false,
+          "purchases_complete": false,
+          "record_type": "dataset"
+        },
+        {
+          "actor_user_id": null,
+          "after_entries": [],
+          "at": "2026-11-16T20:19:53.665856+00:00",
+          "before_entries": [],
+          "device_id": "0000000000000000000000000000005a",
+          "id": "000000000000000000000000000003ed",
+          "operation": {
+            "expected_state_version": 4,
+            "type": "catalog.activate"
+          },
+          "planning_capture": false,
+          "planning_session_id": null,
+          "record_type": "operation",
+          "state_version": 5
+        },
+        {
+          "actor_user_id": null,
+          "after_entries": [
+            {
+              "entry_id": "00000000000000000000000000002afd",
+              "list_scope": "general",
+              "product_id": "00000000000000000000000000000002",
+              "quantity": null,
+              "removed": 0,
+              "revision": 1,
+              "store_id": null,
+              "unit_id": "00000000000000000000000000000001"
+            }
+          ],
+          "at": "2026-11-16T20:19:53.667473+00:00",
+          "before_entries": [],
+          "device_id": "0000000000000000000000000000005a",
+          "id": "000000000000000000000000000003ee",
+          "operation": {
+            "entry_id": "00000000000000000000000000002afd",
+            "list_scope": "general",
+            "product_id": "00000000000000000000000000000002",
+            "quantity": null,
+            "store_id": null,
+            "type": "entry.add",
+            "unit_id": "00000000000000000000000000000001"
+          },
+          "planning_capture": true,
+          "planning_session_id": null,
+          "record_type": "operation",
+          "state_version": 7
+        },
+        {
+          "actor_user_id": null,
+          "after_entries": [],
+          "at": "2026-11-16T20:19:53.668924+00:00",
+          "before_entries": [],
+          "device_id": "0000000000000000000000000000005a",
+          "id": "000000000000000000000000000003ef",
+          "operation": {
+            "store_id": "00000000000000000000000000000003",
+            "trip_id": "0000000000000000000000000000520e",
+            "type": "trip.start"
+          },
+          "planning_capture": false,
+          "planning_session_id": null,
+          "record_type": "operation",
+          "state_version": 8
+        }
+      ],
+      "presence": []
+    },
+    "generated_at": "2026-11-16T00:00:00Z"
+  },
+  "events": [
+    {
+      "request": {
+        "schema_version": 1,
+        "device_id": "0000000000000000000000000000005c",
+        "sequence": 1,
+        "operation_id": "00000000000000000000000000016761",
+        "client_created_at": "2026-11-16T00:00:00Z",
+        "base_state_version": 8,
+        "operation": {
+          "type": "presence.update",
+          "trip_id": "0000000000000000000000000000520e",
+          "active": true,
+          "initials": "P"
+        }
+      },
+      "receipt": {
+        "schema_version": 1,
+        "device_id": "0000000000000000000000000000005c",
+        "sequence": 1,
+        "operation_id": "00000000000000000000000000016761",
+        "status": "applied",
+        "state_version": 9,
+        "object_revision": null,
+        "code": null,
+        "message": null
+      },
+      "snapshot": {
+        "schema_version": 1,
+        "state_version": 9,
+        "processed_sequences": {
+          "0000000000000000000000000000005a": 7,
+          "0000000000000000000000000000005c": 1
+        },
+        "data": {
+          "stores": [
+            {
+              "id": "00000000000000000000000000000003",
+              "name": "Markt",
+              "revision": 1
+            },
+            {
+              "id": "00000000000000000000000000000004",
+              "name": "Anderer Markt",
+              "revision": 1
+            }
+          ],
+          "products": [
+            {
+              "default_unit_id": "00000000000000000000000000000001",
+              "id": "00000000000000000000000000000002",
+              "name": "Milch",
+              "revision": 1,
+              "unit_ids": [
+                "00000000000000000000000000000001"
+              ]
+            }
+          ],
+          "units": [
+            {
+              "base_factor": "1",
+              "compatibility_key": "volume",
+              "id": "00000000000000000000000000000001",
+              "name": "Liter",
+              "revision": 1,
+              "symbol": "l"
+            }
+          ],
+          "entries": [
+            {
+              "entry_id": "00000000000000000000000000002afd",
+              "product_id": "00000000000000000000000000000002",
+              "list_scope": "general",
+              "store_id": null,
+              "quantity": null,
+              "unit_id": "00000000000000000000000000000001",
+              "revision": 1,
+              "removed": false
+            }
+          ],
+          "trips": [
+            {
+              "completion_revision": 0,
+              "creation_ordinal": 1,
+              "finished_at": null,
+              "first_completion_ordinal": null,
+              "first_finished_at": null,
+              "id": "0000000000000000000000000000520e",
+              "is_final": false,
+              "revision": 1,
+              "started_at": "2026-11-16T20:19:53.668872+00:00",
+              "state": "active",
+              "store_id": "00000000000000000000000000000003",
+              "store_name_fallback": "Markt"
+            }
+          ],
+          "purchased_entries": [],
+          "history": [
+            {
+              "capabilities": [
+                "presence.v1",
+                "learning.cohort.v1"
+              ],
+              "client_protocol": 1,
+              "device_owners": {
+                "0000000000000000000000000000005c": "artificial-presence-user"
+              },
+              "id": "a18db7f937d1494b90283d2e7681685c",
+              "learning_since_version": 6,
+              "model_version": 1,
+              "planning_complete": false,
+              "purchases_complete": false,
+              "record_type": "dataset"
+            },
+            {
+              "actor_user_id": null,
+              "after_entries": [],
+              "at": "2026-11-16T20:19:53.665856+00:00",
+              "before_entries": [],
+              "device_id": "0000000000000000000000000000005a",
+              "id": "000000000000000000000000000003ed",
+              "operation": {
+                "expected_state_version": 4,
+                "type": "catalog.activate"
+              },
+              "planning_capture": false,
+              "planning_session_id": null,
+              "record_type": "operation",
+              "state_version": 5
+            },
+            {
+              "actor_user_id": null,
+              "after_entries": [
+                {
+                  "entry_id": "00000000000000000000000000002afd",
+                  "list_scope": "general",
+                  "product_id": "00000000000000000000000000000002",
+                  "quantity": null,
+                  "removed": 0,
+                  "revision": 1,
+                  "store_id": null,
+                  "unit_id": "00000000000000000000000000000001"
+                }
+              ],
+              "at": "2026-11-16T20:19:53.667473+00:00",
+              "before_entries": [],
+              "device_id": "0000000000000000000000000000005a",
+              "id": "000000000000000000000000000003ee",
+              "operation": {
+                "entry_id": "00000000000000000000000000002afd",
+                "list_scope": "general",
+                "product_id": "00000000000000000000000000000002",
+                "quantity": null,
+                "store_id": null,
+                "type": "entry.add",
+                "unit_id": "00000000000000000000000000000001"
+              },
+              "planning_capture": true,
+              "planning_session_id": null,
+              "record_type": "operation",
+              "state_version": 7
+            },
+            {
+              "actor_user_id": null,
+              "after_entries": [],
+              "at": "2026-11-16T20:19:53.668924+00:00",
+              "before_entries": [],
+              "device_id": "0000000000000000000000000000005a",
+              "id": "000000000000000000000000000003ef",
+              "operation": {
+                "store_id": "00000000000000000000000000000003",
+                "trip_id": "0000000000000000000000000000520e",
+                "type": "trip.start"
+              },
+              "planning_capture": false,
+              "planning_session_id": null,
+              "record_type": "operation",
+              "state_version": 8
+            }
+          ],
+          "presence": [
+            {
+              "active": true,
+              "actor_user_id": "artificial-presence-user",
+              "device_id": "0000000000000000000000000000005c",
+              "expires_at": "2026-11-16T20:20:38.670190+00:00",
+              "id": "526578651f965670904101f8678cc747",
+              "initials": "P",
+              "last_seen_at": "2026-11-16T20:19:53.670190+00:00",
+              "trip_id": "0000000000000000000000000000520e"
+            }
+          ]
+        },
+        "generated_at": "2026-11-16T00:00:00Z"
+      }
+    },
+    {
+      "request": {
+        "schema_version": 1,
+        "device_id": "0000000000000000000000000000005c",
+        "sequence": 2,
+        "operation_id": "00000000000000000000000000016762",
+        "client_created_at": "2026-11-16T00:00:00Z",
+        "base_state_version": 9,
+        "operation": {
+          "type": "trip.check_group",
+          "trip_id": "0000000000000000000000000000520e",
+          "expected_revision": 1,
+          "product_id": "00000000000000000000000000000002",
+          "source_revisions": {
+            "00000000000000000000000000002afd": 1
+          }
+        }
+      },
+      "receipt": {
+        "schema_version": 1,
+        "device_id": "0000000000000000000000000000005c",
+        "sequence": 2,
+        "operation_id": "00000000000000000000000000016762",
+        "status": "applied",
+        "state_version": 10,
+        "object_revision": 2,
+        "code": null,
+        "message": null
+      },
+      "snapshot": {
+        "schema_version": 1,
+        "state_version": 10,
+        "processed_sequences": {
+          "0000000000000000000000000000005a": 7,
+          "0000000000000000000000000000005c": 2
+        },
+        "data": {
+          "stores": [
+            {
+              "id": "00000000000000000000000000000003",
+              "name": "Markt",
+              "revision": 1
+            },
+            {
+              "id": "00000000000000000000000000000004",
+              "name": "Anderer Markt",
+              "revision": 1
+            }
+          ],
+          "products": [
+            {
+              "default_unit_id": "00000000000000000000000000000001",
+              "id": "00000000000000000000000000000002",
+              "name": "Milch",
+              "revision": 1,
+              "unit_ids": [
+                "00000000000000000000000000000001"
+              ]
+            }
+          ],
+          "units": [
+            {
+              "base_factor": "1",
+              "compatibility_key": "volume",
+              "id": "00000000000000000000000000000001",
+              "name": "Liter",
+              "revision": 1,
+              "symbol": "l"
+            }
+          ],
+          "entries": [
+            {
+              "entry_id": "00000000000000000000000000002afd",
+              "product_id": "00000000000000000000000000000002",
+              "list_scope": "general",
+              "store_id": null,
+              "quantity": null,
+              "unit_id": "00000000000000000000000000000001",
+              "revision": 2,
+              "removed": true
+            }
+          ],
+          "trips": [
+            {
+              "completion_revision": 0,
+              "creation_ordinal": 1,
+              "finished_at": null,
+              "first_completion_ordinal": null,
+              "first_finished_at": null,
+              "id": "0000000000000000000000000000520e",
+              "is_final": false,
+              "revision": 2,
+              "started_at": "2026-11-16T20:19:53.668872+00:00",
+              "state": "active",
+              "store_id": "00000000000000000000000000000003",
+              "store_name_fallback": "Markt"
+            }
+          ],
+          "purchased_entries": [
+            {
+              "check_order": 10,
+              "checked_at": "2026-11-16T20:19:53.671468+00:00",
+              "checked_by": "artificial-presence-user",
+              "id": "2a20784ec3ed4b2fa0c28b21582949f6",
+              "list_scope": "general",
+              "original_quantity": null,
+              "product_id": "00000000000000000000000000000002",
+              "product_name_fallback": "Milch",
+              "quantity": null,
+              "returned_quantity": "0",
+              "revision": 1,
+              "source_entry_id": "00000000000000000000000000002afd",
+              "status": "checked",
+              "store_id": null,
+              "trip_id": "0000000000000000000000000000520e",
+              "unit_snapshot": {
+                "base_factor": "1",
+                "compatibility_key": "volume",
+                "id": "00000000000000000000000000000001",
+                "name": "Liter",
+                "revision": 1,
+                "symbol": "l"
+              }
+            }
+          ],
+          "history": [
+            {
+              "capabilities": [
+                "presence.v1",
+                "learning.cohort.v1"
+              ],
+              "client_protocol": 1,
+              "device_owners": {
+                "0000000000000000000000000000005c": "artificial-presence-user"
+              },
+              "id": "a18db7f937d1494b90283d2e7681685c",
+              "learning_since_version": 6,
+              "model_version": 1,
+              "planning_complete": false,
+              "purchases_complete": false,
+              "record_type": "dataset"
+            },
+            {
+              "actor_user_id": null,
+              "after_entries": [],
+              "at": "2026-11-16T20:19:53.665856+00:00",
+              "before_entries": [],
+              "device_id": "0000000000000000000000000000005a",
+              "id": "000000000000000000000000000003ed",
+              "operation": {
+                "expected_state_version": 4,
+                "type": "catalog.activate"
+              },
+              "planning_capture": false,
+              "planning_session_id": null,
+              "record_type": "operation",
+              "state_version": 5
+            },
+            {
+              "actor_user_id": null,
+              "after_entries": [
+                {
+                  "entry_id": "00000000000000000000000000002afd",
+                  "list_scope": "general",
+                  "product_id": "00000000000000000000000000000002",
+                  "quantity": null,
+                  "removed": 0,
+                  "revision": 1,
+                  "store_id": null,
+                  "unit_id": "00000000000000000000000000000001"
+                }
+              ],
+              "at": "2026-11-16T20:19:53.667473+00:00",
+              "before_entries": [],
+              "device_id": "0000000000000000000000000000005a",
+              "id": "000000000000000000000000000003ee",
+              "operation": {
+                "entry_id": "00000000000000000000000000002afd",
+                "list_scope": "general",
+                "product_id": "00000000000000000000000000000002",
+                "quantity": null,
+                "store_id": null,
+                "type": "entry.add",
+                "unit_id": "00000000000000000000000000000001"
+              },
+              "planning_capture": true,
+              "planning_session_id": null,
+              "record_type": "operation",
+              "state_version": 7
+            },
+            {
+              "actor_user_id": null,
+              "after_entries": [],
+              "at": "2026-11-16T20:19:53.668924+00:00",
+              "before_entries": [],
+              "device_id": "0000000000000000000000000000005a",
+              "id": "000000000000000000000000000003ef",
+              "operation": {
+                "store_id": "00000000000000000000000000000003",
+                "trip_id": "0000000000000000000000000000520e",
+                "type": "trip.start"
+              },
+              "planning_capture": false,
+              "planning_session_id": null,
+              "record_type": "operation",
+              "state_version": 8
+            },
+            {
+              "actor_user_id": "artificial-presence-user",
+              "after_entries": [
+                {
+                  "entry_id": "00000000000000000000000000002afd",
+                  "list_scope": "general",
+                  "product_id": "00000000000000000000000000000002",
+                  "quantity": null,
+                  "removed": 1,
+                  "revision": 2,
+                  "store_id": null,
+                  "unit_id": "00000000000000000000000000000001"
+                }
+              ],
+              "at": "2026-11-16T20:19:53.671773+00:00",
+              "before_entries": [
+                {
+                  "entry_id": "00000000000000000000000000002afd",
+                  "list_scope": "general",
+                  "product_id": "00000000000000000000000000000002",
+                  "quantity": null,
+                  "removed": 0,
+                  "revision": 1,
+                  "store_id": null,
+                  "unit_id": "00000000000000000000000000000001"
+                }
+              ],
+              "device_id": "0000000000000000000000000000005c",
+              "id": "00000000000000000000000000016762",
+              "operation": {
+                "expected_revision": 1,
+                "product_id": "00000000000000000000000000000002",
+                "source_revisions": {
+                  "00000000000000000000000000002afd": 1
+                },
+                "trip_id": "0000000000000000000000000000520e",
+                "type": "trip.check_group"
+              },
+              "planning_capture": false,
+              "planning_session_id": null,
+              "record_type": "operation",
+              "state_version": 10
+            }
+          ],
+          "presence": [
+            {
+              "active": true,
+              "actor_user_id": "artificial-presence-user",
+              "device_id": "0000000000000000000000000000005c",
+              "expires_at": "2026-11-16T20:20:38.670190+00:00",
+              "id": "526578651f965670904101f8678cc747",
+              "initials": "P",
+              "last_seen_at": "2026-11-16T20:19:53.670190+00:00",
+              "trip_id": "0000000000000000000000000000520e"
+            }
+          ]
+        },
+        "generated_at": "2026-11-16T00:00:00Z"
+      }
+    },
+    {
+      "request": {
+        "schema_version": 1,
+        "device_id": "0000000000000000000000000000005c",
+        "sequence": 3,
+        "operation_id": "00000000000000000000000000016763",
+        "client_created_at": "2026-11-16T00:00:00Z",
+        "base_state_version": 10,
+        "operation": {
+          "type": "presence.update",
+          "trip_id": "0000000000000000000000000000520e",
+          "active": false,
+          "initials": "P"
+        }
+      },
+      "receipt": {
+        "schema_version": 1,
+        "device_id": "0000000000000000000000000000005c",
+        "sequence": 3,
+        "operation_id": "00000000000000000000000000016763",
+        "status": "applied",
+        "state_version": 11,
+        "object_revision": null,
+        "code": null,
+        "message": null
+      },
+      "snapshot": {
+        "schema_version": 1,
+        "state_version": 11,
+        "processed_sequences": {
+          "0000000000000000000000000000005a": 7,
+          "0000000000000000000000000000005c": 3
+        },
+        "data": {
+          "stores": [
+            {
+              "id": "00000000000000000000000000000003",
+              "name": "Markt",
+              "revision": 1
+            },
+            {
+              "id": "00000000000000000000000000000004",
+              "name": "Anderer Markt",
+              "revision": 1
+            }
+          ],
+          "products": [
+            {
+              "default_unit_id": "00000000000000000000000000000001",
+              "id": "00000000000000000000000000000002",
+              "name": "Milch",
+              "revision": 1,
+              "unit_ids": [
+                "00000000000000000000000000000001"
+              ]
+            }
+          ],
+          "units": [
+            {
+              "base_factor": "1",
+              "compatibility_key": "volume",
+              "id": "00000000000000000000000000000001",
+              "name": "Liter",
+              "revision": 1,
+              "symbol": "l"
+            }
+          ],
+          "entries": [
+            {
+              "entry_id": "00000000000000000000000000002afd",
+              "product_id": "00000000000000000000000000000002",
+              "list_scope": "general",
+              "store_id": null,
+              "quantity": null,
+              "unit_id": "00000000000000000000000000000001",
+              "revision": 2,
+              "removed": true
+            }
+          ],
+          "trips": [
+            {
+              "completion_revision": 0,
+              "creation_ordinal": 1,
+              "finished_at": null,
+              "first_completion_ordinal": null,
+              "first_finished_at": null,
+              "id": "0000000000000000000000000000520e",
+              "is_final": false,
+              "revision": 2,
+              "started_at": "2026-11-16T20:19:53.668872+00:00",
+              "state": "active",
+              "store_id": "00000000000000000000000000000003",
+              "store_name_fallback": "Markt"
+            }
+          ],
+          "purchased_entries": [
+            {
+              "check_order": 10,
+              "checked_at": "2026-11-16T20:19:53.671468+00:00",
+              "checked_by": "artificial-presence-user",
+              "id": "2a20784ec3ed4b2fa0c28b21582949f6",
+              "list_scope": "general",
+              "original_quantity": null,
+              "product_id": "00000000000000000000000000000002",
+              "product_name_fallback": "Milch",
+              "quantity": null,
+              "returned_quantity": "0",
+              "revision": 1,
+              "source_entry_id": "00000000000000000000000000002afd",
+              "status": "checked",
+              "store_id": null,
+              "trip_id": "0000000000000000000000000000520e",
+              "unit_snapshot": {
+                "base_factor": "1",
+                "compatibility_key": "volume",
+                "id": "00000000000000000000000000000001",
+                "name": "Liter",
+                "revision": 1,
+                "symbol": "l"
+              }
+            }
+          ],
+          "history": [
+            {
+              "capabilities": [
+                "presence.v1",
+                "learning.cohort.v1"
+              ],
+              "client_protocol": 1,
+              "device_owners": {
+                "0000000000000000000000000000005c": "artificial-presence-user"
+              },
+              "id": "a18db7f937d1494b90283d2e7681685c",
+              "learning_since_version": 6,
+              "model_version": 1,
+              "planning_complete": false,
+              "purchases_complete": false,
+              "record_type": "dataset"
+            },
+            {
+              "actor_user_id": null,
+              "after_entries": [],
+              "at": "2026-11-16T20:19:53.665856+00:00",
+              "before_entries": [],
+              "device_id": "0000000000000000000000000000005a",
+              "id": "000000000000000000000000000003ed",
+              "operation": {
+                "expected_state_version": 4,
+                "type": "catalog.activate"
+              },
+              "planning_capture": false,
+              "planning_session_id": null,
+              "record_type": "operation",
+              "state_version": 5
+            },
+            {
+              "actor_user_id": null,
+              "after_entries": [
+                {
+                  "entry_id": "00000000000000000000000000002afd",
+                  "list_scope": "general",
+                  "product_id": "00000000000000000000000000000002",
+                  "quantity": null,
+                  "removed": 0,
+                  "revision": 1,
+                  "store_id": null,
+                  "unit_id": "00000000000000000000000000000001"
+                }
+              ],
+              "at": "2026-11-16T20:19:53.667473+00:00",
+              "before_entries": [],
+              "device_id": "0000000000000000000000000000005a",
+              "id": "000000000000000000000000000003ee",
+              "operation": {
+                "entry_id": "00000000000000000000000000002afd",
+                "list_scope": "general",
+                "product_id": "00000000000000000000000000000002",
+                "quantity": null,
+                "store_id": null,
+                "type": "entry.add",
+                "unit_id": "00000000000000000000000000000001"
+              },
+              "planning_capture": true,
+              "planning_session_id": null,
+              "record_type": "operation",
+              "state_version": 7
+            },
+            {
+              "actor_user_id": null,
+              "after_entries": [],
+              "at": "2026-11-16T20:19:53.668924+00:00",
+              "before_entries": [],
+              "device_id": "0000000000000000000000000000005a",
+              "id": "000000000000000000000000000003ef",
+              "operation": {
+                "store_id": "00000000000000000000000000000003",
+                "trip_id": "0000000000000000000000000000520e",
+                "type": "trip.start"
+              },
+              "planning_capture": false,
+              "planning_session_id": null,
+              "record_type": "operation",
+              "state_version": 8
+            },
+            {
+              "actor_user_id": "artificial-presence-user",
+              "after_entries": [
+                {
+                  "entry_id": "00000000000000000000000000002afd",
+                  "list_scope": "general",
+                  "product_id": "00000000000000000000000000000002",
+                  "quantity": null,
+                  "removed": 1,
+                  "revision": 2,
+                  "store_id": null,
+                  "unit_id": "00000000000000000000000000000001"
+                }
+              ],
+              "at": "2026-11-16T20:19:53.671773+00:00",
+              "before_entries": [
+                {
+                  "entry_id": "00000000000000000000000000002afd",
+                  "list_scope": "general",
+                  "product_id": "00000000000000000000000000000002",
+                  "quantity": null,
+                  "removed": 0,
+                  "revision": 1,
+                  "store_id": null,
+                  "unit_id": "00000000000000000000000000000001"
+                }
+              ],
+              "device_id": "0000000000000000000000000000005c",
+              "id": "00000000000000000000000000016762",
+              "operation": {
+                "expected_revision": 1,
+                "product_id": "00000000000000000000000000000002",
+                "source_revisions": {
+                  "00000000000000000000000000002afd": 1
+                },
+                "trip_id": "0000000000000000000000000000520e",
+                "type": "trip.check_group"
+              },
+              "planning_capture": false,
+              "planning_session_id": null,
+              "record_type": "operation",
+              "state_version": 10
+            }
+          ],
+          "presence": []
+        },
+        "generated_at": "2026-11-16T00:00:00Z"
+      }
+    }
+  ]
+}

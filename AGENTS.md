@@ -8,6 +8,8 @@
 
 **Jüngster S10-Stand Beta 4:** Update und Listenerhalt bestätigt. Erneut fehlenden Vordergrund-Worker nach lesender Prozessprüfung wiederaufgenommen: Version 93, ein Auftrag angewandt/bereinigt, keine Ablehnung/Lücke. Betreiber identifiziert den alten Einkaufsstart als diesen Auftrag; App zeigt danach „Synchronisiert“ und aktive gemeinsame Sitzung. Dieser Startfall ist gelöst; weitere Kauf-/Eingabetests und Zweigerätenachweis bleiben offen. Kein dauerhafter Dienst/Autostart eingerichtet.
 
+**Aktuelles Folgepaket Beta 5 / Code 1005:** Wiederkehrende ausstehende Anzeige beim Einkaufseintritt ist im Code durch Anwesenheitsaufträge erklärbar: diese wurden mit Einkaufsänderungen gezählt und sperrten `canEdit`. Korrektur trennt dauerhafte Gesamtwarteschlange und fachliche Änderungszahl, erhält Reihenfolge/Receipt-/Snapshot-Bindung und lässt echte Einkaufsänderungen weiter revisionsgebunden warten. Die jüngste Handy-Meldung ist ausstehende Bestätigung, kein konkreter Fehlertext; frühere Offline-Ursache nicht behaupten. Prüfen, veröffentlichen und nur betroffene Gerätefälle nachtesten; Nachweise in docs/releases/AP12-BETA5.md.
+
 AP10 bleibt der abgeschlossene lesende T15-Nachweis; die rekonstruierte Basis liegt unter `android-connection-beta/`. Historische App-Kennung `de.korbiva.app.connectiontest.beta`, Review-Kennung `de.korbiva.app.review`, permanente App `de.korbiva.app`. Die Beta ist eine Rekonstruktion, nicht die wiedergefundene frühere App. Kein AP-Abschluss oder Merge erteilt eine Produktions-, Autostart- oder Bereinigungsfreigabe.
 
 Vor neuen Implementierungen zunächst `docs/SYNC-API-V1.md`, `docs/WORKER-SERVICE-KONZEPT.md` und die betroffenen Fach-/UI-Dokumente lesen. Änderungen paketweise als prüfbare PRs mit geeigneten Tests.

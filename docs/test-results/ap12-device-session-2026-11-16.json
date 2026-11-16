@@ -474,5 +474,14 @@
     "worker_restart_requested_again": false,
     "app_data_reset_performed": false,
     "buy_undo_cart_test_passed": false
+  },
+  "latest_beta4_presence_observation": {
+    "source": "operator_report_and_screenshot",
+    "connection_briefly_synchronized": true,
+    "pending_reappears_on_shopping_entry": true,
+    "message": "change_transferred_or_unclear_business_confirmation_pending",
+    "exact_operation_type_on_phone": "not_inspected",
+    "code_defect_confirmed": "presence_updates_count_as_business_changes_and_block_canEdit",
+    "beta5_fix_pending_phone_retest": true
   }
 }
