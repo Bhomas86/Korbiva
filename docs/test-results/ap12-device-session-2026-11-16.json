@@ -231,6 +231,20 @@
       "deployment_performed": false,
       "app_write_ready": false,
       "next_action": "Fresh independent read-only occ verification of already-created folders; do not repeat creation"
+    },
+    "single_s10_fresh_acl_verification": {
+      "source": "operator_report",
+      "passed": true,
+      "state_version": 47,
+      "checked_resources": 18,
+      "passed_resources": 18,
+      "admin_directories_checked": 10,
+      "admin_directories_missing_read": 0,
+      "phone_acl_verified": true,
+      "local_provision_record_accepted": true,
+      "negative_http_write_probes_performed": false,
+      "deployment_performed": false,
+      "app_write_ready": false
     }
   }
 }

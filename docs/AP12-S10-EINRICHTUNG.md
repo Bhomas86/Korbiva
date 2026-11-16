@@ -157,3 +157,44 @@ Bei jeder realen Rechteabweichung meldet der Bericht betroffene Rolle/Ziel und d
 Nur wenn **sämtliche** Leseprüfungen bestehen und `--accept-verified` gewählt wurde, archiviert der Helfer die gesamte alte Akte lokal unter `previous_attempt`, bindet die nun unabhängig geprüften Datei-IDs/Rechte an den Plan und setzt das lokale Ergebnis auf `verified`. Das ist der Abschluss des Ordner-/Metadatenprüfschritts ohne erneute Cloud-Änderung. Es ist noch keine Betreiberbindung in der Original-DB: `app_write_ready=false`, `deployment_performed=false`, `negative_http_write_probes_performed=false` bleiben bestehen. Ohne `--accept-verified` wird ausschließlich ein privater Prüfbericht gespeichert.
 
 Acht zusätzliche Tests prüfen erfolgreiche lokale Annahme ohne SQLite-/Cloud-Änderung, tatsächliche falsche Receipt-Rechte, fehlende Admin-Lesesicht, nichtleere/wechselnde Ziele, unbekannte Herkunft, Leseprüfung ohne Annahme, während der Prüfung wechselnde Fremdregeln und idempotente Wiederprüfung. Insgesamt **51 lokale Fälle erfolgreich**. Ein tatsächlicher erfolgreicher occ-Nachweis wird erst nach dem nächsten Betreiberbericht eingetragen.
+
+## 5. Erfolgreiche Rechteprüfung und gezielter Fachtest-Workerstart
+
+Der Betreiber bestätigt den [unabhängigen Rechtebericht](test-results/ap12-s10-fresh-acl-passed-2026-11-16.json): **18/18 Ziele bestanden**, beide neuen Ordner bereit, Thomas liest **alle zehn vorhandenen Ordner**, keine fehlenden Leserechte. Snapshot stimmt weiter mit der unveränderten Original-DB Version 47 überein. Der unterbrochene lokale Einrichtungsnachweis wurde unter Erhalt der alten Akte erfolgreich angenommen. Keine erneute Cloud-Schreibaktion war nötig. Echte negative HTTP-Proben bleiben offen.
+
+Nach Aktualisierung des Paket-Worktrees ist die neue explizite Aktivierung verfügbar:
+
+```bash
+sudo -v
+python3 tools/ap12_single_device_worker.py run --enable-writes --use-sudo
+```
+
+Dies ist ein **tatsächlich schreibender Vordergrundstart für den bestehenden Fachtestbestand**. Die ausdrückliche Einzelgeräte-Einrichtung bleibt der Umfang. Kein systemctl enable/restart, kein Dienstumbau und keine neue DB. Das Terminal offen lassen; zum geordneten Beenden Strg+C. Nach einem Abbruch **denselben Befehl mit demselben Plan und Quellstand** verwenden; keine neue Geräte-ID, Sicherung oder Planung erzeugen. Quellcode im gebundenen Worktree nach Aktivierung nicht nebenbei austauschen.
+
+Eine rein lokale Vorschau bleibt möglich:
+
+```bash
+python3 tools/ap12_single_device_worker.py preview
+```
+
+Der Start akzeptiert nur den gebundenen erfolgreichen Einzelgeräte-/Datei-ID-Nachweis samt verifiziertem Prüfcode und unabhängigem Rechtebericht. Er prüft erneut die unveränderte Konfiguration des getrennten alten Diensts, ursprüngliche Laborbindung, freie Labor-/Client-/Writer-Sperren und die konsistente vorhandene SQLite. Credential wird aus der vorhandenen Quelle im Speicher verwendet. Neue Ordner-/Rechteänderungen finden bei diesem Start nicht statt.
+
+Genau die neue S10-Inbox ist für die Verarbeitung freigegeben. Der Transport prüft weiterhin die wirkliche sichtbare Geräteliste: zusätzliche unbekannte Geräte oder Aufträge in alten sichtbaren Inboxes führen zum Sicherheitsstopp; sie werden nicht ignoriert, verarbeitet oder gelöscht. Alte leere Ordner dürfen sichtbar bleiben, ohne sie aus der Cloud zu entfernen oder als aktive Geräte in die S10-Verarbeitung aufzunehmen. Alle gerätebezogenen Lese-/Publikations-/Bereinigungsoperationen sind auf die neue UUID begrenzt.
+
+Vor dem Start erneut vollständigen Cloud-/DB-Abgleich, wirksame Rechte in separaten occ-Prozessen, stabile Ordner-IDs und Thomas' vollständige Lesesicht prüfen. Unter der **tatsächlichen kanonischen Writer-Sperre** prüft eine eng begrenzte, anschließend zurückgesetzte SQLite-Factory-Umhüllung den Ausgangsstand nochmals, bevor die unveränderte Service-Engine Schema/Owner schreibt. Das schließt die Übergabelücke zwischen der ersten Vorprüfung und der Übernahme der Writer-Sperre, ohne bestehende Workerquellen oder alte Planhashes zu verändern.
+
+Vor dem ersten möglichen COMMIT wird der neue Aktivierungsnachweis privat unter `activation/run.json` dauerhaft gespeichert. Die bestehende Engine fügt die eine neue S10-Bindung hinzu und veröffentlicht den Marker einschließlich AP12-Lernhistoriengrenze. **Alle vier bisherigen Owner, ursprünglichen ACKs und Journalzeilen bleiben erhalten**; neue Aufträge stammen ausschließlich vom S10. Keine Übernahme der Prüfdatenbank und kein Zurückrollen des bestätigten Bestands. Erwartet wird der Bindungs-COMMIT von Version 47 auf 48; falls zusätzlich serverseitige Presence-Leases ablaufen, kann der erste bestätigte Snapshot bereits höher liegen.
+
+Erste erfolgreiche Veröffentlichung meldet:
+
+```json
+{"test":"ap12-single-device-worker-active","passed":true,"new_phone_binding_published":true,"preserved_original_bindings":4,"active_phone_inboxes":1}
+```
+
+Die Ausgabe enthält zusätzlich die tatsächlich bestätigte `state_version`. Danach S10-App öffnen und den neuen bestätigten Stand sowie die verschwundene Gerätefreischaltungsmeldung prüfen. Erst diese tatsächliche Rückmeldung bestätigt die Gerätebindung auf dem Handy; die sechs AP12-Blöcke sind damit noch nicht automatisch abgenommen.
+
+Wiederanlauf prüft mindestens dieselbe Dataset-/Ownerbindung, unveränderte alte Journalzeilen und alte ACKs, monotone bestätigte Version/Sequenz und ausschließlich neue S10-Journalfortschritte. Ein COMMIT vor Snapshot/Receipt wird mit denselben IDs/Bytes aufgeklärt. Alte weiterbetriebene Handy-IDs werden nicht reaktiviert. Vorhandene neue Inbox-Aufträge/Receipts sind beim gebundenen Wiederanlauf erlaubt; beim allerersten Start müssen neue Inboxes leer sein. Idle-Polls schreiben weder unveränderte Snapshots noch unveränderte lokale Bestätigungscheckpoints erneut.
+
+**Ab Aktivierung:** Die früheren reinen 47er-Baseline-Helfer für Vorbereitung/Cloud-/Ordnerannahme nicht erneut gegen den fortgeschrittenen Bestand starten. Für den gestarteten Bestand den neuen Worker-Preview/Wiederanlauf verwenden. Der gebundene Rückweg ist Wiederaufnahme desselben Datenbestands, kein Restore einer alten Sicherung auf eine neuere Cloud.
+
+17 neue lokale Fälle verwenden unter anderem die tatsächliche Service-/SQLite-Engine: additive Bindung und Wiederholungsstart, Abbruch vor/ nach Bindungs-COMMIT, echter S10-Mutations-COMMIT vor Publikation mit anschließendem identischem Replay, kanonische Sperre, Änderungen in der Übergabelücke, fremde/gefüllte Alt-Inbox, Erststart mit neuem Pending, veränderte Rechte/Ordner-IDs/Dataset, Cloud vor lokaler DB, verändertes altes Journal/ACK, geänderte getrennte Dienstkonfiguration und fehlender Schreibschalter. Der reale LXC-Start ist weiterhin erst nach Betreiberlauf belegt.

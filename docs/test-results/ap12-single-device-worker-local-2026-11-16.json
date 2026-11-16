@@ -1,0 +1,14 @@
+{
+  "test": "ap12-single-device-worker-local",
+  "date": "2026-11-16",
+  "passed": true,
+  "new_activation_tests": 17,
+  "all_ap12_tool_tests": 68,
+  "legacy_phone_worker_regression_tests": 7,
+  "total_executed_tests": 75,
+  "skipped": 0,
+  "actual_service_engine_and_sqlite_used": true,
+  "actual_php_tests_used": true,
+  "live_nextcloud_test_performed": false,
+  "scope": "Actual service/SQLite with artificial DAV/occ/native inspection; no real LXC activation claimed"
+}
