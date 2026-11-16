@@ -126,5 +126,14 @@
   ],
   "real_phone_test_performed": false,
   "live_nextcloud_test_performed": false,
-  "production_approved": false
+  "production_approved": false,
+  "transition": {
+    "old_apps_status": "operator_confirmed_no_active_or_pending_work",
+    "source": "Nutzer-Rückmeldung: Nein. Auf dem alten Stand ist nichts aktiv.",
+    "date": "2026-11-16",
+    "independently_verified": false,
+    "server_backup_verified": false,
+    "new_apps_installed": false,
+    "new_device_bindings_verified": false
+  }
 }
