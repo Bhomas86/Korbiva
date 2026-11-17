@@ -60,7 +60,9 @@ data class ShopDialog(val kind: String, val row: JsonObject? = null, val trip: S
     var historyFilter by rememberSaveable { mutableStateOf<String?>(null) }
     var historyMonth by rememberSaveable { mutableStateOf<String?>(null) }
     val historyCommands = ShoppingCommands(model.archiveSnapshot ?: snapshot)
-    LaunchedEffect(historyMonth, model.archiveGeneration) { model.loadMonth(historyMonth) }
+    LaunchedEffect(historyMonth, model.archiveGeneration, page) {
+        if (page == "history" || page.startsWith("detail:")) model.loadMonth(historyMonth)
+    }
     val cardText = if (dark) Color(0xFFF0F5F1) else Color(0xFF17271D)
     val green = Color(0xFF126546)
     val mint = if (dark) Color(0xFF254839) else Color(0xFFD9F4E4)
