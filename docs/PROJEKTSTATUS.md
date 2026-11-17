@@ -1,4 +1,4 @@
-# Aktueller Projektstand – 16.11.2026
+# Aktueller Projektstand – 17.11.2026
 
 ## Verbindliche Fortsetzung
 
@@ -50,8 +50,16 @@ Dieser Status und [AP12-Abnahme](AP12-ABNAHME.md) bestimmen die Fortsetzung. His
 
 Im bestehenden PR #26 ergänzt: [Analyse und Synchronisierung](tests/AP12-PROFIL-DIAGNOSE.md) mit aktuellem Arbeitsschritt, letzten Fehlern, Wiederholungszeitpunkt, Auftragszuständen und bereinigtem kopierbarem Bericht. Fehler bleibt nach Wiederverbindung im aktuellen App-Prozess erhalten. Fünf neue Tests, gesamter lokaler JVM-Stand 116 erfolgreich. Der ältere 183-Test-Runnernachweis gehört zum Stand vor dieser Ergänzung. Keine neue APK, keine Behauptung einer behobenen realen S10-Formatursache.
 
-## Aktueller Auftrag: Android12-Zeitformat und Beta7
+## Aktueller Auftrag: Android12-Zeitformat und Beta 7
 
-Beta6 ist laut Nutzer installiert. Die aktuelle Analyse reproduziert die Offset-Inkompatibilität der älteren Zeitparserbasis bei aktiver Anwesenheit. [Beta7](releases/AP12-BETA7.md) ersetzt alle betroffenen Serverzeit-Lesestellen durch einen gemeinsamen kompatiblen Parser und ergänzt einen echten Java11-Regressionslauf. Version1007 vorbereitet, Veröffentlichung und S10-Nachtest noch offen. Die früher heruntergeladenen Dateien mit leerer Presence waren gültig; kein Mitschnitt der konkret abgelehnten Handyantwort.
+Beta6 ist laut Nutzer installiert. Die aktuelle Analyse reproduziert die Offset-Inkompatibilität der älteren Zeitparserbasis bei aktiver Anwesenheit. [Beta 7](releases/AP12-BETA7.md) ersetzt alle betroffenen Serverzeit-Lesestellen durch einen gemeinsamen kompatiblen Parser und ergänzt einen echten Java11-Regressionslauf. Version1007 vorbereitet, Veröffentlichung und S10-Nachtest noch offen. Die früher heruntergeladenen Dateien mit leerer Presence waren gültig; kein Mitschnitt der konkret abgelehnten Handyantwort.
 
-**Beta7 geprüft:** PR #27, Code a804182, [Androidlauf](https://github.com/Bhomas86/Korbiva/actions/runs/44038793171): 192 Tests/Lint und Java11-Regression grün. Worker/Werkzeuge und Vertrag ebenfalls grün. Permanente Veröffentlichung und tatsächlicher S10-Nachtest getrennt nachführen.
+**Beta 7 geprüft:** PR #27, Code a804182, [Androidlauf](https://github.com/Bhomas86/Korbiva/actions/runs/44038793171): 192 Tests/Lint und Java11-Regression grün. Worker/Werkzeuge und Vertrag ebenfalls grün. Permanente Veröffentlichung und tatsächlicher S10-Nachtest getrennt nachführen.
+
+## Neuer Auftrag: Beta-Tempomesslabor
+
+Beta 7 ist über [Release-Lauf 44044921040](https://github.com/Bhomas86/Korbiva/actions/runs/44044921040) dauerhaft signiert veröffentlicht; Installation und Behebung des Zeitformatfehlers sind vom Nutzer bestätigt. Keine vollständige A–F-Abnahme. Aktuelle weitere Befunde: globale Sperre beim Abhaken, kein lokaler Wagenwechsel nach zwei Sekunden vor Bestätigung, Vorschläge verschwinden vor dem tatsächlichen Hinzufügen; diese normalen Bedienabläufe sind mit diesem Messpaket noch nicht umgebaut.
+
+Der Nutzer hat das [Beta-Tempomesslabor](BETA-TEMPO-LABOR.md) beauftragt: separate Room-/Serverdatenbank und WebDAV-Testfreigabe, drei Übertragungsvarianten, Konflikt-/Vollständigkeitskontrolle und eigener Testworker mit 3000/1000/500 ms Pause. Versionsstand Beta 8 / Code 1008 vorbereitet. Stabile Versionen kompilieren nur eine leere Profilbrücke; kompilierte Artefakte werden auf Ausschluss der Laborklassen/-steuerung geprüft. Reale Laborbereitstellung, Server-Zeitmessung und neue APK stehen aus. Bestehende gebundene Workerquellen bleiben unverändert.
+
+**Beta-8-Paketprüfung erfolgreich:** PR #28, Code `c891a2e`, [Androidlauf 44059679584](https://github.com/Bhomas86/Korbiva/actions/runs/44059679584): 200 Tests/Lint, echte Java11-Regression, Beta-Klassen vorhanden und zusätzlich kompilierter Build ohne Labormarker. Worker 126/Werkzeuge 291 (acht optionale Auslassungen), Vertrag grün. Alle 21 gebundenen S10-Workerdateien bytegleich. Status: zum Review bereit; noch kein Merge, keine APK und keine reale Laborbereitstellung/-Zeitmessung. Details/Nachweise im Laborleitfaden.

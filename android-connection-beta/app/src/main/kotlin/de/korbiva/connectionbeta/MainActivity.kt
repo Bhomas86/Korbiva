@@ -125,6 +125,7 @@ class MainActivity : ComponentActivity() {
                         }
                     }
                     HorizontalDivider()
+                    BetaToolsProfile(model.session, { model.stop() }, { model.start() })
                     Text("Darstellung", fontWeight = FontWeight.Bold)
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         for (choice in listOf("System", "Hell", "Dunkel")) FilterChip(selected = theme == choice, onClick = { theme = choice }, label = { Text(choice) })

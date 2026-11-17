@@ -2,7 +2,7 @@
 
 **Korbiva** ist eine native Android-Einkaufslisten-App in Entwicklung mit gemeinsam genutzten Daten auf einer selbst gehosteten Nextcloud.
 
-> **Aktuell 17.11.2026:** Permanente [Beta 6](https://github.com/Bhomas86/Korbiva/releases/tag/android-0.2.1-beta.6) ist veröffentlicht und laut Nutzer auf dem S10 installiert. Die Profil-Diagnose grenzt den wiederkehrenden Offlinezustand auf abgelehnte Datenstände ein. Eine Zeitformat-Inkompatibilität der älteren Android-Laufzeit wurde mit künstlichem echtem Worker reproduziert. [Beta 7 / PR #27](docs/releases/AP12-BETA7.md) vereinheitlicht die Zeitparser für Anwesenheit, Snapshot und Lern-/Verlaufszeiten und ergänzt eine tatsächliche Java11-Regression. Veröffentlichung und echter S10-Nachtest dieser Korrektur stehen noch aus. [Verbindlicher Projektstatus](docs/PROJEKTSTATUS.md).
+> **Aktuell 17.11.2026:** Permanente [Beta 7](https://github.com/Bhomas86/Korbiva/releases/tag/android-0.2.1-beta.7) ist veröffentlicht, installiert und der bisherige Zeitformatfehler laut Nutzer behoben. Schnelle Mehrfachbedienung und Vorschläge haben weitere offene UX-Probleme. Das beauftragte [Beta-Tempomesslabor](docs/BETA-TEMPO-LABOR.md) vergleicht echte Übertragung und Konflikte in einem eigenen Testbestand; Beta 8 / Code 1008 ist dafür vorbereitet. Keine vollständige Geräteabnahme. [Verbindlicher Projektstatus](docs/PROJEKTSTATUS.md).
 
 > **AP10 abgeschlossen:** Die getrennte lesende Verbindungsvorschau wurde als [t15-beta-5](https://github.com/Bhomas86/Korbiva/releases/tag/t15-beta-5) veröffentlicht; T15 A–H sind auf beiden Handys bestätigt. Dieser historische Nachweis ersetzt keine Schreib-/Recovery-Abnahme der neuen App. [Abschluss und Grenzen](docs/ABSCHLUSS-AP10.md).
 
@@ -61,4 +61,4 @@ Die [sieben verlinkten HTML-Vorschauseiten](docs/ui-references/demo/README.md) z
 ## Lizenz
 Noch nicht festgelegt.
 
-Aktuelles S10-Korrekturpaket für den gezielten Nachtest: [AP12 Beta 5](docs/releases/AP12-BETA5.md), [Projektstatus](docs/PROJEKTSTATUS.md). Bestehende Betreiberergebnisse bleiben erhalten; neue Geräteergebnisse werden gesondert erfasst.
+Aktuelles Paket: [Beta-Tempomesslabor](docs/BETA-TEMPO-LABOR.md), bisheriger Zeitformat-Fix [Beta 7](docs/releases/AP12-BETA7.md), [Projektstatus](docs/PROJEKTSTATUS.md). Bestehende Betreiberergebnisse bleiben erhalten; neue Geräteergebnisse werden gesondert erfasst.

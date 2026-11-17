@@ -54,7 +54,10 @@ jobs:
           swipe = next(s for s in suites if s.attrib['name'].endswith('.PlanningSwipeTest'))
           assert int(swipe.attrib['tests']) >= 6
           assert int(swipe.attrib['failures']) == int(swipe.attrib['errors']) == int(swipe.attrib['skipped']) == 0
-          for name, minimum in [('ServerTimeTest', 4), ('CatalogQueueTest', 9), ('ShoppingStartTest', 3), ('PresenceQueueTest', 4), ('PendingWorkTest', 5), ('ShoppingFlowAuditTest', 23), ('ShoppingFlowRoomAuditTest', 24), ('ShoppingScreenAuditTest', 3)]:
+          required = [('ServerTimeTest', 4), ('CatalogQueueTest', 9), ('ShoppingStartTest', 3), ('PresenceQueueTest', 4), ('PendingWorkTest', 5), ('ShoppingFlowAuditTest', 23), ('ShoppingFlowRoomAuditTest', 24), ('ShoppingScreenAuditTest', 3)]
+          if '-beta.' in Path('release.properties').read_text():
+              required += [('SpeedLabTest', 5), ('SpeedLabRoomTest', 1), ('BetaToolsProfileTest', 2)]
+          for name, minimum in required:
               suite = next(s for s in suites if s.attrib['name'].endswith('.' + name))
               assert int(suite.attrib['tests']) >= minimum
               assert int(suite.attrib['failures']) == int(suite.attrib['errors']) == int(suite.attrib['skipped']) == 0
@@ -62,6 +65,14 @@ jobs:
           PY
       - name: Verify audit produced no installable APK
         run: test ! -f app/build/outputs/apk/release/app-release.apk
+      - name: Verify compiled beta module and stable exclusion (no APK)
+        run: |
+          artifact=app/build/intermediates/runtime_app_classes_jar/release/bundleReleaseClassesToRuntimeJar/classes.jar
+          expected=absent
+          if grep -q '^versionName=.*-beta\.' release.properties; then expected=present; fi
+          python3 ../tools/verify_benchmark_exclusion.py "$artifact" --expect "$expected"
+          ./gradlew --no-daemon --console=plain -PbetaTools=false -ProomIntegrationTests=false :app:bundleReleaseClassesToRuntimeJar
+          python3 ../tools/verify_benchmark_exclusion.py "$artifact" --expect absent
       - name: Build explicitly requested review APK after all checks
         if: github.event_name == 'workflow_dispatch' && inputs.build_review_apk
         run: ./gradlew --no-daemon --console=plain :app:assembleRelease
