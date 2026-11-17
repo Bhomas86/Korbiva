@@ -1,0 +1,49 @@
+# Projektplanung – AP13 bis AP15
+
+Stand 17.11.2026. **Aktualisierte und vom Nutzer bestätigte Paketplanung** nach der AP12-Abnahme. Dies ist eine Neufassung für die weitere Arbeit, keine wiedergefundene ursprüngliche AP01–14-Checkliste. [Projektstatus](PROJEKTSTATUS.md) führt Abschlüsse und Nachweise; [AP12](AP12-ABNAHME.md) bleibt abgenommen und abgeschlossen. Die folgenden Pakete sind vereinbart, ihre Umsetzung hat noch nicht begonnen.
+
+## AP13 – Datenaufteilung und Synchronisierung
+
+Ziel: Der regelmäßig übertragene aktuelle Zustand wächst nicht mit der gesamten Einkaufshistorie. Die Architektur bleibt native Android-App ↔ Nextcloud Files/WebDAV ↔ zentraler SQLite-Worker.
+
+- `state/current.json` auf aktive Listen/Sitzungen, letzte drei Abschlüsse und konsistente Versionsverweise ausrichten. Die Anzahl allein garantiert keine feste Bytegrenze; Größe zusätzlich prüfen.
+- Produkte, Supermärkte und Einheiten in einen separat versionierten Stammdatenbestand auslagern, lokal cachen und nur bei Änderung nachladen.
+- Ältere Einkäufe in **eine Archivdatei je Monat**, beispielsweise `archive/2026-11.json`, auslagern. Kleines Archivverzeichnis mit Dateinamen und Versionskennungen/ETags; unveränderte Archive nicht erneut übertragen oder fürs Lernen verarbeiten. Maßgeblich ist die Änderung gegenüber dem zuletzt bekannten Stand, nicht allein das Alter einer Datei.
+- Lernaktualisierung frühestens nach sieben Tagen und nur bei neuer relevanter Historie prüfen. Fehlende/geänderte Daten während der geöffneten App laden und verarbeiten; bisherige Ergebnisse bis zur erfolgreichen Aktualisierung nutzen. Persönliche Planung, gemeinsame Abhakreihenfolge, Undo, Restore derselben Sitzung und historische Mengen-/Einheitensnapshots erhalten.
+- Verifizierte Veröffentlichung mit konsistenten Katalog-/Archivverweisen sowie Wiederaufnahme offener Aufträge vor der Umstellung konkretisieren und prüfen. Keine Daten allein zur Verkleinerung des Snapshots löschen.
+- **Workerstandard 1000 ms Pause nach jedem vollständigen Zyklus** umsetzen, zuzüglich HTTP-/Verarbeitungszeit. Die bisherige normale Workerbasis lässt in der Konfigurationsprüfung erst drei Sekunden zu; diese Prüfung und die Aktivierungsbindung bei der Änderung berücksichtigen.
+- Bei der hierfür erforderlichen nächsten APK den Messbereich um Zeitstempel des aktuellen Schritts und Fortschritt „x/y Schritte erledigt“ ergänzen.
+
+Den aus AP12 verschobenen Größen-/Wiederaufnahme-Nachtest in kommende betroffene Testläufe aufnehmen. Gemeinsamen Worker-/Android-Vertrag und Abnahmekriterien vor der Implementierung konkretisieren. Kein erneuter pauschaler AP12-Abnahmedurchlauf.
+
+## AP14 – Bedienung und verbleibende Komfortfunktionen
+
+- Noch offene Probleme beim schnellen Mehrfachabhaken, beim lokalen Wagenwechsel nach der Undo-Frist und bei Vorschlägen bearbeiten.
+- Optionale Geschäftslogos entsprechend der bestehenden UI-Vorgaben einplanen; zentrale Dateiablage, lokaler Cache und Kürzelfallback erhalten.
+- Metrische Einheitenvorbelegungen und kompatible Umrechnung aus dem früher vorgemerkten AP-11-S01 einplanen. Bestehende Einheiten-/Produkt-IDs, exakte Mengen und historische Einheitensnapshots erhalten.
+- Nur neue oder betroffene Bedienabläufe prüfen; die AP12-Abnahme bleibt bestehen.
+
+## AP15 – Betrieb, Installation und Freigabe
+
+Ziel: Korbiva auf einem neuen Server nachvollziehbar einrichten und weitere Geräte ohne manuelle Wiederholung der bisherigen Laborschritte anmelden können. Dauerbetrieb, Monitoring, Backup/Wiederherstellung, Aufbewahrung sowie gezielte Abschlussprüfung und Vorbereitung einer regulären Veröffentlichung gehören ebenfalls in dieses Paket.
+
+### Neuer Worker-Server – vorgesehener Ablauf
+
+Der Nutzer schlägt ein Installationsskript vor, das den Worker auf einem neuen Server einrichtet und interaktiv den **Worker-Namen beziehungsweise das Nextcloud-Worker-Konto und dessen App-Passwort** abfragt. Bedeutung und erforderliche Angaben werden in AP15 genau festgelegt. Das Passwort verdeckt abfragen und geschützt auf dem Server speichern; keine Eingabe über offen sichtbare Kommandozeilenargumente, keine Ausgabe in Logs oder Git.
+
+Das Skript soll Installation, Konfiguration und erforderliche lokale Worker-Verzeichnisse beziehungsweise Datenbank vorbereiten. Dienstbetrieb, Start/Neustart, Updates und die Standardpause von einer Sekunde werden in AP15 abgestimmt. Neue Installation und vorhandener Datenbestand müssen eindeutig unterschieden werden; Wiederholung oder Update darf nicht versehentlich einen zweiten Writer oder einen Datenreset erzeugen.
+
+### Anmeldung weiterer Geräte – vorgesehener Ablauf
+
+Als Bedienvorbild dient der bisherige Testlauf: Der Benutzer meldet sich in der Android-App mit seinem eigenen Nextcloud-Konto an und gibt den gewünschten Datenbestand/Nextcloud-Ordner an (im Gespräch als „Laufwerk“ bezeichnet). Der Worker soll sich anschließend **einmalig um die erforderlichen Ordner und Zugänge beziehungsweise Berechtigungen für das neue Gerät kümmern**. Die App zeigt Einrichtung und Ergebnis verständlich an; erneute Anmeldung oder Wiederaufnahme nach einem Abbruch soll vorhandene Daten und Gerätezustände erhalten.
+
+Dies ist ein vorgemerktes Ziel, noch keine implementierte automatische Provisionierung. Die eigene Benutzeranmeldung über Login Flow v2 und der geschützte Gerätetoken bleiben die Grundlage; das Worker-App-Passwort gehört zur Servereinrichtung. Die im Labor gemeinsam beschreibbare Testfreigabe ist kein produktives Rechtekonzept.
+
+### In AP15 gemeinsam detailliert klären
+
+- Welche Servervoraussetzungen und Dienstinstallation das Skript unterstützt, welche Angaben „Workername“ und „Laufwerk“ genau bezeichnen und wie Server/Nextcloud-Bestand eindeutig zugeordnet werden.
+- Wie ein neues Gerät authentisiert und zur einmaligen Einrichtung berechtigt wird, welche Freigabe erforderlich ist und wie vorhandene/neue Geräte erkannt, wiederaufgenommen und gegebenenfalls gesperrt werden.
+- Welche Unterordner und Rechte der Worker tatsächlich anlegen darf: eigene Inbox beschreiben, bestätigten Zustand/Archive/Stammdaten und eigene Receipts lesen; Verwaltungsbefugnisse und Benutzerdatenzugriff sauber abgrenzen. Erforderliche Rechte erst nach diesem Abgleich festlegen.
+- Wie Teilfehler bei Installation/Provisionierung, erneute Ausführung, Updates, Sicherung/Wiederherstellung und Gerätewechsel geprüft werden, ohne Datenverlust oder doppelte Verarbeitung.
+
+Die Detailentscheidung und Umsetzung dieses Installations-/Anmeldeablaufs erfolgt **erst in AP15**. Der jetzige Auftrag dokumentiert die Planung; er startet kein Installationsskript und verändert keine Serverordner, Konten oder Rechte.

@@ -45,6 +45,7 @@ Die [sieben verlinkten HTML-Vorschauseiten](docs/ui-references/demo/README.md) z
 8. [Dauerhafte App-Updates und Übergang aus der Test-App](docs/APP-UPDATES.md)
 9. [Nächstes Update: nummerierter Aufwand, Modell und offene Fragen](docs/AP11-NAECHSTES-UPDATE.md)
 10. [Aktuelle Übersicht: abgeschlossene Pakete, offene Abnahmen und Folgearbeiten](docs/PROJEKTSTATUS.md)
+11. [Vereinbarte Projektplanung AP13–AP15, einschließlich Serverinstallation und Geräteanmeldung](docs/PROJEKTPLAN.md)
 
 ## Technische Richtung (verbindlich ab 13.11.2026)
 
@@ -57,7 +58,9 @@ Die [sieben verlinkten HTML-Vorschauseiten](docs/ui-references/demo/README.md) z
 
 ## Nächster Schritt
 
-**Das Laborpaket abschließen und die nächste Änderung getrennt planen.** Größen-/Wiederaufnahmeprüfung mit dem aktuellen Laborworker bei den nächsten Testläufen nachholen. Die besprochene Trennung von aktuellem Zustand, Stammdaten und monatlichen Archiven samt ETag-Cache und wöchentlicher Lernprüfung ist noch nicht implementiert. Zeitstempel und x/y-Fortschritt gehören in die dafür erforderliche nächste APK. Die bestehenden [AP12-Geräteblöcke A–F](docs/AP12-GERAETEDURCHLAUF.md) behalten ihre Teilnachweise; S25 bleibt zurückgestellt. Details und Abschlussgrenzen: [Projektstatus](docs/PROJEKTSTATUS.md).
+Die [Folgeplanung AP13–AP15](docs/PROJEKTPLAN.md) ist vom Nutzer bestätigt: Datenaufteilung/Synchronisierung, Bedienung/Komfort und Betrieb/Freigabe. AP15 umfasst auch ein vorgesehenes Worker-Installationsskript für einen neuen Server und einmalige Ordner-/Rechteeinrichtung bei Anmeldung neuer Geräte. Die Details hierzu werden erst in AP15 geklärt; die Umsetzung hat noch nicht begonnen. AP12 bleibt abgeschlossen.
+
+**Nächstes Umsetzungspaket ist AP13.** Zunächst Daten-/Synchronisierungsvertrag und Abnahme für die vereinbarte Aufteilung konkretisieren; AP14 und AP15 folgen gemäß [Projektplan](docs/PROJEKTPLAN.md). Der aus AP12 verschobene Größen-/Wiederaufnahme-Nachtest wird bei den nächsten betroffenen Testläufen nachgeholt. Bestehende Nachweise bleiben erhalten; S25 bleibt zurückgestellt. Details: [Projektstatus](docs/PROJEKTSTATUS.md).
 
 ## Lizenz
 Noch nicht festgelegt.

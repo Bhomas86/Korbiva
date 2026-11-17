@@ -13,8 +13,9 @@
 | AP12-Basis und Korrekturen | **Vom Nutzer am 17.11.2026 abgenommen und abgeschlossen**; PR #19 und Folgepakete integriert; Signierung/Updates und bisherige Gerätebefunde dokumentiert | Kein offenes AP12-Paket; verschobener Größen-/Wiederaufnahme-Nachtest als Folgeprüfung, S25 weiterhin zurückgestellt |
 | Beta7-Zeitformat | Veröffentlicht; Installation und Behebung des Zeitformatfehlers vom Nutzer bestätigt | Kein erneuter pauschaler Zeitformat-Test |
 | Beta8/9-Tempomesslabor, PR #28–30 | Echte Messläufe und Beta9/Android12 durch Betreiberberichte belegt; Workerdiagnose, begrenzter HTTP423-Retry und 4-MiB-Grenze nur im Labor lokal geprüft; Codepaket abgeschlossen und PR #30 gemergt | Auf nächsten Testlauf verschoben: Snapshot über 1 MiB mit Code `1956a2f` veröffentlichen und acht zuletzt offene Aufträge bestätigen; nicht als bestanden führen |
-| Stammdaten/Monatsarchive/Lernaktualisierung | Konzept im Gespräch besprochen | Eigenes Folgepaket, noch keine Implementierung oder neue APK |
-| Metrische Einheitenvorbelegungen | Bereits als AP-11-S01 vorgemerkt; Rechenbasis vorhanden | Weiterhin später separat planen, nicht stillschweigend als erledigt führen |
+| AP13, Datenaufteilung und Synchronisierung | Paketplanung vom Nutzer bestätigt; [Projektplan](PROJEKTPLAN.md) | Stammdaten, Monatsarchive, ETag-Cache, Lernaktualisierung, Workerstandard eine Sekunde und Messfortschritt; noch nicht implementiert |
+| AP14, Bedienung und Komfort | Paketplanung vom Nutzer bestätigt | Verbleibende Abhak-/Wagen-/Vorschlagsprobleme, optionale Logos und Einheitenvorbelegungen aus AP-11-S01; noch nicht als neues Paket umgesetzt |
+| AP15, Betrieb, Installation und Freigabe | Paketplanung bestätigt; neuer Server und neue Geräte ausdrücklich ergänzt | Installationsskript und einmalige Geräte-/Ordner-/Rechteeinrichtung erst in AP15 konkretisieren; außerdem Dauerbetrieb, Monitoring, Backup/Restore, Aufbewahrung und Freigabevorbereitung |
 | Optionale Geschäftslogos und weitere Betriebsabnahme | Bestehende Vorgaben/Nachweise erhalten | Weiterhin offen; kein Autostart, Produktionswechsel oder Bereinigung durch Paketmerge |
 
 ### Nachweis und verschobene Nachtests des Laborpakets
@@ -24,7 +25,11 @@
 - Der lange 1000-ms-Lauf mit drei Wiederholungen schloss acht von neun Profilen ab. Der Snapshot war lesend gemessen 1.052.685 Bytes groß und überschritt die damaligen 1.048.576 Bytes; acht Aufträge blieben in der App ohne Receipt. Die 4-MiB-Korrektur erhält SQLite-Journal, IDs und Sequenzen. Erfolgreiche reale Wiederaufnahme ist noch nicht zurückgemeldet.
 - **Nutzerentscheidung:** diesen Größen-/Wiederaufnahme-Nachtest in die nächsten Testläufe übernehmen; PR #30 jetzt zusammenführen. Der unvollständige Dreifachlauf wird nicht in einen vollständigen Leistungsnachweis umgedeutet. Batch/1000 ms bleibt eine vorläufige Messpräferenz, keine bereits umgestellte normale App-Synchronisierung.
 
-### Besprochenes Folgepaket, noch nicht begonnen
+### Vereinbarte Folgepakete AP13–AP15, noch nicht begonnen
+
+Der Nutzer hat die vorgeschlagene Paketaufteilung angenommen. Die vollständige neue Planung steht in [PROJEKTPLAN.md](PROJEKTPLAN.md); sie ist eine aktualisierte Planung, keine wiedergefundene ursprüngliche AP13-Beschreibung. AP13 bündelt die nachfolgende Daten-/Lernaufteilung, AP14 die verbleibende Bedienung und Komfortfunktionen, AP15 Betrieb und Freigabe.
+
+**Zusätzlicher Nutzerpunkt für AP15:** Installation auf einem neuen Worker-Server durch ein Skript, das Workername beziehungsweise Worker-Konto und App-Passwort interaktiv abfragt. Bei neuer Geräteanmeldung gibt der Benutzer in der App den gewünschten Nextcloud-Datenbestand/Ordner an; der Worker soll erforderliche Ordner und Zugänge/Berechtigungen einmalig einrichten. Testlauf als Bedienvorbild, exakter sicherer Ablauf, benötigte Rechte, Gerätezuordnung und Wiederaufnahme erst in AP15 gemeinsam klären. Dieser Eintrag beauftragt jetzt keine Installation oder Rechteänderung.
 
 **Künftiger Workerstandard ist verbindlich 1000 ms Pause nach jedem vollständigen Zyklus**, zuzüglich HTTP-/Verarbeitungszeit. Dies ist ab jetzt eine Nutzerentscheidung, nicht mehr nur eine Benchmarkempfehlung. Umsetzung beim nächsten Workerpaket einschließlich Konfigurationsprüfung und Aktivierungsbindung: die bisherige normale Workerbasis validiert mindestens drei Sekunden. Laufende Serverprozesse und gebundene Quellen werden durch den jetzigen Dokumentationsabschluss nicht geändert. Die früher im Text nur vorläufige 1000-ms-Messpräferenz ist damit als Entscheidung überholt.
 
