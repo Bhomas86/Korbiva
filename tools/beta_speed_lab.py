@@ -25,6 +25,7 @@ from tools import model_lab_service_credential as credential
 from tools.nextcloud_worker_inbox_probe import Ledger
 from tools.beta_speed_diagnostics import Diagnostics, DiagnosticTransport
 from tools.beta_speed_retry import LockRetry, RetryInterrupted
+from tools import beta_speed_snapshot
 from worker import domain, engine, processor, service
 
 DEFAULT = '~/.local/state/korbiva/beta-speed-lab'
@@ -232,6 +233,8 @@ def run(directory, use_sudo, minutes, diagnostics=None):
         _, original, _, source_cfg = cloud.load_plan(plan['source'])
         validate_plan(plan, directory, source_cfg)
         dav = client_for(plan, original, use_sudo).dav
+        beta_speed_snapshot.install(dav, lambda event: print(json.dumps(
+            dict(test='beta-speed-lab-snapshot', **event)), flush=True))
         request = dav._req
         counters = dict(http_requests=0, http_ms=0.0, cycles=0, applied=0, rejected=0, gaps=0, duplicate=0,
                         lock_responses=0, retry_attempts_started=0, scheduled_retry_wait_ms=0,

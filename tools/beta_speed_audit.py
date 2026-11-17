@@ -14,6 +14,7 @@ import urllib.parse
 REPO = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO))
 from tools import beta_speed_lab as lab
+from tools.beta_speed_snapshot import MAX_SNAPSHOT, STATE
 from tools import ap11_lab_prepare as prep
 from worker import engine, domain, processor, webdav
 
@@ -31,7 +32,7 @@ class Reader:
             raise ValueError('read-only-method-required')
         for attempt in range(3):
             at = time.monotonic()
-            args = dict(max_response=webdav.MAX_GET)
+            args = dict(max_response=MAX_SNAPSHOT if parts == STATE else webdav.MAX_GET)
             if method == 'PROPFIND':
                 args.update(data=webdav.PROPFIND, headers={'Depth': '0'}, max_response=webdav.MAX_XML)
             status, raw, headers = self.dav._req(method, parts, **args)

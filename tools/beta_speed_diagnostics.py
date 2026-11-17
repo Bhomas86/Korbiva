@@ -4,6 +4,7 @@ import urllib.error
 
 from worker.processor import SyncError
 from worker.webdav import TransientDavError
+from tools.beta_speed_snapshot import SnapshotSizeError, MAX_SNAPSHOT
 
 
 # Match complete static messages only. Never export arbitrary exception text.
@@ -18,6 +19,8 @@ REASONS = {
     'Ungültige WebDAV-XML-Antwort': 'invalid-dav-xml',
     'WebDAV-Antwort überschreitet Größenlimit': 'response-size-limit',
     'Unerwarteter Geräteordner – Sicherheitsstopp': 'unexpected-device',
+    'Publikationsdaten ungültig oder zu groß': 'publication-invalid-or-too-large',
+    'Labor-Snapshotdaten ungültig': 'invalid-snapshot-payload',
 }
 STAGES = frozenset(('owner_check', 'preflight', 'control_read', 'control_validate',
                     'profile_update', 'process_cycle', 'stats_publish',
@@ -70,7 +73,9 @@ class Diagnostics:
             if self.failure is None:
                 reason = REASONS.get(str(exc)) if type(exc) is SyncError else None
                 status = self.last_http['status'] if self.last_http else None
-                if status == 423:
+                if isinstance(exc, SnapshotSizeError):
+                    reason = 'snapshot-size-limit'
+                elif status == 423:
                     reason = 'dav-locked'
                 elif reason is None:
                     if status is not None and status >= 400:
@@ -84,6 +89,8 @@ class Diagnostics:
                 self.failure = dict(stage=stage if stage in STAGES else 'other', reason=reason,
                                     last_http=dict(self.last_http) if self.last_http else None,
                                     last_completed_cycle_version=self.last_completed_version)
+                if isinstance(exc, SnapshotSizeError):
+                    self.failure.update(snapshot_bytes=exc.snapshot_bytes, snapshot_limit_bytes=MAX_SNAPSHOT)
             raise
 
 
