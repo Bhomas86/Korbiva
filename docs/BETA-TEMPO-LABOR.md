@@ -44,9 +44,33 @@ Beispiel einer möglichen Receipt-Sperre (synthetisch, kein Live-Nachweis):
 {"stage":"publish_receipt","reason":"dav-locked","last_http":{"method":"GET","resource":"receipts","status":423,"elapsed_ms":210},"last_completed_cycle_version":286}
 ```
 
-Ausgegeben werden keine URLs, Geräte-/Auftrags-IDs, Dateipfade, Header, Antworttexte oder Auftragsinhalte. Der Starter beendet sich weiterhin mit Exitcode 2; keine neue automatische Wiederholung oder Bereinigung. Die gebundenen Workerquellen und die Android-App bleiben unverändert. Für den nächsten Serverlauf müssen der aktualisierte Laborstarter und `tools/beta_speed_diagnostics.py` gemeinsam verfügbar sein. Keine neue APK nötig. Nach einem Fehler die vollständige letzte JSON-Zeile sichern; offene Aufträge erhalten und nicht neu nummerieren.
+Ausgegeben werden keine URLs, Geräte-/Auftrags-IDs, Dateipfade, Header, Antworttexte oder Auftragsinhalte. Bei einem endgültigen Fehler beendet sich der Starter weiterhin mit Exitcode 2. Die gebundenen Workerquellen und die Android-App bleiben unverändert. Für den nächsten Serverlauf müssen der aktualisierte Laborstarter und seine Diagnose-/Retrymodule gemeinsam verfügbar sein. Keine neue APK nötig. Nach einem Fehler die vollständige letzte JSON-Zeile sichern; offene Aufträge erhalten und nicht neu nummerieren.
 
 Lokale Prüfung am 17.11.2026: 314 Werkzeugtests (acht optionale Auslassungen) und 126 Worker-Tests erfolgreich. Acht neue Fälle prüfen unter anderem Receipt-/Steuerdateisperren, Snapshot-Inhaltsabweichung trotz HTTP 200, bereinigte Ausnahmeverkettung, den tatsächlichen Laborlauf bis zum Fehler und die JSON-Ausgabe mit Exitcode 2. Keine Datei der bestehenden Worker-Aktivierungsbindung geändert. Noch kein neuer Serverlauf; die Ursachen der beiden gemeldeten Abbrüche bleiben offen.
+
+### Bestätigter Workerfehler und begrenzte Wiederholung
+
+Der anschließende Betreiberlauf mit Diagnosecode `cde85b0` belegt einen Workerabbruch bei `read_operation`: GET der Inbox lieferte HTTP 423 nach dem letzten vollständigen Zyklus mit Version 288. Dies belegt die Ursache dieses Abbruchs, nicht rückwirkend die Ursache der beiden früheren generischen Fehler. Der Nutzer hat den zugehörigen App-Lauf bewusst abgebrochen, weil kein Fortschritt erkennbar war; `app_or_profile_inactive` ist hier diese Bedienhandlung.
+
+`tools/beta_speed_retry.py` wiederholt ausschließlich ausdrücklich mit HTTP 423 beantwortete GET-/PROPFIND-/PUT-/DELETE-Anfragen im Laborlauf. Höchstens vier Versuche mit 500/1000/2000 ms Pause, insgesamt höchstens 3500 ms geplante Pause pro Anfrage; HTTP-Zeit kommt hinzu. Pfad, Bytes und bedingte Header bleiben identisch. Andere HTTP-Status, Netzwerkfehler und inhaltliche Konflikte behalten ihr bisheriges Verhalten. Ganze Verarbeitungszyklen oder bereits committete Mutationen werden nicht blind wiederholt. Nach dem vierten Versuch geht HTTP 423 an den bisherigen Aufrufer zurück: Lesen und Publizieren brechen ab; nicht bestätigtes bedingtes Löschen lässt den Auftrag für Replay stehen. Keine neue Auftrags-ID. Signal und Prozesslaufzeitgrenze unterbrechen Retrypausen vor der nächsten Anfrage. Die Grenze bleibt 120 Minuten, `--minutes 240` ist ungültig.
+
+Terminalereignisse `beta-speed-lab-transport` zeigen Wartebeginn/-ende, gestartete Wiederholungen, aufgehobene Sperren und ausgeschöpfte Versuche mit festen Ressourcenrollen. `lock_retry_finished` bedeutet nur, dass die letzte Antwort kein 423 mehr war; nachfolgende HTTP-/Inhaltsprüfungen können trotzdem scheitern. Serverstatistiken ergänzen `lock_responses`, `retry_attempts_started`, `scheduled_retry_wait_ms`, `actual_retry_wait_ms` und `locks_cleared`. `http_requests` zählt jeden tatsächlichen Versuch, `http_ms` nur die HTTP-Aufrufe; Wartezeiten werden separat gezählt. Die bestehende APK übernimmt die neuen Zusatzfelder nicht automatisch in ihren kopierten Bericht; die Terminalausgabe liefert die Worker-Retrydetails.
+
+Für die bereits vorhandene Diagnose-Arbeitskopie, nachdem der Laborworker beendet ist:
+
+```bash
+cd ~/Korbiva-worker-diagnose &&
+git fetch origin feature/beta-lab-audit &&
+git switch --detach FETCH_HEAD &&
+sudo -v &&
+python3 tools/beta_speed_lab.py run --enable-writes --use-sudo --minutes 120
+```
+
+Kein erneutes `git worktree add` für denselben vorhandenen Ordner. Danach in der App mit 8 Artikeln, einer Wiederholung und 1000 ms testen; App/Messbereich offen lassen. Offene Laboraufträge werden vor neuen Aufträgen geklärt.
+
+**Für die nächste ohnehin erforderliche APK-Anpassung vorgemerkt:** aktuellen Schritt um dessen Zeitstempel und Fortschritt „x/y Schritte erledigt“ ergänzen, damit Wartephasen erkennbar sind. Dafür jetzt ausdrücklich keine neue APK und keine Androidänderung.
+
+Lokale Folgeprüfung am 17.11.2026: 324 Werkzeugtests (acht optionale Auslassungen) und 126 Worker-Tests erfolgreich. Zehn zusätzliche Fälle prüfen identische GET-/PROPFIND-/PUT-/DELETE-Wiederholungen, das Vier-Versuche-Limit, Signal-/Zeitlimitunterbrechung, unverändertes Verhalten anderer Fehler, tatsächliche Retryzählung im Laborlauf sowie SQLite-Replay nach ausgeschöpfter Receipt-Sperre ohne doppelte Mutation. Die gesondert erweiterte Prüfung temporärer Inbox-/bedingter DELETE-Sperren ist ebenfalls grün. Keine Datei der bestehenden Worker-Aktivierungsbindung geändert. Die Korrektur ist lokal geprüft; ein echter Servernachtest steht aus.
 
 Offene Laboraufträge bleiben beim Abbruch unverändert in Room und werden vor neuen Aufträgen regulär geklärt. Bei verlorenen lokalen Zählern wird gestoppt; keine Sequenzen zurücksetzen oder IDs ersetzen. Neuinstallation/App-Datenlöschen kann ein neues Labor erfordern. Laborordner, DB und Receipts werden nicht automatisch gelöscht.
 

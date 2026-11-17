@@ -24,6 +24,7 @@ from tools import ap12_single_device_cloud as cloud
 from tools import model_lab_service_credential as credential
 from tools.nextcloud_worker_inbox_probe import Ledger
 from tools.beta_speed_diagnostics import Diagnostics, DiagnosticTransport
+from tools.beta_speed_retry import LockRetry, RetryInterrupted
 from worker import domain, engine, processor, service
 
 DEFAULT = '~/.local/state/korbiva/beta-speed-lab'
@@ -224,6 +225,7 @@ def run(directory, use_sudo, minutes, diagnostics=None):
     diagnostics = diagnostics if diagnostics is not None else Diagnostics()
     directory = Path(directory).expanduser().absolute()
     require(1 <= minutes <= 120, 'invalid-runtime-limit')
+    overall = time.monotonic() + minutes * 60
     with Ledger(directory) as ledger:
         plan = ledger.load()
         require(plan is not None and plan['phase'] == 'ready', 'prepare-lab-first')
@@ -231,28 +233,43 @@ def run(directory, use_sudo, minutes, diagnostics=None):
         validate_plan(plan, directory, source_cfg)
         dav = client_for(plan, original, use_sudo).dav
         request = dav._req
-        dav._req = lambda *args, **kwargs: diagnostics.request(request, *args, **kwargs)
+        counters = dict(http_requests=0, http_ms=0.0, cycles=0, applied=0, rejected=0, gaps=0, duplicate=0,
+                        lock_responses=0, retry_attempts_started=0, scheduled_retry_wait_ms=0,
+                        actual_retry_wait_ms=0, locks_cleared=0)
+        def counted(*args, **kwargs):
+            before = time.monotonic()
+            try:
+                response = request(*args, **kwargs)
+                if response[0] == 423:
+                    counters['lock_responses'] += 1
+                return response
+            finally:
+                counters['http_requests'] += 1
+                counters['http_ms'] += (time.monotonic() - before) * 1000
+        def retry_event(event):
+            if event['kind'] == 'lock_retry_wait':
+                counters['scheduled_retry_wait_ms'] += event['scheduled_wait_ms']
+            elif event['kind'] == 'lock_retry_started':
+                counters['retry_attempts_started'] += 1
+            elif event['kind'] == 'lock_retry_wait_finished':
+                counters['actual_retry_wait_ms'] += event['actual_wait_ms']
+            elif event['kind'] == 'lock_retry_finished' and event['lock_cleared']:
+                counters['locks_cleared'] += 1
+            print(json.dumps(dict(test='beta-speed-lab-transport', **event)), flush=True)
+        service.STOP.clear()
+        dav._req = LockRetry(lambda *args, **kwargs: diagnostics.request(counted, *args, **kwargs),
+                             service.STOP, overall, retry_event)
         owner = diagnostics.call('owner_check', checked_get, dav, ('benchmark-owner.json',))
         require(owner == dict(schema=1, lab=plan['lab']), 'lab-owner-changed')
-        service.STOP.clear()
         previous_signals = {sig: signal.signal(sig, service._stop) for sig in (signal.SIGINT, signal.SIGTERM)}
         try:
             with service.WriterLock(directory / 'benchmark.sqlite3'), contextlib.closing(engine.sqlite_db(directory / 'benchmark.sqlite3')) as db:
                 require(domain.objects(db, 'metadata')[0].get('benchmark_lab') == plan['lab'], 'unowned-database')
                 diagnostics.call('preflight', service.preflight, dav, plan['devices'])
                 allowed = DiagnosticTransport(service.AllowedTransport(dav, plan['devices']), diagnostics)
-                original_request = dav._req
-                counters = dict(http_requests=0, http_ms=0.0, cycles=0, applied=0, rejected=0, gaps=0, duplicate=0)
-                def counted(*args, **kwargs):
-                    before = time.monotonic()
-                    try:
-                        return original_request(*args, **kwargs)
-                    finally:
-                        counters['http_requests'] += 1
-                        counters['http_ms'] += (time.monotonic() - before) * 1000
-                dav._req = counted
+                counters = {key: 0 for key in counters}
                 controls = PollControl()
-                cpu = time.process_time(); started = time.monotonic(); overall = started + minutes * 60
+                cpu = time.process_time(); started = time.monotonic()
                 reported = set()
                 while not service.STOP.is_set() and time.monotonic() < overall:
                     code, raw = diagnostics.call('control_read', read_control, dav)
@@ -303,6 +320,10 @@ def main():
         require(args.enable_writes, 'explicit-enable-writes-required')
         result = prepare(args.directory, args.source_plan, args.use_sudo) if args.action == 'prepare' else run(args.directory, args.use_sudo, args.minutes, diagnostics=diagnostics)
         print(json.dumps(result, indent=2)); return 0
+    except RetryInterrupted:
+        print(json.dumps(dict(test='beta-speed-lab-stopped', reason='signal_or_runtime_limit',
+                              old_service_changed=False, cloud_changes_possible=args.enable_writes)), flush=True)
+        return 0
     except Exception as e:
         # Never print server bodies, URLs, credentials or private plan content.
         report = dict(test='beta-speed-lab', passed=False, error_class=type(e).__name__, error_code=str(e) if type(e) is LabError else 'lab-operation-failed', cloud_changes_possible=args.enable_writes)
