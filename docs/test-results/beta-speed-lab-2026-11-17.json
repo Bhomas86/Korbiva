@@ -1,0 +1,20 @@
+{
+  "test": "beta-speed-lab-package-local",
+  "version": "0.2.1-beta.8",
+  "version_code": 1008,
+  "android_jvm_tests": 125,
+  "android_lint_passed": true,
+  "native_room_compose": "sources compile; execution pending GitHub runner",
+  "worker_tests": 126,
+  "tool_tests": 291,
+  "optional_tool_skips": 8,
+  "contract_tests": 8,
+  "java11_regression_passed": true,
+  "compiled_beta_markers_present": true,
+  "compiled_stable_benchmark_markers": 0,
+  "bound_existing_worker_sources_changed": false,
+  "apk_built": false,
+  "cloud_requests": 0,
+  "live_speed_measurements": false,
+  "server_deployment_performed": false
+}

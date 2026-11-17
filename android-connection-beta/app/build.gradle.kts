@@ -10,6 +10,9 @@ val releaseMetadata = Properties().apply { rootProject.file("release.properties"
 val distribution = providers.gradleProperty("distribution").orElse("review").get()
 require(distribution in setOf("review", "release")) { "Unknown distribution" }
 val signedRelease = distribution == "release"
+val betaVersion = releaseMetadata.getProperty("versionName").contains("-beta.")
+val betaTools = providers.gradleProperty("betaTools").orElse(betaVersion.toString()).get().toBooleanStrict()
+require(!betaTools || betaVersion) { "Beta tools cannot be included in a stable version" }
 fun signingValue(key: String): String = providers.environmentVariable(key).orNull?.takeIf { it.isNotBlank() }
     ?: error("Missing protected signing configuration: $key")
 android {
@@ -43,9 +46,12 @@ android {
         unitTests.isIncludeAndroidResources = true
         unitTests.all { it.testLogging.exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL }
     }
+    sourceSets.getByName("main").java.srcDir(if (betaTools) "src/betaTools/kotlin" else "src/stableTools/kotlin")
+    if (betaTools) sourceSets.getByName("test").java.srcDir("src/testBeta/kotlin")
     sourceSets.getByName("test").resources.srcDir("../../contracts/sync-v1")
     sourceSets.getByName("test").resources.srcDir("schemas")
     if (roomIntegrationTests) sourceSets.getByName("test").java.srcDir("src/testRoom/kotlin")
+    if (roomIntegrationTests && betaTools) sourceSets.getByName("test").java.srcDir("src/testBetaRoom/kotlin")
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
