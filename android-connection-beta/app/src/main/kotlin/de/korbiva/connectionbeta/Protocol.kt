@@ -7,7 +7,6 @@ import java.io.StringReader
 import java.net.URI
 import java.net.URLEncoder
 import java.security.MessageDigest
-import java.time.Instant
 
 open class TestFailure(val safeMessage: String) : Exception(safeMessage)
 class HttpFailure(val status: Int, val retryAfterMillis: Long = 0) : Exception("HTTP $status")
@@ -159,7 +158,7 @@ object Contract {
         val j = StrictJson.parse(raw)
         if (StrictJson.integer(j, "schema_version") != 1L) StrictJson.bad()
         val version = StrictJson.integer(j, "state_version")
-        try { Instant.parse(StrictJson.text(j, "generated_at")) } catch (_: Exception) { StrictJson.bad() }
+        try { parseServerInstant(StrictJson.text(j, "generated_at")) } catch (_: Exception) { StrictJson.bad() }
         val acks = j.getAsJsonObject("processed_sequences") ?: StrictJson.bad()
         for ((key, _) in acks.entrySet()) {
             if (!hex.matches(key)) StrictJson.bad()

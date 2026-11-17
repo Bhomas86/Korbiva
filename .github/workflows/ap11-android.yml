@@ -28,6 +28,10 @@ jobs:
       - uses: actions/setup-java@v5
         with:
           distribution: temurin
+          java-version: '11.0.13+8'
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
           java-version: '21'
       - uses: android-actions/setup-android@v3
         with:
@@ -35,6 +39,8 @@ jobs:
       - run: sdkmanager 'platforms;android-35' 'build-tools;35.0.0'
       - name: Full JVM, Room, shopping-flow and Compose tests, lint (no APK)
         run: ./gradlew --no-daemon --console=plain -ProomIntegrationTests=true :app:testReleaseUnitTest :app:lintRelease
+      - name: Legacy timestamp regression on actual Java 11 runtime
+        run: python3 ../tools/check_android_time_compat.py --java11 "$JAVA_HOME_11_X64/bin/java"
       - name: Verify Room and gesture tests were executed
         run: |
           python3 - <<'PY'
@@ -48,7 +54,7 @@ jobs:
           swipe = next(s for s in suites if s.attrib['name'].endswith('.PlanningSwipeTest'))
           assert int(swipe.attrib['tests']) >= 6
           assert int(swipe.attrib['failures']) == int(swipe.attrib['errors']) == int(swipe.attrib['skipped']) == 0
-          for name, minimum in [('CatalogQueueTest', 9), ('ShoppingStartTest', 3), ('PresenceQueueTest', 4), ('PendingWorkTest', 5), ('ShoppingFlowAuditTest', 23), ('ShoppingFlowRoomAuditTest', 24), ('ShoppingScreenAuditTest', 3)]:
+          for name, minimum in [('ServerTimeTest', 4), ('CatalogQueueTest', 9), ('ShoppingStartTest', 3), ('PresenceQueueTest', 4), ('PendingWorkTest', 5), ('ShoppingFlowAuditTest', 23), ('ShoppingFlowRoomAuditTest', 24), ('ShoppingScreenAuditTest', 3)]:
               suite = next(s for s in suites if s.attrib['name'].endswith('.' + name))
               assert int(suite.attrib['tests']) >= minimum
               assert int(suite.attrib['failures']) == int(suite.attrib['errors']) == int(suite.attrib['skipped']) == 0

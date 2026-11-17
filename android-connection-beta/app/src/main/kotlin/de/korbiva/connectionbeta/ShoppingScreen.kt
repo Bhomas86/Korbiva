@@ -146,7 +146,7 @@ data class ShopDialog(val kind: String, val row: JsonObject? = null, val trip: S
                     } else {
                         val tid = trip.text("id")
                         val people = commands.rows("presence").filter { it.text("trip_id") == tid && model.online &&
-                            model.serverNowMillis?.let { now -> java.time.Instant.parse(it.text("expires_at")).toEpochMilli() > now } == true }
+                            model.serverNowMillis?.let { now -> parseServerInstant(it.text("expires_at")).toEpochMilli() > now } == true }
                         if (people.isNotEmpty()) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             for (p in people.distinctBy { it.text("actor_user_id") }) Text(p.text("initials"), Modifier.background(mint, CircleShape).padding(12.dp), fontWeight = FontWeight.Bold)
                         }
