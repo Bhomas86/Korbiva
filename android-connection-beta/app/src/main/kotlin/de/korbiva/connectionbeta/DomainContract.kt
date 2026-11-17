@@ -2,7 +2,6 @@ package de.korbiva.connectionbeta
 
 import com.google.gson.*
 import java.math.BigDecimal
-import java.time.Instant
 
 /** Validate the whole confirmed projection before it can replace a usable local view. */
 object DomainContract {
@@ -91,7 +90,7 @@ object DomainContract {
             if (r.text("trip_id") !in trips) StrictJson.bad()
             id(r.text("device_id")); text(r,"actor_user_id"); text(r,"initials")
             if (r.get("active") != JsonPrimitive(true)) StrictJson.bad()
-            Instant.parse(r.text("last_seen_at")); Instant.parse(r.text("expires_at"))
+            parseServerInstant(r.text("last_seen_at")); parseServerInstant(r.text("expires_at"))
         }
     }
 }

@@ -1,0 +1,27 @@
+{
+  "test": "ap12-beta7-android12-time-compatibility",
+  "date": "2026-11-17",
+  "version": "0.2.1-beta.7",
+  "version_code": 1007,
+  "base_commit": "ff8e27afece161137a3a8c2c7ca86f4ae9075aca",
+  "local_jvm_tests": 120,
+  "local_jvm_failures": 0,
+  "lint_passed": true,
+  "java11_version": "11.0.13",
+  "legacy_negative_control_passed": true,
+  "legacy_worker_snapshot_phases_passed": [
+    "started",
+    "presence",
+    "purchased",
+    "closed",
+    "restored",
+    "expired"
+  ],
+  "legacy_planning_and_trip_learning_checked": true,
+  "ci_status": "pending",
+  "bound_worker_sources_unchanged": true,
+  "apk_built": false,
+  "permanent_release_published": false,
+  "s10_beta7_retest_passed": false,
+  "scope": "Actual pure app source validators/commands/learning compiled for JVM11 and run on Java11.0.13 against artificial real worker snapshots; not an Android emulator or live device proof."
+}

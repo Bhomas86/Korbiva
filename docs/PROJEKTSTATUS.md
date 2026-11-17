@@ -49,3 +49,7 @@ Dieser Status und [AP12-Abnahme](AP12-ABNAHME.md) bestimmen die Fortsetzung. His
 ## Profil-Diagnose (Nutzerauftrag 17.11.2026)
 
 Im bestehenden PR #26 ergänzt: [Analyse und Synchronisierung](tests/AP12-PROFIL-DIAGNOSE.md) mit aktuellem Arbeitsschritt, letzten Fehlern, Wiederholungszeitpunkt, Auftragszuständen und bereinigtem kopierbarem Bericht. Fehler bleibt nach Wiederverbindung im aktuellen App-Prozess erhalten. Fünf neue Tests, gesamter lokaler JVM-Stand 116 erfolgreich. Der ältere 183-Test-Runnernachweis gehört zum Stand vor dieser Ergänzung. Keine neue APK, keine Behauptung einer behobenen realen S10-Formatursache.
+
+## Aktueller Auftrag: Android12-Zeitformat und Beta7
+
+Beta6 ist laut Nutzer installiert. Die aktuelle Analyse reproduziert die Offset-Inkompatibilität der älteren Zeitparserbasis bei aktiver Anwesenheit. [Beta7](releases/AP12-BETA7.md) ersetzt alle betroffenen Serverzeit-Lesestellen durch einen gemeinsamen kompatiblen Parser und ergänzt einen echten Java11-Regressionslauf. Version1007 vorbereitet, Veröffentlichung und S10-Nachtest noch offen. Die früher heruntergeladenen Dateien mit leerer Presence waren gültig; kein Mitschnitt der konkret abgelehnten Handyantwort.

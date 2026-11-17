@@ -65,7 +65,7 @@ class LearningRanking(val plans: List<LearnedPlan>, val trips: List<LearnedTrip>
             }.groupBy { Triple(it.text("actor_user_id"), it.text("planning_session_id"), it.getAsJsonObject("operation").nullText("store_id")) }.mapNotNull { (key, values) ->
                 runCatching {
                     val ordered = values.sortedBy { it.number("state_version") }
-                    LearnedPlan(key.second + ":" + key.third, key.first, key.third, Instant.parse(ordered.last().text("at")),
+                    LearnedPlan(key.second + ":" + key.third, key.first, key.third, parseServerInstant(ordered.last().text("at")),
                         ordered.map { it.getAsJsonObject("operation").text("product_id") }.distinct())
                 }.getOrNull()
             }
@@ -78,7 +78,7 @@ class LearningRanking(val plans: List<LearnedPlan>, val trips: List<LearnedTrip>
                     val parts = commands.purchases(trip.text("id")).sortedBy { it.number("check_order") }
                     val trustedUids = owners?.entrySet()?.map { it.value.asString }?.toSet() ?: emptySet()
                     if (!startedInCohort || trip.get("is_final") != JsonPrimitive(true) || parts.isEmpty() || parts.any { it.nullText("checked_by") !in trustedUids || since != null && it.number("check_order") < since }) null else
-                        LearnedTrip(trip.text("id"), trip.text("store_id"), Instant.parse(trip.text("finished_at")), parts.map { it.text("product_id") }.distinct())
+                        LearnedTrip(trip.text("id"), trip.text("store_id"), parseServerInstant(trip.text("finished_at")), parts.map { it.text("product_id") }.distinct())
                 }.getOrNull()
             }
             return LearningRanking(plans, trips)
