@@ -88,7 +88,7 @@ internal class SpeedLab(private val context: Context, private val session: Saved
         val localTime = java.time.format.DateTimeFormatter.ofPattern("dd.MM. HH:mm:ss").withZone(java.time.ZoneId.systemDefault()).format(stageAt)
         val phase = lastPhase?.takeIf { it.text("phase") == stage }
         val operations = phase?.let { " · ${it.number("settled")}/${it.number("requested")} Aktionen geklärt" } ?: ""
-        progressSink("$text\nSchritt seit $localTime · $phasesDone/$phasesTotal Messphasen erledigt$operations")
+        progressSink("$text\nSchritt seit $localTime · $phasesDone/$phasesTotal Messschritte erledigt$operations")
     }
     private var stage = "Labor prüfen"
         set(value) { field = value; stageAt = java.time.Instant.now(); telemetry.event("phase", JsonObject().apply { addProperty("phase", value); addProperty("started_at_utc", stageAt.toString()) }) }
@@ -117,7 +117,9 @@ internal class SpeedLab(private val context: Context, private val session: Saved
 
     companion object { private val runningLab = Mutex() }
     suspend fun run(count: Int, repeats: Int, poll: Int): String {
-        phasesTotal = 15 * repeats; phasesDone = 0
+        // Four ordinary phases per profile, two ordered purchases per item,
+        // and one speculative purchase batch: count the actual measured steps.
+        phasesTotal = (13 + 2 * count) * repeats; phasesDone = 0
         if(runningLab.isLocked) { telemetry.event("waiting_for_previous_run");progress("Vorherige Messung wird beendet …") }
         return runningLab.withLock { runExclusive(count,repeats,poll) }
     }
