@@ -75,4 +75,34 @@ class BetaToolsProfileTest {
             }
         } finally { compose.runOnUiThread { activity.pause().stop().destroy() } }
     }
+    @Test fun diagnosticSummaryDetailsAndClipboardContainSameReport() {
+        lateinit var activity: ActivityController<ComponentActivity>
+        compose.runOnUiThread { activity = Robolectric.buildActivity(ComponentActivity::class.java).setup() }
+        val report="""{"schema":1,"status":"failed","app_version":"0.2.1-beta.9","transport":{"lock_responses":4,"retry_attempts_started":3,"actual_retry_wait_ms":3500},"failure":{"http_status":423,"resource":"snapshot","attempts":4,"reason":"attempt_limit"}}"""
+        try {
+            BenchPeer().use { peer ->
+                compose.runOnUiThread {
+                    activity.get().setContent { MaterialTheme { Column(Modifier.verticalScroll(rememberScrollState())) {
+                        BetaToolsCard(peer.session, {}, {}) { _, _, _, _, _, _, _ -> report }
+                    } } }
+                }
+                compose.onNodeWithText("Messbereich öffnen").performClick()
+                compose.onNode(hasSetTextAction()).performTextReplacement(peer.folder)
+                compose.onNodeWithText("Drei Varianten vergleichen").performScrollTo().performClick()
+                compose.waitForIdle()
+                compose.onNodeWithText("4 Sperrantworten",substring=true).assertExists()
+                compose.onNodeWithText("HTTP 423 bei snapshot",substring=true).assertExists()
+                compose.onNodeWithText("Bericht: 0.2.1-beta.9",substring=true).assertExists()
+                compose.onNodeWithText(report).assertDoesNotExist()
+                compose.onNodeWithText("Berichtsdetails anzeigen").performScrollTo().performClick()
+                compose.onNodeWithText(report).assertExists()
+                compose.onNodeWithText("Messbericht kopieren").performScrollTo().performClick()
+                compose.runOnUiThread {
+                    val clipboard=activity.get().getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
+                    assertEquals(report,clipboard.primaryClip?.getItemAt(0)?.text?.toString())
+                }
+            }
+        } finally { compose.runOnUiThread { activity.pause().stop().destroy() } }
+    }
+
 }

@@ -18,6 +18,19 @@ import java.nio.file.Files
 @Config(sdk = [31], manifest = Config.NONE)
 @SQLiteMode(SQLiteMode.Mode.NATIVE)
 class SpeedLabRoomTest {
+    private fun recovery(cancel: Boolean) = runBlocking {
+        val context=ApplicationProvider.getApplicationContext<Application>()
+        val directory=Files.createTempDirectory("korbiva-lock-recovery-room").toFile()
+        try {
+            LabRecoveryCases.durableReceiptRecovery(context,{
+                val db=Room.databaseBuilder(context,SyncDatabase::class.java,File(directory,"queue.sqlite3").absolutePath).build()
+                BenchQueue(RoomSyncStore(db),{db.close()})
+            },cancel)
+        } finally { directory.deleteRecursively() }
+    }
+    @Test(timeout=120000) fun permanent423KeepsFrozenOperationsAcrossRoomReopen() { recovery(false) }
+    @Test(timeout=120000) fun cancelled423WaitKeepsReportAndQueueAcrossRoomReopen() { recovery(true) }
+
     @Test(timeout = 120000) fun realRoomCountersSurviveTwoFullComparisonsAndReopen() = runBlocking {
         val context = ApplicationProvider.getApplicationContext<Application>()
         val directory = Files.createTempDirectory("korbiva-speed-room").toFile()
