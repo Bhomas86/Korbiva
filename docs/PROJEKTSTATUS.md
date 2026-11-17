@@ -45,3 +45,7 @@ Die anschließenden Screenshots zeigen ausdrücklich **0.2.1-beta.5**, zunächst
 4. Offene Betriebsnachweise T10–14 soweit betroffen, externes Backup/Restore sowie Monitoring/Retention nachführen. Produktionsumschaltung, Boot-Autostart oder Bereinigung werden durch keinen Merge freigegeben.
 
 Dieser Status und [AP12-Abnahme](AP12-ABNAHME.md) bestimmen die Fortsetzung. Historische Planungsberichte behalten ihren datierten Umfang; daraus keinen erneuten Implementierungs- oder Schlüsselerzeugungsauftrag ableiten.
+
+## Profil-Diagnose (Nutzerauftrag 17.11.2026)
+
+Im bestehenden PR #26 ergänzt: [Analyse und Synchronisierung](tests/AP12-PROFIL-DIAGNOSE.md) mit aktuellem Arbeitsschritt, letzten Fehlern, Wiederholungszeitpunkt, Auftragszuständen und bereinigtem kopierbarem Bericht. Fehler bleibt nach Wiederverbindung im aktuellen App-Prozess erhalten. Fünf neue Tests, gesamter lokaler JVM-Stand 116 erfolgreich. Der ältere 183-Test-Runnernachweis gehört zum Stand vor dieser Ergänzung. Keine neue APK, keine Behauptung einer behobenen realen S10-Formatursache.

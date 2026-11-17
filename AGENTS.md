@@ -82,3 +82,5 @@ Die folgenden Startschritte dokumentieren den damaligen Auftrag. Die heutigen Ar
 ## Fortsetzung AP12 (Nutzerauftrag 16.11.2026)
 
 Mit hoher Gedankenstufe den integrierten Stand und die Statusdokumentation aktuell halten, den dauerhaft signierten Beta-Kandidaten prüfen und die sechs echten Geräteblöcke A–F begleiten. Der bisherige visuelle Stand ist positiv bestätigt; neue Änderungen gezielt auf Geräten nachprüfen. Lernsimulation ist mit künstlichen ungefähr zwanzig Einkäufen automatisiert umgesetzt. Echten Signierschlüssel nicht erneut erzeugen. Benutzerbedienung und Betreiber-Rückmeldungen als solche dokumentieren; keine nicht ausgeführten Handy-/HTTP-/Updateprüfungen als bestanden führen. Aktueller Ablauf: docs/AP12-ABNAHME.md.
+
+**Profil-Diagnose, 17.11.2026:** Nutzer verlangt Analysebereich für letzten Fehler/Wartegrund. In PR #26 gesammelt; Details docs/tests/AP12-PROFIL-DIAGNOSE.md. Keine rohen Antworten, URLs, Tokens oder Nutzdaten exportieren. Letzter Fehler nur im App-Prozess, offene Aufträge weiter aus Room. Lokale JVM-Prüfung 116 erfolgreich; alter 183-Test-Runnernachweis gilt für vorherigen Androidstand. Kein neuer APK-Build.
