@@ -7,12 +7,43 @@ import sys
 import tempfile
 import time
 import unittest
+from unittest.mock import patch
 
 from tools import ap12_worker_session as session
 from tools.nextcloud_worker_inbox_probe import Ledger
 
 
 class TerminalSessionTests(unittest.TestCase):
+    def test_empty_proc_cmdline_is_not_a_valid_identity(self):
+        original = Path.read_bytes
+        target = Path('/proc') / str(os.getpid()) / 'cmdline'
+        with patch.object(Path, 'read_bytes', lambda path: b'' if path == target else original(path)):
+            self.assertIsNone(session.identity(os.getpid()))
+
+    def test_start_waits_for_identity_before_saving_record(self):
+        original = session.identity
+        calls = []
+        def transient(pid):
+            calls.append(pid)
+            return None if len(calls) == 1 else original(pid)
+        with patch.object(session, 'identity', transient):
+            result = self.start()
+        self.assertGreaterEqual(len(calls), 2)
+        self.assertTrue(result['worker_ready'])
+        os.kill(result['pid'], signal.SIGHUP)
+        current = session.status(self.directory)
+        self.assertTrue(current['running']); self.assertTrue(current['worker_ready'])
+        self.assertTrue(session.stop(self.directory)['stop_requested'])
+
+    def test_unavailable_start_identity_leaves_no_untracked_child(self):
+        before = set(session._CHILDREN)
+        with patch.object(session, 'identity', return_value=None):
+            result = self.start(wait_ready=.02)
+        self.assertFalse(result['started'])
+        self.assertEqual(result['reason'], 'worker-identity-unavailable-see-private-log')
+        self.assertEqual(before, set(session._CHILDREN))
+        self.assertFalse((self.directory / 'run.json').exists())
+
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
         self.directory = Path(self.temp.name) / 'private-session'
