@@ -59,3 +59,9 @@ Zusätzlich geprüft: unklare PUT-Antwort gefolgt von 412 und identischem GET-In
 ## Lokale Paketprüfung
 
 148 JVM-App-Tests und Lint erfolgreich; Room-/Compose-Quellen einschließlich der Wiederaufnahme- und Berichtsanzeige-/Kopierfälle kompiliert. Worker 126 und Werkzeuge 306 (acht optionale Auslassungen) erfolgreich; alle 21 gebundenen Quellen bytegleich zu main. Vollständige Native-Room-/Compose-Ausführung, Java11-Regressionslauf und Modulausschluss folgen im gemeinsamen GitHub-Paketlauf. Keine APK oder reale Beta9-Messung.
+
+## Vollständiger Paketnachweis
+
+Code `f79c8de` im [Androidlauf 44100463675](https://github.com/Bhomas86/Korbiva/actions/runs/44100463675) erfolgreich: **226 Tests/Lint**, einschließlich echter Native-Room-Wiederaufnahme und Compose-Berichtsanzeige/Kopieren; tatsächliche Java11-Regression ebenfalls grün. Beta-Klassen 446 mit drei Labormarkern, zusätzlicher Build ohne Beta-Modul 377 Klassen/keine Labormarker; Keine-APK-Prüfung erfolgreich. [Worker/PHP/Werkzeuge](https://github.com/Bhomas86/Korbiva/actions/runs/44100463672) und [Vertrag](https://github.com/Bhomas86/Korbiva/actions/runs/44100463799) grün. [Strukturierter Nachweis](../test-results/beta9-lock-recovery-2026-11-17.json). Nach dem Code nur Nachweisdokumente ergänzt.
+
+Status: Beta9/1009 zum Review vorbereitet, noch kein Merge des PR #29, kein permanenter Release und kein echter Beta9-Folgetest. Der Auftrag dieses Schritts umfasst Prüfung/Vorbereitung; eine APK wurde nicht gebaut. Beim nächsten Geräteversuch den zuständigen Laborworker separat zuordnen, nicht mehrere Prozesse starten.

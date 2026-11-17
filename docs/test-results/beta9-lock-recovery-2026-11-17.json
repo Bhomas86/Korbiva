@@ -7,7 +7,7 @@
   "worker_tests": 126,
   "tool_tests": 306,
   "optional_tool_skips": 8,
-  "native_room_compose": "compiled; execution pending GitHub runner",
+  "native_room_compose": "passed in GitHub Android package run",
   "bound_worker_files_unchanged": 21,
   "app_retry_fix_implemented": true,
   "retry_status": 423,
@@ -16,5 +16,18 @@
   "report_event_limit": 40,
   "real_beta9_phone_test": false,
   "worker_or_acl_changes": false,
-  "apk_built": false
+  "apk_built": false,
+  "tested_code_commit": "f79c8de80f2de7d0d89a74fa803cdc4c8135fdaa",
+  "android_total_tests": 226,
+  "android_run_id": 44100463675,
+  "android_job_id": 134098780752,
+  "worker_run_id": 44100463672,
+  "worker_job_id": 134098784619,
+  "contract_run_id": 44100463799,
+  "all_package_runs_passed": true,
+  "java11_regression_passed": true,
+  "beta_compiled_entries": 446,
+  "stable_compiled_entries": 377,
+  "stable_benchmark_markers": 0,
+  "bound_worker_sha256": "6060791774820ec3484f36cdccf0856982fdf8051af7337cde8af157ab8b8e8e"
 }
