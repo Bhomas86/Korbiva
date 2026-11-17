@@ -33,6 +33,10 @@ def identity(pid):
         if fields[0] in ('Z', 'X') or base.stat().st_uid != os.getuid():
             return None
         raw = (base / 'cmdline').read_bytes().rstrip(b'\0')
+        # Linux may expose an empty cmdline briefly during exec even though
+        # Popen has returned. Never bind a live session to the empty-string hash.
+        if not raw:
+            return None
         return dict(pid=pid, start_ticks=fields[19], command_sha256=hashlib.sha256(raw).hexdigest())
     except (OSError, IndexError, ValueError):
         return None
@@ -123,13 +127,26 @@ def start(directory, command, cwd, *, find_existing=lambda: None, wait_ready=30)
                 signal.signal(signal.SIGHUP, previous)
         finally:
             os.close(fd)
+        deadline = time.monotonic() + wait_ready
         record = identity(child.pid)
+        while record is None and child.poll() is None and time.monotonic() < deadline:
+            time.sleep(0.01)
+            record = identity(child.pid)
         if record is None:
+            # A newly launched child without a usable identity must not remain
+            # untracked. This handle owns this unreaped child, not an old PID file.
+            if child.poll() is None:
+                child.terminate()
+                try:
+                    child.wait(timeout=5)
+                except subprocess.TimeoutExpired:
+                    child.kill(); child.wait(timeout=5)
+                _CHILDREN.pop(child.pid, None)
+                return result(started=False, worker_ready=False, reason='worker-identity-unavailable-see-private-log')
             return result(started=False, worker_ready=False, reason='worker-exited-see-private-log')
         record['schema'] = 1
         record['log_offset'] = offset
         ledger.save(record)
-        deadline = time.monotonic() + wait_ready
         while True:
             cycle = first_cycle(directory, offset)
             if cycle:

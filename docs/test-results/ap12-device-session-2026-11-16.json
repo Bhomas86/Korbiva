@@ -492,7 +492,7 @@
     "unconfirmed_requests_observed": 1,
     "device_retest_status": "partial_start_passed_purchase_flow_attempted_presence_gate_blocked"
   },
-  "current_installed_version": null,
+  "current_installed_version": "0.2.1-beta.5",
   "beta5_candidate_history": {
     "version_name": "0.2.1-beta.5",
     "version_code": 1005,
@@ -517,6 +517,184 @@
     "new_apk_before_whole_internal_audit_forbidden": true,
     "phone_version_independently_reobserved": false
   },
-  "last_independently_observed_installed_version": "0.2.1-beta.4",
-  "inferred_current_installed_version": "0.2.1-beta.5"
+  "last_independently_observed_installed_version": "0.2.1-beta.5",
+  "inferred_current_installed_version": "0.2.1-beta.5",
+  "latest_beta5_worker_session_and_format_failure": {
+    "source": "operator_command_output_and_phone_screenshots",
+    "server_checkout_commit": "11837fb925ebee7f3f377a010b282d8e1c386b6f",
+    "startup_preflight_initially_pending": true,
+    "subsequent_session_status": {
+      "running": true,
+      "worker_ready": true,
+      "first_cycle": {
+        "version": 100,
+        "applied": 2,
+        "rejected": 0,
+        "duplicates": 0,
+        "gaps": 0,
+        "cleaned": 2
+      }
+    },
+    "first_cycle_is_not_latest_progress": true,
+    "ssh_disconnect_survival_observed": false,
+    "phone_version_observed": "0.2.1-beta.5",
+    "initially_synchronized": "operator_report",
+    "shopping_check_triggers_read_only_offline": "operator_report_and_screenshot",
+    "phone_profile_observations": [
+      {
+        "cached_version": 101,
+        "message": "Antwortformat ungültig oder nicht unterstützt. Der bestätigte Stand wurde nicht ersetzt."
+      },
+      {
+        "cached_version": 103,
+        "message": "Diese Aktion wartet noch auf die Bestätigung vorheriger Änderungen."
+      }
+    ],
+    "failing_response_or_validation": "not_identified",
+    "purchase_commit_proven": true,
+    "physical_finish_history_restore_acceptance_complete": false,
+    "new_apk_built": false,
+    "next_action": "read_only_recent_server_journal_and_receipt_diagnosis_preserve_pending_operations",
+    "private_identifiers_and_household_data_recorded": false,
+    "server_journal_followup": {
+      "source": "operator_read_only_sqlite_query_output",
+      "state_version": 106,
+      "rows_newest_first": [
+        {
+          "history_type": null,
+          "status": "applied",
+          "state_version": 106,
+          "object_revision_type": "NoneType",
+          "code": null
+        },
+        {
+          "history_type": null,
+          "status": "applied",
+          "state_version": 104,
+          "object_revision_type": "NoneType",
+          "code": null
+        },
+        {
+          "history_type": null,
+          "status": "applied",
+          "state_version": 102,
+          "object_revision_type": "NoneType",
+          "code": null
+        },
+        {
+          "history_type": "trip.check_group",
+          "status": "applied",
+          "state_version": 100,
+          "object_revision_type": "int",
+          "code": null
+        },
+        {
+          "history_type": null,
+          "status": "applied",
+          "state_version": 99,
+          "object_revision_type": "NoneType",
+          "code": null
+        },
+        {
+          "history_type": null,
+          "status": "applied",
+          "state_version": 98,
+          "object_revision_type": "NoneType",
+          "code": null
+        },
+        {
+          "history_type": null,
+          "status": "applied",
+          "state_version": 96,
+          "object_revision_type": "NoneType",
+          "code": null
+        },
+        {
+          "history_type": null,
+          "status": "applied",
+          "state_version": 94,
+          "object_revision_type": "NoneType",
+          "code": null
+        }
+      ],
+      "purchase_at_version_100_committed": true,
+      "purchase_correlated_to_latest_phone_tap": false,
+      "non_history_rows_operation_type_proven": false,
+      "null_object_revision_can_be_valid_for_presence": true,
+      "cloud_receipts_read_in_this_probe": false,
+      "phone_receipt_consumption_proven": false
+    },
+    "purchase_commit_scope": "One trip.check_group applied at version 100; not correlated to latest tap or phone receipt consumption",
+    "operator_build_install_time_report": {
+      "verbatim": "21.11 21:52",
+      "build_or_install_distinguished": false,
+      "year_timezone_or_build_artifact_correlated": false,
+      "source": "operator_report_preserved_without_inferred_correction",
+      "operator_clarification": "Context from prior screenshot/build walkthrough, supplied only as a handover hint; no separate build timestamp verification requested."
+    },
+    "published_receipts_followup": {
+      "source": "operator_read_only_dav_probe_output",
+      "identity_scope": "existing_worker_identity_not_phone_identity",
+      "rows": [
+        {
+          "state_version": 106,
+          "http": 200,
+          "same_json_as_journal": true,
+          "same_bytes_as_journal": true,
+          "schema_keys_match": true
+        },
+        {
+          "state_version": 104,
+          "http": 200,
+          "same_json_as_journal": true,
+          "same_bytes_as_journal": true,
+          "schema_keys_match": true
+        },
+        {
+          "state_version": 102,
+          "http": 200,
+          "same_json_as_journal": true,
+          "same_bytes_as_journal": true,
+          "schema_keys_match": true
+        },
+        {
+          "state_version": 100,
+          "http": 200,
+          "same_json_as_journal": true,
+          "same_bytes_as_journal": true,
+          "schema_keys_match": true
+        },
+        {
+          "state_version": 99,
+          "http": 200,
+          "same_json_as_journal": true,
+          "same_bytes_as_journal": true,
+          "schema_keys_match": true
+        },
+        {
+          "state_version": 98,
+          "http": 200,
+          "same_json_as_journal": true,
+          "same_bytes_as_journal": true,
+          "schema_keys_match": true
+        },
+        {
+          "state_version": 96,
+          "http": 200,
+          "same_json_as_journal": true,
+          "same_bytes_as_journal": true,
+          "schema_keys_match": true
+        },
+        {
+          "state_version": 94,
+          "http": 200,
+          "same_json_as_journal": true,
+          "same_bytes_as_journal": true,
+          "schema_keys_match": true
+        }
+      ],
+      "phone_receipt_consumption_proven": false,
+      "physical_shopping_acceptance_complete": false
+    }
+  }
 }

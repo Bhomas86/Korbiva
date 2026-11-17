@@ -1,0 +1,94 @@
+{
+  "test": "ap12-shopping-confirmation-followup",
+  "date": "2026-11-17",
+  "base_main": "11837fb925ebee7f3f377a010b282d8e1c386b6f",
+  "previous_android_ci_code": "0b91a324e0a3a32060e50e02c1c52668f4dac0df",
+  "new_scenarios": [
+    "malformedReceiptRecoveryCycle",
+    "malformedSnapshotRecoveryCycle"
+  ],
+  "scenario_scope": "Actual app orchestration, injected invalid replies, artificial actual SQLite worker, restart and same-trip finish/restore/undo/reclose; not reproduction of real S10 response",
+  "local_jvm": {
+    "tests": 111,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "local_lint_passed": true,
+  "native_room_compile": "blocked_offline_missing_robolectric_androidx_test_dependencies",
+  "native_execution": "passed_ci",
+  "new_apk_built": false,
+  "release_started": false,
+  "worker_bound_file_count": 21,
+  "worker_bound_sources_identical_to_edc13ff": true,
+  "real_s10_format_failure_fixed": false,
+  "real_s10_full_shopping_acceptance_complete": false,
+  "real_receipt_probe": "Operator read-only GET via existing worker identity: eight receipts HTTP 200, byte/JSON/key equality to journal; phone fetch not proven",
+  "known_real_purchase": "trip.check_group applied at state version 100; latest tap correlation not proven",
+  "diagnostic_change": "Fixed protocol response labels; later offline action preserves cause; no relaxed validation",
+  "ci": {
+    "android": {
+      "run_id": 43985931742,
+      "status": "passed",
+      "job_id": 133713946772,
+      "code_commit": "164163230bf4362c57b6de6f38d5091884ec94b6",
+      "tests": 183,
+      "lint_passed": true,
+      "critical_suites": {
+        "ShoppingFlowAuditTest": 23,
+        "ShoppingFlowRoomAuditTest": 24,
+        "ShoppingScreenAuditTest": 3
+      },
+      "critical_suite_failures_errors_skips": 0,
+      "no_installable_apk_check_passed": true,
+      "all_apk_build_package_upload_steps_skipped": true,
+      "artifact_id": 14285602067,
+      "artifact_name": "ap11-checks-43985931742",
+      "artifact_digest": "sha256:51953a5144a9930726f7abcfb77c6026f51a91a0ad8f4e2952662643547ae32a",
+      "independent_local_artifact_zip_read": false
+    },
+    "worker_tools": {
+      "run_id": 43985931679,
+      "job_id": 133713946836,
+      "status": "failed",
+      "worker_tests": 126,
+      "tool_tests": 280,
+      "tool_failures": 1,
+      "optional_tool_skips": 8,
+      "failed_case": "test_hangup_does_not_kill_test_worker_and_stop_targets_exact_child",
+      "scope": "Initial helper source before the empty-cmdline correction; not a successful package run"
+    },
+    "contract": {
+      "run_id": 43985931532,
+      "status": "passed",
+      "job_id": 133713946473
+    }
+  },
+  "pull_request": 26,
+  "android_code_commit": "164163230bf4362c57b6de6f38d5091884ec94b6",
+  "session_helper_followup": {
+    "local_reproduction": "On attempt 70 the child remained alive but the saved command hash matched empty bytes; transient /proc cmdline during exec had been bound as identity",
+    "empty_identity_refused": true,
+    "startup_wait_bounded": true,
+    "untracked_new_child_stopped_via_owned_handle": true,
+    "process_tests": 12,
+    "process_tests_passed": true,
+    "tool_tests": 283,
+    "tool_tests_passed": true,
+    "optional_tool_skips": 8,
+    "additional_artificial_start_hup_stop_checks": 150,
+    "additional_checks_status": "passed",
+    "real_server_execution_of_helper_fix": false,
+    "android_unchanged_since_ci_source": true,
+    "bound_sources_unchanged": true,
+    "ci_followup": "not_started_cli_api_Forbidden",
+    "source_sha256": {
+      "tools/ap12_worker_session.py": "e0cd2863a0b90ee18cc42f01bac041165f5d44a5903c2da5bd3ada3eee2065f2",
+      "tools/tests/test_ap12_worker_session.py": "f05d8c36c3aa7d168e914b24e7a990f4839945a655a4df28adf1ecf54fa85ee9"
+    },
+    "code_commit": "6743fb8cc1c85ee6448711059157e4b0ff0b5259",
+    "ci_dispatch_attempts": 1,
+    "ci_dispatch_scope": "Only worker-core.yml on the followup branch; Android rerun not requested",
+    "first_ci_failure_retained": true
+  }
+}

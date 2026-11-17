@@ -114,6 +114,16 @@ class MainActivity : ComponentActivity() {
                     }
                     if (model.busy) LinearProgressIndicator(Modifier.fillMaxWidth())
                     Text(model.message, color = MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.bodyLarge)
+                    Card {
+                        Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Text("Analyse und Synchronisierung", fontWeight = FontWeight.Bold)
+                            androidx.compose.foundation.text.selection.SelectionContainer { Text(model.diagnostics, style = MaterialTheme.typography.bodySmall) }
+                            TextButton({
+                                val clipboard = context.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
+                                clipboard.setPrimaryClip(android.content.ClipData.newPlainText("Korbiva Diagnose", model.diagnostics))
+                            }) { Text("Diagnose kopieren") }
+                        }
+                    }
                     HorizontalDivider()
                     Text("Darstellung", fontWeight = FontWeight.Bold)
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {

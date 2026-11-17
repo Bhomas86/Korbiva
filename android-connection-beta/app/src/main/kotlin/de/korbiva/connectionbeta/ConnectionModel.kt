@@ -18,6 +18,15 @@ class ConnectionModel internal constructor(application: Application, private val
     constructor(application: Application) : this(application, ConnectionDependencies.production(application))
     private val store = dependencies.sessions
     private val scope = dependencies.scope
+    private var diagnosticPhase by mutableStateOf("Verbindung prüfen")
+    private var diagnosticQueue by mutableStateOf<List<DiagnosticWork>>(emptyList())
+    private var diagnosticError by mutableStateOf<String?>(null)
+    private var diagnosticSuccess by mutableStateOf<String?>(null)
+    private var diagnosticRetry by mutableStateOf<String?>(null)
+    val diagnostics: String get() = diagnosticReport(diagnosticPhase, foreground, online, busy,
+        session?.snapshot?.version, session?.snapshot?.takeIf { it.isModelOne }?.ack(session!!.device),
+        session?.checked, diagnosticQueue, planningEdits.size + catalogEdits.size, undoProduct != null,
+        diagnosticError, diagnosticSuccess, diagnosticRetry)
     private val requests = Mutex()
     private val wake = Channel<Unit>(Channel.CONFLATED)
     @Volatile private var foreground = false
@@ -82,6 +91,7 @@ class ConnectionModel internal constructor(application: Application, private val
         val catalogs = syncStore.catalogs(ns)
         val issues = syncStore.conflicts(ns)
         if (namespace != ns || request != localViewRequest) return
+        diagnosticQueue = items.map { diagnosticWork(it, snapshot) }
         pendingWork = PendingWork.from(items)
         pendingProductLines = pendingProductLines(items, snapshot)
         planningEdits = edits
@@ -143,6 +153,8 @@ class ConnectionModel internal constructor(application: Application, private val
             var retry = 5_000L
             while (isActive && foreground && (session != null || pending != null)) {
                 busy = true
+                diagnosticRetry = null
+                diagnosticPhase = "Konto und Verbindung prüfen"
                 var pause = 5_000L
                 var serverPauseRequired = false
                 try {
@@ -170,6 +182,7 @@ class ConnectionModel internal constructor(application: Application, private val
                         store.clear(); session = null
                         throw TestFailure("Die Kontoidentität hat sich geändert. Lokale Daten wurden entfernt. Bitte neu anmelden.")
                     }
+                    diagnosticPhase = "Bestätigten Serverstand lesen"
                     val (snapshot, etag) = network { client.read(original.secret, original.snapshot, original.etag, account.uid) }
                     var actualSnapshot = snapshot
                     var actualEtag = etag
@@ -181,12 +194,15 @@ class ConnectionModel internal constructor(application: Application, private val
                         device = identity.device
                         val transport = NextcloudDavTransport(original.secret, account.uid, dependencies.wire { foreground }, dependencies.io)
                         val pump = SyncEngine(syncStore, transport, { foreground }, { it.deviceApproved(device, account.uid) })
+                        diagnosticPhase = "Aufträge übertragen und Ergebnis/Snapshot abgleichen"
                         actualSnapshot = if (syncStore.count(ns) > 0) requests.withLock { pump.pump(ns, snapshot to etag) } else snapshot
                         actualEtag = syncStore.cached(ns)?.etag
                         refreshLocalView(ns, actualSnapshot)
                     }
                     val next = original.copy(account = account, device = device, snapshot = actualSnapshot, etag = actualEtag, checked = Instant.now().toString())
+                    diagnosticPhase = "Bestätigten Stand lokal sichern"
                     store.save(next); session = next; online = true
+                    diagnosticSuccess = next.checked
                     message = if (pendingCount > 0) "Änderung übertragen oder noch ungeklärt – fachliche Bestätigung steht aus." else if (snapshot.isModelOne) "Verbindung bestätigt" else
                         "Verbindung bestätigt · Legacy-Bestand ohne Fachmodell 1. Nur Verbindungsmetadaten verfügbar."
                     updatePresence(next)
@@ -197,6 +213,7 @@ class ConnectionModel internal constructor(application: Application, private val
                     failure(e)
                     if (e is HttpFailure && e.status in listOf(401, 403, 404)) break
                     if (e !is IOException && e !is HttpFailure) break
+                    diagnosticRetry = Instant.now().plusMillis(maxOf(retry, (e as? HttpFailure)?.retryAfterMillis ?: 0)).toString()
                     pause = maxOf(retry, (e as? HttpFailure)?.retryAfterMillis ?: 0)
                     serverPauseRequired = e is HttpFailure && e.retryAfterMillis > 0
                     retry = (retry * 2).coerceAtMost(60_000)
@@ -211,6 +228,18 @@ class ConnectionModel internal constructor(application: Application, private val
     }
     private fun failure(e: Exception) {
         online = false
+        diagnosticError = Instant.now().toString() + " · " + diagnosticPhase + " · " + when (e) {
+            is HttpFailure -> "HTTP ${e.status}"
+            is IOException -> "Netzwerk-/TLS-Fehler"
+            is ProtocolFormatFailure -> "Ungültiges Antwortformat: ${e.response?.label ?: "nicht zugeordnet"}"
+            is TestFailure -> "Protokoll-/Zustandsprüfung fehlgeschlagen"
+            else -> "Verbindung oder geschützte Speicherung fehlgeschlagen"
+        }
+        namespace?.let { ns -> scope.launch {
+            try { refreshLocalView(ns) }
+            catch (cancel: CancellationException) { throw cancel }
+            catch (_: Exception) { /* Keep last known diagnostic queue if Room is unavailable. */ }
+        } }
         when {
             e is HttpFailure && e.status == 401 -> {
                 namespace?.let { ns -> scope.launch { syncStore.dropCache(ns) } }
@@ -239,6 +268,7 @@ class ConnectionModel internal constructor(application: Application, private val
     fun logout() {
         if (!foreground) return
         val old = session
+        diagnosticQueue = emptyList(); diagnosticError = null; diagnosticSuccess = null; diagnosticRetry = null
         namespace?.let { ns -> scope.launch { syncStore.dropCache(ns) } }
         namespace = null; planningEdits = emptyList(); catalogEdits = emptyList(); pendingWork = PendingWork.empty(); pendingRemovalEntryIds = emptySet(); pendingProductLines = emptyList(); conflicts = emptyList(); shoppingTrip = null; cancelUndo()
         job?.cancel(); pending = null; waiting = false; online = false
@@ -260,6 +290,9 @@ class ConnectionModel internal constructor(application: Application, private val
     }
     fun submit(operation: JsonObject, onQueued: (Boolean) -> Unit = {}) = submitBatch(listOf(operation), onQueued)
     fun submitBatch(operations: List<JsonObject>, onQueued: (Boolean) -> Unit = {}) {
+        // Preserve the connection/format failure instead of masking it with a
+        // misleading pending-change message on a later disabled action.
+        if (!online) { onQueued(false); return }
         if (!canPlan || pendingCount > 0 && operations.any { !allowedWithPending(it) }) { message = "Diese Aktion wartet noch auf die Bestätigung vorheriger Änderungen."; onQueued(false); return }
         val ns = namespace ?: return
         val snap = session?.snapshot ?: return

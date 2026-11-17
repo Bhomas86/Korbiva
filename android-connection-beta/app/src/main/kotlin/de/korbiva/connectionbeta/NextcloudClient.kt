@@ -79,18 +79,18 @@ class NextcloudClient(private val wire: Wire) {
         if (r.status != 200) throw HttpFailure(r.status, r.retryAfterMillis)
         return Contract.secret(p, r.body)
     }
-    fun account(s: LoginSecret): Account {
+    fun account(s: LoginSecret): Account = protocolResponse(ProtocolResponse.ACCOUNT) {
         val r = wire.request("GET", s.base + "/ocs/v2.php/cloud/user?format=json", auth(s), null)
         if (r.status != 200) throw HttpFailure(r.status, r.retryAfterMillis)
-        return Contract.account(r.body)
+        Contract.account(r.body)
     }
-    fun read(s: LoginSecret, previous: Snapshot?, etag: String?, davUser: String = s.login): Pair<Snapshot, String?> {
+    fun read(s: LoginSecret, previous: Snapshot?, etag: String?, davUser: String = s.login): Pair<Snapshot, String?> = protocolResponse(ProtocolResponse.SNAPSHOT) {
         val r = wire.request("GET", Addresses.snapshot(s.base, davUser, s.folder),
             auth(s) + if (etag != null && previous != null) mapOf("If-None-Match" to etag) else emptyMap(), null)
         serverClock = r.serverTimeMillis?.let { it to r.receivedAtNanos }
-        if (r.status == 304 && previous != null) return previous to etag
+        if (r.status == 304 && previous != null) return@protocolResponse previous to etag
         if (r.status != 200) throw HttpFailure(r.status, r.retryAfterMillis)
-        return Contract.snapshot(r.body, previous) to r.etag
+        Contract.snapshot(r.body, previous) to r.etag
     }
     fun revoke(s: LoginSecret): Boolean {
         val r = wire.request("DELETE", s.base + "/ocs/v2.php/core/apppassword", auth(s), null)

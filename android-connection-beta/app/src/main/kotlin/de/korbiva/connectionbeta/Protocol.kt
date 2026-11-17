@@ -9,8 +9,23 @@ import java.net.URLEncoder
 import java.security.MessageDigest
 import java.time.Instant
 
-class TestFailure(val safeMessage: String) : Exception(safeMessage)
+open class TestFailure(val safeMessage: String) : Exception(safeMessage)
 class HttpFailure(val status: Int, val retryAfterMillis: Long = 0) : Exception("HTTP $status")
+
+enum class ProtocolResponse(val label: String) {
+    ACCOUNT("Kontoantwort"), SNAPSHOT("Datenstand"), RECEIPT("Auftragsbestätigung")
+}
+class ProtocolFormatFailure(val response: ProtocolResponse? = null) : TestFailure(
+    "Antwortformat ungültig oder nicht unterstützt" + (response?.let { " (${it.label})" } ?: "") +
+        ". Der zuletzt angezeigte Stand bleibt erhalten; offene Aufträge werden nicht verworfen.")
+
+/** Fixed labels only: never put response bodies, account names or URLs in errors. */
+internal inline fun <T> protocolResponse(source: ProtocolResponse, read: () -> T): T = try {
+    read()
+} catch (e: ProtocolFormatFailure) {
+    if (e.response != null) throw e
+    throw ProtocolFormatFailure(source)
+}
 
 object Addresses {
     fun base(input: String): String {
@@ -93,7 +108,7 @@ object StrictJson {
         if (!p.isJsonPrimitive || !p.asJsonPrimitive.isNumber || !p.toString().matches(Regex("0|[1-9][0-9]*"))) bad()
         return p.toString().toLongOrNull() ?: bad()
     }
-    fun bad(): Nothing = throw TestFailure("Antwortformat ungültig oder nicht unterstützt. Der bestätigte Stand wurde nicht ersetzt.")
+    fun bad(): Nothing = throw ProtocolFormatFailure()
 }
 
 data class PendingLogin(val base: String, val folder: String, val endpoint: String, val token: String, val browser: String) {

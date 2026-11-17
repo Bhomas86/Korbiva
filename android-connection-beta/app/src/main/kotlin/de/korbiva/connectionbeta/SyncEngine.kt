@@ -13,7 +13,7 @@ import kotlinx.coroutines.sync.withPermit
 
 data class OperationReceipt(val raw: String, val status: String, val version: Long, val code: String?) {
     companion object {
-        fun parse(raw: String, item: OutboxItem): OperationReceipt {
+        fun parse(raw: String, item: OutboxItem): OperationReceipt = protocolResponse(ProtocolResponse.RECEIPT) {
             val j = StrictJson.parse(raw)
             if (j.keySet() != setOf("schema_version", "operation_id", "device_id", "sequence", "status", "state_version", "object_revision", "code", "message")) StrictJson.bad()
             if (StrictJson.integer(j, "schema_version") != 1L || StrictJson.text(j, "operation_id") != item.id ||
@@ -29,7 +29,7 @@ data class OperationReceipt(val raw: String, val status: String, val version: Lo
             j.get("message")?.takeUnless { it.isJsonNull }?.let { if (!it.isJsonPrimitive || !it.asJsonPrimitive.isString || it.asString.length > 4096) StrictJson.bad() }
             val version = StrictJson.integer(j, "state_version")
             if (status == "applied" && version < 1) StrictJson.bad()
-            return OperationReceipt(raw, status, version, code)
+            OperationReceipt(raw, status, version, code)
         }
     }
 }
