@@ -1,4 +1,6 @@
 import copy
+import contextlib
+import io
 import json
 from pathlib import Path
 import sqlite3
@@ -8,6 +10,7 @@ from unittest.mock import patch
 
 from tools import beta_speed_lab as lab
 from worker import domain, engine
+from worker.processor import SyncError
 
 
 class MemoryDav:
@@ -95,6 +98,68 @@ class SpeedLabTests(unittest.TestCase):
         self.assertEqual(state.poll(103), 3000)
         self.assertTrue(state.update(dict(value, run='c'*32, poll_ms=1000), 104))
         self.assertEqual(state.poll(105), 1000)
+
+    def test_real_run_reports_failed_dav_stage_without_repeating_cycle(self):
+        self.prepare()
+        diagnostic = lab.Diagnostics()
+        def read_state():
+            self.dav._req('GET', ('state', 'current.json'))
+            raise SyncError('Snapshot-Konflikt bei gleicher Version')
+        self.dav.read_state = read_state
+        def cycle(db, transport, clock):
+            transport.read_state()
+        with patch.object(lab.cloud, 'load_plan', return_value=(None, self.original, self.phone, self.source)), \
+             patch.object(lab, 'client_for', return_value=type('Client', (), dict(dav=self.dav))()), \
+             patch.object(lab.service, 'preflight'), \
+             patch.object(lab.processor, 'run_once', side_effect=cycle) as run_once:
+            with self.assertRaises(SyncError): lab.run(self.directory, False, 1, diagnostic)
+        run_once.assert_called_once()
+        self.assertEqual(diagnostic.failure['stage'], 'read_state')
+        self.assertEqual(diagnostic.failure['reason'], 'snapshot-same-version-conflict')
+        self.assertEqual(diagnostic.failure['last_http']['resource'], 'snapshot')
+        self.assertEqual(diagnostic.failure['last_http']['status'], 200)
+
+    def test_run_retries_real_http_and_counts_each_attempt_separately(self):
+        self.prepare()
+        plan = json.loads((self.directory / 'run.json').read_text())
+        self.dav.files[('benchmark-control.json',)] = lab.canonical(dict(
+            schema=1, lab=plan['lab'], run='c'*32, poll_ms=1000, action='report', heartbeat=0))
+        original = self.dav._req
+        blocked = [True]
+        def request(method, parts, *args, **kwargs):
+            if method == 'GET' and parts == ('state', 'current.json') and blocked[0]:
+                blocked[0] = False
+                return 423, b'', {}
+            return original(method, parts, *args, **kwargs)
+        self.dav._req = request
+        self.dav.read_state = lambda: json.loads(self.dav._req('GET', ('state', 'current.json'))[1])
+        def cycle(db, transport, clock):
+            transport.read_state()
+            return dict(state_version=engine.state(db)['state_version'], applied=0, rejected=0, gaps=0, duplicate=0)
+        def wait(seconds):
+            if seconds > 2:
+                lab.service.STOP.set()
+                return True
+            return False
+        output = io.StringIO()
+        try:
+            with patch.object(lab.cloud, 'load_plan', return_value=(None, self.original, self.phone, self.source)), \
+                 patch.object(lab, 'client_for', return_value=type('Client', (), dict(dav=self.dav))()), \
+                 patch.object(lab.service, 'preflight'), \
+                 patch.object(lab.processor, 'run_once', side_effect=cycle), \
+                 patch.object(lab.service.STOP, 'wait', side_effect=wait), contextlib.redirect_stdout(output):
+                result = lab.run(self.directory, False, 1)
+            stats = json.loads(self.dav.files[('benchmark-stats.json',)])
+            self.assertEqual(stats['http_requests'], 2)
+            self.assertEqual(stats['lock_responses'], 1)
+            self.assertEqual(stats['retry_attempts_started'], 1)
+            self.assertEqual(stats['scheduled_retry_wait_ms'], 500)
+            self.assertEqual(stats['locks_cleared'], 1)
+            self.assertEqual(result['test'], 'beta-speed-lab-stopped')
+            events = [json.loads(line) for line in output.getvalue().splitlines()]
+            self.assertTrue(any(e.get('kind') == 'lock_retry_finished' for e in events))
+        finally:
+            lab.service.STOP.clear()
 
 
 if __name__ == '__main__': unittest.main()

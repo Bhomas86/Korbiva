@@ -29,6 +29,61 @@ Der neue Serverhelfer nutzt nur die vorhandene Workeridentität, erstellt einen 
 
 Der Testworker wartet **nach** jedem vollständigen Zyklus 3000, 1000 oder 500 ms; HTTP-/Verarbeitungszeit kommt hinzu. Das bedeutet nicht garantiert zwei Zyklen/Sekunde. Bei ausbleibendem wachsendem App-Heartbeat fällt er nach 90 Sekunden auf 3000 ms zurück. Die App sendet alle 30 Sekunden ein Lebenszeichen; Abbruch/Verlassen startet keine weiteren Anfragen, laufende HTTP-Anfragen können noch enden. Der Prozess ist auf 30 Minuten voreingestellt (höchstens 120), beendet sich danach und besitzt keinen Boot-Autostart. Stopp im Terminal mit Strg+C. Die bestehende Arbeitskopie darf während eines laufenden Testworkers nicht aktualisiert werden.
 
+### Fehlerdiagnose des Laborworkers
+
+Nach zwei vom Betreiber gemeldeten 1000-ms-Abbrüchen mit `SyncError` ergänzt der Laborstarter seine letzte Fehlerzeile um `diagnostics`. Die genaue Ursache der bisherigen Abbrüche ist damit noch nicht nachgewiesen. Die Diagnose enthält:
+
+- `stage`: betroffener Schritt, etwa `read_state`, `publish_receipt` oder `delete_processed`.
+- `reason`: fester bereinigter Fehlercode, etwa `dav-locked`, `snapshot-same-version-conflict` oder `receipt-content-conflict`. Unbekannte Validierungsfehler bleiben `sync-validation-failed`.
+- `last_http`: Methode, feste Ressourcenrolle, HTTP-Status und Dauer der letzten Anfrage im Schritt; bei fehlender Anfrage `null`. Ein erfolgreicher HTTP-Status beweist keine erfolgreiche Inhaltsprüfung. Ein unbekannter Status bleibt `null`.
+- `last_completed_cycle_version`: Version des letzten vollständig erfolgreichen Zyklus dieses Prozesses; vor dem ersten erfolgreichen Zyklus `null`. Das ist keine Aussage darüber, ob der fehlgeschlagene Zyklus bereits SQLite-Änderungen committed hat.
+
+Beispiel einer möglichen Receipt-Sperre (synthetisch, kein Live-Nachweis):
+
+```json
+{"stage":"publish_receipt","reason":"dav-locked","last_http":{"method":"GET","resource":"receipts","status":423,"elapsed_ms":210},"last_completed_cycle_version":286}
+```
+
+Ausgegeben werden keine URLs, Geräte-/Auftrags-IDs, Dateipfade, Header, Antworttexte oder Auftragsinhalte. Bei einem endgültigen Fehler beendet sich der Starter weiterhin mit Exitcode 2. Die gebundenen Workerquellen und die Android-App bleiben unverändert. Für den nächsten Serverlauf müssen der aktualisierte Laborstarter und seine Diagnose-/Retrymodule gemeinsam verfügbar sein. Keine neue APK nötig. Nach einem Fehler die vollständige letzte JSON-Zeile sichern; offene Aufträge erhalten und nicht neu nummerieren.
+
+Lokale Prüfung am 17.11.2026: 314 Werkzeugtests (acht optionale Auslassungen) und 126 Worker-Tests erfolgreich. Acht neue Fälle prüfen unter anderem Receipt-/Steuerdateisperren, Snapshot-Inhaltsabweichung trotz HTTP 200, bereinigte Ausnahmeverkettung, den tatsächlichen Laborlauf bis zum Fehler und die JSON-Ausgabe mit Exitcode 2. Keine Datei der bestehenden Worker-Aktivierungsbindung geändert. Noch kein neuer Serverlauf; die Ursachen der beiden gemeldeten Abbrüche bleiben offen.
+
+### Bestätigter Workerfehler und begrenzte Wiederholung
+
+Der anschließende Betreiberlauf mit Diagnosecode `cde85b0` belegt einen Workerabbruch bei `read_operation`: GET der Inbox lieferte HTTP 423 nach dem letzten vollständigen Zyklus mit Version 288. Dies belegt die Ursache dieses Abbruchs, nicht rückwirkend die Ursache der beiden früheren generischen Fehler. Der Nutzer hat den zugehörigen App-Lauf bewusst abgebrochen, weil kein Fortschritt erkennbar war; `app_or_profile_inactive` ist hier diese Bedienhandlung.
+
+`tools/beta_speed_retry.py` wiederholt ausschließlich ausdrücklich mit HTTP 423 beantwortete GET-/PROPFIND-/PUT-/DELETE-Anfragen im Laborlauf. Höchstens vier Versuche mit 500/1000/2000 ms Pause, insgesamt höchstens 3500 ms geplante Pause pro Anfrage; HTTP-Zeit kommt hinzu. Pfad, Bytes und bedingte Header bleiben identisch. Andere HTTP-Status, Netzwerkfehler und inhaltliche Konflikte behalten ihr bisheriges Verhalten. Ganze Verarbeitungszyklen oder bereits committete Mutationen werden nicht blind wiederholt. Nach dem vierten Versuch geht HTTP 423 an den bisherigen Aufrufer zurück: Lesen und Publizieren brechen ab; nicht bestätigtes bedingtes Löschen lässt den Auftrag für Replay stehen. Keine neue Auftrags-ID. Signal und Prozesslaufzeitgrenze unterbrechen Retrypausen vor der nächsten Anfrage. Die Grenze bleibt 120 Minuten, `--minutes 240` ist ungültig.
+
+Terminalereignisse `beta-speed-lab-transport` zeigen Wartebeginn/-ende, gestartete Wiederholungen, aufgehobene Sperren und ausgeschöpfte Versuche mit festen Ressourcenrollen. `lock_retry_finished` bedeutet nur, dass die letzte Antwort kein 423 mehr war; nachfolgende HTTP-/Inhaltsprüfungen können trotzdem scheitern. Serverstatistiken ergänzen `lock_responses`, `retry_attempts_started`, `scheduled_retry_wait_ms`, `actual_retry_wait_ms` und `locks_cleared`. `http_requests` zählt jeden tatsächlichen Versuch, `http_ms` nur die HTTP-Aufrufe; Wartezeiten werden separat gezählt. Die bestehende APK übernimmt die neuen Zusatzfelder nicht automatisch in ihren kopierten Bericht; die Terminalausgabe liefert die Worker-Retrydetails.
+
+Für die bereits vorhandene Diagnose-Arbeitskopie, nachdem der Laborworker beendet ist:
+
+```bash
+cd ~/Korbiva-worker-diagnose &&
+git fetch origin feature/beta-lab-audit &&
+git switch --detach FETCH_HEAD &&
+sudo -v &&
+python3 tools/beta_speed_lab.py run --enable-writes --use-sudo --minutes 120
+```
+
+Kein erneutes `git worktree add` für denselben vorhandenen Ordner. Danach in der App mit 8 Artikeln, einer Wiederholung und 1000 ms testen; App/Messbereich offen lassen. Offene Laboraufträge werden vor neuen Aufträgen geklärt.
+
+**Für die nächste ohnehin erforderliche APK-Anpassung vorgemerkt:** aktuellen Schritt um dessen Zeitstempel und Fortschritt „x/y Schritte erledigt“ ergänzen, damit Wartephasen erkennbar sind. Dafür jetzt ausdrücklich keine neue APK und keine Androidänderung.
+
+Lokale Folgeprüfung am 17.11.2026: 324 Werkzeugtests (acht optionale Auslassungen) und 126 Worker-Tests erfolgreich. Zehn zusätzliche Fälle prüfen identische GET-/PROPFIND-/PUT-/DELETE-Wiederholungen, das Vier-Versuche-Limit, Signal-/Zeitlimitunterbrechung, unverändertes Verhalten anderer Fehler, tatsächliche Retryzählung im Laborlauf sowie SQLite-Replay nach ausgeschöpfter Receipt-Sperre ohne doppelte Mutation. Die gesondert erweiterte Prüfung temporärer Inbox-/bedingter DELETE-Sperren ist ebenfalls grün. Keine Datei der bestehenden Worker-Aktivierungsbindung geändert. Die Korrektur ist lokal geprüft; ein echter Servernachtest steht aus.
+
+### Langlauf: bestätigte Snapshotgrenze und Wiederaufnahme
+
+Der Betreiber hat nach der Retrykorrektur abgeschlossene Einzelläufe mit 1000 und 500 ms gemeldet. Im anschließenden 1000-ms-Lauf mit drei Wiederholungen sind acht der neun Profile abgeschlossen; Batch/Wiederholung 3 wartet mit acht hochgeladenen unbestätigten Aufträgen. Workerdiagnose: `publish_state`, keine DAV-Anfrage im fehlgeschlagenen Schritt. Die lesende Größenmessung bestätigt **1.052.685 Bytes** bei bisher **1.048.576 Bytes** Workergrenze, also 4109 Bytes darüber. Dies erklärt diesen Abbruch; ein fehlendes Receipt ist kein Beleg dafür, dass die Mutation noch nicht in SQLite committed wurde.
+
+Der Laborlauf installiert nach Prüfung der isolierten Planbindung `tools/beta_speed_snapshot.py` auf genau seinem DAV-Adapter. Veröffentlichung und GET/Rückleseverifikation von `state/current.json` sind damit auf **4.194.304 Bytes** begrenzt. Das entspricht der bereits vorhandenen Bytebegrenzung von `NextcloudClient` und `StrictJson` in Beta9; weitere Parser-/Schema-Prüfungen bleiben aktiv. Andere Ressourcen und die ursprünglichen gebundenen Workerquellen behalten ihre Limits. Auch der ausschließlich lesende Laborprüfer verwendet für genau diesen Snapshot die angepasste Grenze. Keine globale Änderung von `worker.webdav.MAX_GET`, keine APK und keine Migration/Bereinigung.
+
+Die Terminalzeile `beta-speed-lab-snapshot` enthält nur `snapshot_bytes`, `snapshot_limit_bytes` und `within_limit`. Bei Überschreitung der neuen Grenze erfolgt vor dem PUT ein `snapshot-size-limit` mit beiden Bytezahlen statt eines generischen Fehlers. Publikation bleibt bytegenau rückgelesen; HTTP423-Retry und ETag-Verhalten bleiben erhalten. Die zusätzliche Grenze behebt den aktuellen Laborabbruch, begrenzt aber nicht das fortgesetzte Wachstum des künstlichen Bestands und verspricht keinen Geschwindigkeitsgewinn. Keine automatische Löschung oder Neunummerierung offener Aufträge.
+
+Aktualisierung/Start weiterhin mit dem oben angegebenen Befehl für die vorhandene Diagnose-Arbeitskopie und `--minutes 120`. Beim nächsten App-Messstart werden zunächst die bestehenden Aufträge mit unveränderten IDs und Sequenzen geklärt. Der bestehende Ansatz WebDAV/Worker/SQLite bleibt auf ausdrücklichen Nutzerwunsch erhalten; AppAPI wird nicht umgesetzt.
+
+Lokaler Nachweis: 332 Werkzeugtests (acht optionale Auslassungen) und 126 Worker-Tests erfolgreich; acht zusätzliche Snapshotfälle einschließlich echter SQLite-Wiederaufnahme von acht bereits committeten Aufträgen nach der alten 1-MiB-Grenze. Exakte neue Obergrenze, Überschreitung vor HTTP, begrenztes Lesen, bytegenaue Rückleseprüfung, ETag/423-Zusammenspiel und lesender Audit geprüft. Nach abschließender Begrenzung explizit größer angeforderter Snapshotantworten sind alle acht Snapshotfälle erneut grün. Die bestehenden Worker-Aktivierungsdateien sind unverändert; der Servernachtest dieser Korrektur ist noch offen.
+
 Offene Laboraufträge bleiben beim Abbruch unverändert in Room und werden vor neuen Aufträgen regulär geklärt. Bei verlorenen lokalen Zählern wird gestoppt; keine Sequenzen zurücksetzen oder IDs ersetzen. Neuinstallation/App-Datenlöschen kann ein neues Labor erfordern. Laborordner, DB und Receipts werden nicht automatisch gelöscht.
 
 ## Betreiberablauf nach geprüftem Merge und Beta 8-Release

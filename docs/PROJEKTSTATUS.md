@@ -2,6 +2,40 @@
 
 ## Verbindliche Fortsetzung
 
+**Paketabschluss am 17.11.2026, vorrangig vor dem historischen Verlauf unten:** Der Nutzer hat den Merge von [PR #30](https://github.com/Bhomas86/Korbiva/pull/30) ausdrücklich freigegeben. Das Labor-Codepaket ist abgeschlossen. Der reale Nachtest der Snapshot-Größenkorrektur wird auf die nächsten Testläufe verschoben und ist damit kein Abschluss-/Mergeblocker; er bleibt ausdrücklich unbestätigt. Die folgende Übersicht unterscheidet Codeintegration und echte Geräte-/Betriebsabnahme.
+
+| Paket/Bereich | Erledigter Umfang | Verbleibender Umfang |
+| --- | --- | --- |
+| AP10, lesende Verbindungsvorschau | Abgeschlossen; T15 A–H auf beiden Handys bestätigt, PR #11 | Kein neuer AP10-Prüfauftrag |
+| AP11, native Schreibintegration | Kern über PR #18 integriert; Room-Outbox, Receipts/Snapshot, Einkaufen; spätere Wisch-/Lernfunktionen integriert und automatisiert geprüft | Echte Folgeabnahme im AP12-Umfang erhalten; keine vollständige Geräteabnahme aus Codeintegration ableiten |
+| AP12-Basis und Korrekturen | PR #19 und Folgepakete integriert; dauerhafte Signierung/Updates eingerichtet, vorhandene S10-Teilnachweise erhalten | Fehlende/betroffene Geräte-, Rechte-, Update-/Recovery- und Betriebsnachweise; S25 weiterhin zurückgestellt |
+| Beta7-Zeitformat | Veröffentlicht; Installation und Behebung des Zeitformatfehlers vom Nutzer bestätigt | Kein erneuter pauschaler Zeitformat-Test |
+| Beta8/9-Tempomesslabor, PR #28–30 | Echte Messläufe und Beta9/Android12 durch Betreiberberichte belegt; Workerdiagnose, begrenzter HTTP423-Retry und 4-MiB-Grenze nur im Labor lokal geprüft; Codepaket abgeschlossen, Merge #30 freigegeben | Auf nächsten Testlauf verschoben: Snapshot über 1 MiB mit Code `1956a2f` veröffentlichen und acht zuletzt offene Aufträge bestätigen; nicht als bestanden führen |
+| Stammdaten/Monatsarchive/Lernaktualisierung | Konzept im Gespräch besprochen | Eigenes Folgepaket, noch keine Implementierung oder neue APK |
+| Metrische Einheitenvorbelegungen | Bereits als AP-11-S01 vorgemerkt; Rechenbasis vorhanden | Weiterhin später separat planen, nicht stillschweigend als erledigt führen |
+| Optionale Geschäftslogos und weitere Betriebsabnahme | Bestehende Vorgaben/Nachweise erhalten | Weiterhin offen; kein Autostart, Produktionswechsel oder Bereinigung durch Paketmerge |
+
+### Nachweis und verschobene Nachtests des Laborpakets
+
+- Geprüfter Code `1956a2f`: **332 Werkzeugtests** (acht optionale Auslassungen), **126 Worker-Tests** erfolgreich; acht Snapshotfälle nach abschließender Limitpräzisierung erneut grün. Keine Änderung an den gebundenen Worker-Aktivierungsquellen und keine neue APK im PR #30. Lokale Prüfungen sind keine zusätzlichen GitHub-Runner-/Handynachweise.
+- Einzelläufe mit 3000, 1000 und 500 ms sind vom Betreiber zurückgemeldet. Die Läufe endeten mit leeren Warteschlangen; spekulatives gleichzeitiges Abhaken erzeugte erwartungsgemäß sieben Versionskonflikte. Das belegt keine vollständige Erfüllung aller spekulativen Kaufabsichten und keinen Zweibenutzer-ACL-Nachweis.
+- Der lange 1000-ms-Lauf mit drei Wiederholungen schloss acht von neun Profilen ab. Der Snapshot war lesend gemessen 1.052.685 Bytes groß und überschritt die damaligen 1.048.576 Bytes; acht Aufträge blieben in der App ohne Receipt. Die 4-MiB-Korrektur erhält SQLite-Journal, IDs und Sequenzen. Erfolgreiche reale Wiederaufnahme ist noch nicht zurückgemeldet.
+- **Nutzerentscheidung:** diesen Größen-/Wiederaufnahme-Nachtest in die nächsten Testläufe übernehmen; PR #30 jetzt zusammenführen. Der unvollständige Dreifachlauf wird nicht in einen vollständigen Leistungsnachweis umgedeutet. Batch/1000 ms bleibt eine vorläufige Messpräferenz, keine bereits umgestellte normale App-Synchronisierung.
+
+### Besprochenes Folgepaket, noch nicht begonnen
+
+Aktuellen Zustand mit aktiven Listen/Sitzungen und den letzten drei Abschlüssen, Stammdaten für Produkte/Geschäfte/Einheiten sowie **eine Einkaufsarchivdatei je Monat** trennen. Ein kleines Archivverzeichnis mit Versionskennungen/ETags soll unveränderte Downloads vermeiden; Katalog und Archive lokal cachen. Alter einer Datei allein genügt nicht, maßgeblich ist die Änderung gegenüber dem zuletzt bekannten Stand. Lernaktualisierung frühestens nach sieben Tagen und bei neuer relevanter Historie prüfen; Laden/Berechnen während geöffneter App, keine Hintergrundarbeit nach Schließen. Bestehende persönliche/gemeinsame Lernregeln, exakte Mengen, Einheitensnapshots, Undo und Restore derselben Sitzung müssen erhalten bleiben. Die bestehende Drei-Abschlüsse-Regel begrenzt Restore und ist noch keine implementierte Auslagerung.
+
+Bei der hierfür erforderlichen nächsten APK den Messbereich um **Schrittzeitstempel und x/y-Fortschritt** ergänzen. Vor Implementierung gemeinsamen Worker-/Android-Vertrag, verifizierte Veröffentlichung mit konsistenten Verweisen, Lerncache und Abnahme konkretisieren. WebDAV/zentraler SQLite-Single-Writer bleibt erhalten; AppAPI wird auf Nutzerentscheidung nicht eingeführt. Keine der besprochenen Auslagerungen ist bereits implementiert oder auf dem Server ausgeführt.
+
+### Gefundene Planungsquellen
+
+AGENTS und README verweisen auf diese Datei als verbindliche Fortsetzung. Der [nummerierte Updateplan](AP11-NAECHSTES-UPDATE.md) enthält AP-11-U01–U06, AP-12-U07 und die spätere Einheitenaufgabe; sein älterer Status wird durch diese Übersicht ergänzt. Der [Gesamttestplan](tests/TESTPLAN.md), die [AP12-Abnahme](AP12-ABNAHME.md) und der [Gerätedurchlauf](AP12-GERAETEDURCHLAUF.md) enthalten die detaillierten offenen Nachweise. Bei der GitHub-Prüfung wurden alle 28 verfügbaren Branchspitzen und Dateibäume sowie die verschiedenen AGENTS-/README-Stände und Testplanversionen verglichen. Ältere Branches sind historische Arbeitsstände und für sich kein Beleg für ein zusätzlich offenes Paket.
+
+## Historischer Verlauf und frühere Nachweisstände
+
+Die folgenden datierten Abschnitte bleiben als Historie erhalten. Formulierungen wie „noch keine Beta9-APK“ beschreiben ihren damaligen Stand; die oben dokumentierten neueren Nutzerberichte haben Vorrang. Kein alter offener Einrichtungsschritt wird allein aufgrund seiner Wiederholung in einem historischen Dokument erneut beauftragt.
+
 **Fortsetzung 17.11.:** Reale Betreiberbefunde und die ergänzte interne Wiederaufnahmeprüfung stehen im [Folgebericht](tests/AP12-EINKAUF-BESTAETIGUNG-2026-11-17.md). Der S10-Formatfehler ist trotz gestartetem Worker weiterhin offen. Das Folgepaket erhält die Fehlermeldungsursache und ergänzt zwei zusammenhängende Durchläufe nach ungültiger Bestätigungsantwort bis Abschluss/Restore. Lokal 111 JVM-Tests und Lint erfolgreich; [Runner 43985931742](https://github.com/Bhomas86/Korbiva/actions/runs/43985931742) für `1641632` bestätigt 183 Tests einschließlich der neuen Native-Room-Fälle und bestehender Compose-Bedienung, Lint und Keine-APK-Prüfung. Nachträgliche separate Helferkorrektur: kurz leere Linux-Befehlszeile beim Start nicht mehr als Prozessidentität binden; lokal zwölf Prozess-/283 Werkzeugtests grün, Werkzeug-Runnernachlauf nicht gestartet (CLI-API `Forbidden`), erster Werkzeuglauf bleibt fehlgeschlagen dokumentiert. Einzelheiten im [strukturierten Folgebericht](test-results/ap12-shopping-confirmation-followup-2026-11-17.json). Keine neue APK. Die folgenden 179 Runner-Tests gehören weiterhin zum vorherigen Code `0b91a32`.
 
 Der Nutzer verlangt vor einer weiteren APK die **interne Gesamtprüfung des Einkaufsablaufs**. Nach bestätigtem lokalem Undo hängt ein Kauf nach Ablauf der Frist wieder. Die aktuelle lesende Prozessausgabe enthält nur den getrennten alten Dienst, keinen S10-Worker. Der Grund des wiederholten Workerendes ist nicht nachgewiesen. [PR #25](https://github.com/Bhomas86/Korbiva/pull/25) enthält die geprüfte Gesamtprüfung, drei zusätzliche App-Korrekturen und einen kontrollierten Sitzungshalter mit privatem Log. **Beta 6 / Code 1006 ist nur vorbereitet; keine neue APK und kein Release.**

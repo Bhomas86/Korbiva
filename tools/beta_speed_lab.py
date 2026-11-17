@@ -23,6 +23,9 @@ sys.path.insert(0, str(REPO))
 from tools import ap12_single_device_cloud as cloud
 from tools import model_lab_service_credential as credential
 from tools.nextcloud_worker_inbox_probe import Ledger
+from tools.beta_speed_diagnostics import Diagnostics, DiagnosticTransport
+from tools.beta_speed_retry import LockRetry, RetryInterrupted
+from tools import beta_speed_snapshot
 from worker import domain, engine, processor, service
 
 DEFAULT = '~/.local/state/korbiva/beta-speed-lab'
@@ -191,6 +194,12 @@ def validate_control(value, lab):
     return value
 
 
+def read_control(dav):
+    code, raw, _ = dav._req('GET', ('benchmark-control.json',), max_response=8192)
+    require(code in (200, 404), 'control-not-readable')
+    return code, raw
+
+
 class PollControl:
     """Only a growing app heartbeat grants a temporary faster cycle pause."""
     def __init__(self):
@@ -213,44 +222,64 @@ class PollControl:
         return self.value['poll_ms'] if self.value and self.value['action'] == 'run' and now < self.expires else 3000
 
 
-def run(directory, use_sudo, minutes):
+def run(directory, use_sudo, minutes, diagnostics=None):
+    diagnostics = diagnostics if diagnostics is not None else Diagnostics()
     directory = Path(directory).expanduser().absolute()
     require(1 <= minutes <= 120, 'invalid-runtime-limit')
+    overall = time.monotonic() + minutes * 60
     with Ledger(directory) as ledger:
         plan = ledger.load()
         require(plan is not None and plan['phase'] == 'ready', 'prepare-lab-first')
         _, original, _, source_cfg = cloud.load_plan(plan['source'])
         validate_plan(plan, directory, source_cfg)
         dav = client_for(plan, original, use_sudo).dav
-        require(checked_get(dav, ('benchmark-owner.json',)) == dict(schema=1, lab=plan['lab']), 'lab-owner-changed')
+        beta_speed_snapshot.install(dav, lambda event: print(json.dumps(
+            dict(test='beta-speed-lab-snapshot', **event)), flush=True))
+        request = dav._req
+        counters = dict(http_requests=0, http_ms=0.0, cycles=0, applied=0, rejected=0, gaps=0, duplicate=0,
+                        lock_responses=0, retry_attempts_started=0, scheduled_retry_wait_ms=0,
+                        actual_retry_wait_ms=0, locks_cleared=0)
+        def counted(*args, **kwargs):
+            before = time.monotonic()
+            try:
+                response = request(*args, **kwargs)
+                if response[0] == 423:
+                    counters['lock_responses'] += 1
+                return response
+            finally:
+                counters['http_requests'] += 1
+                counters['http_ms'] += (time.monotonic() - before) * 1000
+        def retry_event(event):
+            if event['kind'] == 'lock_retry_wait':
+                counters['scheduled_retry_wait_ms'] += event['scheduled_wait_ms']
+            elif event['kind'] == 'lock_retry_started':
+                counters['retry_attempts_started'] += 1
+            elif event['kind'] == 'lock_retry_wait_finished':
+                counters['actual_retry_wait_ms'] += event['actual_wait_ms']
+            elif event['kind'] == 'lock_retry_finished' and event['lock_cleared']:
+                counters['locks_cleared'] += 1
+            print(json.dumps(dict(test='beta-speed-lab-transport', **event)), flush=True)
         service.STOP.clear()
+        dav._req = LockRetry(lambda *args, **kwargs: diagnostics.request(counted, *args, **kwargs),
+                             service.STOP, overall, retry_event)
+        owner = diagnostics.call('owner_check', checked_get, dav, ('benchmark-owner.json',))
+        require(owner == dict(schema=1, lab=plan['lab']), 'lab-owner-changed')
         previous_signals = {sig: signal.signal(sig, service._stop) for sig in (signal.SIGINT, signal.SIGTERM)}
         try:
             with service.WriterLock(directory / 'benchmark.sqlite3'), contextlib.closing(engine.sqlite_db(directory / 'benchmark.sqlite3')) as db:
                 require(domain.objects(db, 'metadata')[0].get('benchmark_lab') == plan['lab'], 'unowned-database')
-                service.preflight(dav, plan['devices'])
-                allowed = service.AllowedTransport(dav, plan['devices'])
-                original_request = dav._req
-                counters = dict(http_requests=0, http_ms=0.0, cycles=0, applied=0, rejected=0, gaps=0, duplicate=0)
-                def counted(*args, **kwargs):
-                    before = time.monotonic()
-                    try:
-                        return original_request(*args, **kwargs)
-                    finally:
-                        counters['http_requests'] += 1
-                        counters['http_ms'] += (time.monotonic() - before) * 1000
-                dav._req = counted
+                diagnostics.call('preflight', service.preflight, dav, plan['devices'])
+                allowed = DiagnosticTransport(service.AllowedTransport(dav, plan['devices']), diagnostics)
+                counters = {key: 0 for key in counters}
                 controls = PollControl()
-                cpu = time.process_time(); started = time.monotonic(); overall = started + minutes * 60
+                cpu = time.process_time(); started = time.monotonic()
                 reported = set()
                 while not service.STOP.is_set() and time.monotonic() < overall:
-                    code, raw, _ = dav._req('GET', ('benchmark-control.json',), max_response=8192)
+                    code, raw = diagnostics.call('control_read', read_control, dav)
                     if code == 200:
-                        control = validate_control(json.loads(raw), plan['lab'])
+                        control = diagnostics.call('control_validate', lambda: validate_control(json.loads(raw), plan['lab']))
                         if controls.update(control, time.monotonic()):
                             counters = {key: 0 for key in counters}; cpu = time.process_time(); started = time.monotonic()
-                    elif code != 404:
-                        raise LabError('control-not-readable')
                     else:
                         control = None
                     poll = controls.poll(time.monotonic())
@@ -260,14 +289,15 @@ def run(directory, use_sudo, minutes):
                         marker.update(benchmark_run_id=controls.run or '', benchmark_poll_ms=poll)
                         domain.put(db, 'metadata', marker)
                         db.execute('UPDATE metadata SET state_version=state_version+1 WHERE singleton=1'); db.commit()
-                    result = processor.run_once(db, allowed, lambda: datetime.datetime.now(datetime.timezone.utc))
+                    result = diagnostics.call('process_cycle', processor.run_once, db, allowed, lambda: datetime.datetime.now(datetime.timezone.utc))
+                    diagnostics.last_completed_version = result['state_version']
                     counters['cycles'] += 1
                     for key in ('applied', 'rejected', 'gaps', 'duplicate'):
                         counters[key] += result[key]
                     if control and control['action'] == 'report' and controls.run not in reported:
                         stats = dict(schema=1, run=controls.run, poll_ms=control['poll_ms'], cpu_ms=(time.process_time()-cpu)*1000,
                                      elapsed_ms=(time.monotonic()-started)*1000, **counters)
-                        put_json(dav, ('benchmark-stats.json',), stats)
+                        diagnostics.call('stats_publish', put_json, dav, ('benchmark-stats.json',), stats)
                         reported.add(controls.run)
                     poll = controls.poll(time.monotonic())
                     print(json.dumps(dict(test='beta-speed-lab-cycle', version=result['state_version'], poll_ms=poll,
@@ -288,13 +318,21 @@ def main():
     p.add_argument('--enable-writes', action='store_true')
     p.add_argument('--minutes', type=int, default=30)
     args = p.parse_args()
+    diagnostics = Diagnostics()
     try:
         require(args.enable_writes, 'explicit-enable-writes-required')
-        result = prepare(args.directory, args.source_plan, args.use_sudo) if args.action == 'prepare' else run(args.directory, args.use_sudo, args.minutes)
+        result = prepare(args.directory, args.source_plan, args.use_sudo) if args.action == 'prepare' else run(args.directory, args.use_sudo, args.minutes, diagnostics=diagnostics)
         print(json.dumps(result, indent=2)); return 0
+    except RetryInterrupted:
+        print(json.dumps(dict(test='beta-speed-lab-stopped', reason='signal_or_runtime_limit',
+                              old_service_changed=False, cloud_changes_possible=args.enable_writes)), flush=True)
+        return 0
     except Exception as e:
         # Never print server bodies, URLs, credentials or private plan content.
-        print(json.dumps(dict(test='beta-speed-lab', passed=False, error_class=type(e).__name__, error_code=str(e) if type(e) is LabError else 'lab-operation-failed', cloud_changes_possible=args.enable_writes)))
+        report = dict(test='beta-speed-lab', passed=False, error_class=type(e).__name__, error_code=str(e) if type(e) is LabError else 'lab-operation-failed', cloud_changes_possible=args.enable_writes)
+        if diagnostics.failure is not None:
+            report['diagnostics'] = diagnostics.failure
+        print(json.dumps(report), flush=True)
         return 2
 
 

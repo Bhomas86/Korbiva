@@ -2,7 +2,7 @@
 
 **Korbiva** ist eine native Android-Einkaufslisten-App in Entwicklung mit gemeinsam genutzten Daten auf einer selbst gehosteten Nextcloud.
 
-> **Aktuell 17.11.2026:** Beta 8 wird laut Nutzer auf dem S10 eingesetzt. Die Laborprüfung bestätigt native Rechte und passenden Serverstand; wiederholte Messabbrüche fallen mit HTTP 423 bei Bestätigungs-/Snapshotabrufen zusammen. [Beta 9](docs/releases/AP12-BETA9.md) wird mit begrenzter Wiederholung, erhaltenen Aufträgen und kopierbarer Sperr-/Abbruchauswertung vorbereitet. Noch keine Beta-9-APK oder Geräteabnahme. [Verbindlicher Projektstatus](docs/PROJEKTSTATUS.md).
+> **Aktuell 17.11.2026:** Beta9 ist durch echte Handy-Messberichte belegt. Das [Labor-Codepaket PR #30](https://github.com/Bhomas86/Korbiva/pull/30) mit Workerdiagnose, begrenztem Sperr-Retry und angepasster Snapshotgrenze ist abgeschlossen; der Nutzer hat den Merge freigegeben. Der reale Größen-/Wiederaufnahme-Nachtest folgt auf ausdrücklichen Wunsch erst in den nächsten Testläufen. Aktuelle abgeschlossene und offene Aufgaben: [verbindliche Paketübersicht](docs/PROJEKTSTATUS.md). Die gesamte AP12-Geräte-/Betriebsabnahme bleibt offen.
 
 > **AP10 abgeschlossen:** Die getrennte lesende Verbindungsvorschau wurde als [t15-beta-5](https://github.com/Bhomas86/Korbiva/releases/tag/t15-beta-5) veröffentlicht; T15 A–H sind auf beiden Handys bestätigt. Dieser historische Nachweis ersetzt keine Schreib-/Recovery-Abnahme der neuen App. [Abschluss und Grenzen](docs/ABSCHLUSS-AP10.md).
 
@@ -44,6 +44,7 @@ Die [sieben verlinkten HTML-Vorschauseiten](docs/ui-references/demo/README.md) z
 7. [AP-10-Abschluss und Übergabe an AP-11](docs/ABSCHLUSS-AP10.md)
 8. [Dauerhafte App-Updates und Übergang aus der Test-App](docs/APP-UPDATES.md)
 9. [Nächstes Update: nummerierter Aufwand, Modell und offene Fragen](docs/AP11-NAECHSTES-UPDATE.md)
+10. [Aktuelle Übersicht: abgeschlossene Pakete, offene Abnahmen und Folgearbeiten](docs/PROJEKTSTATUS.md)
 
 ## Technische Richtung (verbindlich ab 13.11.2026)
 
@@ -56,7 +57,7 @@ Die [sieben verlinkten HTML-Vorschauseiten](docs/ui-references/demo/README.md) z
 
 ## Nächster Schritt
 
-**Dauerhaft signierte Beta prüfen und AP12 auf beiden Handys abnehmen.** Den manuellen Releaseworkflow auf main nutzen, APK-Signatur/Version/Quellcommit prüfen und anschließend die [sechs Geräteblöcke A–F](docs/AP12-GERAETEDURCHLAUF.md) durchführen. Für die permanente App neue Gerätebindungen im bestehenden Bestand kontrolliert einrichten; ungeklärte alte Outbox vorher klären. Betriebs-/Produktivfreigaben bleiben separat. Details: [Projektstatus](docs/PROJEKTSTATUS.md).
+**Das Laborpaket abschließen und die nächste Änderung getrennt planen.** Größen-/Wiederaufnahmeprüfung mit dem aktuellen Laborworker bei den nächsten Testläufen nachholen. Die besprochene Trennung von aktuellem Zustand, Stammdaten und monatlichen Archiven samt ETag-Cache und wöchentlicher Lernprüfung ist noch nicht implementiert. Zeitstempel und x/y-Fortschritt gehören in die dafür erforderliche nächste APK. Die bestehenden [AP12-Geräteblöcke A–F](docs/AP12-GERAETEDURCHLAUF.md) behalten ihre Teilnachweise; S25 bleibt zurückgestellt. Details und Abschlussgrenzen: [Projektstatus](docs/PROJEKTSTATUS.md).
 
 ## Lizenz
 Noch nicht festgelegt.
@@ -65,4 +66,4 @@ Aktuelles Paket: [Beta-Tempomesslabor](docs/BETA-TEMPO-LABOR.md), bisheriger Zei
 
 Lesende gebündelte Diagnose des separaten Beta-Labors: [Prüfcode und Ausführung](docs/BETA-LABOR-PRUEFUNG.md). Trennt native Rechte, Workerzugriff und noch offenen Handy-Nachweis.
 
-Aktuelles Folgepaket: [Beta9 – Dateisperren und auswertbare Labormessung](docs/releases/AP12-BETA9.md), zunächst interne Prüfung ohne APK.
+Historischer Beta9-Paketnachweis: [Dateisperren und auswertbare Labormessung](docs/releases/AP12-BETA9.md). Neuere Betreiberergebnisse und Folgeaufgaben stehen vorrangig im [Projektstatus](docs/PROJEKTSTATUS.md).
