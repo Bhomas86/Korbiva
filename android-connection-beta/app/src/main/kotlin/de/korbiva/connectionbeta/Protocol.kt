@@ -192,3 +192,6 @@ object Contract {
         return Snapshot(raw, j, version, dataset, digest)
     }
 }
+
+fun syncNamespace(secret: LoginSecret, uid: String, dataset: String): String = MessageDigest.getInstance("SHA-256")
+    .digest(listOf(secret.base, uid, secret.folder, dataset).joinToString("\u0000").toByteArray(Charsets.UTF_8)).joinToString("") { "%02x".format(it) }

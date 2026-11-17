@@ -66,6 +66,7 @@ class ConnectionModel internal constructor(application: Application, private val
     var busy by mutableStateOf(false); private set
     var waiting by mutableStateOf(false); private set
     var archiveMonths by mutableStateOf<List<String>>(emptyList()); private set
+    var archiveGeneration by mutableStateOf<String?>(null); private set
     var archiveSnapshot by mutableStateOf<Snapshot?>(null); private set
     var archiveMessage by mutableStateOf<String?>(null); private set
     var learned by mutableStateOf(LearningRanking(emptyList(), emptyList())); private set
@@ -86,7 +87,7 @@ class ConnectionModel internal constructor(application: Application, private val
         historyJob?.cancel()
         if (historyGeneration != generation) {
             learned = LearningRanking(emptyList(), emptyList())
-            historyIndex = null; archiveSnapshot = null
+            historyIndex = null; archiveSnapshot = null; archiveGeneration = null
         }
         historyGeneration = generation
         historyJob = scope.launch {
@@ -95,11 +96,12 @@ class ConnectionModel internal constructor(application: Application, private val
                 val index = HistoryRepository.index(raw, snapshot)
                 if (!foreground || historyGeneration != generation) return@launch
                 historyIndex = index
+                archiveGeneration = generation
                 archiveMonths = HistoryRepository.months(index).map { it.path.removePrefix("archive/").removeSuffix(".json") }
                 val key = WeeklyLearning.key(saved.secret, saved.account.uid, snapshot.dataset!!)
                 val cache = withContext(dependencies.io) { WeeklyLearning.read(dependencies.resources, key) }
                 learned = WeeklyLearning.usable(cache, index)
-                if (WeeklyLearning.due(cache, ref.digest, System.currentTimeMillis())) {
+                if (WeeklyLearning.due(cache, index.text("learning_generation"), System.currentTimeMillis())) {
                     val archives = mutableListOf<com.google.gson.JsonObject>()
                     var bytes = 0L
                     for (month in HistoryRepository.months(index)) {
@@ -116,7 +118,7 @@ class ConnectionModel internal constructor(application: Application, private val
                     withContext(dependencies.io) {
                         currentCoroutineContext().ensureActive()
                         if (!foreground || historyGeneration != generation) throw CancellationException()
-                        WeeklyLearning.save(dependencies.resources, key, LearningCache(System.currentTimeMillis(), ref.digest, snapshot.version, ranking))
+                        WeeklyLearning.save(dependencies.resources, key, LearningCache(System.currentTimeMillis(), index.text("learning_generation"), snapshot.version, ranking))
                     }
                     learned = ranking
                 }
@@ -360,7 +362,7 @@ class ConnectionModel internal constructor(application: Application, private val
         }
         session = null
         historyJob?.cancel(); archiveJob?.cancel(); historyGeneration = null; historyIndex = null
-        archiveSnapshot = null; archiveMonths = emptyList(); learned = LearningRanking(emptyList(), emptyList())
+        archiveSnapshot = null; archiveGeneration = null; archiveMonths = emptyList(); learned = LearningRanking(emptyList(), emptyList())
         message = "Lokal abgemeldet. Serverwiderruf noch nicht bestätigt; den Gerätetoken bei Bedarf in Nextcloud widerrufen."
         if (old != null) job = scope.launch {
             busy = true

@@ -6,7 +6,6 @@ import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 import com.google.gson.JsonObject
 import java.io.File
-import java.security.MessageDigest
 import java.time.Instant
 import java.util.UUID
 
@@ -318,5 +317,3 @@ class RoomSyncStore(private val db: SyncDatabase) : SyncStore {
 }
 
 fun Snapshot.ack(device: String): Long = json.getAsJsonObject("processed_sequences").let { if (it.has(device)) StrictJson.integer(it, device) else 0 }
-fun syncNamespace(secret: LoginSecret, uid: String, dataset: String): String = MessageDigest.getInstance("SHA-256")
-    .digest(listOf(secret.base, uid, secret.folder, dataset).joinToString("\u0000").toByteArray(Charsets.UTF_8)).joinToString("") { "%02x".format(it) }

@@ -36,8 +36,9 @@ class CatalogEditTest {
     }
     @Test fun pendingStartIsSpecificToItsStoreAndCriticalTripCommandsStillWait() {
         assertEquals(setOf("a"), pendingStartStores(listOf(obj("store.rename", "id" to "b"), obj("trip.start", "store_id" to "a"))))
-        for (type in listOf("store.create", "product.rename", "product.units.set", "entry.quantity.set", "trip.start")) assertTrue(allowedWithPending(obj(type)))
-        for (type in listOf("trip.finish", "trip.check_group", "trip.restore", "trip.undo_group")) assertFalse(allowedWithPending(obj(type)))
+        for (type in listOf("store.create", "product.rename", "product.units.set", "entry.quantity.set", "trip.start",
+            "trip.check_group", "trip.undo_group", "trip.buy_partial", "trip.return_partial")) assertTrue(allowedWithPending(obj(type)))
+        for (type in listOf("trip.finish", "trip.restore", "trip.end_empty")) assertFalse(allowedWithPending(obj(type)))
     }
     @Test fun oversizedWishIsRejectedBeforePersistence() {
         assertThrows(TestFailure::class.java) { mergeCatalogWish(edit().wish, obj("product.rename", "name" to "x".repeat(17000))) }

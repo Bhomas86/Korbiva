@@ -9,9 +9,10 @@ object HistoryRepository {
     fun index(raw: String, snapshot: Snapshot): JsonObject {
         val current = snapshot.partitionedCurrent ?: StrictJson.bad()
         val value = PartitionedSnapshots.resource(raw, PartitionedSnapshots.reference(current, "archive_index"), snapshot.dataset!!)
-        if (value.keySet() != setOf("schema_version", "dataset", "marker", "months", "invalidated_at_version") ||
+        if (value.keySet() != setOf("schema_version", "dataset", "marker", "months", "learning_generation", "invalidated_at_version") ||
             value.getAsJsonObject("marker") != snapshot.data.getAsJsonArray("history").firstOrNull { it.asJsonObject.nullText("record_type") == "dataset" }) StrictJson.bad()
         value.number("invalidated_at_version")
+        if (!value.text("learning_generation").matches(Regex("[0-9a-f]{64}"))) StrictJson.bad()
         val refs = value.get("months")?.takeIf { it.isJsonArray }?.asJsonArray ?: StrictJson.bad()
         val paths = refs.map { ResourceReference.parse(it.asJsonObject).path.also { p -> if (!p.startsWith("archive/") || p == "archive/index.json") StrictJson.bad() } }
         if (paths.distinct().size != paths.size || paths.size > 1200) StrictJson.bad()
@@ -53,7 +54,7 @@ object WeeklyLearning {
     private val gson = com.google.gson.Gson()
     fun key(secret: LoginSecret, uid: String, dataset: String) = sha256(syncNamespace(secret, uid, dataset) + "\u0000weekly-learning-v1")
     fun read(store: ResourceStore, key: String): LearningCache? = runCatching {
-        val j = StrictJson.parse(store.get(key) ?: return null)
+        val j = StrictJson.parse(store.get(key) ?: return@runCatching null)
         val plans = j.getAsJsonArray("plans").map { e -> e.asJsonObject.let {
             LearnedPlan(it.text("id"), it.text("actor"), it.nullText("store"), parseServerInstant(it.text("at")), it.getAsJsonArray("products").map { p -> p.asString }) } }
         val trips = j.getAsJsonArray("trips").map { e -> e.asJsonObject.let {

@@ -99,3 +99,4 @@ jobs:
           path: |
             android-connection-beta/app/build/test-results/testReleaseUnitTest/
             android-connection-beta/app/build/reports/lint-results-release.*
+            android-connection-beta/app/schemas/

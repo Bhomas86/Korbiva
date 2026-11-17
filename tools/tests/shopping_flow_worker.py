@@ -14,9 +14,25 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 from worker import domain, engine, processor
 from worker.tests.test_domain import DomainTests, ident
 from worker.tests.test_processor import FakeDav
+from worker.partitioned_transport import PartitionedTransport
 
 A, B = ident(92), ident(93)
 OWNERS = {A: 'audit-a', B: 'audit-b'}
+
+
+class ResourceDav(FakeDav):
+    def __init__(self):
+        super().__init__()
+        self.resources = {}
+
+    def _req(self, method, parts, data=None, headers=None, max_response=None):
+        path = '/'.join(parts)
+        if method == 'GET':
+            return (200, self.resources[path], {}) if path in self.resources else (404, b'', {})
+        if method == 'PUT':
+            self.resources[path] = data
+            return 204, b'', {}
+        raise ValueError('Unexpected test resource method')
 
 
 class Peer:
@@ -35,7 +51,8 @@ class Peer:
         c.send('entry.add', entry_id=ident(12003), product_id=ident(8), list_scope='general', store_id=None, quantity='3', unit_id=c.unit)
         c.add('1', 'store', c.other)
         domain.configure_owners(self.db, OWNERS)
-        self.dav = FakeDav()
+        self.dav = ResourceDav()
+        self.partitioned = None
         self.dav.inbox = {device: {} for device in OWNERS}
         self.offset = 0
         self.dav.snapshot = engine.canonical(processor.snapshot_for(self.db, self.clock))
@@ -53,6 +70,8 @@ class Peer:
             return self.response(403)
         if path == 'state/current.json' and method == 'GET':
             raw = self.dav.snapshot
+        elif method == 'GET' and path in self.dav.resources:
+            raw = self.dav.resources[path]
         else:
             parts = path.split('/')
             if len(parts) != 3 or parts[1] != device or not processor.OPERATION_FILE.fullmatch(parts[2]):
@@ -85,20 +104,26 @@ class Peer:
         action = request['action']
         if action == 'http':
             return self.http(request)
+        if action == 'enable_v2':
+            self.partitioned = PartitionedTransport(self.dav, self.db, self.clock)
+            return processor.run_once(self.db, self.partitioned, self.clock)
         if action == 'tick':
             self.dav.fail_on = request.get('fail_on')
             try:
-                return processor.run_once(self.db, self.dav, self.clock)
+                return processor.run_once(self.db, self.partitioned or self.dav, self.clock)
             except processor.SyncError as exc:
                 return dict(worker_error=str(exc))
         if action == 'restart':
             self.db.close()
             self.db = self.case.db = engine.sqlite_db(self.case.path)
+            if self.partitioned:
+                self.partitioned = PartitionedTransport(self.dav, self.db, self.clock)
             return dict(restarted=True)
         if action == 'clock':
             self.offset = request['offset']
         if action in ('state', 'clock'):
             return dict(database=processor.snapshot_for(self.db, self.clock), cloud=json.loads(self.dav.snapshot), uploads=self.uploads,
+                        resources={p: raw.decode() for p, raw in self.dav.resources.items()},
                         inbox_count=sum(map(len, self.dav.inbox.values())), receipts_count=len(self.dav.receipts),
                         journal_count=self.db.execute('SELECT count(*) FROM operations').fetchone()[0])
         raise ValueError('Unknown test action')

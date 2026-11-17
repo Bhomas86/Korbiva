@@ -1,5 +1,6 @@
 """AP13 DAV migration reader and bounded identical-request lock retries."""
 import time
+import re
 from worker.webdav import NextcloudDav, TransientDavError, _unique_json
 from worker.processor import SyncError
 from worker.snapshot_resources import CURRENT_MAX_BYTES, RESOURCE_MAX_BYTES
@@ -31,5 +32,6 @@ class PartitionedDav(NextcloudDav):
         if not isinstance(value, dict) or value.get("schema_version") == 2 and len(raw) > CURRENT_MAX_BYTES:
             raise SyncError("invalid-current-size-or-envelope")
         self._cached_state_raw = raw
-        self._cached_state_etag = next((v for k, v in response_headers.items() if k.lower() == "etag"), None)
+        etag = next((v for k, v in response_headers.items() if k.lower() == "etag"), None)
+        self._cached_state_etag = etag if isinstance(etag, str) and re.fullmatch(r'(?:W/)?"[^"\r\n]+"', etag) else None
         return value

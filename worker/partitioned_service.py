@@ -5,6 +5,7 @@ entry point selects wire v2 and validates a 1..300-second cycle pause. It never
 creates cloud directories, changes ACLs, installs or starts a service.
 """
 import argparse
+import datetime
 import signal
 import sqlite3
 import tomllib
@@ -15,7 +16,8 @@ from worker.domain import configure_owners
 from worker.engine import ProtocolError, sqlite_db
 from worker.partitioned_transport import PartitionedTransport
 from worker.partitioned_dav import PartitionedDav
-from worker.processor import MAX_DEVICES, SyncError, checked_devices, run_once
+from worker.processor import MAX_DEVICES, SyncError, checked_devices, run_once, snapshot_for
+from worker.partitioned_snapshot import project
 from worker.service import ConfigError
 from worker.snapshot_resources import ResourceError
 from worker.webdav import TransientDavError
@@ -99,8 +101,15 @@ def execute(cfg, mode, enable_writes=False, poll_seconds=None, transport=None, o
         dav.verify_folder("inbox", device)
         dav.verify_folder("receipts", device)
     if mode == "check":
-        return dict(mode="check", wire_version=2, poll_seconds=pause,
-                    devices=len(cfg["worker"]["devices"]))
+        result = dict(mode="check", wire_version=2, poll_seconds=pause,
+                      devices=len(cfg["worker"]["devices"]), database="fehlt")
+        path = Path(cfg["worker"]["database"])
+        if path.is_file():
+            with sqlite3.connect(path.resolve().as_uri() + "?mode=ro", uri=True) as db:
+                project(snapshot_for(db, lambda: datetime.datetime.now(datetime.timezone.utc)))
+                PartitionedTransport(allowed, db).read_state()
+            result["database"] = "lesend geprüft"
+        return result
     if mode not in ("once", "run") or not enable_writes or not cfg["safety"]["allow_writes"]:
         raise service.ConfigError("Explizite Schreibfreigabe erforderlich")
     with service.WriterLock(cfg["worker"]["database"]):

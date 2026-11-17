@@ -71,7 +71,7 @@ internal fun benchQueue(context: Context): BenchQueue {
 }
 
 internal class SpeedLab(private val context: Context, private val session: SavedSession, private val folder: String,
-    private val active: () -> Boolean, progress: suspend (String) -> Unit,
+    private val active: () -> Boolean, progressSink: suspend (String) -> Unit,
     private val wireFactory: (String, () -> Boolean, Int) -> LabWire = { root, active, parallel -> LabWire(root, active, parallel) },
     private val queueFactory: () -> BenchQueue = { benchQueue(context) },
     private val checkpoint: (String) -> Unit = {}) {
@@ -88,7 +88,7 @@ internal class SpeedLab(private val context: Context, private val session: Saved
         val localTime = java.time.format.DateTimeFormatter.ofPattern("dd.MM. HH:mm:ss").withZone(java.time.ZoneId.systemDefault()).format(stageAt)
         val phase = lastPhase?.takeIf { it.text("phase") == stage }
         val operations = phase?.let { " · ${it.number("settled")}/${it.number("requested")} Aktionen geklärt" } ?: ""
-        progress("$text\nSchritt seit $localTime · $phasesDone/$phasesTotal Messphasen erledigt$operations")
+        progressSink("$text\nSchritt seit $localTime · $phasesDone/$phasesTotal Messphasen erledigt$operations")
     }
     private var stage = "Labor prüfen"
         set(value) { field = value; stageAt = java.time.Instant.now(); telemetry.event("phase", JsonObject().apply { addProperty("phase", value); addProperty("started_at_utc", stageAt.toString()) }) }

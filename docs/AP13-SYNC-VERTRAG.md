@@ -69,7 +69,7 @@ Die bestehende persönliche Planungslogik und gemeinsame Abhakreihenfolge bleibe
 
 ## Workerintervall und Messanzeige
 
-Der neue Standard ist eine Sekunde Pause nach dem vollständigen Zyklus; Verarbeitung und HTTP kommen hinzu. Die aktuelle normale Worker-Konfigurationsprüfung lässt erst drei Sekunden zu. Bei der Umsetzung die Konfiguration und die Aktivierungsbindung gemeinsam versionieren; keine ungeprüfte Umstellung vorhandener Serverpläne.
+Der neue Standard ist eine Sekunde Pause nach dem vollständigen Zyklus; Verarbeitung und HTTP kommen hinzu. Der neue Einstieg `worker.partitioned_service` validiert 1–300 Sekunden und setzt bei fehlender Angabe eine Sekunde ein. Die gebundene AP12-Basis bleibt unverändert und lässt weiterhin erst drei Sekunden zu. Es gibt keine ungeprüfte Umstellung vorhandener Serverpläne.
 
 Die nächste hierfür erforderliche APK zeigt Schrittnamen, dessen Zeitstempel und x/y erledigte Schritte. Der Zähler muss fachliche Schritte beziehungsweise bestätigte Operationen nachvollziehbar abbilden; Wartezustand und letzter Fortschritt bleiben erkennbar. Reserviert, hochgeladen und serverbestätigt werden nicht als derselbe Fortschritt ausgegeben.
 

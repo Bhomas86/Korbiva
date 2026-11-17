@@ -5,6 +5,7 @@ An undated legacy record blocks migration rather than being silently misplaced.
 """
 from copy import deepcopy
 from datetime import datetime, timezone
+import hashlib
 
 from worker.engine import canonical
 from worker.snapshot_resources import ResourceError, describe, encode_current
@@ -81,7 +82,13 @@ def project(snapshot):
     events = [e for e in data["history"] if e.get("record_type") == "operation"]
     corrections = [e["state_version"] for e in events if e.get("operation", {}).get("type") in
                    ("planning.undo", "trip.restore", "trip.undo_group", "trip.return_partial")]
+    learning_events = [e for e in events if e.get("planning_capture") is True or
+                       e.get("operation", {}).get("type") in ("planning.undo", "trip.start")]
+    final_ids = {t["id"] for t in closed}
+    learning = dict(marker=markers[0], history=learning_events, trips=closed,
+                    purchased_entries=[p for p in data["purchased_entries"] if p["trip_id"] in final_ids])
     index = dict(envelope, marker=markers[0], months=refs,
+                 learning_generation=hashlib.sha256(canonical(learning)).hexdigest(),
                  invalidated_at_version=max(corrections, default=0))
     resources["archive/index.json"] = canonical(index)
     purchases = [p for p in data["purchased_entries"] if p["trip_id"] in current_ids]

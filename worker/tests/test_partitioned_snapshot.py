@@ -135,6 +135,16 @@ class PartitionedTests(unittest.TestCase):
         for bad in (True, 0, 301, 0.5):
             with self.assertRaises(Exception): interval(bad)
 
+    def test_rename_does_not_force_learning_but_new_planning_does(self):
+        _, resources = self.projection()
+        before = json.loads(resources["archive/index.json"])["learning_generation"]
+        self.lab.send("store.rename", id=self.lab.store, expected_revision=1, name="Neuer Name")
+        _, resources = self.projection()
+        self.assertEqual(json.loads(resources["archive/index.json"])["learning_generation"], before)
+        self.lab.add()
+        _, resources = self.projection()
+        self.assertNotEqual(json.loads(resources["archive/index.json"])["learning_generation"], before)
+
 
 if __name__ == "__main__":
     unittest.main()
