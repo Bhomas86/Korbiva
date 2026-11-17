@@ -81,10 +81,14 @@
     "real_server_execution_of_helper_fix": false,
     "android_unchanged_since_ci_source": true,
     "bound_sources_unchanged": true,
-    "ci_followup": "pending",
+    "ci_followup": "not_started_cli_api_Forbidden",
     "source_sha256": {
       "tools/ap12_worker_session.py": "e0cd2863a0b90ee18cc42f01bac041165f5d44a5903c2da5bd3ada3eee2065f2",
       "tools/tests/test_ap12_worker_session.py": "f05d8c36c3aa7d168e914b24e7a990f4839945a655a4df28adf1ecf54fa85ee9"
-    }
+    },
+    "code_commit": "6743fb8cc1c85ee6448711059157e4b0ff0b5259",
+    "ci_dispatch_attempts": 1,
+    "ci_dispatch_scope": "Only worker-core.yml on the followup branch; Android rerun not requested",
+    "first_ci_failure_retained": true
   }
 }
