@@ -2,6 +2,8 @@
 
 ## Verbindliche Fortsetzung
 
+**AP13 ist auf ausdrücklichen Nutzerauftrag begonnen.** [Datenvertrag und Umstellungsregeln](AP13-SYNC-VERTRAG.md) sowie isolierter Ressourcenbaustein mit elf vorbereiteten Tests liegen im AP13-Entwurf. Die Ausführungsumgebung ist ausgefallen; keine neuen Python-/Android-/Buildprüfungen ausgeführt. Aktive Worker-/App-Pfade noch unverändert, AP13 nicht abgeschlossen. [Strukturierter Startstand](test-results/ap13-start-2026-11-17.json). AP12 bleibt abgenommen; AP14/AP15 bleiben Folgepakete.
+
 **Neueste Nutzerentscheidung, 17.11.2026: AP12 ist abgenommen und abgeschlossen.** Der Nutzer bestätigt die zuletzt als offen geführten Arbeiten als soweit durchgeführt, verweist auf den letzten Massenlauf und erklärt ausdrücklich: „Damit wäre ap12 für mich fertig.“ [Abschlussvermerk](AP12-ABNAHME.md). Dieser Entscheid hat Vorrang vor den älteren offenen AP12-Statusangaben. PR #30 ist inzwischen über `f148237` in main integriert. Größen-/Wiederaufnahme-Nachtest bleibt wie vereinbart auf die nächsten Testläufe verschoben, ohne AP12 erneut offen zu halten.
 
 **Paketabschluss am 17.11.2026, vorrangig vor dem historischen Verlauf unten:** Der Nutzer hat den Merge von [PR #30](https://github.com/Bhomas86/Korbiva/pull/30) ausdrücklich freigegeben. Das Labor-Codepaket ist abgeschlossen. Der reale Nachtest der Snapshot-Größenkorrektur wird auf die nächsten Testläufe verschoben und ist damit kein Abschluss-/Mergeblocker; er bleibt ausdrücklich unbestätigt. Die folgende Übersicht unterscheidet Codeintegration und echte Geräte-/Betriebsabnahme.

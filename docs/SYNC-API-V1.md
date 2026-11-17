@@ -1,5 +1,7 @@
 # Korbiva – Synchronisationsvertrag v1 (Android ↔ Nextcloud Files ↔ SQLite-Worker)
 
+> AP13 ist begonnen: [Entwurf für getrennte aktuelle Daten, Stammdaten und Monatsarchive](AP13-SYNC-VERTRAG.md). Der geplante aktuelle Wire-Snapshot erhält eine eigene Version; die bestehende v1-Implementierung bleibt bis zur vollständigen Umstellung maßgeblich. Der neue Vertrag ist noch nicht aktiviert oder als vollständiges Paket geprüft.
+
 **Stand: 13.11.2026. Status: NEUE TECHNISCHE ZIELARCHITEKTUR, fachliche Regeln weiterhin aus den bestehenden UX-Dokumenten.**
 
 > **Codex: Hier beginnen.** Dieses Dokument ist der verbindliche Integrationsvertrag für die Entwicklung der Android-App. Bei Widersprüchen mit früheren Tabellen- oder Sperrenentwürfen hat dieses Dokument Vorrang. Der bestehende [Pilot auf Draft-PR #5](https://github.com/Bhomas86/Korbiva/blob/test/single-writer-webdav-pilot/docs/SINGLE-WRITER-PILOT.md) demonstriert das Prinzip, ist **kein vollständiges API-v1-Produktprotokoll**.
