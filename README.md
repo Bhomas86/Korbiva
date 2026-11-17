@@ -2,7 +2,7 @@
 
 **Korbiva** ist eine native Android-Einkaufslisten-App in Entwicklung mit gemeinsam genutzten Daten auf einer selbst gehosteten Nextcloud.
 
-> **Aktuell 17.11.2026:** Beta9 ist durch echte Handy-Messberichte belegt. Das [Labor-Codepaket PR #30](https://github.com/Bhomas86/Korbiva/pull/30) mit Workerdiagnose, begrenztem Sperr-Retry und angepasster Snapshotgrenze ist abgeschlossen; der Nutzer hat den Merge freigegeben. Der reale Größen-/Wiederaufnahme-Nachtest folgt auf ausdrücklichen Wunsch erst in den nächsten Testläufen. Aktuelle abgeschlossene und offene Aufgaben: [verbindliche Paketübersicht](docs/PROJEKTSTATUS.md). Die gesamte AP12-Geräte-/Betriebsabnahme bleibt offen.
+> **Aktuell 17.11.2026: AP12 ist vom Nutzer abgenommen und abgeschlossen.** Beta9 ist durch echte Handy-Messberichte belegt; [PR #30](https://github.com/Bhomas86/Korbiva/pull/30) ist in main integriert. Der Größen-/Wiederaufnahme-Nachtest bleibt auf die nächsten Testläufe verschoben. Für künftige Workeranpassungen sind **1000 ms Zykluspause** als Standard festgelegt. Abschluss und Folgeaufgaben: [AP12-Abnahme](docs/AP12-ABNAHME.md), [verbindliche Paketübersicht](docs/PROJEKTSTATUS.md).
 
 > **AP10 abgeschlossen:** Die getrennte lesende Verbindungsvorschau wurde als [t15-beta-5](https://github.com/Bhomas86/Korbiva/releases/tag/t15-beta-5) veröffentlicht; T15 A–H sind auf beiden Handys bestätigt. Dieser historische Nachweis ersetzt keine Schreib-/Recovery-Abnahme der neuen App. [Abschluss und Grenzen](docs/ABSCHLUSS-AP10.md).
 

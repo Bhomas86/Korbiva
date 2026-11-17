@@ -1,4 +1,20 @@
-# AP12 – Umsetzung und vorbereitete Geräteabnahme
+# AP12 – Abschluss und Abnahme
+
+## Nutzerabnahme und Paketabschluss – 17.11.2026
+
+**AP12 ist abgenommen und abgeschlossen.** Der Nutzer bestätigt zu den zuletzt als offen genannten Arbeiten: „Dies habe ich soweit eigentlich gemacht. Aus dem Punkt ist der letzte massenlauf resultiert.“ Die ausdrückliche Abschlussentscheidung lautet: „Damit wäre ap12 für mich fertig.“ Dies wird als Betreiber-/Nutzerabnahme dokumentiert, nicht durch weitere pauschale Wiederholungen bereits durchgeführter Prüfungen ersetzt.
+
+AP11-/AP12-Basis und die Folgekorrekturen sind integriert; [PR #30](https://github.com/Bhomas86/Korbiva/pull/30) wurde mit Mergecommit `f148237` in main übernommen. Die zurückgemeldeten Beta9-Messläufe und bisherigen Geräte-/Update-/Rechte-Teilnachweise bleiben mit ihrem tatsächlichen Umfang erhalten. Der letzte Dreifachlauf wird wegen seines dokumentierten Größenabbruchs nicht rückwirkend als vollständig erfolgreich bezeichnet.
+
+Der reale Nachtest der 4-MiB-Laborkorrektur einschließlich Bestätigung der acht zuletzt offenen Aufträge bleibt auf ausdrücklichen Nutzerwunsch bei den nächsten Testläufen. Er ist kein AP12-Abschlussblocker. S25 bleibt zurückgestellt; eine zusätzliche tatsächliche Prüfung dieses Geräts ist mit dem Abschluss nicht behauptet. Sonstige separat geplante Betriebs-/Produktionsarbeiten bleiben eigenständige Folgearbeiten.
+
+**Künftiger Workerstandard: eine Sekunde Pause nach jedem vollständigen Zyklus.** HTTP-/Verarbeitungszeit kommt hinzu. Diese Nutzerentscheidung ersetzt die bisher nur vorläufige Einordnung von 1000 ms als Messpräferenz. Sie wird bei den nächsten Workeranpassungen umgesetzt; dieser Abschlussvermerk ändert keinen laufenden Serverprozess oder bestehende Aktivierungsbindung. Die bisherige normale Workerbasis akzeptiert in ihrer Konfigurationsprüfung erst Werte ab drei Sekunden; das muss die nächste entsprechende Anpassung mit berücksichtigen.
+
+Stammdaten, Monatsarchive, ETag-Verzeichnis und zeitlich begrenzte Lernaktualisierung werden als neues, noch nicht begonnenes Paket geplant. Zeitstempel und x/y-Fortschritt kommen bei der dafür nötigen nächsten APK hinzu. Eine neue APK wird nicht allein für den AP12-Abschluss gebaut.
+
+## Historische Umsetzung und frühere Nachweisstände
+
+Die folgenden Abschnitte behalten ihren datierten Stand. Ältere Formulierungen zu offenen AP12-Geräteblöcken werden durch die obige ausdrückliche Nutzerabnahme ersetzt; einzelne technische Ergebnisse werden dadurch nicht nachträglich erfunden.
 
 Stand 16.11.2026: AP11/PR #18 und AP12/PR #19 sind in main integriert. [Projektstatus](PROJEKTSTATUS.md) und [konkreter Gerätedurchlauf A–F](AP12-GERAETEDURCHLAUF.md). Echte Geräte-/Release-/Betriebsnachweise bleiben getrennt von der Codeintegration. Keine Serverumstellung oder Geräteinstallation durch den Merge.
 

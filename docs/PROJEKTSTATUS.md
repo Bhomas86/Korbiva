@@ -2,15 +2,17 @@
 
 ## Verbindliche Fortsetzung
 
+**Neueste Nutzerentscheidung, 17.11.2026: AP12 ist abgenommen und abgeschlossen.** Der Nutzer bestätigt die zuletzt als offen geführten Arbeiten als soweit durchgeführt, verweist auf den letzten Massenlauf und erklärt ausdrücklich: „Damit wäre ap12 für mich fertig.“ [Abschlussvermerk](AP12-ABNAHME.md). Dieser Entscheid hat Vorrang vor den älteren offenen AP12-Statusangaben. PR #30 ist inzwischen über `f148237` in main integriert. Größen-/Wiederaufnahme-Nachtest bleibt wie vereinbart auf die nächsten Testläufe verschoben, ohne AP12 erneut offen zu halten.
+
 **Paketabschluss am 17.11.2026, vorrangig vor dem historischen Verlauf unten:** Der Nutzer hat den Merge von [PR #30](https://github.com/Bhomas86/Korbiva/pull/30) ausdrücklich freigegeben. Das Labor-Codepaket ist abgeschlossen. Der reale Nachtest der Snapshot-Größenkorrektur wird auf die nächsten Testläufe verschoben und ist damit kein Abschluss-/Mergeblocker; er bleibt ausdrücklich unbestätigt. Die folgende Übersicht unterscheidet Codeintegration und echte Geräte-/Betriebsabnahme.
 
 | Paket/Bereich | Erledigter Umfang | Verbleibender Umfang |
 | --- | --- | --- |
 | AP10, lesende Verbindungsvorschau | Abgeschlossen; T15 A–H auf beiden Handys bestätigt, PR #11 | Kein neuer AP10-Prüfauftrag |
-| AP11, native Schreibintegration | Kern über PR #18 integriert; Room-Outbox, Receipts/Snapshot, Einkaufen; spätere Wisch-/Lernfunktionen integriert und automatisiert geprüft | Echte Folgeabnahme im AP12-Umfang erhalten; keine vollständige Geräteabnahme aus Codeintegration ableiten |
-| AP12-Basis und Korrekturen | PR #19 und Folgepakete integriert; dauerhafte Signierung/Updates eingerichtet, vorhandene S10-Teilnachweise erhalten | Fehlende/betroffene Geräte-, Rechte-, Update-/Recovery- und Betriebsnachweise; S25 weiterhin zurückgestellt |
+| AP11, native Schreibintegration | Kern über PR #18 integriert; Room-Outbox, Receipts/Snapshot, Einkaufen; spätere Wisch-/Lernfunktionen integriert und automatisiert geprüft; anschließendes AP12 vom Nutzer abgenommen | Bisherige Nachweise mit ihrem tatsächlichen Umfang erhalten |
+| AP12-Basis und Korrekturen | **Vom Nutzer am 17.11.2026 abgenommen und abgeschlossen**; PR #19 und Folgepakete integriert; Signierung/Updates und bisherige Gerätebefunde dokumentiert | Kein offenes AP12-Paket; verschobener Größen-/Wiederaufnahme-Nachtest als Folgeprüfung, S25 weiterhin zurückgestellt |
 | Beta7-Zeitformat | Veröffentlicht; Installation und Behebung des Zeitformatfehlers vom Nutzer bestätigt | Kein erneuter pauschaler Zeitformat-Test |
-| Beta8/9-Tempomesslabor, PR #28–30 | Echte Messläufe und Beta9/Android12 durch Betreiberberichte belegt; Workerdiagnose, begrenzter HTTP423-Retry und 4-MiB-Grenze nur im Labor lokal geprüft; Codepaket abgeschlossen, Merge #30 freigegeben | Auf nächsten Testlauf verschoben: Snapshot über 1 MiB mit Code `1956a2f` veröffentlichen und acht zuletzt offene Aufträge bestätigen; nicht als bestanden führen |
+| Beta8/9-Tempomesslabor, PR #28–30 | Echte Messläufe und Beta9/Android12 durch Betreiberberichte belegt; Workerdiagnose, begrenzter HTTP423-Retry und 4-MiB-Grenze nur im Labor lokal geprüft; Codepaket abgeschlossen und PR #30 gemergt | Auf nächsten Testlauf verschoben: Snapshot über 1 MiB mit Code `1956a2f` veröffentlichen und acht zuletzt offene Aufträge bestätigen; nicht als bestanden führen |
 | Stammdaten/Monatsarchive/Lernaktualisierung | Konzept im Gespräch besprochen | Eigenes Folgepaket, noch keine Implementierung oder neue APK |
 | Metrische Einheitenvorbelegungen | Bereits als AP-11-S01 vorgemerkt; Rechenbasis vorhanden | Weiterhin später separat planen, nicht stillschweigend als erledigt führen |
 | Optionale Geschäftslogos und weitere Betriebsabnahme | Bestehende Vorgaben/Nachweise erhalten | Weiterhin offen; kein Autostart, Produktionswechsel oder Bereinigung durch Paketmerge |
@@ -23,6 +25,8 @@
 - **Nutzerentscheidung:** diesen Größen-/Wiederaufnahme-Nachtest in die nächsten Testläufe übernehmen; PR #30 jetzt zusammenführen. Der unvollständige Dreifachlauf wird nicht in einen vollständigen Leistungsnachweis umgedeutet. Batch/1000 ms bleibt eine vorläufige Messpräferenz, keine bereits umgestellte normale App-Synchronisierung.
 
 ### Besprochenes Folgepaket, noch nicht begonnen
+
+**Künftiger Workerstandard ist verbindlich 1000 ms Pause nach jedem vollständigen Zyklus**, zuzüglich HTTP-/Verarbeitungszeit. Dies ist ab jetzt eine Nutzerentscheidung, nicht mehr nur eine Benchmarkempfehlung. Umsetzung beim nächsten Workerpaket einschließlich Konfigurationsprüfung und Aktivierungsbindung: die bisherige normale Workerbasis validiert mindestens drei Sekunden. Laufende Serverprozesse und gebundene Quellen werden durch den jetzigen Dokumentationsabschluss nicht geändert. Die früher im Text nur vorläufige 1000-ms-Messpräferenz ist damit als Entscheidung überholt.
 
 Aktuellen Zustand mit aktiven Listen/Sitzungen und den letzten drei Abschlüssen, Stammdaten für Produkte/Geschäfte/Einheiten sowie **eine Einkaufsarchivdatei je Monat** trennen. Ein kleines Archivverzeichnis mit Versionskennungen/ETags soll unveränderte Downloads vermeiden; Katalog und Archive lokal cachen. Alter einer Datei allein genügt nicht, maßgeblich ist die Änderung gegenüber dem zuletzt bekannten Stand. Lernaktualisierung frühestens nach sieben Tagen und bei neuer relevanter Historie prüfen; Laden/Berechnen während geöffneter App, keine Hintergrundarbeit nach Schließen. Bestehende persönliche/gemeinsame Lernregeln, exakte Mengen, Einheitensnapshots, Undo und Restore derselben Sitzung müssen erhalten bleiben. Die bestehende Drei-Abschlüsse-Regel begrenzt Restore und ist noch keine implementierte Auslagerung.
 
