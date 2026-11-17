@@ -56,7 +56,7 @@ jobs:
           assert int(swipe.attrib['failures']) == int(swipe.attrib['errors']) == int(swipe.attrib['skipped']) == 0
           required = [('ServerTimeTest', 4), ('CatalogQueueTest', 9), ('ShoppingStartTest', 3), ('PresenceQueueTest', 4), ('PendingWorkTest', 5), ('ShoppingFlowAuditTest', 23), ('ShoppingFlowRoomAuditTest', 24), ('ShoppingScreenAuditTest', 3)]
           if '-beta.' in Path('release.properties').read_text():
-              required += [('SpeedLabTest', 5), ('SpeedLabHttpAuditTest', 3), ('SpeedLabRoomTest', 1), ('BetaToolsProfileTest', 2)]
+              required += [('SpeedLabTest', 5), ('SpeedLabHttpAuditTest', 12), ('LabHttpTest', 11), ('SpeedLabRoomTest', 3), ('BetaToolsProfileTest', 3)]
           for name, minimum in required:
               suite = next(s for s in suites if s.attrib['name'].endswith('.' + name))
               assert int(suite.attrib['tests']) >= minimum

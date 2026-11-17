@@ -50,6 +50,7 @@ class SpeedLabTest {
             assertEquals(report.toString(), "completed", report.text("status"))
             val rows = report.getAsJsonArray("results").map { it.asJsonObject }
             assertEquals(3, rows.size)
+            assertEquals(0,report.getAsJsonObject("transport").number("retry_attempts_started"))
             assertTrue(rows.all { it.get("data_safety_checks_passed").asBoolean && it.number("concurrent_revision_conflicts") == 1L })
             assertEquals(2, rows.count { it.get("purchases_complete").asBoolean })
             val speculative = rows.single { it.text("profile") == "speculative" }

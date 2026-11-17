@@ -217,7 +217,7 @@ def audit(directory, use_sudo=False, factory=None, inspector=native):
     run('worker_process', lambda: processes(directory))
     run('http_history', lambda: logs(plan['config']['nextcloud']['mount'], use_sudo))
     results['phone_http_access'] = block('not_verified', reason='phone-credential-not-available-to-server-audit')
-    results['app_423_recovery'] = block('not_verified', reason='beta8-aborts-on-http-errors-bounded-app-retry-not-implemented')
+    results['app_423_recovery'] = block('not_verified', reason='phone-app-retry-behaviour-not-observable-in-server-audit')
     return finish(results, reader.events)
 
 

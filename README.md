@@ -2,7 +2,7 @@
 
 **Korbiva** ist eine native Android-Einkaufslisten-App in Entwicklung mit gemeinsam genutzten Daten auf einer selbst gehosteten Nextcloud.
 
-> **Aktuell 17.11.2026:** Permanente [Beta 7](https://github.com/Bhomas86/Korbiva/releases/tag/android-0.2.1-beta.7) ist veröffentlicht, installiert und der bisherige Zeitformatfehler laut Nutzer behoben. Schnelle Mehrfachbedienung und Vorschläge haben weitere offene UX-Probleme. Das beauftragte [Beta-Tempomesslabor](docs/BETA-TEMPO-LABOR.md) vergleicht echte Übertragung und Konflikte in einem eigenen Testbestand; Beta 8 / Code 1008 ist dafür vorbereitet. Keine vollständige Geräteabnahme. [Verbindlicher Projektstatus](docs/PROJEKTSTATUS.md).
+> **Aktuell 17.11.2026:** Beta 8 wird laut Nutzer auf dem S10 eingesetzt. Die Laborprüfung bestätigt native Rechte und passenden Serverstand; wiederholte Messabbrüche fallen mit HTTP 423 bei Bestätigungs-/Snapshotabrufen zusammen. [Beta 9](docs/releases/AP12-BETA9.md) wird mit begrenzter Wiederholung, erhaltenen Aufträgen und kopierbarer Sperr-/Abbruchauswertung vorbereitet. Noch keine Beta-9-APK oder Geräteabnahme. [Verbindlicher Projektstatus](docs/PROJEKTSTATUS.md).
 
 > **AP10 abgeschlossen:** Die getrennte lesende Verbindungsvorschau wurde als [t15-beta-5](https://github.com/Bhomas86/Korbiva/releases/tag/t15-beta-5) veröffentlicht; T15 A–H sind auf beiden Handys bestätigt. Dieser historische Nachweis ersetzt keine Schreib-/Recovery-Abnahme der neuen App. [Abschluss und Grenzen](docs/ABSCHLUSS-AP10.md).
 
@@ -64,3 +64,5 @@ Noch nicht festgelegt.
 Aktuelles Paket: [Beta-Tempomesslabor](docs/BETA-TEMPO-LABOR.md), bisheriger Zeitformat-Fix [Beta 7](docs/releases/AP12-BETA7.md), [Projektstatus](docs/PROJEKTSTATUS.md). Bestehende Betreiberergebnisse bleiben erhalten; neue Geräteergebnisse werden gesondert erfasst.
 
 Lesende gebündelte Diagnose des separaten Beta-Labors: [Prüfcode und Ausführung](docs/BETA-LABOR-PRUEFUNG.md). Trennt native Rechte, Workerzugriff und noch offenen Handy-Nachweis.
+
+Aktuelles Folgepaket: [Beta9 – Dateisperren und auswertbare Labormessung](docs/releases/AP12-BETA9.md), zunächst interne Prüfung ohne APK.

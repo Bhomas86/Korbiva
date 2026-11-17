@@ -1,0 +1,20 @@
+{
+  "test": "beta9-lock-recovery-and-diagnostics",
+  "version": "0.2.1-beta.9",
+  "version_code": 1009,
+  "local_jvm_tests": 148,
+  "local_lint_passed": true,
+  "worker_tests": 126,
+  "tool_tests": 306,
+  "optional_tool_skips": 8,
+  "native_room_compose": "compiled; execution pending GitHub runner",
+  "bound_worker_files_unchanged": 21,
+  "app_retry_fix_implemented": true,
+  "retry_status": 423,
+  "max_attempts_per_transport_operation": 4,
+  "max_scheduled_retry_wait_ms": 10000,
+  "report_event_limit": 40,
+  "real_beta9_phone_test": false,
+  "worker_or_acl_changes": false,
+  "apk_built": false
+}

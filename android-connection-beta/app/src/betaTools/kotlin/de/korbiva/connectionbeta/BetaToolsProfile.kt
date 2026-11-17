@@ -20,7 +20,9 @@ import java.util.concurrent.atomic.AtomicBoolean
 @Composable fun BetaToolsProfile(session: SavedSession?, pauseSync: () -> Unit, resumeSync: () -> Unit) {
     val context = LocalContext.current
     BetaToolsCard(session, pauseSync, resumeSync) { saved, folder, count, repeats, poll, active, progress ->
-        SpeedLab(context.applicationContext, saved, folder, active, progress).run(count, repeats, poll)
+        SpeedLab(context.applicationContext, saved, folder, active, progress, checkpoint = { value ->
+            context.getSharedPreferences("beta-speed-lab",Context.MODE_PRIVATE).edit().putString("report",value).commit()
+        }).run(count, repeats, poll)
     }
 }
 
@@ -39,6 +41,7 @@ internal typealias SpeedLabRunner = suspend (SavedSession, String, Int, Int, Int
     var running by remember { mutableStateOf(false) }
     var job by remember { mutableStateOf<Job?>(null) }
     var status by remember { mutableStateOf("Noch keine Messung gestartet.") }
+    var showDetails by remember { mutableStateOf(false) }
     var report by remember { mutableStateOf(prefs.getString("report", "") ?: "") }
     val active = remember { AtomicBoolean(owner.lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) }
     var foreground by remember { mutableStateOf(active.get()) }
@@ -79,6 +82,7 @@ internal typealias SpeedLabRunner = suspend (SavedSession, String, Int, Int, Int
                             prefs.edit().putString("report", report).apply()
                             status = if (StrictJson.parse(report).nullText("status") == "failed") "Messung fehlgeschlagen – Bericht prüfen." else "Vergleich abgeschlossen. Vollständigkeit und Konflikte im Bericht prüfen."
                         } catch (e: CancellationException) {
+                            report = prefs.getString("report",report) ?: report
                             status = "Abgebrochen. Offene Laboraufträge bleiben erhalten und werden vor dem nächsten Test geklärt."
                             throw e
                         } catch (e: Exception) {
@@ -97,7 +101,18 @@ internal typealias SpeedLabRunner = suspend (SavedSession, String, Int, Int, Int
                 }
                 Text(status)
                 if (report.isNotEmpty()) {
-                    SelectionContainer { Text(report, style = MaterialTheme.typography.bodySmall) }
+                    val parsed = remember(report) { runCatching { StrictJson.parse(report) }.getOrNull() }
+                    val transport = runCatching { parsed?.getAsJsonObject("transport") }.getOrNull()
+                    Text("Bericht: ${parsed?.nullText("app_version") ?: "unbekannte Version"} · ${transport?.nullText("started_at_utc") ?: "ohne Startzeit"}",style=MaterialTheme.typography.bodySmall)
+                    if (transport != null) Text("${transport.number("lock_responses")} Sperrantworten · ${transport.number("retry_attempts_started")} Wiederholungen · ${transport.number("actual_retry_wait_ms")} ms Wartezeit")
+                    Text("Im Bericht: Uploadstatus, Receipt-/Snapshot-Wartezustand und letzte HTTP-Antwort. Der laufende Serverworker kann vom Handy nicht sicher erkannt werden.",style=MaterialTheme.typography.bodySmall)
+                    val reason=parsed?.nullText("reason")
+                    if(reason!=null) Text("Abbruchgrund: $reason · Phase: ${parsed?.nullText("stage") ?: "unbekannt"}")
+                    val failure=runCatching { parsed?.getAsJsonObject("failure") }.getOrNull()
+                    if(failure!=null) Text("HTTP ${failure.number("http_status")} bei ${failure.text("resource")} · ${failure.number("attempts")} Versuche · ${failure.text("reason")}")
+                    if(running) Text("Die folgenden Daten gehören zum letzten gespeicherten Bericht.",style=MaterialTheme.typography.bodySmall)
+                    TextButton({showDetails=!showDetails}) { Text(if(showDetails) "Berichtsdetails ausblenden" else "Berichtsdetails anzeigen") }
+                    if(showDetails) SelectionContainer { Text(report, style = MaterialTheme.typography.bodySmall) }
                     TextButton({ (context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager).setPrimaryClip(ClipData.newPlainText("Korbiva Beta-Messung", report)) }) { Text("Messbericht kopieren") }
                 }
             }
