@@ -1,0 +1,30 @@
+{
+  "test": "ap12-shopping-confirmation-followup",
+  "date": "2026-11-17",
+  "base_main": "11837fb925ebee7f3f377a010b282d8e1c386b6f",
+  "previous_android_ci_code": "0b91a324e0a3a32060e50e02c1c52668f4dac0df",
+  "new_scenarios": [
+    "malformedReceiptRecoveryCycle",
+    "malformedSnapshotRecoveryCycle"
+  ],
+  "scenario_scope": "Actual app orchestration, injected invalid replies, artificial actual SQLite worker, restart and same-trip finish/restore/undo/reclose; not reproduction of real S10 response",
+  "local_jvm": {
+    "tests": 111,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "local_lint_passed": true,
+  "native_room_compile": "blocked_offline_missing_robolectric_androidx_test_dependencies",
+  "native_execution": "pending_targeted_ci_no_repeated_local_runtime_download",
+  "new_apk_built": false,
+  "release_started": false,
+  "worker_bound_file_count": 21,
+  "worker_bound_sources_identical_to_edc13ff": true,
+  "real_s10_format_failure_fixed": false,
+  "real_s10_full_shopping_acceptance_complete": false,
+  "real_receipt_probe": "Operator read-only GET via existing worker identity: eight receipts HTTP 200, byte/JSON/key equality to journal; phone fetch not proven",
+  "known_real_purchase": "trip.check_group applied at state version 100; latest tap correlation not proven",
+  "diagnostic_change": "Fixed protocol response labels; later offline action preserves cause; no relaxed validation",
+  "ci": null
+}

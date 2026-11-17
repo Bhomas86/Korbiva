@@ -7,6 +7,63 @@ import java.math.BigDecimal
 
 @OptIn(ExperimentalCoroutinesApi::class)
 internal object ShoppingAuditCases {
+    fun malformedReceiptRecoveryCycle(audit: ShoppingAudit) = malformedReplyRecoveryCycle(audit, false)
+    fun malformedSnapshotRecoveryCycle(audit: ShoppingAudit) = malformedReplyRecoveryCycle(audit, true)
+
+    private fun malformedReplyRecoveryCycle(audit: ShoppingAudit, snapshotFailure: Boolean) {
+        val a = audit.actor(); val trip = audit.begin(a)
+        // Resolve presence first so the failing response belongs to the frozen purchase.
+        a.pulse(); audit.peer.tick(); a.pulse()
+        a.model.checkAfterUndo(trip, audit.unspecified); audit.expire(a)
+        val frozen = a.outbox().single()
+        val nextSequence = kotlinx.coroutines.runBlocking { a.queue.identity(a.namespace).nextSequence }
+        val displayed = a.model.session!!.snapshot!!.raw
+        audit.peer.tick()
+        assertEquals(1, ShoppingCommands(audit.peer.database()).purchases(trip, audit.unspecified).size)
+        a.wire.malformedSnapshot = snapshotFailure
+        a.wire.malformedReceipt = !snapshotFailure
+        a.pulse()
+        assertFalse(a.model.online)
+        assertEquals(displayed, a.model.session!!.snapshot!!.raw)
+        assertEquals(1, a.outbox().size)
+        assertArrayEquals(frozen.bytes, a.outbox().single().bytes)
+        val failure = a.model.message
+        assertTrue(failure, failure.contains(if (snapshotFailure) "Datenstand" else "Auftragsbestätigung"))
+        assertFalse(failure.contains("artificial-body"))
+        var queued: Boolean? = null
+        a.model.submit(a.commands().finish(trip)) { queued = it }
+        assertEquals(false, queued)
+        assertEquals("A blocked action must preserve the diagnostic cause", failure, a.model.message)
+        assertArrayEquals(frozen.bytes, a.outbox().single().bytes)
+
+        // Recreate from the older protected session plus the actual persisted queue.
+        // In the receipt case Room can already hold the newer committed snapshot.
+        val b = audit.actor(existing = a)
+        assertTrue(b.model.online); assertTrue(b.outbox().isEmpty())
+        assertEquals(nextSequence, kotlinx.coroutines.runBlocking { b.queue.identity(b.namespace).nextSequence })
+        assertEquals(1, audit.peer.uploads("trip.check_group").size)
+        assertEquals(frozen.id, audit.peer.uploads("trip.check_group").single().text("operation_id"))
+        val purchase = b.commands().purchases(trip, audit.unspecified).single().text("id")
+        // Keep a second purchased group for the final nonempty close after undo.
+        // Undoing the only purchase would correctly end an empty trip instead.
+        b.model.enterTrip(trip); buy(audit, b, trip, audit.milk)
+        assertEquals("2.5", bought(b, trip, audit.milk).stripTrailingZeros().toPlainString())
+        b.submit(b.commands().finish(trip)); audit.commit(b)
+        assertEquals("closed", b.commands().entity("trips", trip).text("state"))
+        b.submit(b.commands().restore(trip)); audit.commit(b)
+        assertEquals(trip, b.commands().tripFor(audit.storeId)!!.text("id"))
+        assertEquals(purchase, b.commands().purchases(trip, audit.unspecified).single().text("id"))
+        b.submit(b.commands().undo(trip, audit.unspecified)); audit.commit(b)
+        assertTrue(b.commands().purchases(trip, audit.unspecified).isEmpty())
+        assertTrue(b.commands().open(audit.storeId).any { it.text("product_id") == audit.unspecified && it.get("quantity").isJsonNull })
+        b.submit(b.commands().finish(trip)); audit.commit(b)
+        assertEquals(1, b.commands().rows("trips").size)
+        assertEquals(2L, b.commands().entity("trips", trip).number("completion_revision"))
+        assertEquals("closed", b.commands().entity("trips", trip).text("state"))
+        assertEquals("2.5", bought(b, trip, audit.milk).stripTrailingZeros().toPlainString())
+        assertTrue(b.model.conflicts.isEmpty())
+    }
+
     private fun bought(a: ShoppingAudit.Actor, trip: String, product: String): BigDecimal = a.commands().purchases(trip, product)
         .fold(BigDecimal.ZERO) { sum, p -> sum + p.text("quantity").toBigDecimal() * p.getAsJsonObject("unit_snapshot").text("base_factor").toBigDecimal() }
     private fun buy(audit: ShoppingAudit, a: ShoppingAudit.Actor, trip: String, product: String) {

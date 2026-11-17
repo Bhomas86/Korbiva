@@ -260,6 +260,9 @@ class ConnectionModel internal constructor(application: Application, private val
     }
     fun submit(operation: JsonObject, onQueued: (Boolean) -> Unit = {}) = submitBatch(listOf(operation), onQueued)
     fun submitBatch(operations: List<JsonObject>, onQueued: (Boolean) -> Unit = {}) {
+        // Preserve the connection/format failure instead of masking it with a
+        // misleading pending-change message on a later disabled action.
+        if (!online) { onQueued(false); return }
         if (!canPlan || pendingCount > 0 && operations.any { !allowedWithPending(it) }) { message = "Diese Aktion wartet noch auf die Bestätigung vorheriger Änderungen."; onQueued(false); return }
         val ns = namespace ?: return
         val snap = session?.snapshot ?: return

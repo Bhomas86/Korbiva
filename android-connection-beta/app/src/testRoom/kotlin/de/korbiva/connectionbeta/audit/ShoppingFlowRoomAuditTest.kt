@@ -32,6 +32,12 @@ internal fun nativeAuditQueue(): AuditQueueHandle {
 @SQLiteMode(SQLiteMode.Mode.NATIVE)
 @OptIn(ExperimentalCoroutinesApi::class)
 class ShoppingFlowRoomAuditTest {
+    @Test fun malformedReceiptRecoveryCycle() = runTest {
+        ShoppingAudit(testScheduler, ApplicationProvider.getApplicationContext(), ::nativeAuditQueue).use { ShoppingAuditCases.malformedReceiptRecoveryCycle(it) }
+    }
+    @Test fun malformedSnapshotRecoveryCycle() = runTest {
+        ShoppingAudit(testScheduler, ApplicationProvider.getApplicationContext(), ::nativeAuditQueue).use { ShoppingAuditCases.malformedSnapshotRecoveryCycle(it) }
+    }
     @Test fun unspecified() = runTest {
         ShoppingAudit(testScheduler, ApplicationProvider.getApplicationContext(), ::nativeAuditQueue).use { ShoppingAuditCases.unspecified(it) }
     }

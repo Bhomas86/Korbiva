@@ -2,6 +2,8 @@
 
 Stand: 16.11.2026. Ausdrücklicher Nutzerauftrag nach erneut hängendem Kauf nach der Undo-Frist: vor einem weiteren APK-Build den gesamten Einkaufsablauf intern prüfen. **Kein neuer APK-Build oder Release wird durch diese Prüfung ausgelöst.** Vorbereitete nächste Version: Beta 6 / Code 1006; zuletzt veröffentlichte permanente APK bleibt Beta 5.
 
+**Fortsetzung am 17.11.:** [Neue reale Server-/S10-Befunde und ergänzte Wiederaufnahmeprüfung](AP12-EINKAUF-BESTAETIGUNG-2026-11-17.md). Dieser Bericht behält seinen damaligen Quell- und Prüfumfang; seine erfolgreichen internen Tests belegen keine Behebung des weiterhin beobachteten realen Formatfehlers.
+
 ## Konkreter Betriebsbefund
 
 Die neue lesende Prozessausgabe zeigt erneut ausschließlich den getrennten alten Dienst und keinen S10-Worker. Ohne den zuständigen Writer erhält ein Kauf keine fachliche Serverbestätigung. Der Grund des Prozessendes ist nicht nachgewiesen. Ein erneuter bloßer Vordergrundstart wäre kein ausreichender Abschluss dieses Befunds.

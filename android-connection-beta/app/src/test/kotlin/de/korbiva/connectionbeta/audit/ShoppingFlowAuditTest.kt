@@ -6,6 +6,12 @@ import org.junit.Test
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class ShoppingFlowAuditTest {
+    @Test fun malformedReceiptRecoveryCycle() = runTest {
+        ShoppingAudit(testScheduler, ShoppingAudit.headlessApplication()).use { ShoppingAuditCases.malformedReceiptRecoveryCycle(it) }
+    }
+    @Test fun malformedSnapshotRecoveryCycle() = runTest {
+        ShoppingAudit(testScheduler, ShoppingAudit.headlessApplication()).use { ShoppingAuditCases.malformedSnapshotRecoveryCycle(it) }
+    }
     @Test fun unspecified() = runTest {
         ShoppingAudit(testScheduler, ShoppingAudit.headlessApplication()).use { ShoppingAuditCases.unspecified(it) }
     }

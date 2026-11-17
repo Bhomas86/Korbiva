@@ -108,6 +108,8 @@ internal class AuditWire(val peer: AuditPeer, val uid: String, val device: Strin
     var losePutReply = false
     var failNextSnapshot: Int? = null
     var retryAfterMillisNext = 0L
+    var malformedSnapshot = false
+    var malformedReceipt = false
     var calls = 0
     var backgroundCalls = 0
     var puts = 0
@@ -121,6 +123,8 @@ internal class AuditWire(val peer: AuditPeer, val uid: String, val device: Strin
         check(url.startsWith(root)) { "Unexpected artificial URL" }
         check(headers["Authorization"] == "Basic " + Base64.getEncoder().encodeToString("$uid:artificial-token".toByteArray()))
         val path = url.removePrefix(root)
+        if (malformedSnapshot && path == "state/current.json" || malformedReceipt && path.startsWith("receipts/"))
+            return Reply(200, """{"private":"artificial-body-must-not-appear-in-error"}""")
         if (path == "state/current.json") {
             failNextSnapshot?.let { failNextSnapshot = null; val retry = retryAfterMillisNext; retryAfterMillisNext = 0; return Reply(it, "", retryAfterMillis = retry) }
             staleSnapshot?.let { return Reply(200, it.raw, "stale", serverTimeMillis = System.currentTimeMillis(), receivedAtNanos = 60_000_000_000L + scheduler.currentTime * 1_000_000) }
