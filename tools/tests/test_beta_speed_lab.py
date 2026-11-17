@@ -8,6 +8,7 @@ from unittest.mock import patch
 
 from tools import beta_speed_lab as lab
 from worker import domain, engine
+from worker.processor import SyncError
 
 
 class MemoryDav:
@@ -95,6 +96,26 @@ class SpeedLabTests(unittest.TestCase):
         self.assertEqual(state.poll(103), 3000)
         self.assertTrue(state.update(dict(value, run='c'*32, poll_ms=1000), 104))
         self.assertEqual(state.poll(105), 1000)
+
+    def test_real_run_reports_failed_dav_stage_without_repeating_cycle(self):
+        self.prepare()
+        diagnostic = lab.Diagnostics()
+        def read_state():
+            self.dav._req('GET', ('state', 'current.json'))
+            raise SyncError('Snapshot-Konflikt bei gleicher Version')
+        self.dav.read_state = read_state
+        def cycle(db, transport, clock):
+            transport.read_state()
+        with patch.object(lab.cloud, 'load_plan', return_value=(None, self.original, self.phone, self.source)), \
+             patch.object(lab, 'client_for', return_value=type('Client', (), dict(dav=self.dav))()), \
+             patch.object(lab.service, 'preflight'), \
+             patch.object(lab.processor, 'run_once', side_effect=cycle) as run_once:
+            with self.assertRaises(SyncError): lab.run(self.directory, False, 1, diagnostic)
+        run_once.assert_called_once()
+        self.assertEqual(diagnostic.failure['stage'], 'read_state')
+        self.assertEqual(diagnostic.failure['reason'], 'snapshot-same-version-conflict')
+        self.assertEqual(diagnostic.failure['last_http']['resource'], 'snapshot')
+        self.assertEqual(diagnostic.failure['last_http']['status'], 200)
 
 
 if __name__ == '__main__': unittest.main()

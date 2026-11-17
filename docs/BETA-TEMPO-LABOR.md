@@ -29,6 +29,25 @@ Der neue Serverhelfer nutzt nur die vorhandene Workeridentität, erstellt einen 
 
 Der Testworker wartet **nach** jedem vollständigen Zyklus 3000, 1000 oder 500 ms; HTTP-/Verarbeitungszeit kommt hinzu. Das bedeutet nicht garantiert zwei Zyklen/Sekunde. Bei ausbleibendem wachsendem App-Heartbeat fällt er nach 90 Sekunden auf 3000 ms zurück. Die App sendet alle 30 Sekunden ein Lebenszeichen; Abbruch/Verlassen startet keine weiteren Anfragen, laufende HTTP-Anfragen können noch enden. Der Prozess ist auf 30 Minuten voreingestellt (höchstens 120), beendet sich danach und besitzt keinen Boot-Autostart. Stopp im Terminal mit Strg+C. Die bestehende Arbeitskopie darf während eines laufenden Testworkers nicht aktualisiert werden.
 
+### Fehlerdiagnose des Laborworkers
+
+Nach zwei vom Betreiber gemeldeten 1000-ms-Abbrüchen mit `SyncError` ergänzt der Laborstarter seine letzte Fehlerzeile um `diagnostics`. Die genaue Ursache der bisherigen Abbrüche ist damit noch nicht nachgewiesen. Die Diagnose enthält:
+
+- `stage`: betroffener Schritt, etwa `read_state`, `publish_receipt` oder `delete_processed`.
+- `reason`: fester bereinigter Fehlercode, etwa `dav-locked`, `snapshot-same-version-conflict` oder `receipt-content-conflict`. Unbekannte Validierungsfehler bleiben `sync-validation-failed`.
+- `last_http`: Methode, feste Ressourcenrolle, HTTP-Status und Dauer der letzten Anfrage im Schritt; bei fehlender Anfrage `null`. Ein erfolgreicher HTTP-Status beweist keine erfolgreiche Inhaltsprüfung. Ein unbekannter Status bleibt `null`.
+- `last_completed_cycle_version`: Version des letzten vollständig erfolgreichen Zyklus dieses Prozesses; vor dem ersten erfolgreichen Zyklus `null`. Das ist keine Aussage darüber, ob der fehlgeschlagene Zyklus bereits SQLite-Änderungen committed hat.
+
+Beispiel einer möglichen Receipt-Sperre (synthetisch, kein Live-Nachweis):
+
+```json
+{"stage":"publish_receipt","reason":"dav-locked","last_http":{"method":"GET","resource":"receipts","status":423,"elapsed_ms":210},"last_completed_cycle_version":286}
+```
+
+Ausgegeben werden keine URLs, Geräte-/Auftrags-IDs, Dateipfade, Header, Antworttexte oder Auftragsinhalte. Der Starter beendet sich weiterhin mit Exitcode 2; keine neue automatische Wiederholung oder Bereinigung. Die gebundenen Workerquellen und die Android-App bleiben unverändert. Für den nächsten Serverlauf müssen der aktualisierte Laborstarter und `tools/beta_speed_diagnostics.py` gemeinsam verfügbar sein. Keine neue APK nötig. Nach einem Fehler die vollständige letzte JSON-Zeile sichern; offene Aufträge erhalten und nicht neu nummerieren.
+
+Lokale Prüfung am 17.11.2026: 314 Werkzeugtests (acht optionale Auslassungen) und 126 Worker-Tests erfolgreich. Acht neue Fälle prüfen unter anderem Receipt-/Steuerdateisperren, Snapshot-Inhaltsabweichung trotz HTTP 200, bereinigte Ausnahmeverkettung, den tatsächlichen Laborlauf bis zum Fehler und die JSON-Ausgabe mit Exitcode 2. Keine Datei der bestehenden Worker-Aktivierungsbindung geändert. Noch kein neuer Serverlauf; die Ursachen der beiden gemeldeten Abbrüche bleiben offen.
+
 Offene Laboraufträge bleiben beim Abbruch unverändert in Room und werden vor neuen Aufträgen regulär geklärt. Bei verlorenen lokalen Zählern wird gestoppt; keine Sequenzen zurücksetzen oder IDs ersetzen. Neuinstallation/App-Datenlöschen kann ein neues Labor erfordern. Laborordner, DB und Receipts werden nicht automatisch gelöscht.
 
 ## Betreiberablauf nach geprüftem Merge und Beta 8-Release
