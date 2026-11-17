@@ -137,7 +137,12 @@ internal class SpeedLab(private val context: Context, private val session: Saved
         private fun pump() = SyncEngine(queue, NextcloudDavTransport(secret, session.account.uid, wire), active) {
             it.dataset == lab.dataset && marker(it).text("benchmark_lab") == lab.id && it.deviceApproved(device, session.account.uid)
         }
-        suspend fun enqueue(op: JsonObject, snap: Snapshot) = queue.enqueue(ns, op, snap.version)
+        suspend fun enqueue(op: JsonObject, snap: Snapshot): OutboxItem {
+            // Profile control and the other installation can advance the server.
+            // Preserve Room's confirmed-cache/sequence guards before reservation.
+            queue.accept(ns, snap, null)
+            return queue.enqueue(ns, op, snap.version)
+        }
         suspend fun clear() { queue.clearConflicts(ns, queue.conflicts(ns).map { it.id }) }
         suspend fun drain(onComplete: (String) -> Unit = {}) = withTimeout(150_000) {
             var pending = queue.pending(ns).map { it.id }.toSet()

@@ -77,6 +77,7 @@ internal class AuditMemoryQueue : SyncStore {
     }
     override suspend fun enqueue(ns: String, operation: JsonObject, draftVersion: Long, operationId: String, createdAt: String): OutboxItem {
         val id = identity(ns)
+        check(draftVersion >= 0 && draftVersion <= Contract.snapshot(cached(ns)!!.raw).version)
         val raw = obj("unused", "schema_version" to 1, "operation_id" to operationId, "device_id" to id.device,
             "sequence" to id.nextSequence, "client_created_at" to createdAt, "base_state_version" to draftVersion,
             "operation" to operation).apply { remove("type") }.toString().toByteArray()

@@ -18,7 +18,7 @@ Pro Variante: Produkte erstellen, Artikel hinzufügen, Mengen ändern, entfernen
 
 - Je Phase: Dauer, lokale Room-Reservierung, aufsummierte PUT-Zeit, HTTP-/Steueraufrufe, P50/P95 bis zum lokalen Abschluss anhand von Receipt **und** bestätigtem Snapshot/ACK. Abschlusslatenzen enthalten auch fachlich abgewiesene Aufträge; deren Anzahl steht separat daneben. Summierte parallele PUT-Zeiten können die Wandzeit übersteigen.
 - Server je Variante: CPU-Zeit des Prozesses, Wandzeit, HTTP-Zeit/-Anzahl, Zyklen, angewandt/abgelehnt/Lücken/Dubletten. Diese Gesamtwerte enthalten Vorbereitung und Laborsteuerung; sie sind keine reine Phasenmessung und keine Messung der Nextcloud-CPU.
-- Daten-/Kaufvollständigkeit steht vor Tempo; der Bericht wählt keinen automatischen Sieger. Die spekulative Variante ist bewusst unvollständig. Acht bzw.20 Stichproben sind kein belastbarer allgemeiner Leistungsgrenzwert.
+- Daten-/Kaufvollständigkeit steht vor Tempo; der Bericht wählt keinen automatischen Sieger. Die spekulative Variante ist bewusst unvollständig. Acht bzw. 20 Stichproben sind kein belastbarer allgemeiner Leistungsgrenzwert.
 - Zwei-Sekunden-Undo, menschliche Eingabe, normale Listenprojektion und Renderzeit sind ausgeschlossen. Die normale Synchronisierung pausiert während des Vergleichs. Daraus lässt sich noch keine schnellere normale Bedienung ableiten.
 
 ## Trennung und Begrenzung
@@ -55,7 +55,7 @@ python3 tools/beta_speed_lab.py run --enable-writes --use-sudo --minutes 30
 
 Für drei Wiederholungen oder 20 Artikel gegebenenfalls `--minutes 120` wählen. Der Aufruf benötigt das vorhandene Dienst-Credential über sudo; keine Tokens in Befehle eingeben oder senden.
 
-Beta 8 als normales Update installieren, Profil → „Beta · Geschwindigkeit und Konflikte“ → „Messbereich öffnen“. `phone_folder` eintragen; zuerst 8 Artikel, eine Wiederholung,3000 ms. Danach mit 1000 ms und 500 ms wiederholen und jeweils **Messbericht kopieren**. Gerät/Netz gleich lassen; Reihenfolge der Intervalle bei einer Wiederholung umkehren. Falls der Test fehlschlägt: Bericht und bereinigte Fehlerklasse des Laborworkers sichern. Keine eigene Queue-Bereinigung durchführen. Kurze normale App-Verbindungsprüfung nach dem Messlauf; echte Einkaufsdaten sind nicht Bestandteil dieses Benchmarks.
+Beta 8 als normales Update installieren, Profil → „Beta · Geschwindigkeit und Konflikte“ → „Messbereich öffnen“. `phone_folder` eintragen; zuerst 8 Artikel, eine Wiederholung, 3000 ms. Danach mit 1000 ms und 500 ms wiederholen und jeweils **Messbericht kopieren**. Gerät/Netz gleich lassen; Reihenfolge der Intervalle bei einer Wiederholung umkehren. Falls der Test fehlschlägt: Bericht und bereinigte Fehlerklasse des Laborworkers sichern. Keine eigene Queue-Bereinigung durchführen. Kurze normale App-Verbindungsprüfung nach dem Messlauf; echte Einkaufsdaten sind nicht Bestandteil dieses Benchmarks.
 
 ## Fundstellen und Ausschluss aus stabilen Versionen
 
@@ -69,4 +69,4 @@ Offen bleiben die getrennten UX-Korrekturen: mehrere Käufe schnell vormerken, l
 
 ## Paketprüfung
 
-Lokale Prüfung:125 JVM-App-Tests und Lint,126 Worker-,291 Werkzeugtests (acht optionale Auslassungen), acht Vertragsfälle und tatsächliche Java11-Zeitregression erfolgreich. Native-Room-/Compose-Quellen werden kompiliert; ihre vollständige Ausführung erfolgt im GitHub-Runner. Kompilierter Beta-Build mit drei Labor-Markern, zusätzlicher Build mit `betaTools=false` ohne diese Marker. [Strukturierter lokaler Nachweis](test-results/beta-speed-lab-2026-11-17.json). Keine APK, keine Serveränderung und kein gemessener Live-Tempoerfolg aus diesen künstlichen Prüfungen.
+Lokale Prüfung: 125 JVM-App-Tests und Lint, 126 Worker-, 291 Werkzeugtests (acht optionale Auslassungen), acht Vertragsfälle und tatsächliche Java11-Zeitregression erfolgreich. Native-Room-/Compose-Quellen werden kompiliert; ihre vollständige Ausführung erfolgt im GitHub-Runner. Kompilierter Beta-Build mit drei Labor-Markern, zusätzlicher Build mit `betaTools=false` ohne diese Marker. [Strukturierter lokaler Nachweis](test-results/beta-speed-lab-2026-11-17.json). Keine APK, keine Serveränderung und kein gemessener Live-Tempoerfolg aus diesen künstlichen Prüfungen.
