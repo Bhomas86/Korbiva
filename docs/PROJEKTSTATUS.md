@@ -53,3 +53,5 @@ Im bestehenden PR #26 ergänzt: [Analyse und Synchronisierung](tests/AP12-PROFIL
 ## Aktueller Auftrag: Android12-Zeitformat und Beta7
 
 Beta6 ist laut Nutzer installiert. Die aktuelle Analyse reproduziert die Offset-Inkompatibilität der älteren Zeitparserbasis bei aktiver Anwesenheit. [Beta7](releases/AP12-BETA7.md) ersetzt alle betroffenen Serverzeit-Lesestellen durch einen gemeinsamen kompatiblen Parser und ergänzt einen echten Java11-Regressionslauf. Version1007 vorbereitet, Veröffentlichung und S10-Nachtest noch offen. Die früher heruntergeladenen Dateien mit leerer Presence waren gültig; kein Mitschnitt der konkret abgelehnten Handyantwort.
+
+**Beta7 geprüft:** PR #27, Code a804182, [Androidlauf](https://github.com/Bhomas86/Korbiva/actions/runs/44038793171): 192 Tests/Lint und Java11-Regression grün. Worker/Werkzeuge und Vertrag ebenfalls grün. Permanente Veröffentlichung und tatsächlicher S10-Nachtest getrennt nachführen.

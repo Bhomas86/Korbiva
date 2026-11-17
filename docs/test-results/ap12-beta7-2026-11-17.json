@@ -18,10 +18,23 @@
     "expired"
   ],
   "legacy_planning_and_trip_learning_checked": true,
-  "ci_status": "pending",
+  "ci_status": "passed",
   "bound_worker_sources_unchanged": true,
   "apk_built": false,
   "permanent_release_published": false,
   "s10_beta7_retest_passed": false,
-  "scope": "Actual pure app source validators/commands/learning compiled for JVM11 and run on Java11.0.13 against artificial real worker snapshots; not an Android emulator or live device proof."
+  "scope": "Actual pure app source validators/commands/learning compiled for JVM11 and run on Java11.0.13 against artificial real worker snapshots; not an Android emulator or live device proof.",
+  "code_commit": "a80418226a0dc250a16e989a1c9d4af9b2febe51",
+  "pull_request": 27,
+  "android_ci_run": 44038793171,
+  "android_ci_job": 133888045293,
+  "worker_ci_run": 44038793081,
+  "contract_ci_run": 44038793093,
+  "android_ci_tests": 192,
+  "android_ci_lint_passed": true,
+  "java11_ci_passed": true,
+  "worker_ci_tests": 126,
+  "tool_ci_tests": 283,
+  "tool_ci_optional_skips": 8,
+  "no_apk_check_passed": true
 }
