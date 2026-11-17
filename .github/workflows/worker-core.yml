@@ -27,6 +27,8 @@ jobs:
           python-version: '3.12'
       - name: Syntax check
         run: python3 -m py_compile worker/engine.py worker/processor.py worker/webdav.py worker/service.py
+      - name: Read-only beta audit PHP syntax
+        run: php -l tools/beta_speed_audit_native.php
       - name: Worker core unit tests
         run: python3 -m unittest discover -s worker/tests -p 'test_*.py' -v
       - name: Isolated lab and recovery tool tests

@@ -62,3 +62,5 @@ Die [sieben verlinkten HTML-Vorschauseiten](docs/ui-references/demo/README.md) z
 Noch nicht festgelegt.
 
 Aktuelles Paket: [Beta-Tempomesslabor](docs/BETA-TEMPO-LABOR.md), bisheriger Zeitformat-Fix [Beta 7](docs/releases/AP12-BETA7.md), [Projektstatus](docs/PROJEKTSTATUS.md). Bestehende Betreiberergebnisse bleiben erhalten; neue Geräteergebnisse werden gesondert erfasst.
+
+Lesende gebündelte Diagnose des separaten Beta-Labors: [Prüfcode und Ausführung](docs/BETA-LABOR-PRUEFUNG.md). Trennt native Rechte, Workerzugriff und noch offenen Handy-Nachweis.

@@ -1,0 +1,15 @@
+{
+  "test": "beta-lab-audit-code-package",
+  "local_jvm_tests": 128,
+  "new_app_characterization_cases": 3,
+  "worker_tests": 126,
+  "tool_tests": 306,
+  "new_python_cases": 15,
+  "optional_tool_skips": 8,
+  "bound_worker_files_unchanged": 21,
+  "php_syntax": "pending GitHub runner",
+  "native_nextcloud_execution": false,
+  "phone_http_verified": false,
+  "app_retry_fix_implemented": false,
+  "apk_built": false
+}
