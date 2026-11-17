@@ -191,7 +191,7 @@ data class ShopDialog(val kind: String, val row: JsonObject? = null, val trip: S
                     val trips = historyCommands.rows("trips").filter { it.text("state") == "closed" &&
                         (historyMonth == null || it.nullText("finished_at")?.startsWith(historyMonth!!) == true) &&
                         (historyFilter == null || it.text("store_id") == historyFilter) }.sortedByDescending { it.nullText("finished_at") }
-                    if (trips.isEmpty()) Text("Noch keine abgeschlossenen Einkäufe.")
+                    if (trips.isEmpty() && (historyMonth == null || model.archiveSnapshot != null)) Text("Noch keine abgeschlossenen Einkäufe.")
                     for (t in trips) Card(Modifier.fillMaxWidth().clickable { navigate("detail:${t.text("id")}") }, colors = CardDefaults.cardColors(containerColor = mint, contentColor = cardText)) {
                         Column(Modifier.padding(16.dp)) { Text(commands.name("stores", t.text("store_id")), style = MaterialTheme.typography.titleLarge); Text(t.nullText("finished_at") ?: ""); Text("${historyCommands.purchases(t.text("id")).map { it.text("product_id") }.distinct().size} Artikel  ›") }
                     }

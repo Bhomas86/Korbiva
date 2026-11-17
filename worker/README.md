@@ -1,5 +1,7 @@
 # Korbiva – Sync-API-v1-Worker
 
+**AP13:** Der separate Einstieg `python3 -m worker.partitioned_service` ergänzt Wire-v2-Snapshots, Katalog/Monatsarchive und eine Sekunde Standardpause. Fachaufträge/Receipts bleiben v1; SQLite/Journal und der Writer-Lock bleiben erhalten. Alte AP12-Quellbindungen werden nicht umgeschrieben. [Koordinierte Umstellung und Paketprüfung](../docs/AP13-UMSTELLUNG.md), [neue Konfigurationsvorlage](../deploy/systemd/worker-ap13.toml.example). Keine automatische Aktivierung oder Provisionierung.
+
 Der SQLite-Single-Writer verarbeitet unveränderliche WebDAV-Aufträge und publiziert bestätigte Snapshots/Receipts. AP11-Fachmodell einschließlich Produkte, Einheiten, Geschäfte, Listen, Trip-Kauf/Undo/Abschluss/Restore, Presence und Gerätebindungen ist über PR #18 integriert. AP12/PR #19 ergänzt die prospektive Lernhistoriengrenze. [Aktueller Projektstatus](../docs/PROJEKTSTATUS.md), [Fachvertrag](../docs/FACHVERTRAG-V1.md), [Sync-Vertrag](../docs/SYNC-API-V1.md).
 
 `service.py` bietet `check`, `once` und `run`; `processor.py` koordiniert SQLite/Publikation, `webdav.py` den DAV-Austausch, `domain.py` die Fachoperationen. Ein HTTP-Upload ist keine fachliche Bestätigung. Wiederholte identische Operationen bleiben idempotent.

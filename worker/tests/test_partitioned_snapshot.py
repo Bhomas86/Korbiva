@@ -70,6 +70,7 @@ class PartitionedTests(unittest.TestCase):
             e.update(id=ident(100000+n), at="2026-05-01T00:00:00Z", state_version=n+100)
             full["data"]["history"].append(e)
         self.assertGreater(len(canonical(full)), 1024*1024)
+        full["state_version"] = max(e.get("state_version", 0) for e in full["data"]["history"])
         current, resources = project(full)
         self.assertLess(len(canonical(current)), 1024*1024)
         other = copy.deepcopy(full); other["state_version"] += 1
@@ -144,6 +145,26 @@ class PartitionedTests(unittest.TestCase):
         self.lab.add()
         _, resources = self.projection()
         self.assertNotEqual(json.loads(resources["archive/index.json"])["learning_generation"], before)
+
+    def test_preflight_checks_existing_database_readonly_in_a_consistent_transaction(self):
+        from worker.partitioned_service import execute
+        self.dav.verify_folder = lambda *parts: True
+        before = self.db.execute("SELECT count(*) FROM operations").fetchone()[0]
+        cfg = dict(nextcloud={}, worker=dict(database=str(self.lab.path), devices=[ident(90)]),
+                   safety=dict(test_only=True, allow_writes=False))
+        result = execute(cfg, "check", transport=self.dav)
+        self.assertEqual(result["database"], "lesend geprüft")
+        self.assertEqual(self.db.execute("SELECT count(*) FROM operations").fetchone()[0], before)
+        self.assertFalse(self.dav.events)
+
+    def test_oversized_active_state_stops_before_any_resource_write(self):
+        self.lab.add()
+        full = snapshot_for(self.db, CLOCK)
+        entry = full["data"]["entries"][0]
+        full["data"]["entries"] = [dict(entry, entry_id=ident(100000+n)) for n in range(10000)]
+        with self.assertRaisesRegex(ResourceError, "current-size-limit"):
+            PartitionedTransport(self.dav, self.db, CLOCK).publish_state(canonical(full))
+        self.assertFalse(self.dav.events)
 
 
 if __name__ == "__main__":

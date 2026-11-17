@@ -5,10 +5,13 @@ entry point selects wire v2 and validates a 1..300-second cycle pause. It never
 creates cloud directories, changes ACLs, installs or starts a service.
 """
 import argparse
+import contextlib
 import datetime
+import json
 import signal
 import sqlite3
 import tomllib
+import time
 from pathlib import Path
 
 from worker import service
@@ -105,7 +108,8 @@ def execute(cfg, mode, enable_writes=False, poll_seconds=None, transport=None, o
                       devices=len(cfg["worker"]["devices"]), database="fehlt")
         path = Path(cfg["worker"]["database"])
         if path.is_file():
-            with sqlite3.connect(path.resolve().as_uri() + "?mode=ro", uri=True) as db:
+            with contextlib.closing(sqlite3.connect(path.resolve().as_uri() + "?mode=ro", uri=True)) as db:
+                db.execute("BEGIN")
                 project(snapshot_for(db, lambda: datetime.datetime.now(datetime.timezone.utc)))
                 PartitionedTransport(allowed, db).read_state()
             result["database"] = "lesend geprüft"
@@ -131,6 +135,8 @@ def execute(cfg, mode, enable_writes=False, poll_seconds=None, transport=None, o
                 except TransientDavError:
                     if mode == "once":
                         raise
+                    print(json.dumps(dict(event="ap13-worker-retry", retry_seconds=retry,
+                                          reason="temporary_transport", journal_preserved=True)), flush=True)
                     service.STOP.wait(retry)
                     retry = min(300, retry * 2)
             return dict(mode=mode, iterations=count)
@@ -152,11 +158,21 @@ def main(argv=None):
         service.STOP.clear()
         signal.signal(signal.SIGTERM, service._stop)
         signal.signal(signal.SIGINT, service._stop)
-        print("KORBIVA AP13", execute(cfg, args.mode, args.enable_writes, args.poll_seconds), flush=True)
+        last_report = [0.0]
+        def report_cycle(result):
+            now = time.monotonic()
+            if result["snapshot_published"] or any(result[k] for k in ("applied", "rejected", "duplicate", "gaps", "cleaned")) or now - last_report[0] >= 60:
+                print(json.dumps(dict(event="ap13-worker-cycle", at_utc=datetime.datetime.now(datetime.timezone.utc).isoformat(), **result)), flush=True)
+                last_report[0] = now
+        print("KORBIVA AP13", execute(cfg, args.mode, args.enable_writes, args.poll_seconds,
+                                     on_cycle=report_cycle if args.mode == "run" else None), flush=True)
         return 0
     except TransientDavError:
         print("KORBIVA AP13: vorübergehender Transportfehler", flush=True)
         return 75
+    except ResourceError as exc:
+        print(json.dumps(dict(event="ap13-worker-stopped", error_code=str(exc), journal_preserved=True)), flush=True)
+        return 78
     except (service.ConfigError, SyncError, ProtocolError, ResourceError, sqlite3.Error, OSError):
         print("KORBIVA AP13: Prüfung fehlgeschlagen; Journal und Inbox bleiben erhalten", flush=True)
         return 78

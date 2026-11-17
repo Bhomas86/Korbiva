@@ -70,7 +70,7 @@ class Peer:
             return self.response(403)
         if path == 'state/current.json' and method == 'GET':
             raw = self.dav.snapshot
-        elif method == 'GET' and path in self.dav.resources:
+        elif method == 'GET' and path in getattr(self.dav, 'resources', {}):
             raw = self.dav.resources[path]
         else:
             parts = path.split('/')
@@ -110,20 +110,20 @@ class Peer:
         if action == 'tick':
             self.dav.fail_on = request.get('fail_on')
             try:
-                return processor.run_once(self.db, self.partitioned or self.dav, self.clock)
+                return processor.run_once(self.db, getattr(self, 'partitioned', None) or self.dav, self.clock)
             except processor.SyncError as exc:
                 return dict(worker_error=str(exc))
         if action == 'restart':
             self.db.close()
             self.db = self.case.db = engine.sqlite_db(self.case.path)
-            if self.partitioned:
+            if getattr(self, 'partitioned', None):
                 self.partitioned = PartitionedTransport(self.dav, self.db, self.clock)
             return dict(restarted=True)
         if action == 'clock':
             self.offset = request['offset']
         if action in ('state', 'clock'):
             return dict(database=processor.snapshot_for(self.db, self.clock), cloud=json.loads(self.dav.snapshot), uploads=self.uploads,
-                        resources={p: raw.decode() for p, raw in self.dav.resources.items()},
+                        resources={p: raw.decode() for p, raw in getattr(self.dav, 'resources', {}).items()},
                         inbox_count=sum(map(len, self.dav.inbox.values())), receipts_count=len(self.dav.receipts),
                         journal_count=self.db.execute('SELECT count(*) FROM operations').fetchone()[0])
         raise ValueError('Unknown test action')

@@ -72,6 +72,7 @@ class ConnectionModel internal constructor(application: Application, private val
     var learned by mutableStateOf(LearningRanking(emptyList(), emptyList())); private set
     private var historyIndex: com.google.gson.JsonObject? = null
     private var historyGeneration: String? = null
+    private var historyCheckAfter = 0L
     private var historyJob: Job? = null
     private var archiveJob: Job? = null
 
@@ -83,13 +84,14 @@ class ConnectionModel internal constructor(application: Application, private val
         val current = snapshot.partitionedCurrent ?: return
         val ref = PartitionedSnapshots.reference(current, "archive_index")
         val generation = snapshot.dataset + ":" + ref.digest
-        if (historyGeneration == generation && historyJob?.isActive == true) return
+        if (historyGeneration == generation && (historyJob?.isActive == true || System.currentTimeMillis() < historyCheckAfter)) return
         historyJob?.cancel()
         if (historyGeneration != generation) {
             learned = LearningRanking(emptyList(), emptyList())
             historyIndex = null; archiveSnapshot = null; archiveGeneration = null
         }
         historyGeneration = generation
+        historyCheckAfter = System.currentTimeMillis() + 60_000
         historyJob = scope.launch {
             try {
                 val raw = network { client.readResource(saved.secret, saved.account.uid, snapshot.dataset!!, ref) }
@@ -228,7 +230,7 @@ class ConnectionModel internal constructor(application: Application, private val
         job?.cancel(); pending = null; waiting = false
         message = "Anmeldung abgebrochen. Eine neue Anmeldung kann gestartet werden."
     }
-    fun refresh() { if (!busy) resume(force = true) }
+    fun refresh() { if (!busy) { historyCheckAfter = 0; resume(force = true) } }
     private fun resume(force: Boolean = false) {
         if (!foreground || (session == null && pending == null)) return
         if (job?.isActive == true) { if (force) wake.trySend(Unit); return }
