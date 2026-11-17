@@ -1,10 +1,10 @@
 {
-  "test": "beta-speed-lab-package-local",
+  "test": "beta-speed-lab-package",
   "version": "0.2.1-beta.8",
   "version_code": 1008,
   "android_jvm_tests": 125,
   "android_lint_passed": true,
-  "native_room_compose": "sources compile; execution pending GitHub runner",
+  "native_room_compose": "passed in GitHub Android package run",
   "worker_tests": 126,
   "tool_tests": 291,
   "optional_tool_skips": 8,
@@ -16,5 +16,16 @@
   "apk_built": false,
   "cloud_requests": 0,
   "live_speed_measurements": false,
-  "server_deployment_performed": false
+  "server_deployment_performed": false,
+  "android_total_tests": 200,
+  "tested_code_commit": "c891a2ee54f6651cfd692543c7582a44f2331b36",
+  "android_run_id": 44059679584,
+  "android_job_id": 133957987226,
+  "worker_run_id": 44059679519,
+  "contract_run_id": 44059679531,
+  "all_package_runs_passed": true,
+  "beta_compiled_entries": 422,
+  "stable_compiled_entries": 377,
+  "bound_worker_files_checked": 21,
+  "bound_worker_sha256": "6060791774820ec3484f36cdccf0856982fdf8051af7337cde8af157ab8b8e8e"
 }

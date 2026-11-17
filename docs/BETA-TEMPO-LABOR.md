@@ -1,6 +1,6 @@
 # Beta: Tempo- und Konfliktmessung
 
-Nutzerauftrag 17.11.2026, vorbereitet für **0.2.1-beta.8 / Code 1008**. Messbereich im Profil, ausschließlich in Beta-Versionen. Noch keine echte Servermessung oder Bereitstellung durchgeführt. Die normalen Einkaufsabläufe werden in diesem Paket nicht umgebaut.
+Nutzerauftrag 17.11.2026, vorbereitet für **0.2.1-beta.8 / Code 1008**. Messbereich im Profil, ausschließlich in Beta-Versionen. [PR #28](https://github.com/Bhomas86/Korbiva/pull/28) ist vollständig geprüft. Noch keine APK, echte Servermessung oder Bereitstellung durchgeführt. Die normalen Einkaufsabläufe werden in diesem Paket nicht umgebaut.
 
 ## Was verglichen wird
 
@@ -59,7 +59,7 @@ Beta 8 als normales Update installieren, Profil → „Beta · Geschwindigkeit u
 
 ## Fundstellen und Ausschluss aus stabilen Versionen
 
-- `app/src/betaTools/.../BetaToolsProfile.kt`: Bedienung/Lebenszyklus; `.../bench/SpeedLab.kt`: echte Messung, strikte Laborprüfung.
+- [BetaToolsProfile.kt](../android-connection-beta/app/src/betaTools/kotlin/de/korbiva/connectionbeta/BetaToolsProfile.kt): Bedienung/Lebenszyklus; [SpeedLab.kt](../android-connection-beta/app/src/betaTools/kotlin/de/korbiva/connectionbeta/bench/SpeedLab.kt): echte Messung, strikte Laborprüfung.
 - `app/src/stableTools/.../BetaToolsProfile.kt`: leere Brücke. `app/build.gradle.kts` wählt das Source-Set nach `-beta.` in der Versionsnummer; Aktivierung für stabile Versionen ist verboten. `-PbetaTools=false` prüft den Ausschluss bereits im Beta-Paket.
 - `tools/beta_speed_lab.py`: isolierte Servervorbereitung/-lauf; bestehende gebundene Worker-/Provisionierungsquellen werden nicht geändert.
 - `tools/verify_benchmark_exclusion.py`: Prüfung tatsächlicher Klassen-JARs und APK-Dex auf Laborklassen/Steuerzeichenfolgen. CI kompiliert zusätzlich ohne Testmodul; der permanente Release prüft die fertige APK passend zur Version.
@@ -69,4 +69,6 @@ Offen bleiben die getrennten UX-Korrekturen: mehrere Käufe schnell vormerken, l
 
 ## Paketprüfung
 
-Lokale Prüfung: 125 JVM-App-Tests und Lint, 126 Worker-, 291 Werkzeugtests (acht optionale Auslassungen), acht Vertragsfälle und tatsächliche Java11-Zeitregression erfolgreich. Native-Room-/Compose-Quellen werden kompiliert; ihre vollständige Ausführung erfolgt im GitHub-Runner. Kompilierter Beta-Build mit drei Labor-Markern, zusätzlicher Build mit `betaTools=false` ohne diese Marker. [Strukturierter lokaler Nachweis](test-results/beta-speed-lab-2026-11-17.json). Keine APK, keine Serveränderung und kein gemessener Live-Tempoerfolg aus diesen künstlichen Prüfungen.
+Lokale Prüfung: 125 JVM-App-Tests und Lint, 126 Worker-, 291 Werkzeugtests (acht optionale Auslassungen), acht Vertragsfälle und tatsächliche Java11-Zeitregression erfolgreich. [Android-Paketlauf 44059679584](https://github.com/Bhomas86/Korbiva/actions/runs/44059679584) für Code `c891a2e` erfolgreich: **200 Android-Tests/Lint**, darunter der vollständige Native-Room-Vergleich mit Wiederaufnahme sowie zwei Compose-Start-/Abbruchfälle. Zusätzlich echte Java11-Regression und kompilierter Modulausschluss erfolgreich. [Worker/Werkzeuge](https://github.com/Bhomas86/Korbiva/actions/runs/44059679519) und [Vertrag](https://github.com/Bhomas86/Korbiva/actions/runs/44059679531) ebenfalls grün. Kompilierter Beta-Build mit drei Labor-Markern, zusätzlicher Build mit `betaTools=false` ohne diese Marker. [Strukturierter Paketnachweis](test-results/beta-speed-lab-2026-11-17.json). Keine APK, keine Serveränderung und kein gemessener Live-Tempoerfolg aus diesen künstlichen Prüfungen.
+
+Die 21 Dateien der bestehenden S10-Aktivierungsbindung sind bytegleich zu main; SHA256 `6060791774820ec3484f36cdccf0856982fdf8051af7337cde8af157ab8b8e8e`. Nach dem geprüften Code folgen ausschließlich Status-/Nachweisdokumente.
