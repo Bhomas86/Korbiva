@@ -16,7 +16,7 @@ from pathlib import Path
 
 from worker import service
 from worker.domain import configure_owners
-from worker.engine import ProtocolError, sqlite_db
+from worker.engine import DomainRejection, ProtocolError, sqlite_db
 from worker.partitioned_transport import PartitionedTransport
 from worker.partitioned_dav import PartitionedDav
 from worker.processor import MAX_DEVICES, SyncError, checked_devices, run_once, snapshot_for
@@ -119,7 +119,10 @@ def execute(cfg, mode, enable_writes=False, poll_seconds=None, transport=None, o
     with service.WriterLock(cfg["worker"]["database"]):
         db = sqlite_db(cfg["worker"]["database"])
         try:
-            configure_owners(db, cfg["worker"].get("device_owners", {}))
+            try:
+                configure_owners(db, cfg["worker"].get("device_owners", {}))
+            except (ValueError, DomainRejection) as exc:
+                raise service.ConfigError("Geräte-/UID-Zuordnung widersprüchlich") from exc
             partitioned = PartitionedTransport(allowed, db)
             count, retry = 0, pause
             while not service.STOP.is_set():

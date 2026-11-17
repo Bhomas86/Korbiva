@@ -166,6 +166,21 @@ class PartitionedTests(unittest.TestCase):
             PartitionedTransport(self.dav, self.db, CLOCK).publish_state(canonical(full))
         self.assertFalse(self.dav.events)
 
+    def test_conflicting_owner_config_stops_without_rebinding_or_publishing(self):
+        from worker.partitioned_service import execute
+        from worker.service import ConfigError
+        from worker.domain import configure_owners
+        device = ident(90)
+        configure_owners(self.db, {device: "synthetic-original"})
+        self.dav.verify_folder = lambda *parts: True
+        cfg = dict(nextcloud={}, worker=dict(database=str(self.lab.path), devices=[device],
+                                            device_owners={device: "synthetic-other"}),
+                   safety=dict(test_only=True, allow_writes=True))
+        with self.assertRaises(ConfigError):
+            execute(cfg, "once", enable_writes=True, transport=self.dav)
+        self.assertEqual(dict(self.db.execute("SELECT device_id,uid FROM device_owners")), {device: "synthetic-original"})
+        self.assertFalse(self.dav.events)
+
 
 if __name__ == "__main__":
     unittest.main()

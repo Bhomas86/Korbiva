@@ -130,4 +130,3 @@ object PartitionedSnapshots {
     }
 }
 class ResourceGenerationChanged : TestFailure("Der Datenbestand wird gerade veröffentlicht. Der bestätigte Stand bleibt erhalten.")
-val Snapshot.partitionedCurrent: JsonObject? get() = json.getAsJsonObject("partitioned_cache")?.let { PartitionedSnapshots.manifest(it.text("current")) }

@@ -121,6 +121,9 @@ data class Snapshot(val raw: String, val json: JsonObject, val version: Long, va
     override fun toString() = "Snapshot(version=$version)"
     val isModelOne get() = dataset != null
     val data: JsonObject get() = json.getAsJsonObject("data")
+    val partitionedCurrent: JsonObject? by lazy {
+        json.getAsJsonObject("partitioned_cache")?.let { PartitionedSnapshots.manifest(it.text("current")) }
+    }
 }
 object Contract {
     private val hex = Regex("[0-9a-f]{32}")

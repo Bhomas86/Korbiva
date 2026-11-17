@@ -49,7 +49,7 @@ data class ShopDialog(val kind: String, val row: JsonObject? = null, val trip: S
     val s = model.session ?: return
     val snapshot = s.snapshot ?: return
     val commands = ShoppingCommands(snapshot)
-    val learning = model.learning(snapshot)
+    val learning = remember(snapshot.raw, model.learned) { model.learning(snapshot) }
     var frozenOrder by remember { mutableStateOf<List<String>>(emptyList()) }
     var frozenTrip by remember { mutableStateOf<String?>(null) }
     var page by rememberSaveable { mutableStateOf("home") }
