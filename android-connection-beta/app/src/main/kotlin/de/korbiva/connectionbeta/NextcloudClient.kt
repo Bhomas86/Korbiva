@@ -59,7 +59,7 @@ class HttpsWire(private val isForeground: () -> Boolean) : Wire {
 }
 
 /** No inbox/PUT/MKCOL/LOCK/PROPFIND methods. DELETE is restricted to this device's token. */
-class NextcloudClient(private val wire: Wire) {
+class NextcloudClient(private val wire: Wire, private val resources: ResourceStore = MemoryResourceStore()) {
     @Volatile var serverClock: Pair<Long, Long>? = null
         private set
     private val jsonHeaders = mapOf("Accept" to "application/json", "OCS-APIRequest" to "true")
@@ -85,12 +85,38 @@ class NextcloudClient(private val wire: Wire) {
         Contract.account(r.body)
     }
     fun read(s: LoginSecret, previous: Snapshot?, etag: String?, davUser: String = s.login): Pair<Snapshot, String?> = protocolResponse(ProtocolResponse.SNAPSHOT) {
-        val r = wire.request("GET", Addresses.snapshot(s.base, davUser, s.folder),
+        var r = wire.request("GET", Addresses.snapshot(s.base, davUser, s.folder),
             auth(s) + if (etag != null && previous != null) mapOf("If-None-Match" to etag) else emptyMap(), null)
         serverClock = r.serverTimeMillis?.let { it to r.receivedAtNanos }
         if (r.status == 304 && previous != null) return@protocolResponse previous to etag
         if (r.status != 200) throw HttpFailure(r.status, r.retryAfterMillis)
-        Contract.snapshot(r.body, previous) to r.etag
+        repeat(3) { attempt ->
+            try {
+                val schema = StrictJson.parse(r.body).number("schema_version")
+                if (schema == 1L) return@protocolResponse Contract.snapshot(r.body, previous) to r.etag
+                val manifest = PartitionedSnapshots.manifest(r.body)
+                val catalog = readResource(s, davUser, manifest.text("dataset"), PartitionedSnapshots.reference(manifest, "catalog"))
+                return@protocolResponse PartitionedSnapshots.assemble(r.body, catalog, previous) to r.etag
+            } catch (e: ResourceGenerationChanged) {
+                if (attempt == 2) throw e
+                r = wire.request("GET", Addresses.snapshot(s.base, davUser, s.folder), auth(s), null)
+                if (r.status != 200) throw HttpFailure(r.status, r.retryAfterMillis)
+            }
+        }
+        StrictJson.bad()
+    }
+    fun readResource(s: LoginSecret, davUser: String, dataset: String, ref: ResourceReference): String {
+        val key = sha256(listOf(s.base, davUser, s.folder, dataset, ref.path, ref.digest).joinToString("\u0000"))
+        resources.get(key)?.let { cached ->
+            if (ref.verify(cached)) { PartitionedSnapshots.resource(cached, ref, dataset); return cached }
+        }
+        val root = Addresses.snapshot(s.base, davUser, s.folder).removeSuffix("state/current.json")
+        val r = wire.request("GET", root + ref.path, auth(s), null)
+        if (r.status == 404) throw ResourceGenerationChanged()
+        if (r.status != 200) throw HttpFailure(r.status, r.retryAfterMillis)
+        PartitionedSnapshots.resource(r.body, ref, dataset)
+        resources.put(key, r.body)
+        return r.body
     }
     fun revoke(s: LoginSecret): Boolean {
         val r = wire.request("DELETE", s.base + "/ocs/v2.php/core/apppassword", auth(s), null)

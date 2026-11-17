@@ -1,11 +1,12 @@
 # Projektplanung – AP13 bis AP15
 
-Stand 17.11.2026. **Aktualisierte und vom Nutzer bestätigte Paketplanung** nach der AP12-Abnahme. Dies ist eine Neufassung für die weitere Arbeit, keine wiedergefundene ursprüngliche AP01–14-Checkliste. [Projektstatus](PROJEKTSTATUS.md) führt Abschlüsse und Nachweise; [AP12](AP12-ABNAHME.md) bleibt abgenommen und abgeschlossen. Die folgenden Pakete sind vereinbart, ihre Umsetzung hat noch nicht begonnen.
+Stand 17.11.2026. **Aktualisierte und vom Nutzer bestätigte Paketplanung** nach der AP12-Abnahme. Dies ist eine Neufassung für die weitere Arbeit, keine wiedergefundene ursprüngliche AP01–14-Checkliste. [Projektstatus](PROJEKTSTATUS.md) führt Abschlüsse und Nachweise; [AP12](AP12-ABNAHME.md) bleibt abgenommen und abgeschlossen. AP13 ist in Umsetzung; AP14/AP15 bleiben vereinbarte Folgepakete.
 
 ## AP13 – Datenaufteilung und Synchronisierung
 
 Ziel: Der regelmäßig übertragene aktuelle Zustand wächst nicht mit der gesamten Einkaufshistorie. Die Architektur bleibt native Android-App ↔ Nextcloud Files/WebDAV ↔ zentraler SQLite-Worker.
 
+- **Stapelverarbeitung in allen vorhandenen Fachbereichen:** Listenposten in Allgemein/Geschäft, Geschäfte, Produkte/Bezeichnungen und Einkaufsaktionen. Einzelne unveränderliche Aufträge behalten; abhängige Sitzungsaktionen erst nach bestätigter Vorgängerrevision senden. Keine neue frei benannte Listenentität aus diesem Auftrag ableiten.
 - `state/current.json` auf aktive Listen/Sitzungen, letzte drei Abschlüsse und konsistente Versionsverweise ausrichten. Die Anzahl allein garantiert keine feste Bytegrenze; Größe zusätzlich prüfen.
 - Produkte, Supermärkte und Einheiten in einen separat versionierten Stammdatenbestand auslagern, lokal cachen und nur bei Änderung nachladen.
 - Ältere Einkäufe in **eine Archivdatei je Monat**, beispielsweise `archive/2026-11.json`, auslagern. Kleines Archivverzeichnis mit Dateinamen und Versionskennungen/ETags; unveränderte Archive nicht erneut übertragen oder fürs Lernen verarbeiten. Maßgeblich ist die Änderung gegenüber dem zuletzt bekannten Stand, nicht allein das Alter einer Datei.

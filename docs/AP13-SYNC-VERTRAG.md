@@ -1,6 +1,6 @@
 # AP13 – Datenvertrag und Umstellungsregeln
 
-Stand 17.11.2026. **AP13 begonnen, technischer Entwurf; noch nicht aktiviert oder vollständig implementiert.** Grundlage sind [Projektplan](PROJEKTPLAN.md), [Sync v1](SYNC-API-V1.md), [Fachvertrag](FACHVERTRAG-V1.md) und die abgeschlossene [AP12-Abnahme](AP12-ABNAHME.md). Die neue Nutzerbeauftragung startet AP13; der vorherige Hinweis „jetzt ausschließlich dokumentieren“ bezog sich auf die damalige Planung und AP15.
+Stand 17.11.2026. **AP13 implementiert, Paketprüfung läuft; noch nicht auf einem Server aktiviert.** Grundlage sind [Projektplan](PROJEKTPLAN.md), [Sync v1](SYNC-API-V1.md), [Fachvertrag](FACHVERTRAG-V1.md) und die abgeschlossene [AP12-Abnahme](AP12-ABNAHME.md). Die neue Nutzerbeauftragung startet AP13; der vorherige Hinweis „jetzt ausschließlich dokumentieren“ bezog sich auf die damalige Planung und AP15.
 
 ## Umfang und Ausgangsbefund
 
@@ -30,7 +30,7 @@ Zulässige Rollen sind zunächst catalog/current.json, archive/index.json und ar
 
 Dataset-ID, globale Fachversion und pro Gerät monotone ACKs gehören zur aktuellen Generation. Auch jede Ressource muss nach dem Abruf auf ihre Dataset-/Schema-Zugehörigkeit und fachlichen Referenzen geprüft werden. Ein passender Hash allein berechtigt einen fremden Datenbestand nicht zur Übernahme.
 
-Der erste Baustein [snapshot_resources.py](../worker/snapshot_resources.py) kapselt ausschließlich Pfadrollen, Referenzform, Byte-/Digestprüfung, das aktuelle Bytebudget und eine numerische Größenaufteilung. Er ist kein vollständiger v2-Parser und wird noch von keinem aktiven Worker-/App-Pfad aufgerufen.
+[snapshot_resources.py](../worker/snapshot_resources.py) prüft Ressourcenrollen/Bytes/Digests. [partitioned_snapshot.py](../worker/partitioned_snapshot.py) erzeugt die Projektionen, [partitioned_transport.py](../worker/partitioned_transport.py) verbindet sie mit dem unveränderten Journal-/Receipt-Prozessor. Der separat zu aktivierende [Worker-Einstieg](../worker/partitioned_service.py) erhält den vorhandenen Writer-Lock und validiert 1–300 Sekunden, ohne alte AP12-Bindungen umzuschreiben.
 
 ## Sicher veröffentlichen und lesen
 
@@ -48,7 +48,7 @@ Abbruch zwischen Ressourcen- und current-Publikation kann neue Clients bis zur W
 
 ## Was aktuell bleiben muss
 
-Aktive Sitzungen und die letzten drei abgeschlossenen Einkäufe bleiben unmittelbar verfügbar. Für sichtbare Kaufanteile benötigte Quellposten, Einheiten und Namen müssen weiterhin auflösbar sein. Entfernte Posten dürfen nicht allein wegen ihres Flags verschwinden, wenn aktuelle Käufe/Undo sie noch benötigen.
+Aktive Sitzungen und die drei jüngsten ersten Abschlüsse bleiben unmittelbar verfügbar; dieselbe Sitzung zählt nach erneutem Abschluss nicht nochmals. Alle datierbaren abgeschlossenen Einkäufe liegen zusätzlich im jeweiligen Monatsarchiv. Die aktuelle Ansicht behält pro Benutzer/Gerät das jüngste Planungsereignis für die vorhandene Rückgängig-Aktion. Archivmonate werden nach UTC bestimmt. Für sichtbare Kaufanteile benötigte Quellposten, Einheiten und Namen müssen weiterhin auflösbar sein. Entfernte Posten dürfen nicht allein wegen ihres Flags verschwinden, wenn aktuelle Käufe/Undo sie noch benötigen.
 
 Alte Daten müssen vollständig zuordenbar bleiben. Historische Objekte ohne verlässliches Datum dürfen beim Umstellen nicht stillschweigend dem heutigen Monat zugeordnet oder verworfen werden. Die Datumszuordnung und der Umgang mit migrierten Altobjekten sind Teil der vor Aktivierung zu prüfenden Projektion.
 
@@ -75,19 +75,14 @@ Die nächste hierfür erforderliche APK zeigt Schrittnamen, dessen Zeitstempel u
 
 ## Umsetzung und Nachweise im gemeinsamen AP13-PR
 
-| Teil | Aktueller Stand |
-| --- | --- |
-| Ressourcenrollen, Referenzen, Bytebudget und Größenbaseline | Erster isolierter Pythonbaustein und elf synthetische Testfälle vorbereitet; noch nicht ausgeführt |
-| Aufteilung der SQLite-Projektion und Wiederaufnahme der Veröffentlichung | Ausstehend |
-| Versionierter Publisher/Worker mit 1000-ms-Standard | Ausstehend |
-| Android-v1/v2-Lesen, Room-Caches und sichere Übernahme | Ausstehend |
-| Monatsansicht und Lerncache mit Vordergrundabbruch | Ausstehend |
-| Schrittzeitstempel und Fortschrittsanzeige | Ausstehend |
-| Gesamte Paketprüfung einschließlich synthetischer Lang-/Crash-/Outboxfälle | Ausstehend |
+- Wire v2 und Prüfreferenzen sind implementiert. Generierte synthetische Python-/Android-Vertragsdatei: `contracts/sync-v2/partitioned-worker-scenarios.json`.
+- Ressourcen werden vor dem ersten PUT vollständig auf Größen geprüft. Katalog/Monate bleiben bei unveränderten Bytes unverändert; Index folgt, current zuletzt. Erst danach originale Receipts und bedingtes Cleanup. Ein Neustart prüft bestehende Ressourcen erneut.
+- Monatsdaten enthalten ihre Sitzungen, Kaufanteile, benötigte Quellposten und datierte Fachhistorie. Nicht mehr benötigte entfernte Posten erhalten ihren Monat aus dem letzten nachweisbaren Fachereignis. Fehlende Datumszuordnung blockiert die Umstellung ausdrücklich.
+- Android hält die bestätigte zusammengesetzte Arbeitsansicht weiterhin in Room. Ressourcen und Lernergebnisse liegen im appprivaten No-Backup-Dateicache (atomare Ersetzung, pro Datei 4 MiB, Gesamtrahmen 128 MiB). Verifizierte Inhaltskennungen vermeiden erneuten Netzabruf; älteste Cachedateien dürfen verdrängt werden, niemals Outbox oder Geräteidentität.
+- Verlauf lädt gezielt einen Monat. Die Lernaktualisierung liest nur geänderte Monatsdateien aus dem Netz, frühestens nach sieben Tagen seit dem letzten Erfolg und bei geänderter Historienkennung. Ein erster Lauf ohne Ergebnis ist sofort möglich. Obergrenze 1200 Monate beziehungsweise 64 MiB Eingaben je Lernlauf; Überschreitung wird nicht als Erfolg gespeichert.
+- Restore/Undo erhöht eine Invalidierungskennung. Bei einer neueren Korrektur wird das bisherige Ranking vorsorglich gesperrt, bis wieder eine zulässige erfolgreiche Aktualisierung vorliegt. Während einer fehlgeschlagenen Aktualisierung bleiben weiterhin gültige Ergebnisse erhalten; kein vorgezogener Erfolgstimestamp.
+- Stapelannahme unterstützt bis 100 vorgemerkte Aktionen, Übertragung weiterhin vierfach begrenzt und in Fenstern von 20. Gleichzeitige Eingaben zu verschiedenen Listen, Geschäften und Bezeichnungen sind möglich. Für dieselbe Einkaufssitzung hält Room Folgeaktionen separat bis zum Receipt des Vorgängers. Nur die bestätigte Sitzungsrevision wird fortgeschrieben, unveränderte Quellen-/Kaufguards werden nochmals geprüft. Ablehnung oder fremde Zwischenrevision erzeugt sichtbare Abhängigkeitskonflikte; keine stillschweigende automatische Siegerwahl.
+- Zwei-Sekunden-Rückgängigfenster sind je Artikel getrennt. Sie sind noch keine Outbox-Reservierung. Nach Ablauf bleiben einmal erzeugte IDs, Sequenzen und Bytes unverändert.
+- Messanzeige: Schrittbeginn mit lokalem Datum/Uhrzeit, erledigte Messphasen x/y und geklärte Aktionen innerhalb der Phase. Abgewiesene Aktionen zählen als geklärt, nicht als angewandte Käufe; der Bericht unterscheidet beides weiterhin.
 
-Für den begonnenen Baustein gezielt prüfen:
-python3 -m unittest worker.tests.test_snapshot_resources -v
-
-Danach bestehende Worker-/Werkzeugsuiten und die Androidprüfungen nur soweit betroffen beziehungsweise zum Paketabschluss. Kein erfolgreicher Lauf ohne Anlass wiederholen; keine APK allein für einen Zwischenstand. Der Quellstand der abgeschlossenen AP12-Prüfungen bleibt erhalten und gilt nicht automatisch für AP13.
-
-Die ausgewählte Ausführungsumgebung ist während des AP13-Starts ausgefallen. GitHub-Lese-/Schreibzugriffe funktionieren, Shell-/Python-/Gradle-Prüfungen derzeit nicht. Der erste Commit ist deshalb ausdrücklich **ungeprüfter Draft**, keine abgeschlossene AP13-Implementierung, Geräteabnahme oder Serverbereitstellung.
+Prüfung und koordinierte Aktivierung: [AP13-UMSTELLUNG.md](AP13-UMSTELLUNG.md). Der frühere Umgebungsfehler ist behoben; der historische Startbericht bleibt als damaliger Nachweis erhalten. Keine Server- oder Geräteabnahme aus synthetischen Tests ableiten.

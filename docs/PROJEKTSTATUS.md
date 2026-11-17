@@ -2,7 +2,7 @@
 
 ## Verbindliche Fortsetzung
 
-**AP13 ist auf ausdrücklichen Nutzerauftrag begonnen.** [Datenvertrag und Umstellungsregeln](AP13-SYNC-VERTRAG.md) sowie isolierter Ressourcenbaustein mit elf vorbereiteten Tests liegen im AP13-Entwurf. Die Ausführungsumgebung ist ausgefallen; keine neuen Python-/Android-/Buildprüfungen ausgeführt. Aktive Worker-/App-Pfade noch unverändert, AP13 nicht abgeschlossen. [Strukturierter Startstand](test-results/ap13-start-2026-11-17.json). AP12 bleibt abgenommen; AP14/AP15 bleiben Folgepakete.
+**AP13 Umsetzung in PR #31:** Getrennte aktuelle Daten, Stammdaten und Monatsarchive, verifizierte Publikation, Android-Caches/Monatsansicht/Lerncache, eine Sekunde Workerpause und erweiterte dauerhafte Stapelannahme sind implementiert. [Umstellung und Grenzen](AP13-UMSTELLUNG.md), [Vertrag](AP13-SYNC-VERTRAG.md). Lokale Python-/Vertragsprüfungen erfolgreich; Android-Paketprüfung wegen fehlendem lokalem Kapt-Cache im GitHub-Runner vorgesehen. Noch keine neue APK, keine Serveraktivierung, kein Merge und keine echte Geräteabnahme. AP13 erst nach Paketprüfung als abgeschlossen führen. AP12 bleibt abgenommen.
 
 **Neueste Nutzerentscheidung, 17.11.2026: AP12 ist abgenommen und abgeschlossen.** Der Nutzer bestätigt die zuletzt als offen geführten Arbeiten als soweit durchgeführt, verweist auf den letzten Massenlauf und erklärt ausdrücklich: „Damit wäre ap12 für mich fertig.“ [Abschlussvermerk](AP12-ABNAHME.md). Dieser Entscheid hat Vorrang vor den älteren offenen AP12-Statusangaben. PR #30 ist inzwischen über `f148237` in main integriert. Größen-/Wiederaufnahme-Nachtest bleibt wie vereinbart auf die nächsten Testläufe verschoben, ohne AP12 erneut offen zu halten.
 

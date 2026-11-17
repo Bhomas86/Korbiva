@@ -49,7 +49,7 @@ data class ShopDialog(val kind: String, val row: JsonObject? = null, val trip: S
     val s = model.session ?: return
     val snapshot = s.snapshot ?: return
     val commands = ShoppingCommands(snapshot)
-    val learning = remember(snapshot.raw) { LearningRanking.from(commands) }
+    val learning = model.learning(snapshot)
     var frozenOrder by remember { mutableStateOf<List<String>>(emptyList()) }
     var frozenTrip by remember { mutableStateOf<String?>(null) }
     var page by rememberSaveable { mutableStateOf("home") }
@@ -58,6 +58,9 @@ data class ShopDialog(val kind: String, val row: JsonObject? = null, val trip: S
     var cartOpen by rememberSaveable(page) { mutableStateOf(false) }
     var observedTrip by rememberSaveable(page) { mutableStateOf<String?>(null) }
     var historyFilter by rememberSaveable { mutableStateOf<String?>(null) }
+    var historyMonth by rememberSaveable { mutableStateOf<String?>(null) }
+    val historyCommands = ShoppingCommands(model.archiveSnapshot ?: snapshot)
+    LaunchedEffect(historyMonth, model.archiveMonths, snapshot.partitionedCurrent?.get("resources")) { model.loadMonth(historyMonth) }
     val cardText = if (dark) Color(0xFFF0F5F1) else Color(0xFF17271D)
     val green = Color(0xFF126546)
     val mint = if (dark) Color(0xFF254839) else Color(0xFFD9F4E4)
@@ -154,13 +157,13 @@ data class ShopDialog(val kind: String, val row: JsonObject? = null, val trip: S
                         for ((product, sources) in commands.open(store).groupBy { it.text("product_id") }.toSortedMap(compareBy<String> { frozenOrder.indexOf(it).takeIf { i -> i >= 0 } ?: Int.MAX_VALUE }.thenBy { commands.name("products", it).lowercase() })) {
                             Card {
                                 Row(Modifier.fillMaxWidth().padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
-                                    Checkbox(model.undoProduct == product, { run { model.checkAfterUndo(tid, product) } },
+                                    Checkbox(product in model.undoProducts, { run { model.checkAfterUndo(tid, product) } },
                                         modifier = Modifier.semantics { contentDescription = "Artikel ${commands.name("products", product)}" },
-                                        enabled = model.canEdit || model.undoProduct == product)
-                                    Column(Modifier.weight(1f)) { Text(commands.name("products", product), style = MaterialTheme.typography.titleLarge); Text(commands.quantity(sources)); if (model.undoProduct == product) Text("Vorgemerkt · 2 Sekunden Rückgängig") }
+                                        enabled = model.canCheck(product) || product in model.undoProducts)
+                                    Column(Modifier.weight(1f)) { Text(commands.name("products", product), style = MaterialTheme.typography.titleLarge); Text(commands.quantity(sources)); if (product in model.undoProducts) Text("Vorgemerkt · 2 Sekunden Rückgängig") }
                                     TextButton({ dialog = ShopDialog("purchase.partial", trip = tid, product = product, snapshot = snapshot) },
                                         modifier = Modifier.semantics { contentDescription = "Details zu ${commands.name("products", product)}" },
-                                        enabled = model.canEdit) { Text("Details") }
+                                        enabled = model.canCheck(product)) { Text("Details") }
                                 }
                             }
                         }
@@ -171,8 +174,8 @@ data class ShopDialog(val kind: String, val row: JsonObject? = null, val trip: S
                                 if (cartOpen) for ((product, parts) in purchased) {
                                     Text(commands.name("products", product), fontWeight = FontWeight.Bold); Text(commands.quantity(parts, purchased = true))
                                     Row {
-                                        TextButton({ run { model.submit(commands.undo(tid, product)) } }, enabled = model.canEdit) { Text("Rückgängig") }
-                                        TextButton({ dialog = ShopDialog("purchase.return", trip = tid, product = product, snapshot = snapshot) }, enabled = model.canEdit) { Text("Teilmenge zurück") }
+                                        TextButton({ run { model.submit(commands.undo(tid, product)) } }, enabled = model.canCheck(product)) { Text("Rückgängig") }
+                                        TextButton({ dialog = ShopDialog("purchase.return", trip = tid, product = product, snapshot = snapshot) }, enabled = model.canCheck(product)) { Text("Teilmenge zurück") }
                                     }
                                 }
                             }
@@ -181,23 +184,31 @@ data class ShopDialog(val kind: String, val row: JsonObject? = null, val trip: S
                     }
                 }
                 page == "history" -> {
+                    if (snapshot.partitionedCurrent != null) Choice("Monat", historyMonth,
+                        listOf(null to "Letzte drei Einkäufe") + model.archiveMonths.map { it to it }) { historyMonth = it }
+                    model.archiveMessage?.let { Text(it) }
                     Choice("Geschäft", historyFilter, listOf(null to "Alle Geschäfte") + commands.rows("stores").map { it.text("id") to it.text("name") }) { historyFilter = it }
-                    val trips = commands.rows("trips").filter { it.text("state") == "closed" && (historyFilter == null || it.text("store_id") == historyFilter) }.sortedByDescending { it.nullText("finished_at") }
+                    val trips = historyCommands.rows("trips").filter { it.text("state") == "closed" &&
+                        (historyMonth == null || it.nullText("finished_at")?.startsWith(historyMonth!!) == true) &&
+                        (historyFilter == null || it.text("store_id") == historyFilter) }.sortedByDescending { it.nullText("finished_at") }
                     if (trips.isEmpty()) Text("Noch keine abgeschlossenen Einkäufe.")
                     for (t in trips) Card(Modifier.fillMaxWidth().clickable { navigate("detail:${t.text("id")}") }, colors = CardDefaults.cardColors(containerColor = mint, contentColor = cardText)) {
-                        Column(Modifier.padding(16.dp)) { Text(commands.name("stores", t.text("store_id")), style = MaterialTheme.typography.titleLarge); Text(t.nullText("finished_at") ?: ""); Text("${commands.purchases(t.text("id")).map { it.text("product_id") }.distinct().size} Artikel  ›") }
+                        Column(Modifier.padding(16.dp)) { Text(commands.name("stores", t.text("store_id")), style = MaterialTheme.typography.titleLarge); Text(t.nullText("finished_at") ?: ""); Text("${historyCommands.purchases(t.text("id")).map { it.text("product_id") }.distinct().size} Artikel  ›") }
                     }
                 }
                 page.startsWith("detail:") -> {
                     val tid = page.substringAfter(':')
-                    val t = commands.entity("trips", tid)
+                    val t = historyCommands.rows("trips").firstOrNull { it.text("id") == tid }
+                    if (t == null) Text("Einkaufsdetails werden neu geladen. Bitte den Monat erneut öffnen.")
+                    else {
                     Text(commands.name("stores", t.text("store_id")), style = MaterialTheme.typography.headlineSmall)
-                    for ((product, parts) in commands.purchases(tid).groupBy { it.text("product_id") }) {
+                    for ((product, parts) in historyCommands.purchases(tid).groupBy { it.text("product_id") }) {
                         Text(commands.name("products", product), fontWeight = FontWeight.Bold); Text(commands.quantity(parts, true))
                     }
-                    OutlinedButton({ dialog = ShopDialog("restore", trip = tid, operation = commands.restore(tid)) }, enabled = model.canEdit && t.text("state") == "closed") { Text("Einkauf wiederherstellen") }
+                    OutlinedButton({ dialog = ShopDialog("restore", trip = tid, operation = historyCommands.restore(tid)) }, enabled = model.canEdit && t.text("state") == "closed") { Text("Einkauf wiederherstellen") }
                     Text("Dieselbe Sitzung wird wieder geöffnet. Gekaufte Artikel bleiben im gemeinsamen Wagen.")
                     if (t.text("state") == "active") Button({ shop(t.text("store_id")) }) { Text("Gemeinsamen Einkauf fortsetzen") }
+                    }
                 }
                 page == "manage" -> {
                     for ((table, title, kind) in listOf(Triple("stores", "Geschäfte", "store"), Triple("products", "Produkte", "product"), Triple("units", "Einheiten", "unit"))) {

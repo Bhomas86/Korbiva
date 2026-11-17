@@ -8,7 +8,7 @@ class PendingWork private constructor(val operations: List<JsonObject>) {
     val changeCount: Int get() = operations.count { it.text("type") != "presence.update" }
 
     companion object {
-        fun from(items: List<OutboxItem>) = PendingWork(outboxOperations(items))
+        fun from(items: List<OutboxItem>, deferred: List<JsonObject> = emptyList()) = PendingWork(outboxOperations(items) + deferred)
         fun empty() = PendingWork(emptyList())
     }
 }

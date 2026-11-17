@@ -19,9 +19,15 @@ data class OutboxItem(@PrimaryKey val id: String, val namespace: String, val dev
     val bytes: ByteArray, val status: String = "pending_upload", val receipt: String? = null)
 @Entity(tableName = "sync_conflict")
 data class SyncConflict(@PrimaryKey val id: String, val namespace: String, val code: String, val operation: String? = null)
+@Entity(tableName = "queued_action")
+data class QueuedAction(@PrimaryKey val id: String, val namespace: String, val ordinal: Long,
+    val operation: String, val predecessor: String)
 
 @Dao
 interface SyncDao {
+    @Query("SELECT * FROM queued_action WHERE namespace=:ns ORDER BY ordinal") suspend fun actions(ns: String): List<QueuedAction>
+    @Insert(onConflict = OnConflictStrategy.ABORT) suspend fun insertAction(action: QueuedAction)
+    @Query("DELETE FROM queued_action WHERE id=:id") suspend fun deleteAction(id: String)
     @Query("SELECT * FROM sync_identity WHERE namespace=:ns") suspend fun identity(ns: String): SyncIdentity?
     @Insert(onConflict = OnConflictStrategy.ABORT) suspend fun insertIdentity(value: SyncIdentity)
     @Update suspend fun updateIdentity(value: SyncIdentity)
@@ -45,7 +51,7 @@ interface SyncDao {
     @Query("SELECT * FROM catalog_edit WHERE namespace=:ns AND family=:family AND objectId=:id") suspend fun catalog(ns: String, family: String, id: String): CatalogEdit?
 }
 
-@Database(entities = [SyncIdentity::class, ConfirmedSnapshot::class, OutboxItem::class, SyncConflict::class, PlanningEdit::class, CatalogEdit::class], version = 4, exportSchema = true)
+@Database(entities = [SyncIdentity::class, ConfirmedSnapshot::class, OutboxItem::class, SyncConflict::class, PlanningEdit::class, CatalogEdit::class, QueuedAction::class], version = 5, exportSchema = true)
 abstract class SyncDatabase : RoomDatabase() {
     abstract fun dao(): SyncDao
     companion object {
@@ -62,12 +68,18 @@ abstract class SyncDatabase : RoomDatabase() {
                 db.execSQL("CREATE TABLE IF NOT EXISTS catalog_edit (namespace TEXT NOT NULL, family TEXT NOT NULL, objectId TEXT NOT NULL, base TEXT NOT NULL, wish TEXT NOT NULL, sent TEXT NOT NULL, revision INTEGER NOT NULL, wireId TEXT, status TEXT NOT NULL, PRIMARY KEY(namespace, family, objectId))")
             }
         }
+        val MIGRATION_4_5 = object : Migration(4, 5) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("CREATE TABLE IF NOT EXISTS queued_action (id TEXT NOT NULL PRIMARY KEY, namespace TEXT NOT NULL, ordinal INTEGER NOT NULL, operation TEXT NOT NULL, predecessor TEXT NOT NULL)")
+            }
+        }
         fun open(context: Context): SyncDatabase = Room.databaseBuilder(context, SyncDatabase::class.java,
-            File(context.noBackupFilesDir, "native-sync.sqlite3").absolutePath).addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4).build()
+            File(context.noBackupFilesDir, "native-sync.sqlite3").absolutePath).addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5).build()
     }
 }
 
 interface SyncStore {
+    suspend fun deferred(ns: String): List<JsonObject> = emptyList()
     suspend fun attach(ns: String, preferredDevice: String, snapshot: Snapshot, etag: String?): SyncIdentity
     suspend fun identity(ns: String): SyncIdentity
     suspend fun cached(ns: String): ConfirmedSnapshot?
@@ -104,7 +116,8 @@ class RoomSyncStore(private val db: SyncDatabase) : SyncStore {
     }
     override suspend fun pending(ns: String) = dao.pending(ns)
     override suspend fun first(ns: String) = dao.first(ns)
-    override suspend fun count(ns: String) = dao.count(ns)
+    override suspend fun count(ns: String) = dao.count(ns) + dao.actions(ns).size
+    override suspend fun deferred(ns: String) = dao.actions(ns).map { StrictJson.parse(it.operation) }
     override suspend fun conflicts(ns: String) = dao.conflicts(ns)
     override suspend fun clearConflicts(ns: String, ids: List<String>) = dao.clearConflicts(ns, ids)
     override suspend fun update(item: OutboxItem) = dao.updateOutbox(item)
@@ -127,9 +140,22 @@ class RoomSyncStore(private val db: SyncDatabase) : SyncStore {
     override suspend fun accept(ns: String, snapshot: Snapshot, etag: String?) = db.withTransaction { acceptInside(identity(ns), snapshot, etag) }
 
     override suspend fun enqueueBatch(ns: String, operations: List<JsonObject>, draftVersion: Long) = db.withTransaction {
-        if (operations.isEmpty() || operations.size > 2) throw TestFailure("Ungültige zusammengehörige Eingabe.")
+        if (operations.isEmpty() || operations.size > 100) throw TestFailure("Ein Stapel muss 1 bis 100 Aktionen enthalten.")
+        if (dao.pending(ns).size + dao.actions(ns).size + operations.size > 100)
+            throw TestFailure("Bitte zuerst die vorgemerkten Aktionen bestätigen lassen (höchstens 100).")
         adoptCatalogs(ns)
         for (op in operations) {
+            if (op.text("type").startsWith("trip.") && op.text("type") != "trip.start") {
+                val trip = op.text("trip_id")
+                val actions = dao.actions(ns)
+                val predecessor = actions.lastOrNull { StrictJson.parse(it.operation).nullText("trip_id") == trip }?.id
+                    ?: dao.pending(ns).lastOrNull { outboxOperations(listOf(it)).single().nullText("trip_id") == trip &&
+                        outboxOperations(listOf(it)).single().text("type") != "presence.update" }?.id
+                if (predecessor != null) {
+                    dao.insertAction(QueuedAction(freshId(), ns, (actions.maxOfOrNull { it.ordinal } ?: 0) + 1, op.toString(), predecessor))
+                    continue
+                }
+            }
             val family = catalogFamily(op)
             if (family != null) {
                 val existing = dao.catalog(ns, family, op.text("id"))
@@ -269,6 +295,25 @@ class RoomSyncStore(private val db: SyncDatabase) : SyncStore {
         }
         dao.catalogs(item.namespace).firstOrNull { it.status == "pending" && it.wireId == item.id }?.let { completeCatalog(it, receipt, snapshot) }
         dao.deleteOutbox(item.id)
+        advanceTripQueue(item, receipt, snapshot)
+    }
+    private suspend fun advanceTripQueue(item: OutboxItem, receipt: OperationReceipt, snapshot: Snapshot) {
+        val next = dao.actions(item.namespace).singleOrNull { it.predecessor == item.id } ?: return
+        try {
+            if (receipt.status != "applied") throw TestFailure("Vorherige Aktion wurde abgelehnt.")
+            val expected = StrictJson.parse(receipt.raw).number("object_revision")
+            val operation = confirmedTripSuccessor(StrictJson.parse(next.operation), snapshot, expected)
+            enqueue(item.namespace, operation, snapshot.version, next.id, Instant.now().toString())
+            dao.deleteAction(next.id)
+        } catch (e: TestFailure) {
+            var predecessor = item.id
+            while (true) {
+                val blocked = dao.actions(item.namespace).singleOrNull { it.predecessor == predecessor } ?: break
+                dao.insertConflict(SyncConflict(blocked.id, blocked.namespace, "LOCAL_DEPENDENCY_CONFLICT", blocked.operation))
+                dao.deleteAction(blocked.id)
+                predecessor = blocked.id
+            }
+        }
     }
 }
 

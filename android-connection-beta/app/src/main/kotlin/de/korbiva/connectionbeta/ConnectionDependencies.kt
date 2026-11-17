@@ -12,12 +12,14 @@ internal class ConnectionDependencies(
     val io: CoroutineDispatcher = Dispatchers.IO,
     val undoWait: suspend (Long) -> Unit = { delay(it) },
     val nanoTime: () -> Long = System::nanoTime,
-    val close: () -> Unit = {}
+    val close: () -> Unit = {},
+    val resources: ResourceStore = MemoryResourceStore()
 ) {
     companion object {
         fun production(application: Application): ConnectionDependencies {
             val db = SyncDatabase.open(application)
-            return ConnectionDependencies(EncryptedStore(application), RoomSyncStore(db), close = { db.close() })
+            return ConnectionDependencies(EncryptedStore(application), RoomSyncStore(db), close = { db.close() },
+                resources = FileResourceStore(java.io.File(application.noBackupFilesDir, "snapshot-resources")))
         }
     }
 }
