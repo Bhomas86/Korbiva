@@ -136,3 +136,17 @@ Erst nach erfolgreicher Prüfung die Zuordnung Gruppe/Worker/Administrator und
 Zielbestand als überprüfbare Vorschau ausgeben. Falsche oder unzureichend
 berechtigte Konten verhindern die Anwendung. Erst eine bestätigte, vollständig
 geprüfte Zuordnung darf Installation und Ordner-/Rechteeinrichtung auslösen.
+
+## Verständliche Installationsausgabe
+
+Nutzerentscheidung: Die reguläre interaktive Ausgabe ist deutschsprachiger,
+verständlicher Text, kein JSON. Konten und Gruppe mit Anzeigename und eindeutiger
+Kennung zeigen; Prüfergebnisse als „gefunden“, „Anmeldung erfolgreich“ oder
+konkreter Handlungsbedarf formulieren. Vor Anwendung eine kompakte Zusammenfassung
+mit Gruppe, Worker, Administrator, Zielordner und vorgesehenen Änderungen sowie
+verständlich beschrifteter Fortsetzen-/Abbrechen-Abfrage zeigen. Passwörter bleiben
+auch dort verborgen. Fortschritt mit benannten Schritten und nachvollziehbarer
+Erfolgsmeldung; Fehler nennen Ursache soweit geprüft und den nächsten möglichen
+Schritt, ohne Tracebacks, interne Datenstrukturen oder rohe Serverantworten.
+Ein maschinenlesbarer JSON-Modus ist ausschließlich eine ausdrücklich gewählte
+Diagnose-/Automatisierungsoption, niemals die normale Benutzeransicht.
