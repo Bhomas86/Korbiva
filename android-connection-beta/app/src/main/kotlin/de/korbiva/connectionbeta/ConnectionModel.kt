@@ -112,7 +112,9 @@ class ConnectionModel internal constructor(application: Application, private val
     suspend fun findLogos(website: String): List<StoreLogos.Candidate> {
         val context = currentCoroutineContext()
         if (!foreground) throw CancellationException()
-        return withContext(dependencies.io) { StoreLogos.candidates(website) { url, limit -> LogoWeb.fetch(url, limit) { foreground && context.isActive } } }
+        return withContext(dependencies.io) { StoreLogos.candidates(website,
+            page = { url, limit -> LogoWeb.page(url, limit) { foreground && context.isActive } }
+        ) { url, limit -> LogoWeb.fetch(url, limit) { foreground && context.isActive } } }
     }
     private var historyIndex: com.google.gson.JsonObject? = null
     private var historyGeneration: String? = null
@@ -235,9 +237,12 @@ class ConnectionModel internal constructor(application: Application, private val
     fun catalogRows(table: String): List<JsonObject> = session?.snapshot?.let { catalogRows(it, catalogEdits, table) } ?: emptyList()
     fun catalogPending(family: String, id: String): Boolean = catalogEdits.any { it.family == family && it.objectId == id && it.status == "pending" }
     fun requiredProductUnits(id: String): Set<String> {
-        val confirmed = session?.snapshot?.data?.getAsJsonArray("products")?.map { it.asJsonObject }?.firstOrNull { it.text("id") == id }
-        val sent = catalogEdits.firstOrNull { it.family == "product" && it.objectId == id && it.status == "pending" }?.let { StrictJson.parse(it.sent) }
-        return listOfNotNull(confirmed?.getAsJsonArray("unit_ids"), sent?.getAsJsonArray("unit_ids")).flatMap { ids -> ids.map { it.asString } }.toSet()
+        val data = session?.snapshot?.data ?: return emptySet()
+        // Archived references may be absent from current; the worker checks the
+        // complete DB and can reject removal without damaging old snapshots.
+        return data.getAsJsonArray("entries").map { it.asJsonObject }.filter { it.text("product_id") == id }.map { it.text("unit_id") }.toSet() +
+            data.getAsJsonArray("purchased_entries").map { it.asJsonObject }.filter { it.text("product_id") == id }.map { it.getAsJsonObject("unit_snapshot").text("id") } +
+            pendingOperations.filter { it.nullText("product_id") == id }.mapNotNull { it.nullText("unit_id") }
     }
     fun startPending(store: String): Boolean = store in pendingStartStores(pendingOperations)
     fun canStartShopping(store: String): Boolean = canPlan && !startPending(store)
@@ -428,6 +433,20 @@ class ConnectionModel internal constructor(application: Application, private val
         }
     }
     fun submit(operation: JsonObject, onQueued: (Boolean) -> Unit = {}) = submitBatch(listOf(operation), onQueued)
+    fun finishShopping(trip: String, done: (Boolean) -> Unit) {
+        if (reserving || undoProducts.isNotEmpty()) { done(false); return }
+        if (pendingOperations.any { it.nullText("trip_id") == trip && it.text("type") in setOf("trip.finish", "trip.finish.request") }) { done(false); return }
+        val snapshot = session?.snapshot ?: return
+        val commands = ShoppingCommands(snapshot)
+        val predecessors = pendingOperations.filter { it.nullText("trip_id") == trip && it.text("type") != "presence.update" }
+        val operation = if (predecessors.isEmpty()) commands.finish(trip) else {
+            if (predecessors.any { it.text("type") !in setOf("trip.check_group", "trip.buy_partial") }) { done(false); return }
+            val preview = ShoppingPreview.from(commands, trip, predecessors)
+            obj("trip.finish.request", "trip_id" to trip, "expected_revision" to commands.entity("trips",trip).number("revision"),
+                "open_source_revisions" to commands.guards(preview.open,"entry_id"))
+        }
+        submit(operation, done)
+    }
     fun submitBatch(operations: List<JsonObject>, onQueued: (Boolean) -> Unit = {}) {
         // Preserve the connection/format failure instead of masking it with a
         // misleading pending-change message on a later disabled action.
@@ -474,7 +493,7 @@ class ConnectionModel internal constructor(application: Application, private val
     }
     fun canCheck(product: String): Boolean = canPlan && pendingOperations.none {
         it.nullText("product_id") == product && it.text("type").startsWith("trip.") ||
-            it.text("type") in setOf("trip.finish", "trip.restore", "trip.end_empty")
+            it.text("type") in setOf("trip.finish", "trip.finish.request", "trip.restore", "trip.end_empty")
     }
     fun checkAfterUndo(trip: String, product: String) {
         if (product in undoProducts) {

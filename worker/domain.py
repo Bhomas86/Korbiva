@@ -129,7 +129,9 @@ def execute(db, op):
             obj['name'] = name(op['name']); unique_name(db, table, obj['name'], obj['id'])
         else:
             ids = op['unit_ids']
-            if not isinstance(ids, list) or not ids or len(ids)>100 or any(not isinstance(x,str) for x in ids) or len(set(ids))!=len(ids) or not set(obj['unit_ids']) <= set(ids) or op['default_unit_id'] not in ids:
+            used = {u for (u,) in db.execute('SELECT unit_id FROM entries WHERE product_id=?',(obj['id'],))}
+            used.update(p['unit_snapshot']['id'] for p in objects(db,'purchased_entries') if p['product_id']==obj['id'])
+            if not isinstance(ids, list) or not ids or len(ids)>100 or any(not isinstance(x,str) for x in ids) or len(set(ids))!=len(ids) or not used <= set(ids) or op['default_unit_id'] not in ids:
                 raise DomainRejection('INVALID_OPERATION')
             for ident in ids: get(db, 'units', ident)
             obj.update(unit_ids=sorted(ids), default_unit_id=op['default_unit_id'])

@@ -1,5 +1,7 @@
 package de.korbiva.connectionbeta
 
+import androidx.activity.compose.BackHandler
+
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -78,6 +80,10 @@ data class ShopDialog(val kind: String, val row: JsonObject? = null, val trip: S
     val trip = if (page.startsWith("shop:") && store != null) commands.tripFor(store) else null
     fun run(action: () -> Unit) { try { action(); error = null } catch (e: Exception) { error = (e as? TestFailure)?.safeMessage ?: "Diese Änderung ist im aktuellen Stand nicht möglich." } }
     fun navigate(target: String) { if (page != target) model.enterTrip(null); page = target }
+    BackHandler(enabled = dialog != null || page != "home") {
+        if (dialog != null) dialog = null
+        else navigate(if (page.startsWith("detail:")) "history" else "home")
+    }
     fun shop(id: String) {
         navigate("shop:$id")
         if (commands.tripFor(id) == null) run { model.startShopping(id) }
@@ -121,9 +127,10 @@ data class ShopDialog(val kind: String, val row: JsonObject? = null, val trip: S
                         Text("AKTUELLER EINKAUF", fontWeight = FontWeight.Bold)
                         for (t in active) Card(colors = CardDefaults.cardColors(containerColor = yellow, contentColor = cardText)) {
                             Column(Modifier.fillMaxWidth().padding(16.dp)) {
-                                Text("Gemeinsamer Einkauf läuft", fontWeight = FontWeight.Bold)
+                                val finishing = model.pendingOperations.any { it.nullText("trip_id") == t.text("id") && it.text("type") in setOf("trip.finish", "trip.finish.request") }
+                                Text(if (finishing) "Abschluss vorgemerkt · Bestätigung ausstehend" else "Gemeinsamer Einkauf läuft", fontWeight = FontWeight.Bold)
                                 Text(commands.name("stores", t.text("store_id")), style = MaterialTheme.typography.headlineSmall)
-                                Button({ shop(t.text("store_id")) }, colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFD96908))) { Text("Fortsetzen  ›") }
+                                Button({ shop(t.text("store_id")) }, colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFD96908))) { Text(if (finishing) "Einkauf ansehen  ›" else "Fortsetzen  ›") }
                             }
                         }
                     }
@@ -205,7 +212,10 @@ data class ShopDialog(val kind: String, val row: JsonObject? = null, val trip: S
                                 }
                             }
                         }
-                        Button({ dialog = ShopDialog("finish", trip = tid, operation = commands.finish(tid), snapshot = snapshot) }, Modifier.fillMaxWidth().heightIn(min = 56.dp), enabled = model.canEdit && purchased.isNotEmpty()) { Text("Einkauf abschließen") }
+                        val finishing = model.pendingOperations.any { it.nullText("trip_id") == tid && it.text("type") in setOf("trip.finish", "trip.finish.request") }
+                        val canFinish = model.canPlan && model.undoProducts.isEmpty() && !finishing && cartProducts.isNotEmpty() &&
+                            model.pendingOperations.all { it.text("type") == "presence.update" || it.nullText("trip_id") == tid && it.text("type") in setOf("trip.check_group","trip.buy_partial") }
+                        Button({ dialog = ShopDialog("finish.local", trip = tid, snapshot = snapshot) }, Modifier.fillMaxWidth().heightIn(min = 56.dp), enabled = canFinish) { Text(if (finishing) "Abschluss vorgemerkt" else "Einkauf abschließen") }
                     }
                 }
                 page == "history" -> {
@@ -270,7 +280,10 @@ data class ShopDialog(val kind: String, val row: JsonObject? = null, val trip: S
                 icon = { if (target == "choose") CartIcon(MaterialTheme.colorScheme.primary) else Text(if (target == "home") "☷" else "↶", fontSize = 26.sp) }, label = { Text(label) })
         }
     }
-    dialog?.let { spec -> ShoppingDialog(spec, model, commands, { dialog = null }, { operation -> run { model.submitBatch(spec.buildBatch?.invoke(operation) ?: listOf(operation)) { queued -> if (queued) { spec.onQueued?.invoke(); dialog = null } } } }) }
+    dialog?.let { spec -> ShoppingDialog(spec, model, commands, { dialog = null }, { operation -> run {
+        if (spec.kind == "finish.local") model.finishShopping(spec.trip!!) { queued -> if (queued) { dialog = null; navigate("home") } }
+        else model.submitBatch(spec.buildBatch?.invoke(operation) ?: listOf(operation)) { queued -> if (queued) { spec.onQueued?.invoke(); dialog = null } }
+    } }) }
 }
 
 @Composable fun Choice(label: String, selected: String?, options: List<Pair<String?, String>>, choose: (String?) -> Unit) {
@@ -289,7 +302,12 @@ data class ShopDialog(val kind: String, val row: JsonObject? = null, val trip: S
     var amountFocused by remember { mutableStateOf(false) }
     val keyboardHeight = WindowInsets.ime.getBottom(LocalDensity.current)
     LaunchedEffect(keyboardHeight, amountFocused) {
-        if (keyboardHeight > 0 && amountFocused) addTarget.bringIntoView()
+        if (amountFocused) {
+            // Also works with adjustResize keyboards that report no IME inset.
+            // Wait for the keyboard animation and the field's own focus scroll.
+            kotlinx.coroutines.delay(350)
+            addTarget.bringIntoView()
+        }
     }
     var name by rememberSaveable(store) { mutableStateOf("") }
     var amount by rememberSaveable(store) { mutableStateOf("") }
@@ -341,7 +359,7 @@ data class ShopDialog(val kind: String, val row: JsonObject? = null, val trip: S
         TextButton({ createProduct() }, enabled = model.canPlan) { Text("Neuen Artikel anlegen") }
     }
     OutlinedTextField(amount, { amount = it }, label = { Text("Menge (optional)") }, modifier = Modifier.fillMaxWidth().onFocusChanged { amountFocused = it.isFocused }, singleLine = true,
-        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Done), keyboardActions = KeyboardActions(onDone = { add() }))
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Done), keyboardActions = KeyboardActions(onDone = { focus.clearFocus(); keyboard?.hide(); add() }))
     Choice("Einheit", unit, commands.rows("units").filter { u -> selected?.getAsJsonArray("unit_ids")?.any { it.asString == u.text("id") } == true }.map { it.text("id") to it.text("symbol") }) { unit = it }
     Button({ add() }, enabled = model.canPlan && name.isNotBlank(), modifier = Modifier.fillMaxWidth().bringIntoViewRequester(addTarget)) { Text("Hinzufügen") }
     if (suggestions) SuggestionSwipe({ suggestions = false }) { Card {

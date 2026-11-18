@@ -41,7 +41,7 @@ Alle Felder in jeder Zeile sind Pflichtfelder, unbenutzte Nullable-Felder ausdr�
 | `unit.create` | `id`, `name`, `symbol`, `compatibility_key`, `base_factor` |
 | `product.create` | `id`, `name`, `unit_ids`, `default_unit_id` |
 | `store.rename`, `product.rename` | `id`, `expected_revision`, `name` |
-| `product.units.set` | `id`, `expected_revision`, `unit_ids`, `default_unit_id`; bestehende Einheiten nicht entfernen |
+| `product.units.set` | `id`, `expected_revision`, `unit_ids`, `default_unit_id`; seit AP14-Korrekturrunde dürfen unbenutzte Zuordnungen entfernt werden. Jede in Posten (auch entfernten) oder Kaufhistorie verwendete Einheit bleibt Pflicht. Einheitendefinitionen und historische Snapshots werden nie verändert. |
 | `catalog.activate` | `expected_state_version`; nur einmal, alle Referenzen vorher auflösen |
 | `entry.add` | bisherige sieben Fachfelder, optional `planning_session_id` als UUID für persönliche Erfassungssitzungen und `merge_source_revisions` als vollständige ID→Revision-Map aller ausdrücklich zusammenzulegenden fremden Quelllisten; aktive Katalog-/Listenreferenzen prüfen; in derselben Liste kompatibel addieren, null+null bleibt null, null+Zahl beziffern, Zahl+null behalten; andere Listen getrennt lassen |
 | `entry.quantity.set`, `entry.quantity.adjust`, `entry.remove` | bisheriger Vertrag; Revision bei absoluten Änderungen/Löschen, exakte Deltas |

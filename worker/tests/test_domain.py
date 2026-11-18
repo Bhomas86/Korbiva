@@ -41,6 +41,19 @@ class DomainTests(unittest.TestCase):
         return self.send('trip.check_group' if amounts is None else 'trip.buy_partial',trip_id=tid,expected_revision=self.trip(tid)['revision'],product_id=self.product,source_revisions=self.open(tid),**({} if amounts is None else dict(source_amounts=amounts)))
     def finish(self,tid):
         return self.send('trip.finish',trip_id=tid,expected_revision=self.trip(tid)['revision'],open_source_revisions=self.open(tid),purchase_revisions={p['id']:p['revision'] for p in self.live(tid)})
+    def test_unused_product_unit_can_be_unchecked_but_history_stays_protected(self):
+        extra=ident(45)
+        self.send('unit.create',id=extra,name='Gramm',symbol='g',compatibility_key='mass',base_factor='0.001')
+        r=self.send('product.units.set',id=self.product,expected_revision=1,unit_ids=[self.unit,extra],default_unit_id=self.unit)
+        self.assertEqual(r['status'],'applied',r)
+        r=self.send('product.units.set',id=self.product,expected_revision=2,unit_ids=[self.unit],default_unit_id=self.unit)
+        self.assertEqual(r['status'],'applied',r)
+        self.add();t=self.start();self.buy(t);self.finish(t)
+        before=self.data('purchased_entries')
+        r=self.send('product.units.set',id=self.product,expected_revision=3,unit_ids=[extra],default_unit_id=extra)
+        self.assertEqual(r['status'],'rejected',r)
+        self.assertEqual(before,self.data('purchased_entries'))
+
     def test_rename_persists_and_does_not_rewrite_historical_amounts(self):
         self.add();t=self.start();self.buy(t);self.finish(t);before=self.live(t)
         self.send('product.rename',id=self.product,expected_revision=1,name='Vollmilch')
