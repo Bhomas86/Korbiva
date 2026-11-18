@@ -83,6 +83,10 @@ class ShoppingScreenAuditTest {
             val b=audit.actor(existing=a)
             audit.peer.tick();b.pulse()
             assertEquals("trip.finish",b.model.pendingOperations.single { it.text("type")!="presence.update" }.text("type"))
+            // Receipt processing allocates the successor after the upload window.
+            // The next foreground pump uploads it before the worker can commit.
+            b.pulse()
+            assertEquals(1,audit.peer.uploads("trip.finish").size)
             audit.commit(b)
             assertEquals("closed",b.commands().entity("trips",trip).text("state"))
             assertEquals(1,audit.peer.uploads("trip.finish").size)
