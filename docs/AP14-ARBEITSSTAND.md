@@ -97,3 +97,11 @@ des Produktstamms oder eines Listenpostens. Dauer/Umfang des Ausblendens
 entschieden; bei späterer Umsetzung konkretisieren. Bestehendes Wegwischen des
 gesamten Vorschlagsblocks bleibt eine getrennte Funktion. Keine APK/Actions
 oder Codeänderung für diesen Vermerk.
+
+## Gerätenachtest Wagenwechsel –18.11.2026
+
+Nutzer bestätigt den angeleiteten Test als funktionierend: zwei Artikel zügig
+abhaken, nach der Undo-Frist lokaler Wechsel in den Wagen und nach Bestätigung
+jeweils einmal vorhanden. Rückmeldung ist ein Gerätenachweis für diesen Ablauf,
+kein separat gemessener Transport-/Zeitnachweis. Teilkauf/Restmenge bleiben
+getrennt zu prüfen. Keine Codekorrektur oder neue APK/Actions.
