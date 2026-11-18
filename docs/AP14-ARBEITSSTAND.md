@@ -112,3 +112,22 @@ Nutzer bestätigt den angeleiteten Ablauf als funktionierend: Ausgangsmenge3,
 Teilkauf1, Restmenge2 weiterhin offen; Mengen stimmen nach Synchronisation und
 App-Neustart. Als Gerätefall bestanden, keine darüber hinausgehende
 Transport-/Zweigeräteprüfung behaupten. Keine Codeänderung/APK/Actions.
+
+## Neuer Nutzerwunsch: Abschluss ohne Warten auf Kaufbestätigungen –18.11.2026
+
+Beim laufenden Test meldet der Nutzer: Sind alle Artikel lokal im Wagen, bleibt
+„Einkauf abschließen“ bis zur Synchronisation deaktiviert. Screenshot bestätigt
+Wagen mit zwei Artikeln, einen unbestätigten Auftrag und deaktivierten Abschluss.
+Gewünscht ist sofortiger lokaler Abschluss als dauerhafte Folgeaktion; die
+Synchronisierung soll anschließend ohne blockierende Warteansicht erfolgen.
+
+Für die spätere Korrekturrunde vormerken, jetzt im laufenden Test keine Änderung.
+Abschlusswunsch eindeutig als unbestätigt kennzeichnen; endgültige unveränderliche
+trip.finish-Bytes/Quell- und Kaufrevisionsguards erst nach bestätigten eigenen
+Vorgängern erzeugen. Fehler/fremde Änderungen dürfen nicht als erfolgreicher
+Abschluss erscheinen. Offene Restposten, gemeinsamer Abschluss, Doppel-Tipp-Schutz
+und Wiederaufnahme nach App-Neustart erhalten. Synchronisation weiterhin nur bei
+geöffneter App; bei Schließen bleibt der Wunsch dauerhaft gespeichert und wird
+beim erneuten Öffnen weiterverarbeitet. „Im Hintergrund“ beauftragt keinen neuen
+Android-Hintergrunddienst. Bisheriger Abschluss-/Restore-Test ist mit dieser
+Zwischenmeldung noch nicht als bestanden bestätigt.
