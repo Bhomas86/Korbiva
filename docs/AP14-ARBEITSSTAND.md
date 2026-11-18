@@ -207,3 +207,21 @@ Konkrete HTTP-Status-/Redirect-/Favicon-/Dekodierursache unbekannt. Später gezi
 untersuchen, keine bestimmte Ursache aus den allgemeinen Meldungen behaupten.
 Gemäß laufender Testreihenfolge jetzt nur dokumentieren, keine Codekorrektur,
 neue APK oder Actions. Suchfehler ist kein nachgewiesener Nextcloud-Uploadfehler.
+
+## Gerätenachtest Mengenerhalt und Ende des ausführbaren Durchlaufs –18.11.2026
+
+Nutzer bestätigt: Nach Synchronisation, vollständigem Schließen und erneutem
+Öffnen bleiben die neuen metrischen Testmengen/-einheiten korrekt; ältere
+Einkäufe behalten ihre ursprünglichen Stück-/Packungsangaben und Mengen.
+Dieser Erhaltungsfall ist bestanden. Die derzeit ausführbaren angeleiteten
+Gerätefälle sind damit durchlaufen; keine vollständige AP14-Abnahme ableiten.
+
+Zur Korrekturrunde gesammelt: Tastatur/Hinzufügen weiterhin verdeckt;
+Einheiten-Haken nicht zurücknehmbar; fehlende g/kg- und ml/l-Erweiterung bei
+Bestandsprodukten; Logosuche bei Aldi Süd/Lidl fehlgeschlagen. Zusätzlich
+vorgemerkte Wünsche: Abschluss sofort lokal hinter ausstehenden Käufen und
+länger drücken/seitlich wegwischen einzelner Vorschläge (Ausblendungsdauer offen).
+Logo-Speichern/-Publikation/-Leserechte/-Cache/-Offline/-Versionswechsel bleiben
+wegen fehlgeschlagener Suche ungetestet. Umsetzung der Korrekturen hiermit nicht
+automatisch gestartet; bisherige Nutzeranweisung „später/jetzt nicht korrigieren“
+erhalten. Keine Codeänderung, neue APK oder Actions für diesen Vermerk.
