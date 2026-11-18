@@ -131,3 +131,11 @@ geöffneter App; bei Schließen bleibt der Wunsch dauerhaft gespeichert und wird
 beim erneuten Öffnen weiterverarbeitet. „Im Hintergrund“ beauftragt keinen neuen
 Android-Hintergrunddienst. Bisheriger Abschluss-/Restore-Test ist mit dieser
 Zwischenmeldung noch nicht als bestanden bestätigt.
+
+## Gerätenachtest Restore-Altersgrenze –18.11.2026
+
+Nutzer bestätigt: Wiederherstellung bei Einkäufen außerhalb der letzten drei
+Abschlüsse ist gesperrt. Damit ist die sichtbare Alterssperre auf dem Gerät
+bestätigt. Keine Bestätigung der Wiederherstellung des aktuellen Testeinkaufs,
+des genauen Hinweistexts oder einer tatsächlich versuchten gesperrten Aktion
+aus dieser Rückmeldung ableiten. Keine Codeänderung/APK/Actions.
