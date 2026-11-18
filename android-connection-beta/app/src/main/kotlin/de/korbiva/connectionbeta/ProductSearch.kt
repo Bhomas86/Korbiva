@@ -9,6 +9,9 @@ fun searchProducts(products: List<JsonObject>, input: String): List<JsonObject> 
     fun normalize(s: String) = Normalizer.normalize(s, Normalizer.Form.NFC).trim().lowercase(Locale.ROOT)
     val query = normalize(input)
     if (query.isEmpty()) return emptyList()
+    fun folded(s: String): String = s.replace("ae", "a").replace("oe", "o").replace("ue", "u")
+        .replace("ä", "a").replace("ö", "o").replace("ü", "u").replace("ß", "ss")
+    val spelling = folded(query)
     fun distance(a: String, b: String): Int {
         if (kotlin.math.abs(a.length - b.length) > 2) return 3
         val d = Array(a.length + 1) { IntArray(b.length + 1) }
@@ -23,6 +26,7 @@ fun searchProducts(products: List<JsonObject>, input: String): List<JsonObject> 
     return products.mapNotNull { p ->
         val name = normalize(p.text("name"))
         val score = when { name == query -> 0; name.startsWith(query) -> 1; name.contains(query) -> 2;
+            folded(name).contains(spelling) -> 3;
             query.length >= 4 && distance(query, name) <= if (query.length >= 8) 2 else 1 -> 3; else -> null }
         score?.let { Triple(p, it, name) }
     }.sortedWith(compareBy<Triple<JsonObject, Int, String>> { it.second }.thenBy { it.third }).map { it.first }

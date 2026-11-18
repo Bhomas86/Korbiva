@@ -90,7 +90,7 @@ class ConnectionModel internal constructor(application: Application, private val
             try {
                 val context = currentCoroutineContext()
                 val raw = logoReads.withPermit { withContext(dependencies.io) {
-                    LogoFiles.read(saved.secret, saved.account.uid, snapshot.dataset!!, ref, dependencies.resources) { foreground && context.isActive }
+                    LogoFiles.read(saved.secret, saved.account.uid, snapshot.dataset!!, ref, dependencies.resources) { foreground && online && context.isActive }
                 } }
                 if (foreground && session?.account?.uid == saved.account.uid && session?.snapshot?.dataset == snapshot.dataset &&
                     session?.snapshot?.let { ShoppingCommands(it).rows("stores").firstOrNull { r -> r.text("id") == id } }?.let { StoreLogos.reference(it)?.text("sha256") } == digest) {

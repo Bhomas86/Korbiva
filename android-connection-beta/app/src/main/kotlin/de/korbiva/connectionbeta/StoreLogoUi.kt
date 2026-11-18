@@ -26,7 +26,8 @@ private fun decodeLogo(bytes: ByteArray): android.graphics.Bitmap? {
     val ref = StoreLogos.reference(row)
     val bytes = model.logos[row.text("id")]
     val digest = ref?.text("sha256")
-    LaunchedEffect(row.text("id"), digest, model.online) { if (model.online) model.loadLogo(row.text("id")) }
+    // Cached verified bytes are available even when the initial connection fails.
+    LaunchedEffect(row.text("id"), digest, model.online) { model.loadLogo(row.text("id")) }
     val bitmap = remember(bytes, digest) { bytes?.takeIf { ref != null && StoreLogos.verify(ref, it) }?.let(::decodeLogo) }
     if (bitmap != null) Image(bitmap.asImageBitmap(), "Logo ${row.text("name")}", Modifier.size(48.dp)) else fallback()
 }
