@@ -110,3 +110,29 @@ Wartezustand, vorübergehende Unerreichbarkeit und terminalen Fehler unterscheid
 Wiederholen/Abbruch ermöglichen, vorhandene Teilfortschritte idempotent erhalten.
 Fertig erst nach verifizierten Rechten und erfolgreich geladenem bestätigtem Stand.
 Keine technischen URLs, Tokens, Kennwörter oder rohen Antworten in den Ablauf.
+
+## Verbindliche Angaben und Validierung bei Ersteinrichtung
+
+Nutzerpräzisierung: Das Skript fragt die Nextcloud-Gruppe, den Worker-Benutzer
+mit dessen App-Passwort sowie den Nextcloud-Administratorbenutzer ab.
+Nextcloud-Benutzerkennung und lokales Linux-Dienstkonto sind verschiedene Rollen;
+die Administratorrolle bezieht sich zunächst auf Nextcloud, vorhandene lokale
+sudo/www-data-Verwaltung bleibt davon getrennt. Die Authentisierung des
+administrativen Einrichters wird im technischen Ablauf konkretisiert; keine
+zusätzliche dauerhafte Speicherung eines Adminpassworts daraus ableiten.
+
+Vor Änderungen die tatsächlichen Nextcloud-Benutzerkennungen über die lokale
+Nextcloud-Verwaltung nachschlagen, Existenz und Aktivstatus bestätigen und die
+erforderliche Administratorberechtigung prüfen. Die exakte Gruppenkennung muss
+existieren beziehungsweise bei vereinbarter Neuanlage ausdrücklich als neu
+gekennzeichnet werden. Schreibfehler führen zu einer verständlichen Rückfrage,
+nicht zur automatischen Anlage vermeintlich fehlender Benutzerkonten und nicht
+zu einer stillen Auswahl ähnlich geschriebener Konten. Bei Treffern Anzeigename
+und eindeutige Kennung zur Kontrolle anzeigen. Worker-App-Passwort verdeckt
+abfragen und durch echte Anmeldung als genau der geprüfte Worker-Benutzer
+validieren; nie in Vorschau, Argumenten, Journal oder Logs ausgeben.
+
+Erst nach erfolgreicher Prüfung die Zuordnung Gruppe/Worker/Administrator und
+Zielbestand als überprüfbare Vorschau ausgeben. Falsche oder unzureichend
+berechtigte Konten verhindern die Anwendung. Erst eine bestätigte, vollständig
+geprüfte Zuordnung darf Installation und Ordner-/Rechteeinrichtung auslösen.
