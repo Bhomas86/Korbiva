@@ -282,3 +282,43 @@ Groupfolders-Adapter. Die Versionsfrage ist damit beantwortet; keine weitere
 pauschale Versionsabfrage erforderlich. Andere Kombinationen nicht ohne
 Kompatibilitätsprüfung automatisch freischalten. Diese Rückmeldung ist noch
 kein ausgeführter AP15-Installer-/Provisionierungsnachweis.
+
+## Native Ordner-/Rechtevorbereitung implementiert
+
+Neu: tools/ap15_setup.py (interaktiv, deutscher Text, explizites --preview),
+tools/ap15_provision.py (privates gesperrtes Journal, idempotente Wiederaufnahme),
+tools/ap15_native.py und tools/ap15_native.php (frischer lokaler PHP-Prozess je
+Verwaltungsschritt). Zielplattform exakt Nextcloud34.0.5 / Groupfolders22.0.6;
+relevante Methoden am Upstream-Quellcode der Version22.0.6 abgeglichen.
+
+Neue Teamordner entstehen zunächst unter einem im Journal gebundenen zufälligen
+Zwischennamen mit standardmäßig verweigertem Zugriff. Gruppenbindung,
+Stammordner-ACL, state/catalog/archive/inbox/receipts und endgültiger Mountname
+werden schrittweise eingerichtet. Fremde gleichnamige Bestände werden nicht
+übernommen. Ein separater dienstgebundener Zugriffskreis enthält ausschließlich
+den Worker. Gruppenmitglieder lesen, der Worker schreibt nur die vorgesehenen
+Bereiche. Bestehende abgeschlossene Schritte werden beim Wiederholen unabhängig
+nachgeprüft; veränderte Rechte nicht stillschweigend wiederhergestellt.
+
+Die administrative Gerätevorbereitung reserviert Inbox-/Receipt-Verzeichnisse
+vor Vergabe von Schreibrechten und bindet Gerätekennung und Besitzer im privaten
+Journal. Gruppe/Aktivstatus werden in jedem nativen Schritt erneut geprüft,
+Eigentümerwechsel abgewiesen. Erst eine frische Rechteprüfung bestätigt die
+ACL-Vorbereitung. worker_activated bleibt ausdrücklich false: Bootstrap-Scanner,
+Worker-Aktivierung, Widerruf und App-Status sind noch nicht angeschlossen. Kein
+öffentliches Provisionierungs-API allein aus dem lokalen Adapter ableiten.
+
+Lokale Prüfung:162 Worker-Tests und347 Werkzeugtests erfolgreich (acht optionale
+Auslassungen, drei lokale AP13-Fälle außerhalb des PR). Danach Fehlerausgabe
+präzisiert und schreibfreie CLI-Vorschau ergänzt; zehn gezielte
+Provisionierungs-/Adapter-/CLI-Regressionen dafür erfolgreich. Portable PHP8.4
+im Entwicklungsworkspace bereitgestellt; Syntaxprüfung für neuen nativen Helfer
+und Kontoprüfer erfolgreich. Kein PHP oder Dienst auf dem Betreiber-Server
+installiert. Echter Nextcloud-/ACL-Test weiterhin ausstehend; lokale Tests
+verwenden Fake-Adapter und beweisen keine reale native Rechtewirkung.
+
+Lesende Integration zunächst mit `python3 -m tools.ap15_setup --preview
+--journal-directory <privater Pfad>` im neuen Checkout prüfen. --preview erzeugt
+keine Ordner, Rechte, Journale oder Dienste. Die eigentliche Einrichtung benötigt
+bewusstes Fortsetzen in der interaktiven Zusammenfassung. Noch kein vollständiger
+Produktivinstaller oder AP15-Abschluss, keine neue APK/Actions gestartet.
