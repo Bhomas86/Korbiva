@@ -69,3 +69,16 @@ Bestätigung, Zweitkonto-Leserechte, Offlinefallback und Bildversionswechsel.
 Keine alten AP12-Aktivierungspläne mit neuem Checkout wiederverwenden;
 Fachdispatcher wurde für store.logo.set erweitert. Keine automatische
 Installation, Ordner-/ACL-Einrichtung oder Änderung des getrennten alten Dienstes.
+
+## Gerätenachtest Beta11 –18.11.2026
+
+Beta11 ist laut Nutzer installiert. Erster Testblock Tastatur/Hinzufügen:
+Nutzer meldet „Leider nein“ und verlangt ausdrücklich, jetzt nicht zu korrigieren.
+Screenshot zeigt geöffnete Mengentastatur und einen weiterhin verdeckten unteren
+Aktionsbereich; Hinzufügen ist nicht vollständig sichtbar. Ob Tastatur-OK den
+Artikel einmalig annimmt und anschließend die Tastatur schließt, ist durch diese
+Rückmeldung nicht getrennt nachgewiesen. Den gesamten Testblock nicht als
+bestanden führen; genaue Teilfälle beim späteren Nachtest unterscheiden.
+Keine Ursache allein aus dem Screenshot ableiten, keine Artikelbezeichnungen
+übernehmen. Jetzt ausschließlich dokumentieren: keine Codekorrektur, neue APK
+oder Actions. Übrige Gerätefälle weiter separat prüfen.
