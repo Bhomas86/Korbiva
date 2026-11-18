@@ -21,7 +21,7 @@ Der vereinbarte reale AP13-Größen-/Wiederaufnahmedurchlauf ist abgeschlossen; 
 
 ## AP14 – Bedienung und verbleibende Komfortfunktionen
 
-**Codeumsetzung 18.11.2026 in [PR #32](https://github.com/Bhomas86/Korbiva/pull/32):** Übernommene Fehler, Vorschlagsannahme, metrische Vorbelegungen/exakte Anzeige sowie optionale Faviconlogos sind gesammelt umgesetzt. [Prüfstand](AP14-ARBEITSSTAND.md), [Vertrag und Aktivierungsgrenzen](AP14-LOGOS-UND-EINHEITEN.md). Paketprüfung und gezielte Geräteabnahme noch offen; kein abgeschlossener AP14-Status oder neue APK. Nachfolgende „nur vorgemerkt“-Hinweise sind die historischen Ausgangsbefunde, nicht der aktuelle Implementierungsstand.
+**Codeumsetzung 18.11.2026 in [PR #32](https://github.com/Bhomas86/Korbiva/pull/32):** Übernommene Fehler, Vorschlagsannahme, metrische Vorbelegungen/exakte Anzeige sowie optionale Faviconlogos sind gesammelt umgesetzt. [Prüfstand](AP14-ARBEITSSTAND.md), [Vertrag und Aktivierungsgrenzen](AP14-LOGOS-UND-EINHEITEN.md). Codepaket geprüft:250 Android-/157 Worker-/333 Werkzeugtests sowie Java11/Modulausschluss/Vertrag erfolgreich; kleine finale Logo-Abbruchsicherung zusätzlich lokal geprüft. Gezielte Geräteabnahme bleibt offen; keine neue APK oder vollständige AP14-Nutzerabnahme. Nachfolgende „nur vorgemerkt“-Hinweise sind die historischen Ausgangsbefunde, nicht der aktuelle Implementierungsstand.
 
 ### Verbindlich zuerst bearbeiten – Übernahme aus abgeschlossenem AP13
 

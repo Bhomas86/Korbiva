@@ -250,7 +250,7 @@ class ConnectionModel internal constructor(application: Application, private val
     fun start() { foreground = true; resume() }
     fun stop() {
         foreground = false; job?.cancel(); job = null; online = false
-        logoJobs.values.forEach { it.cancel() }; logoJobs.clear(); logoTokens.clear()
+        cancelLogoJobs(logoJobs, logoTokens)
         historyJob?.cancel(); archiveJob?.cancel()
         cancelUndo()
     }
@@ -404,7 +404,7 @@ class ConnectionModel internal constructor(application: Application, private val
     fun logout() {
         if (!foreground) return
         val old = session
-        logoJobs.values.forEach { it.cancel() }; logoJobs.clear(); logoTokens.clear(); logoDigests.clear(); logos = emptyMap()
+        cancelLogoJobs(logoJobs, logoTokens); logoDigests.clear(); logos = emptyMap()
         diagnosticQueue = emptyList(); diagnosticError = null; diagnosticSuccess = null; diagnosticRetry = null
         namespace?.let { ns -> scope.launch { syncStore.dropCache(ns) } }
         namespace = null; planningEdits = emptyList(); catalogEdits = emptyList(); pendingWork = PendingWork.empty(); pendingRemovalEntryIds = emptySet(); pendingProductLines = emptyList(); conflicts = emptyList(); shoppingTrip = null; cancelUndo()
