@@ -1,6 +1,6 @@
 # AP13 – Datenvertrag und Umstellungsregeln
 
-Stand 17.11.2026. **AP13 implementiert, Paketprüfung läuft; noch nicht auf einem Server aktiviert.** Grundlage sind [Projektplan](PROJEKTPLAN.md), [Sync v1](SYNC-API-V1.md), [Fachvertrag](FACHVERTRAG-V1.md) und die abgeschlossene [AP12-Abnahme](AP12-ABNAHME.md). Die neue Nutzerbeauftragung startet AP13; der vorherige Hinweis „jetzt ausschließlich dokumentieren“ bezog sich auf die damalige Planung und AP15.
+Stand 18.11.2026. **AP13 als Codepaket implementiert und automatisch geprüft; noch nicht auf einem Server aktiviert.** Grundlage sind [Projektplan](PROJEKTPLAN.md), [Sync v1](SYNC-API-V1.md), [Fachvertrag](FACHVERTRAG-V1.md) und die abgeschlossene [AP12-Abnahme](AP12-ABNAHME.md). Die neue Nutzerbeauftragung startet AP13; der vorherige Hinweis „jetzt ausschließlich dokumentieren“ bezog sich auf die damalige Planung und AP15.
 
 ## Umfang und Ausgangsbefund
 
@@ -14,7 +14,7 @@ AP13 trennt deshalb Datenübertragung, lokale Arbeitsansicht, Archivansicht und 
 | --- | --- |
 | state/current.json | Neues versioniertes aktuelles Format; aktive Listen/Sitzungen, letzte drei Abschlüsse, benötigte Kauf-/Quellanteile, Geräte-ACKs, Dataset und geprüfte Ressourcenverweise. Ziel und harte Publikationsgrenze: 1 MiB. |
 | catalog/current.json | Produkte, Geschäfte und Einheiten. Lokaler Cache; bei unveränderter Referenz kein erneuter Vollabruf. |
-| archive/index.json | Kleines Monatsverzeichnis, Referenzen auf Monatsarchive und eine Kennung der lernrelevanten Historie. |
+| archive/index.json | Kleines Monatsverzeichnis, Referenzen auf Monatsarchive und eine Kennung der lernrelevanten Historie; reine Umbenennungen ändern diese Lernkennung nicht. |
 | archive/YYYY-MM.json | Genau eine Archivdatei je Monat; alte abgeschlossene Einkäufe mit ihren Mengen-/Einheitensnapshots und die zugehörigen historischen Informationen. Abruf bei Monatsansicht oder fälliger Lernaktualisierung. |
 | Bestehende Inbox/Receipts | Unveränderte individuelle Mutationsdateien und Ergebnisse; keine neue Sammelmutation. |
 
@@ -63,7 +63,7 @@ Beim Öffnen/Aktivieren der App prüfen:
 - Seit dem dabei verwendeten Stand sind relevante Daten hinzugekommen oder korrigiert worden.
 - Die App ist weiterhin aktiv und darf die benötigten Daten lesen.
 
-Unveränderte Monatsarchive kommen aus dem Cache. Bei Fehler/Abbruch weder Erfolgstimestamp noch verarbeitete Historienkennung vorsetzen. Bisherige Ergebnisse bleiben nutzbar. Wiederherstellung oder Undo darf einen jetzt ungültigen finalen Einkauf nicht noch sieben Tage als gültige Grundlage behandeln; betroffene Cacheeinträge müssen sofort gesperrt beziehungsweise gezielt invalidiert werden, ohne daraus eine unbegrenzte Vollberechnung bei jedem Poll zu machen.
+Unveränderte Monatsarchive kommen aus dem Cache. Unveränderte Generationen werden höchstens einmal pro Minute erneut auf Fälligkeit geprüft; eine neue Generation oder manuelles Aktualisieren erlaubt eine sofortige Prüfung. Bei Fehler/Abbruch weder Erfolgstimestamp noch verarbeitete Historienkennung vorsetzen. Bisherige Ergebnisse bleiben nutzbar. Wiederherstellung oder Undo darf einen jetzt ungültigen finalen Einkauf nicht noch sieben Tage als gültige Grundlage behandeln; betroffene Cacheeinträge müssen sofort gesperrt beziehungsweise gezielt invalidiert werden, ohne daraus eine unbegrenzte Vollberechnung bei jedem Poll zu machen.
 
 Die bestehende persönliche Planungslogik und gemeinsame Abhakreihenfolge bleiben fachlich maßgeblich. Der wöchentliche Ablauf ändert nicht die Schwellen, Saisonregeln oder Benutzerzuordnung.
 
@@ -76,13 +76,13 @@ Die nächste hierfür erforderliche APK zeigt Schrittnamen, dessen Zeitstempel u
 ## Umsetzung und Nachweise im gemeinsamen AP13-PR
 
 - Wire v2 und Prüfreferenzen sind implementiert. Generierte synthetische Python-/Android-Vertragsdatei: `contracts/sync-v2/partitioned-worker-scenarios.json`.
-- Ressourcen werden vor dem ersten PUT vollständig auf Größen geprüft. Katalog/Monate bleiben bei unveränderten Bytes unverändert; Index folgt, current zuletzt. Erst danach originale Receipts und bedingtes Cleanup. Ein Neustart prüft bestehende Ressourcen erneut.
+- Ressourcen werden vor dem ersten PUT vollständig auf Größen geprüft. Katalog/Monate bleiben bei unveränderten Bytes unverändert; Index folgt, current zuletzt. Erst danach originale Receipts und bedingtes Cleanup. Bei der ersten Publikation nach einem Neustart werden bestehende Ressourcen erneut geprüft.
 - Monatsdaten enthalten ihre Sitzungen, Kaufanteile, benötigte Quellposten und datierte Fachhistorie. Nicht mehr benötigte entfernte Posten erhalten ihren Monat aus dem letzten nachweisbaren Fachereignis. Fehlende Datumszuordnung blockiert die Umstellung ausdrücklich.
 - Android hält die bestätigte zusammengesetzte Arbeitsansicht weiterhin in Room. Ressourcen und Lernergebnisse liegen im appprivaten No-Backup-Dateicache (atomare Ersetzung, pro Datei 4 MiB, Gesamtrahmen 128 MiB). Verifizierte Inhaltskennungen vermeiden erneuten Netzabruf; älteste Cachedateien dürfen verdrängt werden, niemals Outbox oder Geräteidentität.
 - Verlauf lädt gezielt einen Monat. Die Lernaktualisierung liest nur geänderte Monatsdateien aus dem Netz, frühestens nach sieben Tagen seit dem letzten Erfolg und bei geänderter Historienkennung. Ein erster Lauf ohne Ergebnis ist sofort möglich. Obergrenze 1200 Monate beziehungsweise 64 MiB Eingaben je Lernlauf; Überschreitung wird nicht als Erfolg gespeichert.
 - Restore/Undo erhöht eine Invalidierungskennung. Bei einer neueren Korrektur wird das bisherige Ranking vorsorglich gesperrt, bis wieder eine zulässige erfolgreiche Aktualisierung vorliegt. Während einer fehlgeschlagenen Aktualisierung bleiben weiterhin gültige Ergebnisse erhalten; kein vorgezogener Erfolgstimestamp.
 - Stapelannahme unterstützt bis 100 vorgemerkte Aktionen, Übertragung weiterhin vierfach begrenzt und in Fenstern von 20. Gleichzeitige Eingaben zu verschiedenen Listen, Geschäften und Bezeichnungen sind möglich. Für dieselbe Einkaufssitzung hält Room Folgeaktionen separat bis zum Receipt des Vorgängers. Nur die bestätigte Sitzungsrevision wird fortgeschrieben, unveränderte Quellen-/Kaufguards werden nochmals geprüft. Ablehnung oder fremde Zwischenrevision erzeugt sichtbare Abhängigkeitskonflikte; keine stillschweigende automatische Siegerwahl.
 - Zwei-Sekunden-Rückgängigfenster sind je Artikel getrennt. Sie sind noch keine Outbox-Reservierung. Nach Ablauf bleiben einmal erzeugte IDs, Sequenzen und Bytes unverändert.
-- Messanzeige: Schrittbeginn mit lokalem Datum/Uhrzeit, erledigte Messphasen x/y und geklärte Aktionen innerhalb der Phase. Abgewiesene Aktionen zählen als geklärt, nicht als angewandte Käufe; der Bericht unterscheidet beides weiterhin.
+- Messanzeige: Schrittbeginn mit lokalem Datum/Uhrzeit, tatsächlich ausgeführte Messschritte x/y (geordnete Einzelkäufe zählen einzeln; bei acht Artikeln insgesamt 29 je Vergleich) und geklärte Aktionen innerhalb der Phase. Abgewiesene Aktionen zählen als geklärt, nicht als angewandte Käufe; der Bericht unterscheidet beides weiterhin.
 
 Prüfung und koordinierte Aktivierung: [AP13-UMSTELLUNG.md](AP13-UMSTELLUNG.md). Der frühere Umgebungsfehler ist behoben; der historische Startbericht bleibt als damaliger Nachweis erhalten. Keine Server- oder Geräteabnahme aus synthetischen Tests ableiten.

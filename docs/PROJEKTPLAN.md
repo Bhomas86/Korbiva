@@ -1,6 +1,6 @@
 # Projektplanung – AP13 bis AP15
 
-Stand 17.11.2026. **Aktualisierte und vom Nutzer bestätigte Paketplanung** nach der AP12-Abnahme. Dies ist eine Neufassung für die weitere Arbeit, keine wiedergefundene ursprüngliche AP01–14-Checkliste. [Projektstatus](PROJEKTSTATUS.md) führt Abschlüsse und Nachweise; [AP12](AP12-ABNAHME.md) bleibt abgenommen und abgeschlossen. AP13 ist in Umsetzung; AP14/AP15 bleiben vereinbarte Folgepakete.
+Stand 17.11.2026. **Aktualisierte und vom Nutzer bestätigte Paketplanung** nach der AP12-Abnahme. Dies ist eine Neufassung für die weitere Arbeit, keine wiedergefundene ursprüngliche AP01–14-Checkliste. [Projektstatus](PROJEKTSTATUS.md) führt Abschlüsse und Nachweise; [AP12](AP12-ABNAHME.md) bleibt abgenommen und abgeschlossen. AP13 ist als Codepaket am 18.11.2026 umgesetzt und automatisch geprüft; koordinierter Release/Servertest bleiben getrennt. AP14/AP15 bleiben vereinbarte Folgepakete.
 
 ## AP13 – Datenaufteilung und Synchronisierung
 
@@ -19,7 +19,7 @@ Den aus AP12 verschobenen Größen-/Wiederaufnahme-Nachtest in kommende betroffe
 
 ## AP14 – Bedienung und verbleibende Komfortfunktionen
 
-- Noch offene Probleme beim schnellen Mehrfachabhaken, beim lokalen Wagenwechsel nach der Undo-Frist und bei Vorschlägen bearbeiten.
+- AP13 enthält bereits die geordnete Stapelannahme und mehrere getrennte Undo-Fenster für schnelle Käufe. Noch offene Fragen zum lokalen Wagenwechsel nach der Undo-Frist und zu Vorschlägen gezielt in AP14 bearbeiten; die neue Folgequeue erhalten.
 - Optionale Geschäftslogos entsprechend der bestehenden UI-Vorgaben einplanen; zentrale Dateiablage, lokaler Cache und Kürzelfallback erhalten.
 - Metrische Einheitenvorbelegungen und kompatible Umrechnung aus dem früher vorgemerkten AP-11-S01 einplanen. Bestehende Einheiten-/Produkt-IDs, exakte Mengen und historische Einheitensnapshots erhalten.
 - Nur neue oder betroffene Bedienabläufe prüfen; die AP12-Abnahme bleibt bestehen.

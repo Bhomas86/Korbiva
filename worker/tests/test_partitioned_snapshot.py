@@ -55,8 +55,10 @@ class PartitionedTests(unittest.TestCase):
         self.lab.add(); active = self.lab.start(); self.lab.buy(active)
         current, resources = self.projection()
         self.assertEqual({t["id"] for t in current["data"]["trips"]}, set(closed[-3:] + [active]))
-        archive = next(json.loads(v) for p, v in resources.items() if p.endswith("11.json"))
-        self.assertEqual({t["id"] for t in archive["data"]["trips"]}, set(closed))
+        archived_ids = {t["id"] for p, raw in resources.items()
+                        if p.startswith("archive/") and p != "archive/index.json"
+                        for t in json.loads(raw)["data"]["trips"]}
+        self.assertEqual(archived_ids, set(closed))
         sources = {e["entry_id"] for e in current["data"]["entries"]}
         self.assertTrue(all(p["source_entry_id"] in sources for p in current["data"]["purchased_entries"]))
         self.assertEqual(len(self.lab.data("trips")), 7)  # DB remains complete

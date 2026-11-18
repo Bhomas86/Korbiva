@@ -1,6 +1,6 @@
 # AP13 – Paketprüfung und koordinierte Umstellung
 
-Stand 17.11.2026, gemeinsamer [PR #31](https://github.com/Bhomas86/Korbiva/pull/31). Code ist vorbereitet; Paketprüfung läuft. AP12 bleibt abgeschlossen. Kein produktiver Start, neue Ordnerrechte oder APK-Release durch diesen Zwischenstand.
+Stand 18.11.2026, gemeinsamer [PR #31](https://github.com/Bhomas86/Korbiva/pull/31). Codepaket ist umgesetzt und automatisch geprüft. AP12 bleibt abgeschlossen. Kein produktiver Start, neue Ordnerrechte oder APK-Release durch dieses Codepaket.
 
 ## Was sich ändert
 
@@ -9,6 +9,8 @@ Stand 17.11.2026, gemeinsamer [PR #31](https://github.com/Bhomas86/Korbiva/pull/
 Die serverlokale SQLite-Datenbank, ihr Journal, Kauf- und Restore-IDs bleiben vollständig. Der bisherige v1-Worker einschließlich seiner AP12-Quellbindungen wird nicht verändert. AP13 besitzt einen getrennten Einstieg, Konfigurationsprüfung für 1–300 Sekunden und denselben Datenbank-Writer-Lock. Fehlender `poll_seconds`-Wert bedeutet eine Sekunde; vorhandene explizite Werte werden respektiert. CLI `--poll-seconds 1` setzt den neuen Standard gezielt. Verarbeitung/HTTP kommt zur Pause hinzu. HTTP423 wird mit denselben Requestdaten höchstens viermal versucht (500/1000/2000 ms); danach Zyklus mit Transport-Backoff wiederholen, niemals eine Mutation ungeprüft neu anwenden.
 
 Android liest v1 weiter. Wire v2 wird erst nach Prüfung des benötigten Katalogs als vollständige Arbeitsansicht übernommen. Fehlende/falsche Generation: höchstens drei Manifestversuche, danach bisherige bestätigte Ansicht behalten. Geräte-ID, Sequenz und ungeklärte Aufträge bleiben erhalten. Room-Migration 4→5 ergänzt ausschließlich dauerhafte Folgeaktionen; kein destruktiver Fallback.
+
+Das bisherige Tempo-Test-Labor bleibt als getrennter AP12-v1-Testbestand erhalten; seine Zeitberichte belegen nicht die neue v2-Dateiaufteilung. Der reale AP13-Größen-/Wiederaufnahmenachtest muss den normalen v2-Testpfad verwenden. Der gemeinsame synthetische App-/Room-/DAV-/Python-Fall prüft diesen neuen Pfad bereits intern.
 
 Stapel gilt für die vorhandenen Listenbereiche Allgemein/Geschäft, Stammdaten und Einkaufen. Neue frei benannte Listen sind kein eingeführter Fachtyp. Revisionen, Einzelreceipts, Zwei-Sekunden-Undo und Konflikte bleiben erhalten. Nachfolgende Aktionen derselben Sitzung bekommen erst nach erfolgreichem Vorgänger-Receipt unveränderliche Auftragsbytes. Damit wird das normale Stapelverhalten von den absichtlich spekulativen Käufen des Messlabors unterschieden; dessen Konfliktprofil bleibt unverändert.
 
@@ -19,7 +21,7 @@ Stapel gilt für die vorhandenen Listenbereiche Allgemein/Geschäft, Stammdaten 
 - Android JVM, Native Room, Orchestrierung/Compose und Lint; neue Pflichtsuiten `PartitionedSnapshotTest` und `TripBatchQueueTest`. Legacy-Java11-Zeitprüfung und kompilierter Stable-Ausschluss des Messmoduls bleiben Pflicht.
 - Kein APK während der Paketprüfung. `0.2.1-beta.10` / Code1010 ist nur vorbereitet. Permanente Signierung/Veröffentlichung und echte Handyprüfung sind getrennte nächste Schritte.
 
-Lokale Android-Vollprüfung ist zunächst vor der Kompilierung blockiert: Kapt-Plugin nicht im vorhandenen Offline-Gradlecache. Dieser Befund ist kein bestandener Androidtest. Für die Abschlussprüfung den vorhandenen GitHub-Paketworkflow verwenden, ohne Review-APK. Erfolgreiche vorhandene Python-Prüfungen nur nach relevanter Änderung wiederholen.
+Lokaler Android-Vollaufbau war vor der Kompilierung wegen des fehlenden Offline-Kapt-Caches blockiert. Die vollständige [Runnerprüfung](https://github.com/Bhomas86/Korbiva/actions/runs/44234749208) des Codes `63ff0df` bestätigt 237 Android-Tests/Lint, echte Java11-Regressionskontrolle und kompilierten Beta-/Stable-Modulausschluss; keine installierbare APK. Worker 152 und Werkzeuge 333 (acht optionale Auslassungen) sind lokal und im Runner erfolgreich. [Strukturierter Nachweis](test-results/ap13-package-2026-11-18.json). Der letzte fehlgeschlagene Abhängigkeitsabruf wurde mit unverändertem Code gezielt wiederholt; dies ist kein Geräte-/Servernachweis.
 
 ## Reihenfolge einer später ausdrücklich freigegebenen Testaktivierung
 
