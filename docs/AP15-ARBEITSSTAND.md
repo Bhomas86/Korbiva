@@ -271,3 +271,14 @@ getestete Verkürzung der Einkaufsfolge sowie abschließende Gesamttests.
 Für den versionsgebundenen Verwaltungsadapter aktuelle Nextcloud-/Groupfolders-
 Version vom Betreiber angefragt. Nicht als abgeschlossenes AP15 oder fertigen
 Produktivinstaller ausgeben.
+
+## Bestätigte Serverversionen
+
+Betreiber meldet Nextcloud34.0.5 (interne Version34.0.5.1), installiert,
+Wartungsmodus aus, kein offenes Datenbankupgrade. Groupfolders22.0.6 durch
+anschließende separate Rückmeldung bestätigt. Diese Kombination ist die erste
+AP15-Zielplattform und entspricht dem bisherigen versionsgebundenen
+Groupfolders-Adapter. Die Versionsfrage ist damit beantwortet; keine weitere
+pauschale Versionsabfrage erforderlich. Andere Kombinationen nicht ohne
+Kompatibilitätsprüfung automatisch freischalten. Diese Rückmeldung ist noch
+kein ausgeführter AP15-Installer-/Provisionierungsnachweis.
