@@ -14,5 +14,6 @@ class LogoWebTest {
         for (uri in listOf("http://example.org","https://u:p@example.org","https://example.org:8443","https://localhost","https://127.0.0.1","https://[::1]","https://example.org/#secret"))
             assertThrows(uri,TestFailure::class.java) { LogoWeb.address(uri) }
         assertEquals("https://example.org/path",LogoWeb.address("https://example.org/path").toASCIIString())
+        assertEquals("https://www.example.org",LogoWeb.address("www.example.org").toASCIIString())
     }
 }

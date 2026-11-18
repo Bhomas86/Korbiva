@@ -34,6 +34,61 @@ class ShoppingScreenAuditTest {
         check().performScrollTo()
     }
     private fun check() = compose.onNodeWithContentDescription("Artikel Ohne Menge")
+    @Test fun existingProductAddsBothMetricPartnersAndUnusedChoiceCanBeUndone() = runTest {
+        ShoppingAudit(testScheduler, ApplicationProvider.getApplicationContext(), ::nativeAuditQueue).use { audit ->
+            for(op in MetricUnits.setup(ShoppingCommands(audit.peer.database()).rows("units"))) audit.peer.foreign(op)
+            val a=audit.actor();val c=a.commands();val p=c.entity("products",audit.unspecified)
+            var saved:com.google.gson.JsonObject?=null
+            compose.runOnUiThread { activity.get().setContent { MaterialTheme {
+                ShoppingDialog(ShopDialog("product.units",row=p),a.model,c,{}, {saved=it})
+            } } }
+            fun checkbox(symbol:String):SemanticsNodeInteraction {
+                val u=c.rows("units").single { it.text("id")==MetricUnits.setup(emptyList()).single { op -> op.text("symbol")==symbol }.text("id") }
+                return compose.onNodeWithContentDescription("Einheit ${u.text("name")}").performScrollTo()
+            }
+            checkbox("kg").performClick();checkbox("g").assertIsOn()
+            checkbox("g").performClick();checkbox("g").assertIsOff()
+            checkbox("g").performClick();checkbox("kg").assertIsOn()
+            checkbox("l").performClick();checkbox("ml").assertIsOn()
+            compose.onNodeWithText("Speichern").performClick()
+            val ids=saved!!.getAsJsonArray("unit_ids").map { it.asString }
+            assertTrue(ids.containsAll(MetricUnits.setup(emptyList()).map { it.text("id") }))
+            assertTrue(ids.containsAll(p.getAsJsonArray("unit_ids").map { it.asString }))
+            assertEquals(p.text("default_unit_id"),saved!!.text("default_unit_id"))
+        }
+    }
+    @Test fun androidBackFromPreparationReturnsToOverview() = runTest {
+        ShoppingAudit(testScheduler, ApplicationProvider.getApplicationContext(), ::nativeAuditQueue).use { audit ->
+            val a=audit.actor()
+            compose.runOnUiThread { activity.get().setContent { MaterialTheme { ShoppingScreen(a.model,false,{}) } } }
+            compose.onNodeWithText("Allgemeine Liste",substring=true).performScrollTo().performClick()
+            compose.onNodeWithText("Vorbereiten").assertExists()
+            compose.runOnUiThread { activity.get().onBackPressedDispatcher.onBackPressed() }
+            compose.onNodeWithText("DEINE GESCHÄFTE").assertExists()
+            assertFalse(activity.get().isFinishing)
+        }
+    }
+    @Test fun pendingPurchaseCanFinishLocallyBeforeReceiptAndSurvivesRestart() = runTest {
+        ShoppingAudit(testScheduler, ApplicationProvider.getApplicationContext(), ::nativeAuditQueue).use { audit ->
+            val a=audit.actor();val trip=audit.begin(a)
+            a.model.checkAfterUndo(trip,audit.unspecified);audit.expire(a)
+            var queued:Boolean?=null
+            a.model.finishShopping(trip) { queued=it }
+            a.settle { queued!=null && !a.model.busy }
+            assertEquals(true,queued)
+            assertEquals(2,a.model.pendingCount)
+            assertTrue(audit.peer.uploads("trip.finish").isEmpty())
+            var duplicate:Boolean?=null
+            a.model.finishShopping(trip) { duplicate=it };assertEquals(false,duplicate)
+            val b=audit.actor(existing=a)
+            audit.peer.tick();b.pulse()
+            assertEquals("trip.finish",b.model.pendingOperations.single { it.text("type")!="presence.update" }.text("type"))
+            audit.commit(b)
+            assertEquals("closed",b.commands().entity("trips",trip).text("state"))
+            assertEquals(1,audit.peer.uploads("trip.finish").size)
+            assertEquals(0,b.wire.backgroundCalls)
+        }
+    }
     @Test fun loadedMonthIsRetainedAcrossNavigationBackgroundAndForegroundResume() = runTest {
         ShoppingAudit(testScheduler, ApplicationProvider.getApplicationContext(), ::nativeAuditQueue).use { audit ->
             audit.peer.call("enable_v2")

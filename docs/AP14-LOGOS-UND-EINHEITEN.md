@@ -9,7 +9,11 @@ Identität bleiben erhalten; erforderlichenfalls bekommt die neue Einheit einen
 metrischen Namenszusatz. Keine automatische Neuinterpretation alter Faktoren.
 Produktanlage übernimmt beide vorhandenen Einheiten der eigenen metrischen
 Vorbelegungsfamilie. Ergänzung bestehender Produkte erfolgt ausdrücklich über
-product.units.set und entfernt keine bestehenden Pflicht-IDs.
+product.units.set und entfernt keine bestehenden Pflicht-IDs. Die AP14-Korrekturrunde
+erlaubt das Abwählen unbenutzter Zuordnungen; der Worker prüft sämtliche Posten
+und die vollständige Kaufhistorie einschließlich ausgelagerter Monate. Das
+Hinzuwählen einer metrischen Einheit ergänzt ihre vorhandene Partner-Einheit
+auch dann, wenn Stück/Packung weiterhin die Standardeinheit ist.
 
 Quell-/Kaufmengen werden nicht zur lesbareren Anzeige umgeschrieben. Anzeige
 verwendet exakte BigDecimal-Division; sonst Komponenten statt gerundeter Summe.

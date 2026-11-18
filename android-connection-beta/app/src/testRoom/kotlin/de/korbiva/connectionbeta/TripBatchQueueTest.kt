@@ -66,6 +66,29 @@ class TripBatchQueueTest {
         }
         store.complete(item, OperationReceipt.parse(receipt.toString(), item))
     }
+    @Test fun localFinishSurvivesRestartAndOnlyCreatesFinalWireAfterOwnReceipt() = runBlocking {
+        val c=ShoppingCommands(initial); val trip=c.rows("trips").single().text("id")
+        val buy=c.check(trip,c.rows("products").first().text("id"))
+        val view=ShoppingPreview.from(c,trip,listOf(buy))
+        val wish=obj("trip.finish.request","trip_id" to trip,"expected_revision" to 1,
+            "open_source_revisions" to c.guards(view.open,"entry_id"))
+        store.enqueueBatch(ns,listOf(buy,wish),initial.version)
+        assertEquals(1,store.pending(ns).size)
+        assertEquals("trip.finish.request",store.deferred(ns).single().text("type"))
+        db.close();reopen()
+        settle()
+        val wire=outboxOperations(store.pending(ns)).single()
+        assertEquals("trip.finish",wire.text("type"))
+        assertEquals(2L,wire.number("expected_revision"))
+        assertEquals(2,wire.getAsJsonObject("purchase_revisions").size())
+        assertTrue(store.deferred(ns).isEmpty())
+    }
+    @Test fun localFinishNeverGoesOnWireWithoutPredecessor() = runBlocking {
+        assertThrows(TestFailure::class.java) { runBlocking {
+            store.enqueueBatch(ns,listOf(obj("trip.finish.request","trip_id" to ShoppingCommands(initial).rows("trips").single().text("id"))),initial.version)
+        } }
+        assertTrue(store.pending(ns).isEmpty())
+    }
     @Test fun orderedPurchasesSurviveReopenAllocateOnlyAfterReceiptAndNeverRewriteFirstBytes() = runBlocking {
         queueTwo()
         val first = store.first(ns)!!; val immutable = first.bytes.copyOf()

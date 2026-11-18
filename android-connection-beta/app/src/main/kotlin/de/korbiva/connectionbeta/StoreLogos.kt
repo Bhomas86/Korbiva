@@ -40,7 +40,10 @@ object LogoWeb {
     }).proxy(java.net.Proxy.NO_PROXY).followRedirects(false).followSslRedirects(false).retryOnConnectionFailure(false)
         .connectTimeout(10, TimeUnit.SECONDS).readTimeout(10, TimeUnit.SECONDS).callTimeout(15, TimeUnit.SECONDS).build()
 
-    fun fetch(text: String, limit: Int, active: () -> Boolean): ByteArray {
+    data class Page(val url: String, val bytes: ByteArray)
+    fun fetch(text: String, limit: Int, active: () -> Boolean): ByteArray = fetchResource(text, limit, false, active).bytes
+    fun page(text: String, limit: Int, active: () -> Boolean): Page = fetchResource(text, limit, true, active)
+    private fun fetchResource(text: String, limit: Int, prefix: Boolean, active: () -> Boolean): Page {
         var uri = address(text)
         repeat(4) { attempt ->
             if (!active()) throw java.util.concurrent.CancellationException()
@@ -51,18 +54,19 @@ object LogoWeb {
                 } else {
                     if (response.code != 200) throw TestFailure("Logoquelle nicht erreichbar.")
                     val body = response.body ?: throw TestFailure("Leere Logoquelle.")
-                    if (body.contentLength() > limit) throw TestFailure("Logoquelle ist zu groß.")
+                    if (!prefix && body.contentLength() > limit) throw TestFailure("Logoquelle ist zu groß.")
                     val out = ByteArrayOutputStream()
                     body.byteStream().use { input ->
                         val buf = ByteArray(4096)
                         while (true) {
                             if (!active()) throw java.util.concurrent.CancellationException()
                             val count = input.read(buf); if (count < 0) break
-                            if (out.size() + count > limit) throw TestFailure("Logoquelle ist zu groß.")
-                            out.write(buf, 0, count)
+                            if (!prefix && out.size() + count > limit) throw TestFailure("Logoquelle ist zu groß.")
+                            out.write(buf, 0, minOf(count, limit - out.size()))
+                            if (prefix && out.size() == limit) break
                         }
                     }
-                    return out.toByteArray()
+                    return Page(uri.toASCIIString(), out.toByteArray())
                 }
             }
         }
@@ -77,26 +81,32 @@ object StoreLogos {
         value.asJsonObject.nullText("record_type") == "dataset" &&
             value.asJsonObject.getAsJsonArray("capabilities")?.any { it.asString == "store.logo.v1" } == true
     }
-    fun candidates(site: String, fetch: (String, Int) -> ByteArray): List<Candidate> {
-        val root = LogoWeb.address(site)
-        val html = runCatching { String(fetch(root.toASCIIString(), 256*1024), Charsets.UTF_8) }.getOrDefault("")
+    fun candidates(site: String, page: ((String, Int) -> LogoWeb.Page)? = null, fetch: (String, Int) -> ByteArray): List<Candidate> {
+        var root = LogoWeb.address(site)
+        val html = attempt {
+            val response = page?.invoke(root.toASCIIString(), 256*1024) ?: LogoWeb.Page(root.toASCIIString(), fetch(root.toASCIIString(),256*1024))
+            root = LogoWeb.address(response.url)
+            String(response.bytes, Charsets.UTF_8)
+        } ?: ""
         val urls = Regex("<link\\b[^>]{0,4096}>", RegexOption.IGNORE_CASE).findAll(html).mapNotNull { tag ->
             val attrs = Regex("([a-zA-Z-]+)\\s*=\\s*(?:\"([^\"]*)\"|'([^']*)'|([^\\s>]+))").findAll(tag.value)
                 .associate { it.groupValues[1].lowercase() to (it.groupValues.drop(2).firstOrNull { v -> v.isNotEmpty() } ?: "") }
             if (attrs["rel"]?.lowercase()?.split(Regex("\\s+"))?.any { it in setOf("icon", "apple-touch-icon", "apple-touch-icon-precomposed") } != true) null
-            else attrs["href"]?.let { runCatching { LogoWeb.address(root.resolve(it).toASCIIString()).toASCIIString() }.getOrNull() }
-        }.take(7).toList() + root.resolve("/favicon.ico").toASCIIString()
-        return urls.distinct().mapNotNull { url -> runCatching { Candidate(url, normalize(fetch(url, 256*1024))) }.getOrNull() }
+            else attrs["href"]?.let { attempt { LogoWeb.address(root.resolve(it.replace("&amp;", "&")).toASCIIString()).toASCIIString() } }
+        }.take(7).toList() + listOf("/favicon.ico", "/apple-touch-icon.png", "/favicon.png").map { root.resolve(it).toASCIIString() }
+        return urls.distinct().mapNotNull { url -> attempt { Candidate(url, normalize(fetch(url, 256*1024))) } }
             .distinctBy { sha256(Base64.encodeToString(it.png, Base64.NO_WRAP)) }.take(4)
     }
+    private fun <T> attempt(block: () -> T): T? = try { block() }
+        catch (e: java.util.concurrent.CancellationException) { throw e }
+        catch (_: Exception) { null }
     fun normalize(raw: ByteArray): ByteArray {
         if (raw.size > 256*1024) throw TestFailure("Bild ist zu groß.")
-        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-        BitmapFactory.decodeByteArray(raw, 0, raw.size, bounds)
-        if (bounds.outWidth !in 1..1024 || bounds.outHeight !in 1..1024 || bounds.outWidth != bounds.outHeight ||
-            bounds.outMimeType !in setOf("image/png", "image/jpeg", "image/webp", "image/x-icon", "image/vnd.microsoft.icon"))
-            throw TestFailure("Kein unterstütztes quadratisches Bild.")
-        val bitmap = BitmapFactory.decodeByteArray(raw, 0, raw.size) ?: throw TestFailure("Bild konnte nicht gelesen werden.")
+        val image = IconImage.decode(raw)
+        return normalizeBitmap(image)
+    }
+    private fun normalizeBitmap(bitmap: Bitmap): ByteArray {
+        if (bitmap.width !in 1..1024 || bitmap.height != bitmap.width) { bitmap.recycle(); throw TestFailure("Kein quadratisches Bild.") }
         try {
             val scaled = Bitmap.createScaledBitmap(bitmap, 32, 32, true)
             try {

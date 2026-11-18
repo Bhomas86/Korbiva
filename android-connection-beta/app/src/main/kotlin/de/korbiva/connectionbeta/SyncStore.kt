@@ -147,6 +147,11 @@ class RoomSyncStore(private val db: SyncDatabase) : SyncStore {
             if (op.text("type").startsWith("trip.") && op.text("type") != "trip.start") {
                 val trip = op.text("trip_id")
                 val actions = dao.actions(ns)
+                val finishTypes = setOf("trip.finish", "trip.finish.request")
+                if (op.text("type") in finishTypes &&
+                    (outboxOperations(dao.pending(ns)) + actions.map { StrictJson.parse(it.operation) }).any {
+                        it.nullText("trip_id") == trip && it.text("type") in finishTypes
+                    }) throw TestFailure("Der Abschluss ist bereits vorgemerkt.")
                 val predecessor = actions.lastOrNull { StrictJson.parse(it.operation).nullText("trip_id") == trip }?.id
                     ?: dao.pending(ns).lastOrNull { outboxOperations(listOf(it)).single().nullText("trip_id") == trip &&
                         outboxOperations(listOf(it)).single().text("type") != "presence.update" }?.id
@@ -154,6 +159,7 @@ class RoomSyncStore(private val db: SyncDatabase) : SyncStore {
                     dao.insertAction(QueuedAction(freshId(), ns, (actions.maxOfOrNull { it.ordinal } ?: 0) + 1, op.toString(), predecessor))
                     continue
                 }
+                if (op.text("type") == "trip.finish.request") throw TestFailure("Abschluss bitte mit dem aktuellen Stand erneut vormerken.")
             }
             val family = catalogFamily(op)
             if (family != null) {

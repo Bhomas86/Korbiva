@@ -12,6 +12,12 @@ fun confirmedTripSuccessor(wish: JsonObject, snapshot: Snapshot, predecessorRevi
     if (commands.entity("trips", trip).number("revision") != predecessorRevision)
         throw TestFailure("Der gemeinsame Einkauf wurde zwischenzeitlich geändert.")
     val next = when (wish.text("type")) {
+        "trip.finish.request" -> {
+            val finish = commands.finish(trip)
+            if (finish.get("open_source_revisions") != wish.get("open_source_revisions"))
+                throw TestFailure("Die offenen Posten wurden zwischenzeitlich geändert.")
+            return finish
+        }
         "trip.check_group" -> commands.check(trip, wish.text("product_id"))
         "trip.buy_partial" -> commands.partial(trip, wish.text("product_id"), wish.getAsJsonObject("source_amounts"))
         "trip.undo_group" -> commands.undo(trip, wish.text("product_id"))

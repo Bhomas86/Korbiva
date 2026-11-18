@@ -30,7 +30,7 @@ data class ShoppingPreview(val open: List<JsonObject>, val pending: Map<String, 
                 for ((source, bought) in proposed) {
                     val remainder = if (bought == null) BigDecimal.ZERO else source.text("quantity").toBigDecimal() - bought.toBigDecimal()
                     if (remainder == BigDecimal.ZERO || remainder.compareTo(BigDecimal.ZERO) == 0) open.remove(source.text("entry_id"))
-                    else source.addProperty("quantity", remainder.stripTrailingZeros().toPlainString())
+                    else { source.addProperty("quantity", remainder.stripTrailingZeros().toPlainString()); source.addProperty("revision", source.number("revision")+1) }
                     pending.getOrPut(product) { mutableListOf() }.add(JsonObject().apply {
                         if (bought == null) add("quantity", JsonNull.INSTANCE) else addProperty("quantity", bought)
                         add("unit_snapshot", commands.entity("units", source.text("unit_id")).deepCopy())

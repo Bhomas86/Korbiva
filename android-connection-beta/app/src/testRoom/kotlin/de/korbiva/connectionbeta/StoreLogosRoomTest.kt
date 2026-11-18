@@ -43,6 +43,41 @@ class StoreLogosRoomTest {
         }
         assertThrows(TestFailure::class.java) { StoreLogos.normalize("<svg/>".toByteArray()) }
     }
+    @Test fun redirectedLargePageHeadUsesFinalBaseAndPngInsideIco() {
+        val png=image(0xff112233.toInt())
+        val ico=java.nio.ByteBuffer.allocate(22+png.size).order(java.nio.ByteOrder.LITTLE_ENDIAN).apply {
+            putShort(0);putShort(1);putShort(1);put(64);put(64);put(0);put(0)
+            putShort(1);putShort(32);putInt(png.size);putInt(22);put(png)
+        }.array()
+        val calls=mutableListOf<String>()
+        val result=StoreLogos.candidates("https://example.org",page={ _,limit ->
+            assertEquals(256*1024,limit)
+            LogoWeb.Page("https://icons.example.org/shop/",("<link rel='icon' href='icon.ico?a=1&amp;b=2'>"+" ".repeat(limit)).take(limit).toByteArray())
+        }) { url,_ -> calls+=url; if(url=="https://icons.example.org/shop/icon.ico?a=1&b=2") ico else throw TestFailure("missing") }
+        assertEquals(1,result.size)
+        assertEquals("https://icons.example.org/shop/icon.ico?a=1&b=2",result.single().source)
+        assertTrue(calls.all { it.startsWith("https://icons.example.org/") })
+    }
+    @Test fun dibIconPreservesTransparencyAndRejectsTruncatedOffsets() {
+        val dib=java.nio.ByteBuffer.allocate(40+16+8).order(java.nio.ByteOrder.LITTLE_ENDIAN).apply {
+            putInt(40);putInt(2);putInt(4);putShort(1);putShort(32);putInt(0)
+            position(40)
+            repeat(4) { put(0);put(0);put(255.toByte());put(255.toByte()) }
+            put(0);put(0);put(0);put(0);put(128.toByte());put(0);put(0);put(0)
+        }.array()
+        val ico=java.nio.ByteBuffer.allocate(22+dib.size).order(java.nio.ByteOrder.LITTLE_ENDIAN).apply {
+            putShort(0);putShort(1);putShort(1);put(2);put(2);put(0);put(0)
+            putShort(1);putShort(32);putInt(dib.size);putInt(22);put(dib)
+        }.array()
+        val bitmap=IconImage.decode(ico)
+        assertEquals(0,android.graphics.Color.alpha(bitmap.getPixel(0,0)))
+        assertEquals(255,android.graphics.Color.alpha(bitmap.getPixel(1,0)))
+        bitmap.recycle()
+        assertThrows(TestFailure::class.java) { IconImage.decode(ico.copyOf(25)) }
+        assertThrows(java.util.concurrent.CancellationException::class.java) {
+            StoreLogos.candidates("https://example.org") { _,_ -> throw java.util.concurrent.CancellationException() }
+        }
+    }
     @Test fun verifiedLogoCacheWorksWithoutNetworkAndIsolatedByAccountAndVersion() {
         val raw=StoreLogos.normalize(image(0xff112233.toInt()))
         val digest=MessageDigest.getInstance("SHA-256").digest(raw).joinToString("") { "%02x".format(it) }

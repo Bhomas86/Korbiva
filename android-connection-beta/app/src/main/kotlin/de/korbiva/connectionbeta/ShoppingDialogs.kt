@@ -8,6 +8,8 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.google.gson.*
@@ -37,13 +39,23 @@ import java.text.Normalizer
     }
     when (spec.kind) {
         "store.logo" -> StoreLogoDialog(spec.row!!, model, dismiss, send)
-        "finish", "restore" -> {
+        "finish", "finish.local", "restore" -> {
             val old = spec.snapshot?.let { ShoppingCommands(it) } ?: commands
             val t = old.rows("trips").firstOrNull { it.nullText("id") == spec.trip }
             if (t == null) {
                 AlertDialog(onDismissRequest = dismiss, title = { Text("Einkauf nicht geladen") },
                     text = { Text("Bitte den Dialog schließen und den Einkauf erneut öffnen.") },
                     confirmButton = { TextButton(dismiss) { Text("Schließen") } })
+                return
+            }
+            if (spec.kind == "finish.local") {
+                val view = ShoppingPreview.from(old, t.text("id"), model.pendingOperations)
+                val bought = (old.purchases(t.text("id")).map { it.text("product_id") } + view.pending.keys).distinct().size
+                val open = view.open.map { it.text("product_id") }.distinct().size
+                AlertDialog(onDismissRequest = dismiss, title = { Text("Einkauf abschließen?") },
+                    text = { Text("$bought gekauft · $open offen\nDer Abschluss wird lokal gespeichert und nach den vorgemerkten Käufen bestätigt. Offene Posten bleiben erhalten. Der Abschluss gilt für alle Beteiligten.") },
+                    confirmButton = { TextButton({ send(obj("trip.finish.request", "trip_id" to spec.trip)) }, enabled = model.canPlan) { Text("Gemeinsam abschließen") } },
+                    dismissButton = { TextButton(dismiss) { Text("Abbrechen") } })
                 return
             }
             AlertDialog(onDismissRequest = dismiss, title = { Text(if (spec.kind == "finish") "Einkauf abschließen?" else "Einkauf wiederherstellen?") },
@@ -148,8 +160,11 @@ private fun normalizedName(s: String) = Normalizer.normalize(s, Normalizer.Form.
                 if (unitsEdit) for (u in model.catalogRows("units")) Row(verticalAlignment = Alignment.CenterVertically) {
                     val id = u.text("id")
                     val required = id in model.requiredProductUnits(spec.row!!.text("id"))
-                    Checkbox(id in selected, { yes -> selected = if (yes) selected + id else selected - id }, enabled = !required)
-                    Text(u.text("name"))
+                    Checkbox(id in selected, { yes ->
+                        selected = if (yes) selected + MetricUnits.compatible(id, model.catalogRows("units")) else selected - id
+                        if (unit !in selected) unit = selected.sorted().firstOrNull()
+                    }, enabled = !required, modifier = Modifier.semantics { contentDescription = "Einheit ${u.text("name")}" })
+                    Text(u.text("name") + if (required) " · bereits verwendet" else "")
                 }
                 Choice("Standardeinheit", unit, model.catalogRows("units").filter { !unitsEdit || it.text("id") in selected }.map { it.text("id") to it.text("name") }) { unit = it }
             }
