@@ -147,3 +147,17 @@ zuletzt abgeschlossenen Testeinkauf ohne Absturz wiederherstellen, gekauften
 Anteil im Wagen und Restmenge offen erhalten, erneut abschließen/synchronisieren,
 im Verlauf derselbe Einkauf ohne Dublette. Dieser Fall ist separat von der
 bereits bestätigten Alterssperre bestanden. Keine Codeänderung/APK/Actions.
+
+## Gerätenachtest metrische Summe und spätere Einheitenprüfung –18.11.2026
+
+Nutzer bestätigt: Die eingegebenen Mengen werden zusammengerechnet. Damit ist
+die Zusammenrechnung im angeleiteten Volumenfall bestätigt; genaue Anzeige und
+Erhalt nach Neustart nicht zusätzlich aus dieser knappen Rückmeldung ableiten.
+
+Neuer Befund, ausdrücklich später prüfen und jetzt nicht korrigieren:
+Ein einmal gesetzter Haken für eine Produkteinheit lässt sich laut Nutzer
+nicht mehr zurücknehmen. Bei späterer Analyse zwischen noch ungespeicherter
+Auswahl und bereits bestätigter/pending gebundener Einheit unterscheiden.
+Bestehende Pflicht-IDs und historische Einheitensnapshots müssen erhalten
+bleiben; eine vorhandene absichtliche Schutzregel nicht ungeprüft entfernen.
+Noch keine Ursache festgestellt. Keine Codeänderung, neue APK oder Actions.
