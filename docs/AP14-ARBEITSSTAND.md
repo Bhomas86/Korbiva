@@ -105,3 +105,10 @@ abhaken, nach der Undo-Frist lokaler Wechsel in den Wagen und nach Bestätigung
 jeweils einmal vorhanden. Rückmeldung ist ein Gerätenachweis für diesen Ablauf,
 kein separat gemessener Transport-/Zeitnachweis. Teilkauf/Restmenge bleiben
 getrennt zu prüfen. Keine Codekorrektur oder neue APK/Actions.
+
+## Gerätenachtest Teilkauf –18.11.2026
+
+Nutzer bestätigt den angeleiteten Ablauf als funktionierend: Ausgangsmenge3,
+Teilkauf1, Restmenge2 weiterhin offen; Mengen stimmen nach Synchronisation und
+App-Neustart. Als Gerätefall bestanden, keine darüber hinausgehende
+Transport-/Zweigeräteprüfung behaupten. Keine Codeänderung/APK/Actions.
