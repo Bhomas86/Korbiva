@@ -82,3 +82,18 @@ bestanden führen; genaue Teilfälle beim späteren Nachtest unterscheiden.
 Keine Ursache allein aus dem Screenshot ableiten, keine Artikelbezeichnungen
 übernehmen. Jetzt ausschließlich dokumentieren: keine Codekorrektur, neue APK
 oder Actions. Übrige Gerätefälle weiter separat prüfen.
+
+## Vorschlagstest und spätere Komfortidee –18.11.2026
+
+Der Nutzer bestätigt den Vorschlagstest als funktionierend: Chip übernimmt nur
+in die Eingabe, kein automatisches Hinzufügen; ausdrückliches Hinzufügen und
+Nachfüllen funktionieren laut Rückmeldung.
+
+Für später vorgemerkt, jetzt nicht implementieren: Einen einzelnen nicht
+benötigten Vorschlag länger drücken und seitlich wegschieben, damit dieser aus
+den Vorschlägen verschwindet. Das betrifft den Vorschlagschip, keine Löschung
+des Produktstamms oder eines Listenpostens. Dauer/Umfang des Ausblendens
+(aktuelle Planung oder dauerhaft), Wiederanzeige und Rückgängig sind noch nicht
+entschieden; bei späterer Umsetzung konkretisieren. Bestehendes Wegwischen des
+gesamten Vorschlagsblocks bleibt eine getrennte Funktion. Keine APK/Actions
+oder Codeänderung für diesen Vermerk.
