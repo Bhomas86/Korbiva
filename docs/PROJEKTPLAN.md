@@ -19,6 +19,8 @@ Den aus AP12 verschobenen Größen-/Wiederaufnahme-Nachtest in kommende betroffe
 
 ## AP14 – Bedienung und verbleibende Komfortfunktionen
 
+**Nutzerbefund 18.11.2026 – Wagenwechsel nach der Undo-Frist, nur vorgemerkt:** In der installierten App bleiben zum Kauf vorgemerkte Artikel nach Ablauf der zwei Sekunden ausgegraut in der offenen Einkaufsliste stehen, während die Synchronisierung aussteht. Gewünscht: Nach Ablauf der Undo-Frist sofort lokal aus der offenen Liste in den Einkaufswagen verschieben; dort auf die Serverbestätigung warten und den unbestätigten Zustand erkennbar halten. Der lokale Wagenwechsel darf noch keine fachliche Serverbestätigung behaupten; dauerhafte Auftragsdaten und sichtbare Konflikt-/Fehlerbehandlung erhalten. **Ausdrückliche Reihenfolge: zuerst alle laufenden Tests durchführen, diese Korrektur noch nicht implementieren.** Screenshot bestätigt den Wartezustand; Artikelbezeichnungen werden hier nicht übernommen.
+
 - AP13 enthält bereits die geordnete Stapelannahme und mehrere getrennte Undo-Fenster für schnelle Käufe. Noch offene Fragen zum lokalen Wagenwechsel nach der Undo-Frist und zu Vorschlägen gezielt in AP14 bearbeiten; die neue Folgequeue erhalten.
 - Optionale Geschäftslogos entsprechend der bestehenden UI-Vorgaben einplanen; zentrale Dateiablage, lokaler Cache und Kürzelfallback erhalten.
 - Metrische Einheitenvorbelegungen und kompatible Umrechnung aus dem früher vorgemerkten AP-11-S01 einplanen. Bestehende Einheiten-/Produkt-IDs, exakte Mengen und historische Einheitensnapshots erhalten.
