@@ -87,8 +87,8 @@ aus einer erfolgreichen Funktionsprüfung keine bewiesene bisherige UI-Ursache a
 Installer mit unterstützten Nextcloud-/Groupfolders-Versionen, verdeckter
 Credential-Erfassung, lokalem Dienstkonto und systemd-Konfiguration; Updates und
 Rollbacks ohne Datenreset oder zweiten Writer. Gruppenbasierte automatische Gerätezulassung, administrative Rechteprüfung und Wiederaufnahme nach
-Teilfehlern. Backup/Restore über SQLite-Backup-API, Monitoring und verständliche
-Diagnose. Abhängige Einkaufsfolge auf sichere Verkürzung von Pollpausen prüfen.
+Teilfehlern. Monitoring und verständliche Diagnose; keine eigenen regelmäßigen Backups
+entsprechend der unten bestätigten LXC-Backupstrategie. Abhängige Einkaufsfolge auf sichere Verkürzung von Pollpausen prüfen.
 
 Noch keine AP15-Abnahme, keine neue APK und keine produktive Betriebsfreigabe.
 
@@ -150,3 +150,45 @@ Erfolgsmeldung; Fehler nennen Ursache soweit geprüft und den nächsten möglich
 Schritt, ohne Tracebacks, interne Datenstrukturen oder rohe Serverantworten.
 Ein maschinenlesbarer JSON-Modus ist ausschließlich eine ausdrücklich gewählte
 Diagnose-/Automatisierungsoption, niemals die normale Benutzeransicht.
+
+## Verbindliche Betriebsentscheidungen des Nutzers
+
+- Gemeinsamer Ordner: Das Installationsskript erstellt den gemeinsamen Datenordner
+  und die erforderliche Struktur. Bei Wiederholung einen vorhandenen gebundenen
+  Bestand prüfen und erhalten; keine Dublette oder Rücksetzung anlegen. Die
+  spätere Nutzeranmeldung weist diesen Bestand automatisch zu.
+- Dauerbetrieb: systemd startet den Worker beim Serverstart und nach einem
+  unerwarteten Absturz automatisch erneut. Ein bewusstes Stoppen bleibt gestoppt;
+  wiederholte Abstürze mit begrenztem Neustartintervall behandeln.
+- Diagnose: Zeitpunkt mit Zeitzone, Dienst-/Codeversion, verständlicher
+  bereinigter Grund beziehungsweise Fehlercode und aussagekräftige technische
+  Fehlerstelle protokollieren. Keine Passwörter, Tokens, rohen HTTP-Antworten oder
+  Haushaltsdaten ausgeben. Das Serverprotokoll bleibt auch nach einem Worker-
+  Absturz verfügbar; Neustart darf den letzten Fehler nicht verdecken.
+  Eine lesende App-Ansicht „Wartung“ für berechtigte Nutzer einplanen, mit
+  letztem bekannten Workerstatus und letzten bereinigten Fehlern samt Zeitpunkt.
+  Alter/fehlende Erreichbarkeit ausdrücklich zeigen; lokaler App-Poll ist kein
+  Worker-Lebenszeichen. Serverseitige Berechtigungen gelten auch für Diagnose.
+  Aufbewahrung/Rotation des begrenzten Diagnoseprotokolls technisch festlegen.
+- Gruppenaustritt: Nach Entfernen aus der zugeordneten Nextcloud-Gruppe verliert
+  der Nutzer die serverseitigen Zugriffe und die Schreibberechtigung aller
+  zugehörigen Geräte. Keine weitere automatische Provisionierung. Bestehende
+  gemeinsame Historie und deren Urheberangaben bleiben unverändert. Bereits
+  rechtmäßig lokal geladene Daten können nicht durch bloßen Rechteentzug auf
+  einem offline befindlichen Gerät rückwirkend gelöscht werden; keine solche
+  Löschgarantie behaupten.
+- Backups: Kein eigener regelmäßiger Korbiva-Backupdienst und keine täglichen
+  App-/Worker-Backups. Laut Betreiber wird der gesamte LXC wöchentlich gesichert.
+  Das ist die gewählte Betriebsstrategie, kein unabhängig geprüfter Nachweis
+  der Konsistenz oder Wiederherstellbarkeit dieses Backups. Updates dürfen
+  keine ungeprüften Datenbankkopien bei laufendem WAL erzeugen.
+- Updates: Worker über ein bewusst gestartetes Updateskript. Bestehende
+  Konfiguration, geschützte Credentials, Datenbank und Gerätezuordnungen erhalten;
+  kontrollierter Dienststopp, Kompatibilitätsprüfung und verständliches Ergebnis.
+  Keine automatische Aktualisierung im Hintergrund. App wie bisher durch
+  Installation einer neuen APK-Datei mit derselben Signatur und höherem Code;
+  lokale Identität, offene Aufträge und Nutzdaten dabei erhalten.
+
+Diese Festlegungen ersetzen frühere Vorschläge täglicher Backups und einer
+separaten manuellen Ordnerzuweisung. Umsetzung/Tests folgen im gemeinsamen PR35;
+keine produktiven Dienst-/ACL-Änderungen durch diesen Dokumentationseintrag.
