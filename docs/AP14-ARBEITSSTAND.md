@@ -178,3 +178,13 @@ beide passenden Auswahlmöglichkeiten ml/l beziehungsweise g/kg gezielt prüfen,
 ohne bestehende Stück-IDs, vorhandene Postenmengen oder historische Snapshots
 umzudeuten. Stück und Masse bleiben unterschiedliche, nicht automatisch
 ineinander umrechenbare Größenfamilien. Keine APK/Actions.
+
+## Ergänzung Bestandsprodukt-Erweiterung: Liter/ml –18.11.2026
+
+Der Nutzer bestätigt denselben Erweiterungsbefund auch bei Liter/ml. Die spätere
+Prüfung umfasst damit beide metrischen Familien g/kg und ml/l bei bestehenden
+Produkten mit zuvor anderen Einheiten. Keine Ausweitung des bestätigten
+Neuanlagefalls auf Bestandsprodukte; jetzt weiterhin keine Codekorrektur.
+Nächster Geräteblock: Geschäftslogos, zuvor koordinierte Aktualisierung des
+bisherigen AP13-v2-Testworkers für die neue Logo-Capability erforderlich; noch
+keine erfolgte Workerumstellung oder bestandene Logo-Geräteprüfung behaupten.
