@@ -161,3 +161,20 @@ Auswahl und bereits bestätigter/pending gebundener Einheit unterscheiden.
 Bestehende Pflicht-IDs und historische Einheitensnapshots müssen erhalten
 bleiben; eine vorhandene absichtliche Schutzregel nicht ungeprüft entfernen.
 Noch keine Ursache festgestellt. Keine Codeänderung, neue APK oder Actions.
+
+## Gerätebefund bestehendes Stück-Produkt mit zusätzlichem kg –18.11.2026
+
+Nutzer meldet: Ein bestehendes Produkt mit Stück oder ähnlicher Einheit bekommt
+kg zusätzlich, kann anschließend in der Liste aber kein g bekommen/auswählen.
+Bei neuen rein metrischen Produkten funktioniert es laut Nutzer. Damit den
+Bestandsprodukt-Erweiterungsfall getrennt vom funktionierenden Neuanlagefall
+führen. Der genaue Stand von Standardeinheit, gespeicherter Einheitenmenge und
+Bestätigung wurde nicht erhoben; keine interne Ursache behaupten und keinen
+Neustart-/exakten Anzeigeeinzeltest aus dieser Rückmeldung erfinden.
+
+Wie die übrigen während des Durchlaufs gesammelten Einheitenpunkte später
+prüfen, jetzt keine Codekorrektur. Bei Ergänzen einer metrischen Größenfamilie
+beide passenden Auswahlmöglichkeiten ml/l beziehungsweise g/kg gezielt prüfen,
+ohne bestehende Stück-IDs, vorhandene Postenmengen oder historische Snapshots
+umzudeuten. Stück und Masse bleiben unterschiedliche, nicht automatisch
+ineinander umrechenbare Größenfamilien. Keine APK/Actions.
