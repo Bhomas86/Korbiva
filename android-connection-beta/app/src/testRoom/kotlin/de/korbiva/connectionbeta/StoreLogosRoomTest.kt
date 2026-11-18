@@ -7,12 +7,14 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.security.MessageDigest
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk=[31], manifest=Config.NONE)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
 class StoreLogosRoomTest {
     private fun image(color: Int): ByteArray {
         val bitmap=Bitmap.createBitmap(64,64,Bitmap.Config.ARGB_8888)
@@ -31,7 +33,7 @@ class StoreLogosRoomTest {
             }
         }
         assertEquals(2,result.size);assertFalse(calls.any { it.startsWith("http:") })
-        val root=generateSequence(File(System.getProperty("user.dir")).absoluteFile) { it.parentFile }.first { File(it,"worker/store_logos.py").isFile }
+        val root=generateSequence(File(requireNotNull(System.getProperty("user.dir"))).absoluteFile) { it.parentFile }.first { File(it,"worker/store_logos.py").isFile }
         for (candidate in result) {
             assertTrue(candidate.png.size<=StoreLogos.LIMIT)
             val process=ProcessBuilder("python3","-c","import base64,sys; from worker.store_logos import png; png(base64.b64decode(sys.stdin.buffer.read())); print('valid')").directory(root).redirectErrorStream(true).start()

@@ -14,7 +14,7 @@ product.units.set und entfernt keine bestehenden Pflicht-IDs.
 Quell-/Kaufmengen werden nicht zur lesbareren Anzeige umgeschrieben. Anzeige
 verwendet exakte BigDecimal-Division; sonst Komponenten statt gerundeter Summe.
 Bekannte Vorbelegungsfamilien zeigen ab einer Basiseinheit l/kg, darunter ml/g,
-sofern die entsprechende Einheit in den angezeigten Quellen vorhanden ist.
+sofern die entsprechende verifizierte Vorbelegungseinheit im Katalog vorhanden ist; auch eine intern auf1500ml zusammengeführte Menge kann als1.5l erscheinen.
 
 ## Gemeinsames Logo über Worker
 

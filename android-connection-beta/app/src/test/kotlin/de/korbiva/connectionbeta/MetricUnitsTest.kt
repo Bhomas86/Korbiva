@@ -27,6 +27,7 @@ class MetricUnitsTest {
         }
         assertEquals("1.5 l", commands.quantity(entries("500","ml","1","l")))
         assertEquals("750 g", commands.quantity(entries("250","g","0.5","kg")))
+        assertEquals("1.5 l", commands.quantity(entries("1500","ml","1","l").take(1)))
         assertEquals("500 ml + 1 kg",commands.quantity(entries("500","ml","1","kg")))
         assertTrue(commands.quantity(entries(null,"ml","1","l")).contains("Menge offen"))
         val ml = rows.single { it.text("symbol")=="ml" }

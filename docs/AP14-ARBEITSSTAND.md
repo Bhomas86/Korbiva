@@ -62,3 +62,12 @@ AP13 bleibt vollständig abgeschlossen.
 - Beta11 / Code1011 nur vorbereitet. Echte Faviconquellen, Gerätebedienung,
   Bild-/Katalogrechte unter beiden Konten sowie Datenkonflikte auf dem Server
   sind noch keine durch diese Codeprüfung bestandenen Geräte-/ACL-Fälle.
+
+## Erster Runnerlauf und gezielte Nachbesserung
+
+Androidlauf44307781000: 248 von250 Tests erfolgreich, zwei neue Bildtests
+scheiterten im Legacy-Bitmapmodus. Diese Tests verwenden nun explizit native
+Android-Grafik, statt die Produktionsprüfung aufzuweichen. Zusätzlich kontrolliert
+die metrische Anzeige eine intern bereits zusammengeführte1500ml-Menge; lokal
+geprüft mit Lint. Logo-Capability verändert keine relevante Lerngeneration;
+157 Workerfälle erneut erfolgreich. Aktualisierte Paketprüfung noch offen.

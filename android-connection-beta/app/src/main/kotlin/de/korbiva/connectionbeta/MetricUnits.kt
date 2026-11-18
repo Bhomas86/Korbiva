@@ -37,11 +37,13 @@ object MetricUnits {
         return rows.filter { row -> presets.any { it.id == row.text("id") && it.family == preset.family } &&
             row.text("compatibility_key") == unit.text("compatibility_key") }.map { it.text("id") }.sorted()
     }
-    fun display(totalBase: BigDecimal, units: List<JsonObject>): JsonObject? {
+    fun display(totalBase: BigDecimal, units: List<JsonObject>, available: List<JsonObject> = units): JsonObject? {
         val family = units.firstOrNull()?.text("compatibility_key") ?: return null
         if (units.any { u -> presets.none { it.id == u.text("id") && it.family == family &&
                 it.symbol == u.text("symbol") && it.factor.toBigDecimal().compareTo(u.text("base_factor").toBigDecimal()) == 0 } }) return null
         // Exact display only; no rounding or mutation of source amounts.
-        return units.firstOrNull { it.text("base_factor").toBigDecimal().compareTo(if (totalBase >= BigDecimal.ONE) BigDecimal.ONE else BigDecimal("0.001")) == 0 }
+        return available.firstOrNull { candidate -> presets.any { p -> p.id == candidate.text("id") && p.family == family && p.symbol == candidate.text("symbol") &&
+            p.factor.toBigDecimal().compareTo(candidate.text("base_factor").toBigDecimal()) == 0 } &&
+            candidate.text("compatibility_key") == family && candidate.text("base_factor").toBigDecimal().compareTo(if (totalBase >= BigDecimal.ONE) BigDecimal.ONE else BigDecimal("0.001")) == 0 }
     }
 }

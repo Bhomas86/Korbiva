@@ -56,11 +56,15 @@ class LogoTests(unittest.TestCase):
         self.assertEqual(events,before)
     def test_capability_is_explicit_idempotent_and_preserves_dataset_identity(self):
         domain.configure_owners(self.db,{test_domain.ident(90):'synthetic-owner'})
+        from worker.partitioned_snapshot import project
+        import json
+        learning_before=json.loads(project(snapshot_for(self.db,CLOCK))[1]['archive/index.json'])['learning_generation']
         before=state(self.db); marker=domain.objects(self.db,'metadata')[0]
         enable(self.db); first=state(self.db)
         self.assertEqual(first['state_version'],before['state_version']+1)
         self.assertEqual(domain.objects(self.db,'metadata')[0]['id'],marker['id'])
         self.assertIn('store.logo.v1',domain.objects(self.db,'metadata')[0]['capabilities'])
+        self.assertEqual(json.loads(project(snapshot_for(self.db,CLOCK))[1]['archive/index.json'])['learning_generation'],learning_before)
         domain.configure_owners(self.db,{test_domain.ident(90):'synthetic-owner'})
         enable(self.db); self.assertEqual(state(self.db),first)
     def test_crash_after_logo_put_preserves_manifest_inbox_and_replays_once(self):
