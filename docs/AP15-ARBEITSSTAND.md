@@ -91,3 +91,22 @@ Teilfehlern. Backup/Restore über SQLite-Backup-API, Monitoring und verständlic
 Diagnose. Abhängige Einkaufsfolge auf sichere Verkürzung von Pollpausen prüfen.
 
 Noch keine AP15-Abnahme, keine neue APK und keine produktive Betriebsfreigabe.
+
+## Rückmeldung bei Anmeldung und Einrichtung
+
+Nutzerauftrag: drei bis vier verständliche Fortschrittsinformationen während der
+Anmeldung, auch während der internen Worker-Einrichtung. Vorgesehene vier Schritte:
+1. Bei Nextcloud anmelden.
+2. Konto, Gruppenfreigabe und zuständigen Worker prüfen.
+3. Gemeinsamen Ordner zuweisen sowie Geräteordner und Rechte einrichten.
+4. Bestätigten Datenbestand laden und einsatzbereit melden.
+
+Aktuellen Schritt als1/4 bis4/4 und Zeitpunkt der letzten Rückmeldung anzeigen.
+Während aktiver Einrichtung zyklischen Status/Heartbeat abfragen; unveränderten
+Status als aktualisierten Zeitstempel beziehungsweise laufende Anzeige darstellen,
+nicht jedes Mal einen neuen Hinweis/Dialog ausgeben. Workerstatus muss tatsächlich
+empfangen sein; lokales Polling allein nicht als Lebenszeichen des Workers melden.
+Wartezustand, vorübergehende Unerreichbarkeit und terminalen Fehler unterscheiden.
+Wiederholen/Abbruch ermöglichen, vorhandene Teilfortschritte idempotent erhalten.
+Fertig erst nach verifizierten Rechten und erfolgreich geladenem bestätigtem Stand.
+Keine technischen URLs, Tokens, Kennwörter oder rohen Antworten in den Ablauf.
