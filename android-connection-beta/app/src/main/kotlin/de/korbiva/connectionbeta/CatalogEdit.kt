@@ -68,4 +68,4 @@ fun pendingStartStores(operations: List<JsonObject>): Set<String> = operations
     .filter { it.text("type") == "trip.start" }.map { it.text("store_id") }.toSet()
 
 fun allowedWithPending(operation: JsonObject): Boolean = catalogFamily(operation) != null || operation.text("type") in
-    setOf("entry.add", "entry.quantity.set", "entry.remove", "entry.move", "trip.start")
+    setOf("entry.add", "entry.quantity.set", "entry.remove", "entry.move", "trip.start", "trip.check_group", "trip.undo_group", "trip.buy_partial", "trip.return_partial")

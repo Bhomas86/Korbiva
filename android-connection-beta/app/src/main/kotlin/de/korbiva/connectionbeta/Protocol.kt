@@ -121,6 +121,9 @@ data class Snapshot(val raw: String, val json: JsonObject, val version: Long, va
     override fun toString() = "Snapshot(version=$version)"
     val isModelOne get() = dataset != null
     val data: JsonObject get() = json.getAsJsonObject("data")
+    val partitionedCurrent: JsonObject? by lazy {
+        json.getAsJsonObject("partitioned_cache")?.let { PartitionedSnapshots.manifest(it.text("current")) }
+    }
 }
 object Contract {
     private val hex = Regex("[0-9a-f]{32}")
@@ -154,8 +157,13 @@ object Contract {
         if (uid.isBlank() || uid.length > 256) StrictJson.bad()
         return Account(uid, display)
     }
-    fun snapshot(raw: String, previous: Snapshot? = null): Snapshot {
-        val j = StrictJson.parse(raw)
+    fun snapshot(raw: String, previous: Snapshot? = null, validatePartitionedCache: Boolean = true): Snapshot {
+        // A local v2 envelope includes both bounded wire resources. HTTP still
+        // enforces 4 MiB per response; this limit is only for the local envelope.
+        val j = StrictJson.parse(raw, 12 * 1024 * 1024)
+        if (validatePartitionedCache && j.has("partitioned_cache"))
+            return PartitionedSnapshots.restore(j.getAsJsonObject("partitioned_cache"), previous)
+        if (validatePartitionedCache && raw.toByteArray(Charsets.UTF_8).size > 4 * 1024 * 1024) StrictJson.bad()
         if (StrictJson.integer(j, "schema_version") != 1L) StrictJson.bad()
         val version = StrictJson.integer(j, "state_version")
         try { parseServerInstant(StrictJson.text(j, "generated_at")) } catch (_: Exception) { StrictJson.bad() }
@@ -181,9 +189,12 @@ object Contract {
             if (version < previous.version || dataset != previous.dataset) throw TestFailure("Dataset oder Versionsfolge hat sich unerwartet geändert. Bitte den Testbestand prüfen.")
             val old = previous.json.getAsJsonObject("processed_sequences")
             if (old.entrySet().any { (key, _) -> !acks.has(key) || StrictJson.integer(acks, key) < StrictJson.integer(old, key) }) StrictJson.bad()
-            if (version == previous.version && data != previous.data) StrictJson.bad()
+            if (version == previous.version && !PartitionedSnapshots.sameVersion(j, previous.json)) StrictJson.bad()
         }
         val digest = MessageDigest.getInstance("SHA-256").digest(raw.toByteArray(Charsets.UTF_8)).joinToString("") { "%02x".format(it) }
         return Snapshot(raw, j, version, dataset, digest)
     }
 }
+
+fun syncNamespace(secret: LoginSecret, uid: String, dataset: String): String = MessageDigest.getInstance("SHA-256")
+    .digest(listOf(secret.base, uid, secret.folder, dataset).joinToString("\u0000").toByteArray(Charsets.UTF_8)).joinToString("") { "%02x".format(it) }

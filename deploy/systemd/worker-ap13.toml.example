@@ -1,0 +1,20 @@
+# AP13 TEST ONLY: separate entrypoint worker.partitioned_service.
+# Not an installation script or a migration of an AP12 activation plan.
+# All folders, resource readers and sole-writer rights must already be verified.
+[nextcloud]
+url = "https://cloud.example.invalid"
+username = "korbiva-worker"
+mount = "Korbiva-AP13-Test"
+# password_file = "/protected/path/nextcloud-password"
+# Or use the existing systemd nextcloud-password credential.
+
+[worker]
+database = "/var/lib/korbiva/sync-v1.sqlite3"
+poll_seconds = 1  # Pause after a complete cycle; HTTP/processing is additional.
+devices = ["aaaaaaaaaaaa4aaa8aaaaaaaaaaaaaaa", "bbbbbbbbbbbb4bbb8bbbbbbbbbbbbbbb"]
+# Preserve the existing verified device_owners mapping for this database.
+# Do not invent new owners or reset the local DB/sequences during an update.
+
+[safety]
+test_only = true
+allow_writes = false

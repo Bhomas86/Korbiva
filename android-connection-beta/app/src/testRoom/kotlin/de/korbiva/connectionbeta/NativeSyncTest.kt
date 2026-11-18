@@ -232,7 +232,7 @@ class NativeSyncTest {
         old.execSQL("INSERT INTO confirmed_snapshot VALUES (?,?,?)", arrayOf(ns, initial.raw, "etag"))
         old.execSQL("INSERT INTO outbox VALUES (?,?,?,?,?,?,?)", arrayOf(request.text("operation_id"), ns, device, 1, bytes, "uploaded_unconfirmed", null))
         old.version = 1; old.close()
-        db = Room.databaseBuilder(ApplicationProvider.getApplicationContext<Context>(), SyncDatabase::class.java, file.absolutePath).addMigrations(SyncDatabase.MIGRATION_1_2, SyncDatabase.MIGRATION_2_3, SyncDatabase.MIGRATION_3_4).build()
+        db = Room.databaseBuilder(ApplicationProvider.getApplicationContext<Context>(), SyncDatabase::class.java, file.absolutePath).addMigrations(SyncDatabase.MIGRATION_1_2, SyncDatabase.MIGRATION_2_3, SyncDatabase.MIGRATION_3_4, SyncDatabase.MIGRATION_4_5).build()
         store = RoomSyncStore(db)
         assertArrayEquals(bytes, store.first(ns)!!.bytes); assertEquals(2L, store.identity(ns).nextSequence)
         assertEquals(initial.raw, store.cached(ns)!!.raw)

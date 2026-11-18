@@ -49,6 +49,7 @@ android {
     sourceSets.getByName("main").java.srcDir(if (betaTools) "src/betaTools/kotlin" else "src/stableTools/kotlin")
     if (betaTools) sourceSets.getByName("test").java.srcDir("src/testBeta/kotlin")
     sourceSets.getByName("test").resources.srcDir("../../contracts/sync-v1")
+    sourceSets.getByName("test").resources.srcDir("../../contracts/sync-v2")
     sourceSets.getByName("test").resources.srcDir("schemas")
     if (roomIntegrationTests) sourceSets.getByName("test").java.srcDir("src/testRoom/kotlin")
     if (roomIntegrationTests && betaTools) sourceSets.getByName("test").java.srcDir("src/testBetaRoom/kotlin")

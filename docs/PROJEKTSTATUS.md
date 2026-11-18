@@ -1,6 +1,8 @@
-# Aktueller Projektstand – 17.11.2026
+# Aktueller Projektstand – 18.11.2026
 
 ## Verbindliche Fortsetzung
+
+**AP13-Codepaket umgesetzt und automatisch geprüft (18.11.2026), [PR #31](https://github.com/Bhomas86/Korbiva/pull/31):** Datenaufteilung, verifizierter v2-Publisher, lokaler Katalog-/Archivcache, Monatsansicht, wöchentliches Lernen im Vordergrund, eine Sekunde Workerpause und geordnete Stapelannahme in vorhandenen Listen-/Katalog-/Einkaufsbereichen. Messanzeige mit Schrittbeginn und korrektem x/y-Zähler, bei acht Artikeln 29 Messschritte je Vergleich. Geprüfter Code `63ff0df`: 237 Android-Tests/Lint, echter Java11- und Stable-Modulausschluss; Worker 152/Werkzeuge 333 (acht optionale Auslassungen). [Runner](https://github.com/Bhomas86/Korbiva/actions/runs/44234749208), [strukturierter Nachweis](test-results/ap13-package-2026-11-18.json), [Umstellung und Grenzen](AP13-UMSTELLUNG.md). Keine neue APK, keine Serveraktivierung oder echte Geräte-/Ressourcenrechteabnahme; Merge/Release stehen getrennt aus. AP12 bleibt abgeschlossen.
 
 **Neueste Nutzerentscheidung, 17.11.2026: AP12 ist abgenommen und abgeschlossen.** Der Nutzer bestätigt die zuletzt als offen geführten Arbeiten als soweit durchgeführt, verweist auf den letzten Massenlauf und erklärt ausdrücklich: „Damit wäre ap12 für mich fertig.“ [Abschlussvermerk](AP12-ABNAHME.md). Dieser Entscheid hat Vorrang vor den älteren offenen AP12-Statusangaben. PR #30 ist inzwischen über `f148237` in main integriert. Größen-/Wiederaufnahme-Nachtest bleibt wie vereinbart auf die nächsten Testläufe verschoben, ohne AP12 erneut offen zu halten.
 

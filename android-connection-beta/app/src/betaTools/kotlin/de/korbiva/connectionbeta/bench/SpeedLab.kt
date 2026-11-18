@@ -65,12 +65,13 @@ internal class LabWire(private val root: String, private val foreground: () -> B
 
 internal class BenchQueue(val store: SyncStore, val close: () -> Unit)
 internal fun benchQueue(context: Context): BenchQueue {
-    val db = Room.databaseBuilder(context, SyncDatabase::class.java, "beta-speed-lab.sqlite3").build()
+    val db = Room.databaseBuilder(context, SyncDatabase::class.java, "beta-speed-lab.sqlite3")
+        .addMigrations(SyncDatabase.MIGRATION_1_2, SyncDatabase.MIGRATION_2_3, SyncDatabase.MIGRATION_3_4, SyncDatabase.MIGRATION_4_5).build()
     return BenchQueue(RoomSyncStore(db), { db.close() })
 }
 
 internal class SpeedLab(private val context: Context, private val session: SavedSession, private val folder: String,
-    private val active: () -> Boolean, private val progress: suspend (String) -> Unit,
+    private val active: () -> Boolean, progressSink: suspend (String) -> Unit,
     private val wireFactory: (String, () -> Boolean, Int) -> LabWire = { root, active, parallel -> LabWire(root, active, parallel) },
     private val queueFactory: () -> BenchQueue = { benchQueue(context) },
     private val checkpoint: (String) -> Unit = {}) {
@@ -80,8 +81,17 @@ internal class SpeedLab(private val context: Context, private val session: Saved
     private lateinit var lab: Lab
     private val telemetry = LabTelemetry()
     private var lastPhase: JsonObject? = null
+    private var stageAt = java.time.Instant.now()
+    private var phasesDone = 0
+    private var phasesTotal = 15
+    private val progress: suspend (String) -> Unit = { text ->
+        val localTime = java.time.format.DateTimeFormatter.ofPattern("dd.MM. HH:mm:ss").withZone(java.time.ZoneId.systemDefault()).format(stageAt)
+        val phase = lastPhase?.takeIf { it.text("phase") == stage }
+        val operations = phase?.let { " · ${it.number("settled")}/${it.number("requested")} Aktionen geklärt" } ?: ""
+        progressSink("$text\nSchritt seit $localTime · $phasesDone/$phasesTotal Messschritte erledigt$operations")
+    }
     private var stage = "Labor prüfen"
-        set(value) { field = value; telemetry.event("phase", JsonObject().apply { addProperty("phase", value) }) }
+        set(value) { field = value; stageAt = java.time.Instant.now(); telemetry.event("phase", JsonObject().apply { addProperty("phase", value); addProperty("started_at_utc", stageAt.toString()) }) }
     private val access = LabAccess({ wire },active,telemetry,
         { role, attempt, wait -> progress("Dateisperre ($role) · Versuch $attempt/4 nach $wait ms") },
         { progress(stage) })
@@ -107,6 +117,9 @@ internal class SpeedLab(private val context: Context, private val session: Saved
 
     companion object { private val runningLab = Mutex() }
     suspend fun run(count: Int, repeats: Int, poll: Int): String {
+        // Four ordinary phases per profile, two ordered purchases per item,
+        // and one speculative purchase batch: count the actual measured steps.
+        phasesTotal = (13 + 2 * count) * repeats; phasesDone = 0
         if(runningLab.isLocked) { telemetry.event("waiting_for_previous_run");progress("Vorherige Messung wird beendet …") }
         return runningLab.withLock { runExclusive(count,repeats,poll) }
     }
@@ -214,13 +227,13 @@ internal class SpeedLab(private val context: Context, private val session: Saved
             return queue.enqueue(ns, op, snap.version)
         }
         suspend fun clear() { queue.clearConflicts(ns, queue.conflicts(ns).map { it.id }) }
-        suspend fun drain(onComplete: (String) -> Unit = {}) = withTimeout(150_000) {
+        suspend fun drain(onComplete: suspend (String) -> Unit = {}) = withTimeout(150_000) {
             var pending = queue.pending(ns).map { it.id }.toSet()
             while (pending.isNotEmpty()) {
                 currentCoroutineContext().ensureActive()
                 pump().pump(ns)
                 val next = queue.pending(ns).map { it.id }.toSet()
-                (pending - next).forEach(onComplete)
+                for (id in pending - next) onComplete(id)
                 pending = next
                 if (pending.isNotEmpty()) {
                     progress("${pending.size} Laboraufträge warten auf Upload, Receipt oder bestätigten Datenstand; Workerstatus nicht prüfbar")
@@ -237,7 +250,7 @@ internal class SpeedLab(private val context: Context, private val session: Saved
 
     private suspend fun phase(name: String, actor: Actor, operations: List<JsonObject>, batch: Boolean): JsonObject {
         stage = name
-        val phaseState=JsonObject().apply { addProperty("phase",name);addProperty("requested",operations.size);addProperty("reserved",0);addProperty("settled",0);addProperty("finished",false) }
+        val phaseState=JsonObject().apply { addProperty("phase",name);addProperty("started_at_utc",stageAt.toString());addProperty("requested",operations.size);addProperty("reserved",0);addProperty("settled",0);addProperty("finished",false) }
         lastPhase=phaseState
         progress(name)
         actor.clear()
@@ -250,7 +263,10 @@ internal class SpeedLab(private val context: Context, private val session: Saved
             enqueueNanos += System.nanoTime() - at; reserved[item.id] = at
             phaseState.addProperty("reserved",reserved.size)
         }
-        fun completed(id: String) { latencies.add(ms(System.nanoTime() - reserved.getValue(id)));phaseState.addProperty("settled",latencies.size) }
+        suspend fun completed(id: String) {
+            latencies.add(ms(System.nanoTime() - reserved.getValue(id)));phaseState.addProperty("settled",latencies.size)
+            phaseState.addProperty("last_progress_at_utc",java.time.Instant.now().toString()); progress(name)
+        }
         if (batch) {
             val snap = snapshot()
             for (op in operations) reserve(op, snap)
@@ -258,6 +274,7 @@ internal class SpeedLab(private val context: Context, private val session: Saved
         } else for (op in operations) { reserve(op, snapshot()); actor.drain(::completed) }
         val errors = actor.queue.conflicts(actor.ns)
         phaseState.addProperty("finished",true);phaseState.addProperty("rejected",errors.size)
+        phasesDone++; progress(name)
         return JsonObject().apply {
             addProperty("phase", name); addProperty("operations", operations.size); addProperty("confirmed", operations.size - errors.size)
             addProperty("rejected", errors.size); addProperty("elapsed_ms", ms(System.nanoTime() - begin))

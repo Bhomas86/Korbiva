@@ -26,7 +26,13 @@ internal class AuditPeer : AutoCloseable {
         check(reply.get("ok").asBoolean) { "Artificial worker error: $reply" }
         return reply.getAsJsonObject("result")
     }
-    fun cloud() = Contract.snapshot(call("state").getAsJsonObject("cloud").toString())
+    fun cloud(): Snapshot {
+        val value = call("state")
+        val cloud = value.getAsJsonObject("cloud")
+        return if (cloud.number("schema_version") == 2L)
+            PartitionedSnapshots.assemble(cloud.toString(), value.getAsJsonObject("resources").text("catalog/current.json"))
+        else Contract.snapshot(cloud.toString())
+    }
     fun database() = Contract.snapshot(call("state").getAsJsonObject("database").toString())
     fun tick(failOn: String? = null) = call("tick", "fail_on" to failOn)
     fun uploads(type: String) = call("state").getAsJsonArray("uploads").map { it.asJsonObject }

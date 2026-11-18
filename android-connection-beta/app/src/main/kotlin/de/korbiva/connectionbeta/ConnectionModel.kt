@@ -30,7 +30,7 @@ class ConnectionModel internal constructor(application: Application, private val
     private val requests = Mutex()
     private val wake = Channel<Unit>(Channel.CONFLATED)
     @Volatile private var foreground = false
-    private val client = NextcloudClient(dependencies.wire { foreground })
+    private val client = NextcloudClient(dependencies.wire { foreground }, dependencies.resources)
     private val syncStore = dependencies.queue
     private var namespace: String? = null
     private var localViewRequest = 0L
@@ -40,6 +40,9 @@ class ConnectionModel internal constructor(application: Application, private val
     private var undoJob: Job? = null
     private var undoEpoch = 0L
     var undoProduct by mutableStateOf<String?>(null); private set
+    var undoProducts by mutableStateOf<Set<String>>(emptySet()); private set
+    private val undoJobs = mutableMapOf<String, Job>()
+    private val undoTokens = mutableMapOf<String, Any>()
     private var reserving by mutableStateOf(false)
     var planningEdits by mutableStateOf<List<PlanningEdit>>(emptyList()); private set
     var catalogEdits by mutableStateOf<List<CatalogEdit>>(emptyList()); private set
@@ -49,8 +52,8 @@ class ConnectionModel internal constructor(application: Application, private val
     var pendingProductLines by mutableStateOf<List<ProductListLine>>(emptyList()); private set
     val pendingCount: Int get() = pendingWork.changeCount
     var conflicts by mutableStateOf<List<SyncConflict>>(emptyList()); private set
-    val canEdit: Boolean get() = canPlan && pendingCount == 0
-    val canPlan: Boolean get() = foreground && online && !reserving && undoProduct == null && session?.let {
+    val canEdit: Boolean get() = canPlan && pendingCount == 0 && undoProducts.isEmpty()
+    val canPlan: Boolean get() = foreground && online && session?.let {
         it.snapshot?.deviceApproved(it.device, it.account.uid) == true
     } == true
     val serverNowMillis: Long? get() = client.serverClock?.let { (server, at) -> server + (dependencies.nanoTime() - at) / 1_000_000 }
@@ -62,6 +65,87 @@ class ConnectionModel internal constructor(application: Application, private val
     var online by mutableStateOf(false); private set
     var busy by mutableStateOf(false); private set
     var waiting by mutableStateOf(false); private set
+    var archiveMonths by mutableStateOf<List<String>>(emptyList()); private set
+    var archiveGeneration by mutableStateOf<String?>(null); private set
+    var archiveSnapshot by mutableStateOf<Snapshot?>(null); private set
+    var archiveMessage by mutableStateOf<String?>(null); private set
+    var learned by mutableStateOf(LearningRanking(emptyList(), emptyList())); private set
+    private var historyIndex: com.google.gson.JsonObject? = null
+    private var historyGeneration: String? = null
+    private var historyCheckAfter = 0L
+    private var historyJob: Job? = null
+    private var archiveJob: Job? = null
+
+    fun learning(snapshot: Snapshot): LearningRanking = if (snapshot.partitionedCurrent == null)
+        LearningRanking.from(ShoppingCommands(snapshot)) else learned
+
+    private fun refreshHistory(saved: SavedSession) {
+        val snapshot = saved.snapshot ?: return
+        val current = snapshot.partitionedCurrent ?: return
+        val ref = PartitionedSnapshots.reference(current, "archive_index")
+        val generation = snapshot.dataset + ":" + ref.digest
+        if (historyGeneration == generation && (historyJob?.isActive == true || System.currentTimeMillis() < historyCheckAfter)) return
+        historyJob?.cancel()
+        if (historyGeneration != generation) {
+            learned = LearningRanking(emptyList(), emptyList())
+            historyIndex = null; archiveSnapshot = null; archiveGeneration = null
+        }
+        historyGeneration = generation
+        historyCheckAfter = System.currentTimeMillis() + 60_000
+        historyJob = scope.launch {
+            try {
+                val raw = network { client.readResource(saved.secret, saved.account.uid, snapshot.dataset!!, ref) }
+                val index = HistoryRepository.index(raw, snapshot)
+                if (!foreground || historyGeneration != generation) return@launch
+                historyIndex = index
+                archiveGeneration = generation
+                archiveMonths = HistoryRepository.months(index).map { it.path.removePrefix("archive/").removeSuffix(".json") }
+                val key = WeeklyLearning.key(saved.secret, saved.account.uid, snapshot.dataset!!)
+                val cache = withContext(dependencies.io) { WeeklyLearning.read(dependencies.resources, key) }
+                learned = WeeklyLearning.usable(cache, index)
+                if (WeeklyLearning.due(cache, index.text("learning_generation"), System.currentTimeMillis())) {
+                    val archives = mutableListOf<com.google.gson.JsonObject>()
+                    var bytes = 0L
+                    for (month in HistoryRepository.months(index)) {
+                        currentCoroutineContext().ensureActive()
+                        bytes += month.bytes
+                        if (bytes > 64L * 1024 * 1024) throw TestFailure("Die Lernhistorie überschreitet das lokale Verarbeitungslimit.")
+                        val body = network { client.readResource(saved.secret, saved.account.uid, snapshot.dataset!!, month) }
+                        archives.add(withContext(dependencies.io) { HistoryRepository.month(body, month, snapshot) })
+                        yield()
+                    }
+                    val ranking = withContext(dependencies.io) { LearningRanking.from(ShoppingCommands(HistoryRepository.view(snapshot, archives))) }
+                    currentCoroutineContext().ensureActive()
+                    if (!foreground || historyGeneration != generation) return@launch
+                    withContext(dependencies.io) {
+                        currentCoroutineContext().ensureActive()
+                        if (!foreground || historyGeneration != generation) throw CancellationException()
+                        WeeklyLearning.save(dependencies.resources, key, LearningCache(System.currentTimeMillis(), index.text("learning_generation"), snapshot.version, ranking))
+                    }
+                    learned = ranking
+                }
+            } catch (e: CancellationException) { throw e }
+            catch (_: Exception) { archiveMessage = "Archiv oder Lernen noch nicht aktualisiert. Der bestätigte Stand bleibt erhalten." }
+        }
+    }
+    fun loadMonth(month: String?) {
+        archiveJob?.cancel(); archiveSnapshot = null
+        if (month == null) { archiveMessage = null; return }
+        val saved = session ?: return
+        val snapshot = saved.snapshot ?: return
+        val index = historyIndex ?: return
+        val ref = HistoryRepository.months(index).singleOrNull { it.path == "archive/$month.json" } ?: return
+        val generation = historyGeneration
+        archiveMessage = "Monat wird geladen …"
+        archiveJob = scope.launch {
+            try {
+                val raw = network { client.readResource(saved.secret, saved.account.uid, snapshot.dataset!!, ref) }
+                val view = withContext(dependencies.io) { HistoryRepository.view(snapshot, listOf(HistoryRepository.month(raw, ref, snapshot))) }
+                if (foreground && historyGeneration == generation) { archiveSnapshot = view; archiveMessage = null }
+            } catch (e: CancellationException) { throw e }
+            catch (_: Exception) { archiveMessage = "Monat konnte nicht vollständig geladen werden. Bitte erneut wählen." }
+        }
+    }
 
     init {
         try {
@@ -90,9 +174,10 @@ class ConnectionModel internal constructor(application: Application, private val
         val edits = syncStore.edits(ns)
         val catalogs = syncStore.catalogs(ns)
         val issues = syncStore.conflicts(ns)
+        val deferred = syncStore.deferred(ns)
         if (namespace != ns || request != localViewRequest) return
         diagnosticQueue = items.map { diagnosticWork(it, snapshot) }
-        pendingWork = PendingWork.from(items)
+        pendingWork = PendingWork.from(items, deferred)
         pendingProductLines = pendingProductLines(items, snapshot)
         planningEdits = edits
         catalogEdits = catalogs
@@ -117,6 +202,7 @@ class ConnectionModel internal constructor(application: Application, private val
     fun start() { foreground = true; resume() }
     fun stop() {
         foreground = false; job?.cancel(); job = null; online = false
+        historyJob?.cancel(); archiveJob?.cancel()
         cancelUndo()
     }
     private suspend fun <T> network(block: () -> T): T = requests.withLock {
@@ -144,7 +230,7 @@ class ConnectionModel internal constructor(application: Application, private val
         job?.cancel(); pending = null; waiting = false
         message = "Anmeldung abgebrochen. Eine neue Anmeldung kann gestartet werden."
     }
-    fun refresh() { if (!busy) resume(force = true) }
+    fun refresh() { if (!busy) { historyCheckAfter = 0; resume(force = true) } }
     private fun resume(force: Boolean = false) {
         if (!foreground || (session == null && pending == null)) return
         if (job?.isActive == true) { if (force) wake.trySend(Unit); return }
@@ -192,7 +278,7 @@ class ConnectionModel internal constructor(application: Application, private val
                         namespace = ns
                         val identity = syncStore.attach(ns, device, snapshot, etag)
                         device = identity.device
-                        val transport = NextcloudDavTransport(original.secret, account.uid, dependencies.wire { foreground }, dependencies.io)
+                        val transport = NextcloudDavTransport(original.secret, account.uid, dependencies.wire { foreground }, dependencies.io, dependencies.resources)
                         val pump = SyncEngine(syncStore, transport, { foreground }, { it.deviceApproved(device, account.uid) })
                         diagnosticPhase = "Aufträge übertragen und Ergebnis/Snapshot abgleichen"
                         actualSnapshot = if (syncStore.count(ns) > 0) requests.withLock { pump.pump(ns, snapshot to etag) } else snapshot
@@ -202,6 +288,7 @@ class ConnectionModel internal constructor(application: Application, private val
                     val next = original.copy(account = account, device = device, snapshot = actualSnapshot, etag = actualEtag, checked = Instant.now().toString())
                     diagnosticPhase = "Bestätigten Stand lokal sichern"
                     store.save(next); session = next; online = true
+                    refreshHistory(next)
                     diagnosticSuccess = next.checked
                     message = if (pendingCount > 0) "Änderung übertragen oder noch ungeklärt – fachliche Bestätigung steht aus." else if (snapshot.isModelOne) "Verbindung bestätigt" else
                         "Verbindung bestätigt · Legacy-Bestand ohne Fachmodell 1. Nur Verbindungsmetadaten verfügbar."
@@ -276,6 +363,8 @@ class ConnectionModel internal constructor(application: Application, private val
             message = "Lokales Abmelden fehlgeschlagen. Bitte die App-Daten über Android entfernen."; return
         }
         session = null
+        historyJob?.cancel(); archiveJob?.cancel(); historyGeneration = null; historyIndex = null
+        archiveSnapshot = null; archiveGeneration = null; archiveMonths = emptyList(); learned = LearningRanking(emptyList(), emptyList())
         message = "Lokal abgemeldet. Serverwiderruf noch nicht bestätigt; den Gerätetoken bei Bedarf in Nextcloud widerrufen."
         if (old != null) job = scope.launch {
             busy = true
@@ -327,20 +416,40 @@ class ConnectionModel internal constructor(application: Application, private val
         scope.launch { syncStore.clearConflicts(ns, seen); conflicts = syncStore.conflicts(ns) }
     }
     fun enterTrip(trip: String?) { if (shoppingTrip != trip) { shoppingTrip = trip; cancelUndo(); presenceAt = 0 } }
-    fun cancelUndo() { undoEpoch++; undoJob?.cancel(); undoJob = null; undoProduct = null }
+    fun cancelUndo() {
+        undoEpoch++; undoJob?.cancel(); undoJob = null
+        undoJobs.values.toList().forEach { it.cancel() }; undoJobs.clear()
+        undoTokens.clear()
+        undoProducts = emptySet(); undoProduct = null
+    }
+    fun canCheck(product: String): Boolean = canPlan && pendingOperations.none {
+        it.nullText("product_id") == product && it.text("type").startsWith("trip.") ||
+            it.text("type") in setOf("trip.finish", "trip.restore", "trip.end_empty")
+    }
     fun checkAfterUndo(trip: String, product: String) {
-        if (undoProduct == product) { cancelUndo(); return }
-        if (!canEdit) return
+        if (product in undoProducts) {
+            undoTokens.remove(product); undoJobs.remove(product)?.cancel(); undoProducts = undoProducts - product; undoProduct = undoProducts.firstOrNull(); return
+        }
+        if (!canCheck(product)) return
         val initial = session?.snapshot ?: return
         val operation = ShoppingCommands(initial).check(trip, product)
-        undoProduct = product
-        val token = ++undoEpoch
-        undoJob = UndoWindow.start(scope, stillValid = {
+        undoProducts = undoProducts + product; undoProduct = undoProducts.firstOrNull()
+        val token = undoEpoch
+        val productToken = Any(); undoTokens[product] = productToken
+        undoJobs[product] = UndoWindow.start(scope, stillValid = {
             val current = session?.snapshot
-            foreground && shoppingTrip == trip && current != null && runCatching { ShoppingCommands(current).check(trip, product) == operation }.getOrDefault(false)
-        }, commit = { undoProduct = null; submit(operation) }, aborted = {
+            foreground && shoppingTrip == trip && current != null && runCatching {
+                val now = ShoppingCommands(current).check(trip, product).apply { remove("expected_revision") }
+                now == operation.deepCopy().apply { remove("expected_revision") }
+            }.getOrDefault(false)
+        }, commit = {
+            submit(ShoppingCommands(session!!.snapshot!!).check(trip, product))
+        }, aborted = {
             message = "Vorgemerkter Kauf abgebrochen: Ansicht oder Artikelstand wurde geändert."
-        }, finished = { if (undoEpoch == token) { undoProduct = null; undoJob = null } }, wait = dependencies.undoWait)
+        }, finished = { if (undoEpoch == token && undoTokens[product] === productToken) {
+            undoTokens.remove(product)
+            undoJobs.remove(product); undoProducts = undoProducts - product; undoProduct = undoProducts.firstOrNull()
+        } }, wait = dependencies.undoWait)
     }
     private suspend fun updatePresence(s: SavedSession) {
         val ns = namespace ?: return

@@ -44,12 +44,16 @@ class SpeedLabTest {
     }
     @Test(timeout = 60000) fun actualQueueTransportAndWorkerCompareAllProfiles() = runBlocking {
         BenchPeer().use { peer ->
-            val lab = SpeedLab(ShoppingAudit.headlessApplication(), peer.session, peer.folder, { true }, {}, peer::factory,
+            val progress = mutableListOf<String>()
+            val lab = SpeedLab(ShoppingAudit.headlessApplication(), peer.session, peer.folder, { true }, { progress.add(it) }, peer::factory,
                 { BenchQueue(AuditMemoryQueue(), {}) })
             val report = StrictJson.parse(lab.run(8, 1, 500))
             assertEquals(report.toString(), "completed", report.text("status"))
             val rows = report.getAsJsonArray("results").map { it.asJsonObject }
             assertEquals(3, rows.size)
+            assertTrue(progress.any { it.contains("29/29 Messschritte erledigt") && it.contains("Schritt seit ") })
+            val counts = progress.mapNotNull { Regex("([0-9]+)/29 Messschritte erledigt").find(it)?.groupValues?.get(1)?.toInt() }
+            assertTrue(counts.isNotEmpty() && counts.all { it in 0..29 })
             assertEquals(0,report.getAsJsonObject("transport").number("retry_attempts_started"))
             assertTrue(rows.all { it.get("data_safety_checks_passed").asBoolean && it.number("concurrent_revision_conflicts") == 1L })
             assertEquals(2, rows.count { it.get("purchases_complete").asBoolean })

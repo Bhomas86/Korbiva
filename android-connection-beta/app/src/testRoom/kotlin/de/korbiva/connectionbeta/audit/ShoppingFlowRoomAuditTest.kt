@@ -32,6 +32,30 @@ internal fun nativeAuditQueue(): AuditQueueHandle {
 @SQLiteMode(SQLiteMode.Mode.NATIVE)
 @OptIn(ExperimentalCoroutinesApi::class)
 class ShoppingFlowRoomAuditTest {
+    @Test fun ap13OrderedMultiCheckThroughActualRoomModelDavAndPythonWorker() = runTest {
+        ShoppingAudit(testScheduler, ApplicationProvider.getApplicationContext(), ::nativeAuditQueue).use { audit ->
+            val a = audit.actor(); val trip = audit.begin(a)
+            audit.peer.call("enable_v2"); a.pulse()
+            assertNotNull(a.model.session!!.snapshot!!.partitionedCurrent)
+            a.model.checkAfterUndo(trip, audit.milk)
+            a.model.checkAfterUndo(trip, audit.unspecified)
+            assertEquals(setOf(audit.milk, audit.unspecified), a.model.undoProducts)
+            testScheduler.advanceTimeBy(2_001); testScheduler.runCurrent()
+            a.settle { a.model.undoProducts.isEmpty() && a.model.pendingCount == 2 && !a.model.busy }
+            assertEquals(1, audit.peer.uploads("trip.check_group").size)
+            audit.peer.tick(); a.pulse(); a.pulse()
+            assertEquals(2, audit.peer.uploads("trip.check_group").size)
+            audit.peer.tick(); a.pulse()
+            assertEquals(0, a.model.pendingCount); assertTrue(a.model.conflicts.isEmpty())
+            assertEquals(setOf(audit.milk, audit.unspecified), a.commands().purchases(trip).map { it.text("product_id") }.toSet())
+            a.submit(a.commands().finish(trip)); audit.commit(a)
+            a.settle { a.model.archiveMonths.isNotEmpty() }
+            a.model.loadMonth(a.model.archiveMonths.first())
+            a.settle { a.model.archiveSnapshot != null }
+            assertEquals("closed", ShoppingCommands(a.model.archiveSnapshot!!).entity("trips", trip).text("state"))
+            assertEquals(0, a.wire.backgroundCalls)
+        }
+    }
     @Test fun malformedReceiptRecoveryCycle() = runTest {
         ShoppingAudit(testScheduler, ApplicationProvider.getApplicationContext(), ::nativeAuditQueue).use { ShoppingAuditCases.malformedReceiptRecoveryCycle(it) }
     }

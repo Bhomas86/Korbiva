@@ -1,0 +1,24 @@
+{
+  "schema": 1,
+  "package": "AP13",
+  "date": "2026-11-17",
+  "base_commit": "9aa483b290a1b93d1bea59d1e1531200a7bb40da",
+  "status": "started_draft",
+  "scope": "versioned contract and isolated resource-reference primitives",
+  "resource_test_cases_prepared": 11,
+  "python_tests": "not_run",
+  "android_tests": "not_run",
+  "execution_environment": "unavailable; shell startup failed with canceled environment configuration",
+  "apk_built": false,
+  "server_changes": false,
+  "wire_v2_activated": false,
+  "bound_worker_files_changed": false,
+  "remaining": [
+    "SQLite projection and verified publication",
+    "foreground Android resource caches and monthly history",
+    "weekly learning refresh and invalidation",
+    "one-second normal worker configuration",
+    "step timestamps and progress display",
+    "package verification"
+  ]
+}

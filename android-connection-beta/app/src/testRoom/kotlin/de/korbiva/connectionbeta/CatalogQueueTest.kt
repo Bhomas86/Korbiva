@@ -188,7 +188,7 @@ class CatalogQueueTest {
         old.execSQL("INSERT INTO outbox VALUES (?,?,?,?,?,?,?)", arrayOf(wire.id, ns, device, 1, wire.bytes, "uploaded_unconfirmed", null))
         old.execSQL("INSERT INTO planning_edit VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)", arrayOf<Any?>("draft", ns, "{}", "Kept", "3", product.text("default_unit_id"), 0, "2", product.text("default_unit_id"), 0, null, null, null, "confirmed"))
         old.version = 3; old.close()
-        db = Room.databaseBuilder(context, SyncDatabase::class.java, file.absolutePath).addMigrations(SyncDatabase.MIGRATION_3_4).build()
+        db = Room.databaseBuilder(context, SyncDatabase::class.java, file.absolutePath).addMigrations(SyncDatabase.MIGRATION_3_4, SyncDatabase.MIGRATION_4_5).build()
         store = RoomSyncStore(db)
         assertArrayEquals(wire.bytes, store.first(ns)!!.bytes); assertEquals(wire.id, store.first(ns)!!.id)
         assertEquals(2L, store.identity(ns).nextSequence); assertEquals(device, store.identity(ns).device)

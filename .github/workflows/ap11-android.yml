@@ -54,7 +54,7 @@ jobs:
           swipe = next(s for s in suites if s.attrib['name'].endswith('.PlanningSwipeTest'))
           assert int(swipe.attrib['tests']) >= 6
           assert int(swipe.attrib['failures']) == int(swipe.attrib['errors']) == int(swipe.attrib['skipped']) == 0
-          required = [('ServerTimeTest', 4), ('CatalogQueueTest', 9), ('ShoppingStartTest', 3), ('PresenceQueueTest', 4), ('PendingWorkTest', 5), ('ShoppingFlowAuditTest', 23), ('ShoppingFlowRoomAuditTest', 24), ('ShoppingScreenAuditTest', 3)]
+          required = [('PartitionedSnapshotTest', 5), ('TripBatchQueueTest', 5), ('ServerTimeTest', 4), ('CatalogQueueTest', 9), ('ShoppingStartTest', 3), ('PresenceQueueTest', 4), ('PendingWorkTest', 5), ('ShoppingFlowAuditTest', 23), ('ShoppingFlowRoomAuditTest', 24), ('ShoppingScreenAuditTest', 3)]
           if '-beta.' in Path('release.properties').read_text():
               required += [('SpeedLabTest', 5), ('SpeedLabHttpAuditTest', 12), ('LabHttpTest', 11), ('SpeedLabRoomTest', 3), ('BetaToolsProfileTest', 3)]
           for name, minimum in required:
@@ -65,6 +65,8 @@ jobs:
           PY
       - name: Verify audit produced no installable APK
         run: test ! -f app/build/outputs/apk/release/app-release.apk
+      - name: Record generated Room 5 schema for review
+        run: cat app/schemas/de.korbiva.connectionbeta.SyncDatabase/5.json
       - name: Verify compiled beta module and stable exclusion (no APK)
         run: |
           artifact=app/build/intermediates/runtime_app_classes_jar/release/bundleReleaseClassesToRuntimeJar/classes.jar
@@ -99,3 +101,4 @@ jobs:
           path: |
             android-connection-beta/app/build/test-results/testReleaseUnitTest/
             android-connection-beta/app/build/reports/lint-results-release.*
+            android-connection-beta/app/schemas/

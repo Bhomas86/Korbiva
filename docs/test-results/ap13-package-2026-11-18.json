@@ -1,0 +1,85 @@
+{
+  "schema": 1,
+  "package": "AP13",
+  "date": "2026-11-18",
+  "status": "implemented_and_automatically_verified",
+  "code_commit": "63ff0df64520b9b399e481d60248b3de09001ba7",
+  "pull_request": "https://github.com/Bhomas86/Korbiva/pull/31",
+  "worker_tests": {
+    "tests": 152,
+    "passed": true,
+    "scope": "local and GitHub synthetic tests",
+    "run_id": 44234749292
+  },
+  "tool_tests": {
+    "tests": 333,
+    "skipped": 8,
+    "passed": true,
+    "scope": "local and GitHub synthetic tests",
+    "run_id": 44234749292
+  },
+  "contract_generation": {
+    "passed": true,
+    "path": "contracts/sync-v2/partitioned-worker-scenarios.json"
+  },
+  "local_android_core": {
+    "passed": true,
+    "worker_generations": 6,
+    "scope": "actual Kotlin core compiled with cached Kotlin 2.1.20; archive joins, catalog cache/304 and weekly learning; does not replace Room/Compose"
+  },
+  "android_package": {
+    "run_id": 44234749208,
+    "status": "completed",
+    "apk_requested": false,
+    "conclusion": "success",
+    "tests": 237,
+    "run_attempt": 2,
+    "lint_passed": true,
+    "actual_java11_regression_passed": true,
+    "compiled_benchmark_exclusion_passed": true
+  },
+  "bound_ap12_worker_files": {
+    "count": 21,
+    "changed": []
+  },
+  "prepared_app": {
+    "version": "0.2.1-beta.10",
+    "version_code": 1010,
+    "apk_built": false,
+    "release_published": false
+  },
+  "server_changed": false,
+  "real_device_test": false,
+  "new_resource_acl_verified": false,
+  "worker_default_pause_ms": 1000,
+  "current_limit_bytes": 1048576,
+  "resource_limit_bytes": 4194304,
+  "batch": {
+    "local_action_limit": 100,
+    "network_parallelism": 4,
+    "pump_window": 20,
+    "per_trip_dependency_queue_persistent": true,
+    "speculative_winner_selection": false
+  },
+  "remaining_release_checks": [
+    "coordinated compatible APK installation and worker activation",
+    "real size/recovery follow-up and new resource reader rights in authorized test data"
+  ],
+  "started_date": "2026-11-17",
+  "source_consistency": {
+    "compared_files": 170,
+    "mismatches": [],
+    "excludes": "calendar-independent worker test assertion updated after CI; full worker suite rerun locally"
+  },
+  "room_schema": {
+    "version": 5,
+    "identity_hash": "66212aeb0c0307d438b2bd76ada047c5",
+    "generated_by_run": 44195067712,
+    "migration_4_to_5_preserves_outbox": true
+  },
+  "scope_limitations": [
+    "No APK publication or server activation",
+    "No new resource ACL/device proof",
+    "Existing speed lab remains v1; real v2 size/recovery test uses normal v2 test path"
+  ]
+}

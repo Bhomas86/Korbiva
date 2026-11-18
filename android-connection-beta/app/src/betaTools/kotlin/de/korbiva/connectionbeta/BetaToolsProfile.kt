@@ -37,7 +37,7 @@ internal typealias SpeedLabRunner = suspend (SavedSession, String, Int, Int, Int
     var folder by remember { mutableStateOf(prefs.getString("folder", "") ?: "") }
     var count by remember { mutableStateOf(8) }
     var repeats by remember { mutableStateOf(1) }
-    var poll by remember { mutableStateOf(3000) }
+    var poll by remember { mutableStateOf(1000) }
     var running by remember { mutableStateOf(false) }
     var job by remember { mutableStateOf<Job?>(null) }
     var status by remember { mutableStateOf("Noch keine Messung gestartet.") }
