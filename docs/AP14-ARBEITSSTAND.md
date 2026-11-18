@@ -139,3 +139,11 @@ Abschlüsse ist gesperrt. Damit ist die sichtbare Alterssperre auf dem Gerät
 bestätigt. Keine Bestätigung der Wiederherstellung des aktuellen Testeinkaufs,
 des genauen Hinweistexts oder einer tatsächlich versuchten gesperrten Aktion
 aus dieser Rückmeldung ableiten. Keine Codeänderung/APK/Actions.
+
+## Gerätenachtest aktueller Restore –18.11.2026
+
+Nutzer bestätigt den angeleiteten aktuellen Restore-Fall als funktionierend:
+zuletzt abgeschlossenen Testeinkauf ohne Absturz wiederherstellen, gekauften
+Anteil im Wagen und Restmenge offen erhalten, erneut abschließen/synchronisieren,
+im Verlauf derselbe Einkauf ohne Dublette. Dieser Fall ist separat von der
+bereits bestätigten Alterssperre bestanden. Keine Codeänderung/APK/Actions.
