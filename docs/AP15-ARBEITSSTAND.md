@@ -192,3 +192,47 @@ Diagnose-/Automatisierungsoption, niemals die normale Benutzeransicht.
 Diese Festlegungen ersetzen frühere Vorschläge täglicher Backups und einer
 separaten manuellen Ordnerzuweisung. Umsetzung/Tests folgen im gemeinsamen PR35;
 keine produktiven Dienst-/ACL-Änderungen durch diesen Dokumentationseintrag.
+
+## Beauftragte Abschlussphase nach AP15
+
+Nutzerauftrag: Erst nach Abschluss und Abnahme von AP15 GitHub und den bisherigen
+Korbiva-Serverbetrieb bereinigen, anschließend die finale Version auf diesem
+Nextcloud-Server mit dem neuen Installationsskript aufsetzen. Jetzt keine
+vorzeitige Bereinigung oder Serverumstellung ausführen.
+
+### GitHub
+
+Offene Issues, PRs, Aufgabenlisten und Branches vollständig inventarisieren.
+Tatsächlich erledigte oder ersetzte Punkte mit nachvollziehbarem Abschlussvermerk
+schließen. Noch ungelöste Befunde nicht als behoben schließen; bewusst verworfene
+oder zurückgestellte Punkte entsprechend kennzeichnen. Historische Testergebnisse
+und relevante Nachweise erhalten. Alte fehlerhafte/ersetzte Arbeitsbranches nach
+Abgleich mit main und offenen PRs entfernen; ungemergte weiter benötigte Änderungen,
+aktiven AP15-Branch und Release-/Standardbranches nicht pauschal löschen. Branches
+werden technisch gelöscht, zugehörige PRs bei Bedarf als ersetzt geschlossen.
+Eine konkrete Liste der vorgesehenen Abschluss-/Löschaktionen vor Ausführung erstellen.
+
+### Aktueller Server
+
+Zunächst Korbiva-Prozesse, systemd-Dienste/Timer, Checkouts/Worktrees, private
+Konfigurationen/Credentials, Datenbanken und Test-Datenbestände ihren tatsächlich
+verwendeten Zielen zuordnen. Der alte getrennte Worker-Dienst und der aktuelle
+v2-Fachtestworker sind verschiedene Installationen; keinen davon ohne diese
+Zuordnung nebenbei stoppen oder entfernen. Die Freigabe betrifft die spätere
+gezielte Korbiva-Bereinigung, nicht andere Nextcloud-Daten oder Anwendungen.
+
+Die zur Entfernung bestimmten Testinstallationen und nicht mehr verwendeten
+Worktrees/Dateien konkret benennen; benötigte Zugangsdaten und endgültige
+Bestandszuordnungen für die Neuinstallation zuvor bestimmen. Umgang mit noch
+offenen Aufträgen und verbleibenden Testdaten festhalten. Kein direktes Löschen
+im Nextcloud-Datenverzeichnis; Nextcloud-Verwaltungswege verwenden. Destruktive
+Schritte erst anhand der konkret überprüfbaren Entfernungsliste freigeben lassen,
+keine erneute pauschale Bestätigung für bereits beauftragte Inventur/Prüfungen.
+
+Danach finale geprüfte Version über das AP15-Skript installieren: Konten prüfen,
+Zielstruktur/Rechte einrichten, genau einen Writer aktivieren und Autostart,
+Neustartdiagnose, Nutzer-/Gerätezulassung, Wartungsansicht und einen vollständigen
+Einkaufs-/Synchronisierungsablauf gezielt prüfen. Abschlussbericht mit endgültigem
+Commit/Release, Dienst-/Konfigurationsorten und verbliebenen bewussten Ausnahmen.
+Keine zusätzliche regelmäßige Backupfunktion einführen; gewählte wöchentliche
+LXC-Sicherung bleibt die Betriebsstrategie.
