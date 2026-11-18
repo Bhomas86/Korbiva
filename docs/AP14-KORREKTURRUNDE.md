@@ -39,10 +39,28 @@ keine Wiederverwendung alter gebundener Aktivierungspläne.
 
 ## Prüfung und Grenzen
 
-Lokale Workerprüfung: 158 Tests erfolgreich. JVM/Lint erfolgreich am
-Zwischenstand; vollständige Native-Testquellen kompiliert. Native Ausführung
-lokal durch HTTP403 beim Robolectric-Runtime-Download blockiert. Abschließende
-gebündelte Paketprüfung und genaue Testzahlen werden nachgetragen.
+Geprüfter Quellstand `0c8ac7a9b8410dddf092ca81b549b84d75c1d5ee`,
+[PR33](https://github.com/Bhomas86/Korbiva/pull/33):
+
+- [Android44348544336](https://github.com/Bhomas86/Korbiva/actions/runs/44348544336):
+  **259 Tests und Lint erfolgreich**, Native Room/Compose, tatsächliche
+  Java11.0.13-Zeitregression und kompilierter Beta-/Stable-Modulausschluss.
+- [Worker/Werkzeuge44348544391](https://github.com/Bhomas86/Korbiva/actions/runs/44348544391):
+  **158 Worker- und333 Werkzeugtests erfolgreich**, acht optionale Auslassungen.
+- [Vertrag44348543002](https://github.com/Bhomas86/Korbiva/actions/runs/44348543002): erfolgreich.
+- Lokal JVM/Lint am Zwischenstand erfolgreich; finale gezielte sieben
+  JVM-Regressionen erfolgreich, Native-Testquellen kompiliert. Native Ausführung
+  lokal durch HTTP403 beim Robolectric-Runtime-Download blockiert, im Runner belegt.
+  Lokal336 Werkzeugtests enthalten drei ungetrackte AP13-Fälle außerhalb des PR.
+
+Erster Androidlauf44346194238:258 von259 Tests erfolgreich. Der neue
+Wiederaufnahme-Test erwartete die Bestätigung, bevor der nach dem Receipt
+erzeugte Abschluss im nächsten Vordergrundzyklus hochgeladen wurde. Nur diesen
+Testablauf korrigiert; Anwendungscode danach unverändert. Notwendiger Nachlauf
+über den vorhandenen gebündelten Ready-for-review-Trigger; keine APK.
+Nach dem erfolgreichen Lauf ausschließlich Nachweise ergänzt.
+
+[Strukturierter Nachweis](test-results/ap14-device-fixes-2026-11-18.json).
 
 Neue Regressionen betreffen Zurück-Navigation, Bestandsprodukt mit beiden
 metrischen Familien/Abwählen, dauerhafte Abschlussfolge/Neustart und ICO/Redirects.
