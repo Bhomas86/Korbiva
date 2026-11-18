@@ -30,6 +30,10 @@ Den aus AP12 verschobenen Größen-/Wiederaufnahme-Nachtest in kommende betroffe
 
 Ziel: Korbiva auf einem neuen Server nachvollziehbar einrichten und weitere Geräte ohne manuelle Wiederholung der bisherigen Laborschritte anmelden können. Dauerbetrieb, Monitoring, Backup/Wiederherstellung, Aufbewahrung sowie gezielte Abschlussprüfung und Vorbereitung einer regulären Veröffentlichung gehören ebenfalls in dieses Paket.
 
+### Verbindlich übernehmen: Ordner und Rechte aus dem AP13-Servertest
+
+**Nutzerauftrag 18.11.2026:** Die bereits durchgeführte Einrichtung von catalog/archive muss im AP15-Installationsskript berücksichtigt werden. [Ablauf, bestätigte Rechte, Teilfehler und Anforderungen an die Wiederaufnahme](AP15-ORDNER-UND-RECHTE.md). Insbesondere: administrative Einrichtung getrennt vom eingeschränkten Worker-Konto, keine erweiterten Stammrechte, frische Prozesse für ACL-Nachprüfungen und ein privates Einrichtungsjournal. Das ist eine dokumentierte Anforderung, noch kein fertiges Installationsskript.
+
 ### Neuer Worker-Server – vorgesehener Ablauf
 
 Der Nutzer schlägt ein Installationsskript vor, das den Worker auf einem neuen Server einrichtet und interaktiv den **Worker-Namen beziehungsweise das Nextcloud-Worker-Konto und dessen App-Passwort** abfragt. Bedeutung und erforderliche Angaben werden in AP15 genau festgelegt. Das Passwort verdeckt abfragen und geschützt auf dem Server speichern; keine Eingabe über offen sichtbare Kommandozeilenargumente, keine Ausgabe in Logs oder Git.
