@@ -16,10 +16,33 @@ Einmalige Verwaltungsrechte dürfen nicht als dauerhafte Workerrechte enden.
 Die Anforderungen aus AP15-ORDNER-UND-RECHTE.md bleiben verbindlich, insbesondere
 frische Prozesse für ACL-Nachprüfung und private, wiederaufnehmbare Journale.
 
-Noch zur Nutzerentscheidung vorgelegt: eigene Nextcloud-Anmeldung des neuen
-Geräts mit einmaliger ausdrücklicher Verwalterfreigabe, anschließend automatische
-Einrichtung seiner Ordner/Rechte; als Alternative Einladungscode. Vor der
-Entscheidung keine automatische Zulassung unbekannter Geräte implementieren.
+**Nutzerentscheidung zur Zulassung:** Der Administrator fügt den Nutzer der
+für den Bestand konfigurierten Korbiva-Gruppe hinzu und gewährt ihm Zugriff auf
+den gemeinsamen Ordner. Das ist die Freigabe; keine zusätzliche Bestätigung je
+Gerät und kein Einladungscode. Der Gruppenname wird konfiguriert und als echte
+Nextcloud-Gruppenkennung geprüft, nicht anhand einer vermuteten Schreibweise.
+
+Der Nutzer meldet sich in der App mit seinem eigenen Nextcloud-Konto an und
+wählt den Ordner. Die App stößt intern die Worker-Einrichtung an. Der Benutzer
+braucht keine Workeradresse und kein Workerpasswort einzugeben; die App zeigt
+lediglich Einrichtung, Erfolg oder einen verständlichen Fehler.
+
+Der serverseitige Einrichter muss die authentisierte Nextcloud-UID, aktuelle
+Gruppenmitgliedschaft und den tatsächlichen freigegebenen Datenbestand selbst
+prüfen. Ordnername allein oder vom Client behauptete UID/Gruppenzugehörigkeit
+reichen nicht. Bindung an die verifizierte interne Ordner-/Datasetidentität;
+keine Einrichtung fremder gleichnamiger Ordner. Danach Gerätekennung dauerhaft
+an die geprüfte UID binden, Inbox-/Receipt-Unterordner und eng begrenzte ACLs
+idempotent einrichten und mit frischen Prozessen nachprüfen. Mehrere Geräte
+eines berechtigten Kontos benötigen keine weitere manuelle Freigabe.
+
+Die administrative Einrichtung erfolgt über eine lokal begrenzte Komponente
+auf dem Nextcloud-Server. Der normale SQLite-/WebDAV-Worker erhält dadurch
+keine allgemeinen Verwaltungsrechte. Der konkrete authentisierte Bootstrap-
+Transport wird vor Implementierung festgelegt; noch keinen vorhandenen
+Worker-Endpunkt behaupten. Entzug der Gruppenmitgliedschaft oder des
+Ordnerzugriffs muss weitere Zulassungen und zukünftige Schreibberechtigung
+sperren; laufende/offene Aufträge nachvollziehbar behandeln, keine Daten löschen.
 
 ## Übernommene Gerätenachweise Beta12
 
@@ -54,8 +77,7 @@ aus einer erfolgreichen Funktionsprüfung keine bewiesene bisherige UI-Ursache a
 
 Installer mit unterstützten Nextcloud-/Groupfolders-Versionen, verdeckter
 Credential-Erfassung, lokalem Dienstkonto und systemd-Konfiguration; Updates und
-Rollbacks ohne Datenreset oder zweiten Writer. Gerätezulassung entsprechend der
-noch offenen Auswahl, administrative Rechteprüfung und Wiederaufnahme nach
+Rollbacks ohne Datenreset oder zweiten Writer. Gruppenbasierte automatische Gerätezulassung, administrative Rechteprüfung und Wiederaufnahme nach
 Teilfehlern. Backup/Restore über SQLite-Backup-API, Monitoring und verständliche
 Diagnose. Abhängige Einkaufsfolge auf sichere Verkürzung von Pollpausen prüfen.
 
