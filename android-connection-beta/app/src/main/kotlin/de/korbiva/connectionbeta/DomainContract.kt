@@ -28,7 +28,14 @@ object DomainContract {
             if (values.map { it.first }.distinct().size != values.size) StrictJson.bad()
             return values.toMap()
         }
-        val stores = rows("stores").also { it.values.forEach { r -> revision(r); text(r,"name") } }
+        val stores = rows("stores").also { it.values.forEach { r ->
+            revision(r); text(r,"name")
+            r.get("logo")?.takeUnless { it.isJsonNull }?.let { if (!it.isJsonObject || !LogoReference.valid(it.asJsonObject)) StrictJson.bad() }
+            r.get("website")?.takeUnless { it.isJsonNull }?.let {
+                if (!it.isJsonPrimitive || !it.asJsonPrimitive.isString) StrictJson.bad()
+                try { LogoReference.website(it.asString) } catch (_: Exception) { StrictJson.bad() }
+            }
+        } }
         val units = rows("units").also { it.values.forEach(::unit) }
         val products = rows("products").also { values -> values.values.forEach { r ->
             revision(r); text(r,"name")

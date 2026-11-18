@@ -21,6 +21,8 @@ Der vereinbarte reale AP13-Größen-/Wiederaufnahmedurchlauf ist abgeschlossen; 
 
 ## AP14 – Bedienung und verbleibende Komfortfunktionen
 
+**Codeumsetzung 18.11.2026 in [PR #32](https://github.com/Bhomas86/Korbiva/pull/32):** Übernommene Fehler, Vorschlagsannahme, metrische Vorbelegungen/exakte Anzeige sowie optionale Faviconlogos sind gesammelt umgesetzt. [Prüfstand](AP14-ARBEITSSTAND.md), [Vertrag und Aktivierungsgrenzen](AP14-LOGOS-UND-EINHEITEN.md). Paketprüfung und gezielte Geräteabnahme noch offen; kein abgeschlossener AP14-Status oder neue APK. Nachfolgende „nur vorgemerkt“-Hinweise sind die historischen Ausgangsbefunde, nicht der aktuelle Implementierungsstand.
+
 ### Verbindlich zuerst bearbeiten – Übernahme aus abgeschlossenem AP13
 
 Nutzerentscheidung 18.11.2026: AP13 vollständig abschließen; die offenen Punkte zu Beginn des neuen AP bearbeiten. Reihenfolge: Archiv-Restore-Absturz, Archiv-Lade-/Aktionszustand, Erreichbarkeit von „Hinzufügen“ bei Tastatur, Tastatur nach Mengen-OK schließen, lokaler Wagenwechsel nach zwei Sekunden mit Pending-Kennzeichnung. [Übergabe und Nachweise](AP13-ABNAHME.md). Noch keine dieser Korrekturen implementiert. Die nachfolgenden Rückmeldungen sind historische Befunde; ihre frühere Wartebedingung „erst alle Tests abschließen“ ist durch den jetzigen Testabschluss erfüllt. Umsetzung beginnt im neuen AP14, nicht in diesem Dokumentationsabschluss.

@@ -1,0 +1,121 @@
+package de.korbiva.connectionbeta
+
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.util.Base64
+import com.google.gson.JsonObject
+import java.io.ByteArrayOutputStream
+import java.net.InetAddress
+import java.net.URI
+import okhttp3.Dns
+import okhttp3.OkHttpClient
+import okhttp3.Request
+import java.util.concurrent.TimeUnit
+
+/** A separate unauthenticated client, used only by the explicit logo action. */
+object LogoWeb {
+    fun publicAddress(address: InetAddress): Boolean {
+        if (address.isAnyLocalAddress || address.isLoopbackAddress || address.isLinkLocalAddress ||
+            address.isSiteLocalAddress || address.isMulticastAddress) return false
+        val b = address.address.map { it.toInt() and 255 }
+        return when (b.size) {
+            4 -> !(b[0] == 0 || b[0] >= 224 || b[0] == 100 && b[1] in 64..127 ||
+                b[0] == 192 && b[1] == 0 && b[2] in setOf(0,2) ||
+                b[0] == 192 && b[1] == 88 && b[2] == 99 ||
+                b[0] == 198 && b[1] in 18..19 || b[0] == 198 && b[1] == 51 && b[2] == 100 ||
+                b[0] == 203 && b[1] == 0 && b[2] == 113)
+            // Global unicast only; reject IPv4 mappings, ULA, documentation,
+            // transition/tunnel ranges and all non-global address families.
+            16 -> b[0] in 0x20..0x3f && !(b[0] == 0x20 && b[1] == 1 && (b[2] == 0 || b[2] == 0x0d && b[3] == 0xb8)) && !(b[0] == 0x20 && b[1] == 2)
+            else -> false
+        }
+    }
+    fun address(text: String): URI {
+        return LogoReference.website(text)
+    }
+    private val client = OkHttpClient.Builder().dns(object : Dns {
+        override fun lookup(hostname: String): List<InetAddress> = InetAddress.getAllByName(hostname).toList().also { addresses ->
+            if (addresses.isEmpty() || addresses.any { !publicAddress(it) }) throw java.io.IOException("Non-public address")
+        }
+    }).proxy(java.net.Proxy.NO_PROXY).followRedirects(false).followSslRedirects(false).retryOnConnectionFailure(false)
+        .connectTimeout(10, TimeUnit.SECONDS).readTimeout(10, TimeUnit.SECONDS).callTimeout(15, TimeUnit.SECONDS).build()
+
+    fun fetch(text: String, limit: Int, active: () -> Boolean): ByteArray {
+        var uri = address(text)
+        repeat(4) { attempt ->
+            if (!active()) throw java.util.concurrent.CancellationException()
+            client.newCall(Request.Builder().url(uri.toASCIIString()).header("User-Agent", "Korbiva-Logo/1").build()).execute().use { response ->
+                if (response.code in listOf(301,302,303,307,308)) {
+                    if (attempt == 3) throw TestFailure("Zu viele Website-Weiterleitungen.")
+                    uri = address(uri.resolve(response.header("Location") ?: throw TestFailure("Weiterleitung ohne Ziel.")).toASCIIString())
+                } else {
+                    if (response.code != 200) throw TestFailure("Logoquelle nicht erreichbar.")
+                    val body = response.body ?: throw TestFailure("Leere Logoquelle.")
+                    if (body.contentLength() > limit) throw TestFailure("Logoquelle ist zu groß.")
+                    val out = ByteArrayOutputStream()
+                    body.byteStream().use { input ->
+                        val buf = ByteArray(4096)
+                        while (true) {
+                            if (!active()) throw java.util.concurrent.CancellationException()
+                            val count = input.read(buf); if (count < 0) break
+                            if (out.size() + count > limit) throw TestFailure("Logoquelle ist zu groß.")
+                            out.write(buf, 0, count)
+                        }
+                    }
+                    return out.toByteArray()
+                }
+            }
+        }
+        throw TestFailure("Logoquelle nicht erreichbar.")
+    }
+}
+
+object StoreLogos {
+    const val LIMIT = 8192
+    data class Candidate(val source: String, val png: ByteArray)
+    fun supported(snapshot: Snapshot): Boolean = snapshot.data.getAsJsonArray("history").any { value ->
+        value.asJsonObject.nullText("record_type") == "dataset" &&
+            value.asJsonObject.getAsJsonArray("capabilities")?.any { it.asString == "store.logo.v1" } == true
+    }
+    fun candidates(site: String, fetch: (String, Int) -> ByteArray): List<Candidate> {
+        val root = LogoWeb.address(site)
+        val html = runCatching { String(fetch(root.toASCIIString(), 256*1024), Charsets.UTF_8) }.getOrDefault("")
+        val urls = Regex("<link\\b[^>]{0,4096}>", RegexOption.IGNORE_CASE).findAll(html).mapNotNull { tag ->
+            val attrs = Regex("([a-zA-Z-]+)\\s*=\\s*(?:\"([^\"]*)\"|'([^']*)'|([^\\s>]+))").findAll(tag.value)
+                .associate { it.groupValues[1].lowercase() to (it.groupValues.drop(2).firstOrNull { v -> v.isNotEmpty() } ?: "") }
+            if (attrs["rel"]?.lowercase()?.split(Regex("\\s+"))?.any { it in setOf("icon", "apple-touch-icon", "apple-touch-icon-precomposed") } != true) null
+            else attrs["href"]?.let { runCatching { LogoWeb.address(root.resolve(it).toASCIIString()).toASCIIString() }.getOrNull() }
+        }.take(7).toList() + root.resolve("/favicon.ico").toASCIIString()
+        return urls.distinct().mapNotNull { url -> runCatching { Candidate(url, normalize(fetch(url, 256*1024))) }.getOrNull() }
+            .distinctBy { sha256(Base64.encodeToString(it.png, Base64.NO_WRAP)) }.take(4)
+    }
+    fun normalize(raw: ByteArray): ByteArray {
+        if (raw.size > 256*1024) throw TestFailure("Bild ist zu groß.")
+        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        BitmapFactory.decodeByteArray(raw, 0, raw.size, bounds)
+        if (bounds.outWidth !in 1..1024 || bounds.outHeight !in 1..1024 || bounds.outWidth != bounds.outHeight ||
+            bounds.outMimeType !in setOf("image/png", "image/jpeg", "image/webp", "image/x-icon", "image/vnd.microsoft.icon"))
+            throw TestFailure("Kein unterstütztes quadratisches Bild.")
+        val bitmap = BitmapFactory.decodeByteArray(raw, 0, raw.size) ?: throw TestFailure("Bild konnte nicht gelesen werden.")
+        try {
+            val scaled = Bitmap.createScaledBitmap(bitmap, 32, 32, true)
+            try {
+                val rgba = scaled.copy(Bitmap.Config.ARGB_8888, false) ?: throw TestFailure("Bild konnte nicht umgewandelt werden.")
+                try {
+                    val out = ByteArrayOutputStream()
+                    if (!rgba.compress(Bitmap.CompressFormat.PNG, 100, out) || out.size() > LIMIT) throw TestFailure("Logo ist zu groß.")
+                    return out.toByteArray()
+                } finally { if (rgba !== scaled) rgba.recycle() }
+            } finally { if (scaled !== bitmap) scaled.recycle() }
+        } finally { bitmap.recycle() }
+    }
+    fun operation(store: JsonObject, website: String?, png: ByteArray?) = obj("store.logo.set", "id" to store.text("id"),
+        "expected_revision" to store.number("revision"), "website" to website?.let { LogoWeb.address(it).toASCIIString() },
+        "png_base64" to png?.let { Base64.encodeToString(it, Base64.NO_WRAP) })
+    fun reference(store: JsonObject): JsonObject? = store.get("logo")?.takeUnless { it.isJsonNull }?.asJsonObject
+    fun validReference(ref: JsonObject): Boolean = LogoReference.valid(ref)
+    fun verify(ref: JsonObject, bytes: ByteArray): Boolean = ref.keySet() == setOf("path", "bytes", "sha256") &&
+        ref.text("sha256").matches(Regex("[0-9a-f]{64}")) && ref.text("path") == "catalog/logo-${ref.text("sha256")}.png" &&
+        ref.number("bytes") in 1..LIMIT && ref.number("bytes") == bytes.size.toLong() &&
+        java.security.MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) } == ref.text("sha256")
+}

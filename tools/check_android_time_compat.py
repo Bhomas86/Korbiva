@@ -58,7 +58,7 @@ def run(java11):
             peer.close()
         src = REPO / 'android-connection-beta/app/src/main/kotlin/de/korbiva/connectionbeta'
         probe = REPO / 'android-connection-beta/app/src/testCompat/kotlin/de/korbiva/connectionbeta/ServerTimeCompatibility.kt'
-        sources = [str(src / n) for n in ['Protocol.kt', 'PartitionedSnapshots.kt', 'DomainContract.kt', 'ServerTime.kt', 'ShoppingCommands.kt', 'LearningRanking.kt']]
+        sources = [str(src / n) for n in ['Protocol.kt', 'PartitionedSnapshots.kt', 'DomainContract.kt', 'LogoReference.kt', 'MetricUnits.kt', 'ServerTime.kt', 'ShoppingCommands.kt', 'LearningRanking.kt']]
         classes = out / 'classes'
         subprocess.run(['java', '-cp', compiler, 'org.jetbrains.kotlin.cli.jvm.K2JVMCompiler', '-no-stdlib', '-no-reflect',
                         '-jvm-target', '11', '-classpath', libs, '-d', str(classes), *sources, str(probe)], check=True)

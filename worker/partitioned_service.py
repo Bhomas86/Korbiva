@@ -121,6 +121,8 @@ def execute(cfg, mode, enable_writes=False, poll_seconds=None, transport=None, o
         try:
             try:
                 configure_owners(db, cfg["worker"].get("device_owners", {}))
+                from worker.store_logos import enable
+                enable(db)
             except (ValueError, DomainRejection) as exc:
                 raise service.ConfigError("Geräte-/UID-Zuordnung widersprüchlich") from exc
             partitioned = PartitionedTransport(allowed, db)

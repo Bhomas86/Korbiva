@@ -1,48 +1,64 @@
-# AP14 – Arbeitsstand
+# AP14 – Bedienung und Komfort
 
-Begonnen am 18.11.2026 nach vollständiger Nutzerabnahme von AP13. AP13 bleibt
-abgeschlossen; keine neue Servereinrichtung oder Rücksetzung.
+Stand 18.11.2026, gemeinsamer PR #32. Die übernommenen Fehler und die übrigen
+vereinbarten AP14-Funktionen sind im Code umgesetzt. Paketprüfung läuft noch;
+keine Geräteabnahme, kein Merge, keine neue APK und keine Serverumstellung.
+AP13 bleibt vollständig abgeschlossen.
 
-## Übernommene Fehler – erste Umsetzung, noch nicht abgenommen
+## Übernommene Fehler
 
-- Archiv-Restore: Dialog erhält den geladenen Archivsnapshot, statt nur im
-  kleinen aktuellen Bestand nach dem alten Trip zu suchen. Fehlender Trip zeigt
-  einen schließbaren Hinweis statt einer ungefangenen Ausnahme. Aktion wird
-  anhand vorhandener neuerer Abschlüsse/gleichgeschäftlicher Sitzungen gesperrt;
-  Worker bleibt maßgeblich für die endgültige Revision und Restore-Berechtigung.
-- Wechsel Verlauf → Details löst kein erneutes Leeren/Nachladen allein wegen
-  des Seitenwechsels aus. Archivgeneration und Monatswahl bleiben die Schlüssel.
-- Mengenfeld-OK und Hinzufügen schließen die Tastatur nach erfolgreicher lokaler
-  Annahme, auch bei Produktanlage und expliziter Zusammenlegung. Fehler lassen
-  Eingabe und Tastatur stehen. Keine Serverbestätigung vorwegnehmen.
-- Mengenfokus bei offener Tastatur fordert Scrollen zum Hinzufügen-Button an.
-- Vollständige `trip.check_group`-Vormerkungen erscheinen nach der Undo-Frist
-  lokal im Wagen mit Pending-Hinweis statt ausgegraut in der offenen Liste.
-  Darstellung stammt aus der dauerhaften Queue einschließlich Folgeaktionen;
-  bestätigter Snapshot, IDs und Bytes werden nicht verändert. Teilkäufe bleiben
-  getrennt zu prüfen; bei Ablehnung erscheint die bestätigte offene Quelle wieder.
+- Archiv-Restore verwendet den geladenen Archivsnapshot statt nur den aktuellen
+  kleinen Bestand. Fehlender Trip zeigt einen schließbaren Hinweis. Bereits
+  nach bestehenden Fachregeln nicht mehr wiederherstellbare Einkäufe haben eine
+  deaktivierte Aktion mit Erklärung; der Worker prüft abschließend Revisionen.
+- Navigation Verlauf/Details leert den geladenen Monat nicht. Ein geladener
+  unveränderter Monat bleibt auch über Stop/Resume erhalten; abgebrochenes Laden
+  wird beim Wiederverbinden erneut angestoßen. Sichtbare manuelle Wiederholung
+  nach Ladefehlern, ohne erfundene Archivdetails.
+- Mengen-OK/Hinzufügen schließen Tastatur und Fokus erst nach erfolgreicher
+  lokaler Annahme, auch bei Produktanlage/Zusammenlegung. Geänderter neuer
+  Eingabeentwurf wird nicht durch einen verspäteten Callback gelöscht.
+  Hinzufügen wird bei geöffneter Tastatur in den sichtbaren Bereich gescrollt.
+- Vollständige und teilweise Kaufvormerkungen erscheinen nach Ablauf der
+  Undo-Frist lokal im Wagen mit Pending-Hinweis. Exakte Restmengen bleiben offen.
+  Darstellung wird aus der dauerhaften Queue einschließlich Folgeaktionen
+  berechnet; bestätigter Snapshot und immutable Auftragsbytes bleiben unverändert.
+  Geänderte Quellrevisionen werden nicht lokal als gewonnen dargestellt.
+- Vorschlagschips und Suchtreffer füllen nur die Eingabe. Erst erfolgreiches
+  lokales Hinzufügen verbraucht den Vorschlag; kein stiller Auftrag beim Tippen.
 
-## Prüfung
+## Weitere AP14-Funktionen
 
-Neue JVM-Prüfung für Restore-Verfügbarkeit (fehlend, verfügbar, drei neuere,
-neuere Sitzung im selben Geschäft). Fachlogik lokal gegen vorhandene geprüfte
-AP13-Kernklassen kompiliert und diese Fälle erfolgreich ausgeführt. Das ist kein
-vollständiger Androidlauf.
+- Explizite metrische Vorbelegung ml/l und g/kg. Keine Anlage beim App-Start,
+  keine Umbenennung oder automatische Vermischung benutzerdefinierter Einheiten.
+  Neue metrische Produkte erhalten beide kompatiblen Vorbelegungseinheiten;
+  bestehende Produkte können diese ausdrücklich ergänzen. Bestehende Pflicht-IDs,
+  Mengen und historische Einheitensnapshots bleiben erhalten.
+- Exakte Anzeige z.B. 500 ml + 1 l = 1.5 l und 250 g + 0.5 kg = 750 g; keine
+  Rundung und keine Umrechnung zwischen Masse/Volumen oder unbekannter Menge.
+- Optionale Geschäftslogos: explizite HTTPS-Faviconsuche, begrenzte Auswahl,
+  Prüfung/Umwandlung in ein kleines PNG, dauerhafter revisionsgebundener Auftrag,
+  Worker-Publikation vor Katalog/Receipts, verifizierter konto-/datasetgebundener
+  Cache. Kürzelfallback bei Fehlern. Logo nur im bestehenden Iconfeld und in der
+  Vorbereitungskopfzeile; keine neue Websiteabfrage bei normalen App-Starts.
+  [Vertrag, Sicherheitsgrenzen und Betrieb](AP14-LOGOS-UND-EINHEITEN.md).
 
-Neue Native-Compose-Fälle: Archivdialog bei Trip außerhalb des aktuellen Stands
-und lokaler Pending-Wagen vor Serverbestätigung. Noch nicht ausgeführt.
-Nach erneutem Abhängigkeitsabruf: App-Code und alle Testquellen einschließlich
-Native-Compose erfolgreich kompiliert. Fünf ShoppingCommands-JVM-Tests erfolgreich.
-Native-Room-/Compose-Ausführung am Robolectric-Runtime-Download mit HTTP403
-blockiert. Lint erfolgreich. Vollständige Paketprüfung und Gerätenachtest bleiben offen.
-Keine APK, kein Actions-Lauf, keine Mergefreigabe durch diesen Arbeitsstand.
+## Prüfnachweise und Grenzen
 
-## Weitere Paketarbeit
-
-- Die fünf übernommenen Fälle vollständig prüfen, einschließlich
-  Archivgenerationwechsel, Abbruch/Neustart, Konflikt und Teilkaufdarstellung.
-- Bestehende Vorschlagsbedienung gezielt prüfen; kein pauschaler Neuaufbau.
-- Optionale Geschäftslogos und metrische Einheitenvorbelegungen/kompatible
-  Umrechnung gemäß Projektplan und bestehenden Fachregeln bearbeiten.
-- Prüfungen am Paketende bündeln; kein neuer PR pro Einzelbefund, keine
-  wiederholten APK-/Actions-Läufe bei Zwischenständen.
+- Lokal bisher 160 JVM-Tests und Lint erfolgreich; App-/Testquellen einschließlich
+  Native Room/Compose kompilieren. Die abschließenden Lifecycle-/Anzeigeänderungen
+  sind ebenfalls mit sämtlichen Native-Testquellen kompiliert. Vollständige
+  native Ausführung und Java11-Kontrolle bleiben dem Paketlauf vorbehalten.
+- Worker 157 Tests erfolgreich, darunter fünf neue Logo-Fälle (Bildprüfung,
+  Revision/Replay, Crash/Pub-Reihenfolge, idempotente Capability).
+- Werkzeuge 333 Tests erfolgreich, acht optionale Auslassungen. Die drei lokalen
+  AP13-Größengenerator-Tests auf dem separaten Testbranch gehören nicht zu PR32.
+- Neue Pflichtsuiten: MetricUnitsTest, LogoWebTest, ShoppingPreviewTest,
+  StoreLogosRoomTest und sieben ShoppingScreenAuditTest-Fälle.
+- Native Testausführung lokal durch HTTP403 beim Robolectric-Runtime-Download
+  blockiert. Eine gebündelte Paketprüfung über Actions ist am Paketende vorgesehen;
+  keine APK dabei. Tatsächliche Java11.0.13-Regression und kompilierter
+  Beta-/Stable-Modulausschluss bleiben Pflicht.
+- Beta11 / Code1011 nur vorbereitet. Echte Faviconquellen, Gerätebedienung,
+  Bild-/Katalogrechte unter beiden Konten sowie Datenkonflikte auf dem Server
+  sind noch keine durch diese Codeprüfung bestandenen Geräte-/ACL-Fälle.

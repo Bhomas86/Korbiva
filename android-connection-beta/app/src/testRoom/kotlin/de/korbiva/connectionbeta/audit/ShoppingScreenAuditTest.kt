@@ -34,6 +34,39 @@ class ShoppingScreenAuditTest {
         check().performScrollTo()
     }
     private fun check() = compose.onNodeWithContentDescription("Artikel Ohne Menge")
+    @Test fun loadedMonthIsRetainedAcrossNavigationBackgroundAndForegroundResume() = runTest {
+        ShoppingAudit(testScheduler, ApplicationProvider.getApplicationContext(), ::nativeAuditQueue).use { audit ->
+            audit.peer.call("enable_v2")
+            val a=audit.actor()
+            a.settle { a.model.archiveMonths.isNotEmpty() }
+            val month=a.model.archiveMonths.first()
+            a.model.loadMonth(month)
+            a.settle { a.model.archiveSnapshot != null }
+            val loaded=a.model.archiveSnapshot
+            val calls=a.wire.calls
+            a.model.loadMonth(month); testScheduler.runCurrent()
+            assertSame(loaded,a.model.archiveSnapshot); assertEquals(calls,a.wire.calls)
+            a.model.stop(); a.model.loadMonth(month,force=true); testScheduler.runCurrent()
+            assertSame(loaded,a.model.archiveSnapshot)
+            a.start(); a.model.loadMonth(month); testScheduler.runCurrent()
+            assertSame(loaded,a.model.archiveSnapshot)
+            assertEquals(0,a.wire.backgroundCalls)
+        }
+    }
+    @Test fun suggestionSelectionOnlyFillsInputAndDoesNotEnqueueOrConsumeTheChip() = runTest {
+        ShoppingAudit(testScheduler, ApplicationProvider.getApplicationContext(), ::nativeAuditQueue).use { audit ->
+            val unit = ShoppingCommands(audit.peer.database()).rows("units").first().text("id")
+            audit.peer.foreign(obj("product.create", "id" to "f".repeat(32), "name" to "AP14 Vorschlag", "unit_ids" to listOf(unit), "default_unit_id" to unit))
+            val a = audit.actor(); a.start()
+            compose.runOnUiThread { activity.get().setContent { MaterialTheme { ShoppingScreen(a.model, false, {}) } } }
+            compose.onNodeWithText("Allgemeine Liste",substring=true).performScrollTo().performClick()
+            compose.onNodeWithText("AP14 Vorschlag").performScrollTo().performClick()
+            compose.onNode(hasSetTextAction() and hasText("AP14 Vorschlag")).assertExists()
+            compose.onAllNodesWithText("AP14 Vorschlag").assertCountEquals(2)
+            assertEquals(0,a.model.pendingCount)
+            assertTrue(audit.peer.uploads("entry.add").isEmpty())
+        }
+    }
     @Test fun expiredUndoMovesPendingPurchaseIntoCartBeforeServerConfirmation() = runTest {
         ShoppingAudit(testScheduler, ApplicationProvider.getApplicationContext(), ::nativeAuditQueue).use { audit ->
             val a = audit.actor(); audit.begin(a); show(a)

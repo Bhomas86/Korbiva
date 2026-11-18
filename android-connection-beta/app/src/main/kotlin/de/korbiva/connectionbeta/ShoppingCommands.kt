@@ -93,8 +93,9 @@ class ShoppingCommands(val snapshot: Snapshot) {
         val units = rows.map { if (purchased) it.getAsJsonObject("unit_snapshot") else entity("units", it.text("unit_id")) }
         if (rows.all { it.nullText("quantity") != null } && units.map { it.text("compatibility_key") }.distinct().size == 1) {
             val base = rows.zip(units).fold(BigDecimal.ZERO) { sum, (e,u) -> sum + e.text("quantity").toBigDecimal() * u.text("base_factor").toBigDecimal() }
-            val qty = runCatching { base.divide(units[0].text("base_factor").toBigDecimal()).stripTrailingZeros().toPlainString() }.getOrNull()
-            if (qty != null) return "$qty ${units[0].text("symbol")}"
+            val display = MetricUnits.display(base, units) ?: units[0]
+            val qty = runCatching { base.divide(display.text("base_factor").toBigDecimal()).stripTrailingZeros().toPlainString() }.getOrNull()
+            if (qty != null) return "$qty ${display.text("symbol")}"
         }
         return rows.zip(units).joinToString(" + ") { (e,u) -> e.nullText("quantity")?.let { "$it ${u.text("symbol")}" } ?: "Menge offen" }
     }
