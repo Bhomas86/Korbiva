@@ -34,6 +34,42 @@ class ShoppingScreenAuditTest {
         check().performScrollTo()
     }
     private fun check() = compose.onNodeWithContentDescription("Artikel Ohne Menge")
+    @Test fun expiredUndoMovesPendingPurchaseIntoCartBeforeServerConfirmation() = runTest {
+        ShoppingAudit(testScheduler, ApplicationProvider.getApplicationContext(), ::nativeAuditQueue).use { audit ->
+            val a = audit.actor(); audit.begin(a); show(a)
+            check().performClick()
+            audit.expire(a); compose.waitForIdle()
+            compose.onNodeWithContentDescription("Artikel Ohne Menge").assertDoesNotExist()
+            compose.onNodeWithText("Einkaufswagen · 1 Artikel", substring = true).performScrollTo().performClick()
+            compose.onNodeWithText("Kauf vorgemerkt · Bestätigung steht aus").assertExists()
+            assertEquals(1, a.model.pendingCount)
+            audit.commit(a); compose.waitForIdle()
+            compose.onNodeWithText("Kauf vorgemerkt · Bestätigung steht aus").assertDoesNotExist()
+            compose.onNodeWithText("Einkaufswagen · 1 Artikel", substring = true).assertExists()
+        }
+    }
+    @Test fun archivedRestoreDialogUsesItsLoadedSnapshotInsteadOfCurrentTripRows() = runTest {
+        ShoppingAudit(testScheduler, ApplicationProvider.getApplicationContext(), ::nativeAuditQueue).use { audit ->
+            val a = audit.actor()
+            val fixture = javaClass.classLoader!!.getResourceAsStream("native-worker-scenarios.json")!!
+                .bufferedReader().use { StrictJson.parse(it.readText()) }
+            val archived = Contract.snapshot(fixture.getAsJsonArray("events")[3].asJsonObject
+                .getAsJsonObject("snapshot").toString())
+            val archivedCommands = ShoppingCommands(archived)
+            val trip = archivedCommands.rows("trips").single().text("id")
+            val withoutTrips = archived.json.deepCopy().apply {
+                getAsJsonObject("data").add("trips", com.google.gson.JsonArray())
+                getAsJsonObject("data").add("purchased_entries", com.google.gson.JsonArray())
+            }
+            val current = ShoppingCommands(archived.copy(json = withoutTrips))
+            compose.runOnUiThread { activity.get().setContent { MaterialTheme {
+                ShoppingDialog(ShopDialog("restore", trip = trip,
+                    operation = archivedCommands.restore(trip), snapshot = archived), a.model, current, {}, {})
+            } } }
+            compose.onNodeWithText("Einkauf wiederherstellen?").assertExists()
+            compose.onNodeWithText("Wiederherstellen").assertExists()
+        }
+    }
     private fun settlePurchase(audit: ShoppingAudit, a: ShoppingAudit.Actor) {
         audit.expire(a); compose.waitForIdle()
         audit.commit(a); compose.waitForIdle()

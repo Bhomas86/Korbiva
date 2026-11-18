@@ -58,6 +58,18 @@ class ShoppingCommands(val snapshot: Snapshot) {
             "open_source_revisions" to guards(open(t.text("store_id")), "entry_id"), "purchase_revisions" to guards(purchases(trip)))
     }
     fun restore(trip: String) = obj("trip.restore", "trip_id" to trip, "expected_revision" to entity("trips", trip).number("revision"))
+    fun restoreBlockReason(trip: String): String? {
+        val selected = rows("trips").firstOrNull { it.text("id") == trip }
+            ?: return "Der Einkauf ist noch nicht vollständig geladen."
+        if (selected.text("state") != "closed") return "Dieser Einkauf ist nicht abgeschlossen."
+        if (rows("trips").any { it.text("store_id") == selected.text("store_id") &&
+            it.number("creation_ordinal") > selected.number("creation_ordinal") })
+            return "Für dieses Geschäft wurde bereits ein neuerer Einkauf begonnen."
+        val ordinal = selected.get("first_completion_ordinal")?.takeUnless { it.isJsonNull }?.asLong ?: 0L
+        if (rows("trips").count { (it.get("first_completion_ordinal")?.takeUnless { v -> v.isJsonNull }?.asLong ?: 0L) > ordinal } >= 3)
+            return "Nach diesem Einkauf wurden bereits drei weitere Einkäufe abgeschlossen."
+        return null
+    }
     fun add(product: String, store: String?, quantity: String?, unit: String, planning: String, merge: Boolean = false): JsonObject = obj("entry.add",
         "entry_id" to freshId(), "product_id" to product, "list_scope" to if (store == null) "general" else "store",
         "store_id" to store, "quantity" to quantity, "unit_id" to unit, "planning_session_id" to planning).apply {

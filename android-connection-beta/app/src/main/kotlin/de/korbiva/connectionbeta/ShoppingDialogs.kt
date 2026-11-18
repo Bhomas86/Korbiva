@@ -38,9 +38,15 @@ import java.text.Normalizer
     when (spec.kind) {
         "finish", "restore" -> {
             val old = spec.snapshot?.let { ShoppingCommands(it) } ?: commands
-            val t = old.entity("trips", spec.trip!!)
+            val t = old.rows("trips").firstOrNull { it.nullText("id") == spec.trip }
+            if (t == null) {
+                AlertDialog(onDismissRequest = dismiss, title = { Text("Einkauf nicht geladen") },
+                    text = { Text("Bitte den Dialog schließen und den Einkauf erneut öffnen.") },
+                    confirmButton = { TextButton(dismiss) { Text("Schließen") } })
+                return
+            }
             AlertDialog(onDismissRequest = dismiss, title = { Text(if (spec.kind == "finish") "Einkauf abschließen?" else "Einkauf wiederherstellen?") },
-                text = { Text(if (spec.kind == "finish") "${old.purchases(spec.trip).map { it.text("product_id") }.distinct().size} gekauft · ${old.open(t.text("store_id")).map { it.text("product_id") }.distinct().size} offen\nOffene Artikel bleiben auf ihren Listen. Der Abschluss gilt für alle Beteiligten."
+                text = { Text(if (spec.kind == "finish") "${old.purchases(t.text("id")).map { it.text("product_id") }.distinct().size} gekauft · ${old.open(t.text("store_id")).map { it.text("product_id") }.distinct().size} offen\nOffene Artikel bleiben auf ihren Listen. Der Abschluss gilt für alle Beteiligten."
                     else "Dieselbe gemeinsame Sitzung wird erneut geöffnet. Gekaufte Artikel bleiben im Wagen; offene Posten bleiben offen.") },
                 confirmButton = { TextButton({ send(spec.operation!!) }, enabled = model.canEdit) { Text(if (spec.kind == "finish") "Gemeinsam abschließen" else "Wiederherstellen") } },
                 dismissButton = { TextButton(dismiss) { Text("Abbrechen") } })
