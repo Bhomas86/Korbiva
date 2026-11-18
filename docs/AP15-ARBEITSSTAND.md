@@ -17,8 +17,9 @@ Die Anforderungen aus AP15-ORDNER-UND-RECHTE.md bleiben verbindlich, insbesonder
 frische Prozesse für ACL-Nachprüfung und private, wiederaufnehmbare Journale.
 
 **Nutzerentscheidung zur Zulassung:** Der Administrator fügt den Nutzer der
-für den Bestand konfigurierten Korbiva-Gruppe hinzu und gewährt ihm Zugriff auf
-den gemeinsamen Ordner. Das ist die Freigabe; keine zusätzliche Bestätigung je
+für den Bestand konfigurierten Korbiva-Gruppe hinzu. Allein diese Gruppenzuweisung
+ist die Freigabe. Der Administrator muss den gemeinsamen Ordner nicht vorher
+separat zuweisen. Keine zusätzliche Bestätigung je
 Gerät und kein Einladungscode. Der Gruppenname wird konfiguriert und als echte
 Nextcloud-Gruppenkennung geprüft, nicht anhand einer vermuteten Schreibweise.
 
@@ -28,8 +29,14 @@ braucht keine Workeradresse und kein Workerpasswort einzugeben; die App zeigt
 lediglich Einrichtung, Erfolg oder einen verständlichen Fehler.
 
 Der serverseitige Einrichter muss die authentisierte Nextcloud-UID, aktuelle
-Gruppenmitgliedschaft und den tatsächlichen freigegebenen Datenbestand selbst
-prüfen. Ordnername allein oder vom Client behauptete UID/Gruppenzugehörigkeit
+Gruppenmitgliedschaft und die konfigurierte Zuordnung der Gruppe zum tatsächlichen
+Datenbestand selbst prüfen. Vorhandener persönlicher Ordnerzugriff ist keine
+Voraussetzung: Die Einrichtung weist dem berechtigten Nutzer den vorgesehenen
+gemeinsamen Ordner erst zu und erstellt beziehungsweise ergänzt die vollständige
+erforderliche Ordnerstruktur und die Nutzer-/Geräteberechtigungen. Bereits
+vorhandene Strukturen werden geprüft und erhalten; keine neue Datenkopie je Nutzer.
+Beim erstmaligen Einrichten eines Bestands erstellt der Installer dessen Struktur,
+bei weiteren Nutzern ergänzt er ausschließlich fehlende Zuweisungen/Ordner/Rechte. Ordnername allein oder vom Client behauptete UID/Gruppenzugehörigkeit
 reichen nicht. Bindung an die verifizierte interne Ordner-/Datasetidentität;
 keine Einrichtung fremder gleichnamiger Ordner. Danach Gerätekennung dauerhaft
 an die geprüfte UID binden, Inbox-/Receipt-Unterordner und eng begrenzte ACLs
@@ -40,9 +47,11 @@ Die administrative Einrichtung erfolgt über eine lokal begrenzte Komponente
 auf dem Nextcloud-Server. Der normale SQLite-/WebDAV-Worker erhält dadurch
 keine allgemeinen Verwaltungsrechte. Der konkrete authentisierte Bootstrap-
 Transport wird vor Implementierung festgelegt; noch keinen vorhandenen
-Worker-Endpunkt behaupten. Entzug der Gruppenmitgliedschaft oder des
-Ordnerzugriffs muss weitere Zulassungen und zukünftige Schreibberechtigung
-sperren; laufende/offene Aufträge nachvollziehbar behandeln, keine Daten löschen.
+Worker-Endpunkt behaupten. Entzug der Gruppenmitgliedschaft muss weitere Zulassungen und zukünftige
+Schreibberechtigung sperren. Ein separat entzogener Ordnerzugriff darf nicht durch
+eine automatische Reparatur stillschweigend wiederhergestellt werden; diesen
+Widerspruch als Verwaltungsfehler melden. Laufende/offene Aufträge nachvollziehbar
+behandeln, keine Daten löschen.
 
 ## Übernommene Gerätenachweise Beta12
 
