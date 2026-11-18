@@ -236,3 +236,38 @@ Einkaufs-/Synchronisierungsablauf gezielt prüfen. Abschlussbericht mit endgült
 Commit/Release, Dienst-/Konfigurationsorten und verbliebenen bewussten Ausnahmen.
 Keine zusätzliche regelmäßige Backupfunktion einführen; gewählte wöchentliche
 LXC-Sicherung bleibt die Betriebsstrategie.
+
+## Implementierungsfortschritt dieses Durchlaufs
+
+Neu im Arbeitsbranch: worker/maintenance.py mit atomarem privatem Statusfile,
+UTC-Zeitpunkt, begrenztem Fehlercode/Fehlerstelle ohne rohe Exceptiontexte;
+letzter Absturz bleibt über Neustart, erfolgreiche Zyklen und reguläres Stoppen
+sichtbar. worker/managed_runner.py verbindet diesen Status mit dem bestehenden
+v2-Worker und erhält dessen bisherige Test-Konfigurationsschranken. Noch keine
+produktive Workerfreigabe durch diesen Starter.
+
+Eine systemd-Vorlage unter deploy/ap15 enthält Bootstart, Restart=on-failure,
+Neustartbegrenzung und eingeschränkte Schreibpfade. Sie ist noch kein installierter
+Dienst und benötigt geprüfte Pfad-/Kontosubstitution durch den künftigen Installer.
+
+Die ausführbare lesende Vorprüfung `python3 -m tools.ap15_preflight` fragt Server,
+Gruppe, Worker und Administrator ab; native Existenz-/Aktivitäts-/Adminprüfung
+über einen eigenen lesenden PHP-Helfer, danach verdeckte App-Passwort-Prüfung gegen
+Nextcloud mit exakter UID-Bindung. Normale Ausgabe ist deutscher Text. Noch keine
+Ordner-/ACL-Anlage und keine Dienstinstallation durch dieses Vorprüfprogramm.
+
+Lokale Nachweise:162 Worker-Tests erfolgreich;338 Werkzeugtests erfolgreich,
+acht optionale Auslassungen. Davon drei vorhandene ungetrackte AP13-Testfälle
+nicht Bestandteil dieses Pakets. Fünf neue Wartungs-/Vorprüfungsregressionen
+zusätzlich gezielt erfolgreich, Pythonquellen kompilierbar. PHP ist in dieser
+Arbeitsumgebung nicht installiert; der native PHP-Helfer ist noch nicht ausgeführt
+oder mit php -l geprüft. Keine neuen Actions und keine APK für diesen Zwischenstand.
+
+[Vorgesehener Anmeldevertrag](AP15-ANMELDEVERTRAG.md) konkretisiert den Bootstrap
+vor der Ordnerzuweisung über den persönlichen Nextcloud-Dateibereich. Noch offen:
+nativer Gruppen-/Ordnerprovisioner, produktive Dienstkonfiguration und Installer,
+Updateskript, Widerrufsintegration, App-Anmeldestatus und App-Wartungsansicht,
+getestete Verkürzung der Einkaufsfolge sowie abschließende Gesamttests.
+Für den versionsgebundenen Verwaltungsadapter aktuelle Nextcloud-/Groupfolders-
+Version vom Betreiber angefragt. Nicht als abgeschlossenes AP15 oder fertigen
+Produktivinstaller ausgeben.
