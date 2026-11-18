@@ -5,6 +5,27 @@ import org.junit.Test
 import org.junit.Assert.*
 
 class ShoppingCommandsTest {
+    @Test fun restoreAvailabilityHonorsNewerCompletionsAndSameStoreSessions() {
+        val raw = fixture().getAsJsonArray("events")[3].asJsonObject.getAsJsonObject("snapshot").deepCopy()
+        val selected = raw.getAsJsonObject("data").getAsJsonArray("trips")[0].asJsonObject
+        val id = selected.text("id")
+        assertNull(ShoppingCommands(Contract.snapshot(raw.toString())).restoreBlockReason(id))
+        val trips = raw.getAsJsonObject("data").getAsJsonArray("trips")
+        val base = selected.number("first_completion_ordinal")
+        repeat(3) { n -> trips.add(selected.deepCopy().apply {
+            addProperty("id", (n + 100).toString(16).padStart(32, '0'))
+            addProperty("store_id", "f".repeat(32))
+            addProperty("first_completion_ordinal", base + n + 1)
+        }) }
+        val view = Contract.snapshot(fixture().getAsJsonArray("events")[3].asJsonObject.getAsJsonObject("snapshot").toString()).copy(json = raw)
+        assertTrue(ShoppingCommands(view).restoreBlockReason(id)!!.contains("drei"))
+        trips[1].asJsonObject.apply {
+            addProperty("store_id", selected.text("store_id"))
+            addProperty("creation_ordinal", selected.number("creation_ordinal") + 1)
+        }
+        assertTrue(ShoppingCommands(view).restoreBlockReason(id)!!.contains("Geschäft"))
+        assertNotNull(ShoppingCommands(view).restoreBlockReason("0".repeat(32)))
+    }
     private fun fixture(): JsonObject = javaClass.classLoader!!.getResourceAsStream("native-worker-scenarios.json")!!.bufferedReader().use { StrictJson.parse(it.readText()) }
     @Test fun checkUsesExactlyBothSourcesAndPreservesGuards() {
         val f = fixture(); val c = ShoppingCommands(Contract.snapshot(f.getAsJsonObject("initial").toString()))

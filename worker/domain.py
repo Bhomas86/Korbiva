@@ -93,6 +93,9 @@ def convert(db, value, source, target):
 
 def execute(db, op):
     kind = op['type']
+    if kind == 'store.logo.set':
+        from worker.store_logos import execute as set_logo
+        return set_logo(db, op)
     if kind in ('store.create', 'unit.create', 'product.create'):
         table = {'store.create':'stores', 'unit.create':'units', 'product.create':'products'}[kind]
         extra = {'stores':(), 'units':('symbol','compatibility_key','base_factor'), 'products':('unit_ids','default_unit_id')}[table]
@@ -429,7 +432,8 @@ def publish_device_bindings(db):
     since = marker.get('learning_since_version')
     if type(since) is not int or since < 1:
         since = db.execute('SELECT state_version FROM metadata WHERE singleton=1').fetchone()[0] + 1
-    updated = dict(marker, client_protocol=1, capabilities=['presence.v1', 'learning.cohort.v1'],
+    capabilities = ['presence.v1', 'learning.cohort.v1'] + (['store.logo.v1'] if 'store.logo.v1' in marker.get('capabilities', []) else [])
+    updated = dict(marker, client_protocol=1, capabilities=capabilities,
                    device_owners=owners, learning_since_version=since)
     if updated == marker: return False
     put(db, 'metadata', updated)

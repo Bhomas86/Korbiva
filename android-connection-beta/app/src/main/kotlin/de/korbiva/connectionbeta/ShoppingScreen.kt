@@ -10,6 +10,12 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -60,8 +66,9 @@ data class ShopDialog(val kind: String, val row: JsonObject? = null, val trip: S
     var historyFilter by rememberSaveable { mutableStateOf<String?>(null) }
     var historyMonth by rememberSaveable { mutableStateOf<String?>(null) }
     val historyCommands = ShoppingCommands(model.archiveSnapshot ?: snapshot)
-    LaunchedEffect(historyMonth, model.archiveGeneration, page) {
-        if (page == "history" || page.startsWith("detail:")) model.loadMonth(historyMonth)
+    val historyVisible = page == "history" || page.startsWith("detail:")
+    LaunchedEffect(historyMonth, model.archiveGeneration, historyVisible, model.online) {
+        if (historyVisible) model.loadMonth(historyMonth)
     }
     val cardText = if (dark) Color(0xFFF0F5F1) else Color(0xFF17271D)
     val green = Color(0xFF126546)
@@ -89,7 +96,10 @@ data class ShopDialog(val kind: String, val row: JsonObject? = null, val trip: S
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     Text(if (page == "home") "Korbiva" else when { page.startsWith("prepare:") -> "Vorbereiten"; page.startsWith("shop:") -> "Einkaufen"; page == "history" -> "Verlauf"; page == "manage" -> "Verwalten"; else -> "Einkaufsdetails" }, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 28.sp)
-                    Text(if (page == "home") "Alles für deinen nächsten Einkauf." else store?.let { commands.name("stores", it) } ?: "Gemeinsame Listen", color = Color.White)
+                    val headingStore = store?.let { id -> commands.rows("stores").firstOrNull { it.text("id") == id } }
+                    if (page.startsWith("prepare:") && headingStore != null && StoreLogos.reference(headingStore) != null)
+                        StoreBadge(headingStore, model) { Text(headingStore.text("name"), color = Color.White) }
+                    else Text(if (page == "home") "Alles für deinen nächsten Einkauf." else store?.let { commands.name("stores", it) } ?: "Gemeinsame Listen", color = Color.White)
                 }
                 TextButton({ model.enterTrip(null); settings() }) { Text("Profil", color = Color.White) }
             }
@@ -125,7 +135,7 @@ data class ShopDialog(val kind: String, val row: JsonObject? = null, val trip: S
                     val pastels = if (dark) listOf(Color(0xFF254839), Color(0xFF51372F), Color(0xFF40324D)) else listOf(Color(0xFFE2F2E8), Color(0xFFFFEBE0), Color(0xFFF0EAFB))
                     for ((index, e) in commands.rows("stores").sortedBy { it.text("name").lowercase() }.withIndex()) Card(colors = CardDefaults.cardColors(containerColor = pastels[index % 3], contentColor = cardText)) {
                         Row(Modifier.fillMaxWidth().padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Text(e.text("name").take(2), Modifier.background(mint, RoundedCornerShape(12.dp)).padding(12.dp), fontWeight = FontWeight.Bold, fontSize = 22.sp)
+                            StoreBadge(e, model) { Text(e.text("name").take(2), Modifier.background(mint, RoundedCornerShape(12.dp)).padding(12.dp), fontWeight = FontWeight.Bold, fontSize = 22.sp) }
                             Column(Modifier.weight(1f).clickable { navigate("prepare:${e.text("id")}") }.padding(12.dp)) {
                                 Text(e.text("name"), style = MaterialTheme.typography.titleLarge)
                                 Text("${commands.planned(e.text("id")).map { it.text("product_id") }.distinct().size} Artikel offen")
@@ -150,13 +160,18 @@ data class ShopDialog(val kind: String, val row: JsonObject? = null, val trip: S
                         }
                     } else {
                         val tid = trip.text("id")
+                        val preview = ShoppingPreview.from(commands, tid, model.pendingOperations)
+                        val pendingCart = preview.pending.keys
+                        val awaitingPurchaseReceipts = model.pendingOperations.filter {
+                            it.nullText("trip_id") == tid && it.text("type") in setOf("trip.check_group", "trip.buy_partial")
+                        }.mapNotNull { it.nullText("product_id") }.toSet()
                         val people = commands.rows("presence").filter { it.text("trip_id") == tid && model.online &&
                             model.serverNowMillis?.let { now -> parseServerInstant(it.text("expires_at")).toEpochMilli() > now } == true }
                         if (people.isNotEmpty()) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             for (p in people.distinctBy { it.text("actor_user_id") }) Text(p.text("initials"), Modifier.background(mint, CircleShape).padding(12.dp), fontWeight = FontWeight.Bold)
                         }
                         Text(if (frozenOrder.isEmpty()) "Alphabetisch · noch keine ausreichende bestätigte Lernhistorie" else "Gewohnte Reihenfolge · für diesen Einkauf beibehalten", style = MaterialTheme.typography.bodySmall)
-                        for ((product, sources) in commands.open(store).groupBy { it.text("product_id") }.toSortedMap(compareBy<String> { frozenOrder.indexOf(it).takeIf { i -> i >= 0 } ?: Int.MAX_VALUE }.thenBy { commands.name("products", it).lowercase() })) {
+                        for ((product, sources) in preview.open.groupBy { it.text("product_id") }.toSortedMap(compareBy<String> { frozenOrder.indexOf(it).takeIf { i -> i >= 0 } ?: Int.MAX_VALUE }.thenBy { commands.name("products", it).lowercase() })) {
                             Card {
                                 Row(Modifier.fillMaxWidth().padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
                                     Checkbox(product in model.undoProducts, { run { model.checkAfterUndo(tid, product) } },
@@ -170,11 +185,19 @@ data class ShopDialog(val kind: String, val row: JsonObject? = null, val trip: S
                             }
                         }
                         val purchased = commands.purchases(tid).groupBy { it.text("product_id") }
+                        val cartProducts = purchased.keys + pendingCart
                         Card(colors = CardDefaults.cardColors(containerColor = mint, contentColor = cardText)) {
                             Column(Modifier.fillMaxWidth().padding(12.dp)) {
-                                TextButton({ cartOpen = !cartOpen }) { CartIcon(if (dark) Color(0xFF8AD9B2) else green); Spacer(Modifier.width(10.dp)); Text("Einkaufswagen · ${purchased.size} Artikel  ${if (cartOpen) "⌃" else "⌄"}") }
+                                TextButton({ cartOpen = !cartOpen }) { CartIcon(if (dark) Color(0xFF8AD9B2) else green); Spacer(Modifier.width(10.dp)); Text("Einkaufswagen · ${cartProducts.size} Artikel  ${if (cartOpen) "⌃" else "⌄"}") }
+                                if (cartOpen) for (product in pendingCart) {
+                                    Text(commands.name("products", product), fontWeight = FontWeight.Bold)
+                                    Text(commands.quantity(purchased[product].orEmpty() + preview.pending.getValue(product), purchased = true))
+                                    Text("Kauf vorgemerkt · Bestätigung steht aus")
+                                }
                                 if (cartOpen) for ((product, parts) in purchased) {
+                                    if (product in pendingCart) continue
                                     Text(commands.name("products", product), fontWeight = FontWeight.Bold); Text(commands.quantity(parts, purchased = true))
+                                    if (product in awaitingPurchaseReceipts) Text("Kauf vorgemerkt · Bestätigung steht aus")
                                     Row {
                                         TextButton({ run { model.submit(commands.undo(tid, product)) } }, enabled = model.canCheck(product)) { Text("Rückgängig") }
                                         TextButton({ dialog = ShopDialog("purchase.return", trip = tid, product = product, snapshot = snapshot) }, enabled = model.canCheck(product)) { Text("Teilmenge zurück") }
@@ -188,7 +211,7 @@ data class ShopDialog(val kind: String, val row: JsonObject? = null, val trip: S
                 page == "history" -> {
                     if (snapshot.partitionedCurrent != null) Choice("Monat", historyMonth,
                         listOf(null to "Letzte drei Einkäufe") + model.archiveMonths.map { it to it }) { historyMonth = it }
-                    model.archiveMessage?.let { Text(it) }
+                    model.archiveMessage?.let { Text(it); TextButton({ model.loadMonth(historyMonth, force = true) }, enabled = model.online) { Text("Monat erneut laden") } }
                     Choice("Geschäft", historyFilter, listOf(null to "Alle Geschäfte") + commands.rows("stores").map { it.text("id") to it.text("name") }) { historyFilter = it }
                     val trips = historyCommands.rows("trips").filter { it.text("state") == "closed" &&
                         (historyMonth == null || it.nullText("finished_at")?.startsWith(historyMonth!!) == true) &&
@@ -199,6 +222,7 @@ data class ShopDialog(val kind: String, val row: JsonObject? = null, val trip: S
                     }
                 }
                 page.startsWith("detail:") -> {
+                    model.archiveMessage?.let { Text(it); TextButton({ model.loadMonth(historyMonth, force = true) }, enabled = model.online) { Text("Monat erneut laden") } }
                     val tid = page.substringAfter(':')
                     val t = historyCommands.rows("trips").firstOrNull { it.text("id") == tid }
                     if (t == null) Text("Einkaufsdetails werden neu geladen. Bitte den Monat erneut öffnen.")
@@ -207,12 +231,20 @@ data class ShopDialog(val kind: String, val row: JsonObject? = null, val trip: S
                     for ((product, parts) in historyCommands.purchases(tid).groupBy { it.text("product_id") }) {
                         Text(commands.name("products", product), fontWeight = FontWeight.Bold); Text(commands.quantity(parts, true))
                     }
-                    OutlinedButton({ dialog = ShopDialog("restore", trip = tid, operation = historyCommands.restore(tid)) }, enabled = model.canEdit && t.text("state") == "closed") { Text("Einkauf wiederherstellen") }
+                    val restoreReason = historyCommands.restoreBlockReason(tid)
+                    OutlinedButton({ run { dialog = ShopDialog("restore", trip = tid,
+                        operation = historyCommands.restore(tid), snapshot = historyCommands.snapshot) } },
+                        enabled = model.canEdit && restoreReason == null) { Text("Einkauf wiederherstellen") }
+                    restoreReason?.let { Text(it) }
                     Text("Dieselbe Sitzung wird wieder geöffnet. Gekaufte Artikel bleiben im gemeinsamen Wagen.")
                     if (t.text("state") == "active") Button({ shop(t.text("store_id")) }) { Text("Gemeinsamen Einkauf fortsetzen") }
                     }
                 }
                 page == "manage" -> {
+                    OutlinedButton({ run {
+                        val additions = MetricUnits.setup(model.catalogRows("units"))
+                        if (additions.isNotEmpty()) model.submitBatch(additions)
+                    } }, enabled = model.canPlan) { Text("Metrische Einheiten einrichten (ml/l, g/kg)") }
                     for ((table, title, kind) in listOf(Triple("stores", "Geschäfte", "store"), Triple("products", "Produkte", "product"), Triple("units", "Einheiten", "unit"))) {
                         Text(title, style = MaterialTheme.typography.titleLarge)
                         OutlinedButton({ dialog = ShopDialog("$kind.create") }, enabled = model.canPlan) { Text("Neu anlegen") }
@@ -220,6 +252,7 @@ data class ShopDialog(val kind: String, val row: JsonObject? = null, val trip: S
                             Column(Modifier.weight(1f)) { Text(r.text("name")); if (model.catalogPending(kind, r.text("id"))) Text("Änderung vorgemerkt", style = MaterialTheme.typography.bodySmall) }
                             if (kind != "unit") TextButton({ dialog = ShopDialog("$kind.rename", row = r.deepCopy()) }, enabled = model.canPlan) { Text("Umbenennen") }
                             if (kind == "product") TextButton({ dialog = ShopDialog("product.units", row = r.deepCopy()) }, enabled = model.canPlan) { Text("Einheiten") }
+                            if (kind == "store" && StoreLogos.supported(snapshot)) TextButton({ dialog = ShopDialog("store.logo", row = r.deepCopy()) }, enabled = model.canEdit && !model.catalogPending("store", r.text("id"))) { Text("Logo") }
                         }
                     }
                 }
@@ -248,7 +281,16 @@ data class ShopDialog(val kind: String, val row: JsonObject? = null, val trip: S
     }
 }
 
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable private fun Preparation(model: ConnectionModel, commands: ShoppingCommands, learning: LearningRanking, store: String?, show: (ShopDialog) -> Unit, safely: (() -> Unit) -> Unit) {
+    val keyboard = LocalSoftwareKeyboardController.current
+    val focus = LocalFocusManager.current
+    val addTarget = remember { BringIntoViewRequester() }
+    var amountFocused by remember { mutableStateOf(false) }
+    val keyboardHeight = WindowInsets.ime.getBottom(LocalDensity.current)
+    LaunchedEffect(keyboardHeight, amountFocused) {
+        if (keyboardHeight > 0 && amountFocused) addTarget.bringIntoView()
+    }
     var name by rememberSaveable(store) { mutableStateOf("") }
     var amount by rememberSaveable(store) { mutableStateOf("") }
     var unit by rememberSaveable(store) { mutableStateOf<String?>(null) }
@@ -275,7 +317,7 @@ data class ShopDialog(val kind: String, val row: JsonObject? = null, val trip: S
         val quantity = quantityInput(amount)
         show(ShopDialog("product.create", initialName = name.trim(), buildBatch = { product ->
             productAndListEntry(product, store, quantity, planning, commands)
-        }, onQueued = { name = ""; amount = ""; unit = null }))
+        }, onQueued = { name = ""; amount = ""; unit = null; focus.clearFocus(); keyboard?.hide() }))
     }
     fun add() = safely {
         if (!model.canPlan) throw TestFailure("Bearbeiten erst bei bestätigter Verbindung und freigeschaltetem Gerät.")
@@ -284,23 +326,30 @@ data class ShopDialog(val kind: String, val row: JsonObject? = null, val trip: S
         val operation = commands.add(p.text("id"), store, quantityInput(amount), unit ?: throw TestFailure("Bitte eine Einheit auswählen."), planning)
         val foreign = commands.rows("entries").any { it.get("removed") == JsonPrimitive(false) && it.text("product_id") == p.text("id") && it.nullText("store_id") != store }
         if (foreign) merge = commands.add(p.text("id"), store, quantityInput(amount), unit!!, planning, merge = true)
-        else { model.submit(operation); name = ""; amount = "" }
+        else {
+            val submittedName = name; val submittedAmount = amount
+            model.submit(operation) { queued -> if (queued) {
+            chosen = chosen + p.text("id")
+            if (name == submittedName && amount == submittedAmount) {
+                name = ""; amount = ""; focus.clearFocus(); keyboard?.hide()
+            }
+        } } }
     }
     OutlinedTextField(name, { name = it }, label = { Text("Artikel") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
     if (name.isNotBlank() && selected == null) {
-        for (p in searchProducts(products, name).take(6)) TextButton({ name = p.text("name"); chosen = chosen + p.text("id") }) { Text(p.text("name")) }
+        for (p in searchProducts(products, name).take(6)) TextButton({ name = p.text("name") }) { Text(p.text("name")) }
         TextButton({ createProduct() }, enabled = model.canPlan) { Text("Neuen Artikel anlegen") }
     }
-    OutlinedTextField(amount, { amount = it }, label = { Text("Menge (optional)") }, modifier = Modifier.fillMaxWidth(), singleLine = true,
+    OutlinedTextField(amount, { amount = it }, label = { Text("Menge (optional)") }, modifier = Modifier.fillMaxWidth().onFocusChanged { amountFocused = it.isFocused }, singleLine = true,
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Done), keyboardActions = KeyboardActions(onDone = { add() }))
     Choice("Einheit", unit, commands.rows("units").filter { u -> selected?.getAsJsonArray("unit_ids")?.any { it.asString == u.text("id") } == true }.map { it.text("id") to it.text("symbol") }) { unit = it }
-    Button({ add() }, enabled = model.canPlan && name.isNotBlank(), modifier = Modifier.fillMaxWidth()) { Text("Hinzufügen") }
+    Button({ add() }, enabled = model.canPlan && name.isNotBlank(), modifier = Modifier.fillMaxWidth().bringIntoViewRequester(addTarget)) { Text("Hinzufügen") }
     if (suggestions) SuggestionSwipe({ suggestions = false }) { Card {
         Column(Modifier.fillMaxWidth().padding(12.dp)) {
             Text("Vorschläge", fontWeight = FontWeight.Bold)
             val offered = offeredIds.filter { it !in existingIds && it !in chosen }.mapNotNull { id -> products.firstOrNull { it.text("id") == id } }
             for (pair in offered.chunked(2)) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                for (p in pair) SuggestionChip(onClick = { name = p.text("name"); chosen = chosen + p.text("id") }, label = { Text(p.text("name")) }, modifier = Modifier.weight(1f))
+                for (p in pair) SuggestionChip(onClick = { name = p.text("name") }, label = { Text(p.text("name")) }, modifier = Modifier.weight(1f))
             }
             TextButton({ suggestions = false }) { Text("Vorschläge ausblenden") }
         }
@@ -340,8 +389,8 @@ data class ShopDialog(val kind: String, val row: JsonObject? = null, val trip: S
     if (undo != null) TextButton({ model.submit(obj("planning.undo", "operation_id" to undo.text("id"))) }, enabled = model.canEdit) { Text("Letzte Planung rückgängig") }
     merge?.let { operation -> AlertDialog(onDismissRequest = { merge = null }, title = { Text("Artikel ist auch auf einer anderen Liste") },
         text = { Text("Die Quelllisten bleiben getrennt, wenn du nicht ausdrücklich zusammenlegst.") },
-        confirmButton = { TextButton({ model.submit(operation); merge = null; name = ""; amount = "" }) { Text("Zusammenlegen") } },
-        dismissButton = { TextButton({ operation.remove("merge_source_revisions"); model.submit(operation); merge = null; name = ""; amount = "" }) { Text("Getrennt behalten") } }) }
+        confirmButton = { TextButton({ model.submit(operation) { queued -> if (queued) { merge = null; name = ""; amount = ""; focus.clearFocus(); keyboard?.hide() } } }) { Text("Zusammenlegen") } },
+        dismissButton = { TextButton({ val separate = operation.deepCopy().apply { remove("merge_source_revisions") }; model.submit(separate) { queued -> if (queued) { merge = null; name = ""; amount = ""; focus.clearFocus(); keyboard?.hide() } } }) { Text("Getrennt behalten") } }) }
 }
 
 @Composable

@@ -79,6 +79,8 @@ class PartitionedTransport:
         current, resources = project(_unique_json(payload))
         # Check every size BEFORE the first cloud mutation.
         encoded = encode_current(current)
+        from worker.store_logos import publish
+        publish(self.db, self.adapter)
         for path, raw in resources.items():
             self._publish_resource(path, raw)
         self.adapter.publish_state(encoded)

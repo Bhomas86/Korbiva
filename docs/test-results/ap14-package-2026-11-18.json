@@ -1,0 +1,60 @@
+{
+  "schema": 1,
+  "scope": "ap14_code_package",
+  "source_commit": "fae006588fecdd336e907e1308f73152c3880ad0",
+  "date": "2026-11-18",
+  "pull_request": 32,
+  "local": {
+    "jvm_tests": 160,
+    "lint": "passed",
+    "worker_tests": 157,
+    "tool_tests": 333,
+    "optional_tool_skips": 8
+  },
+  "runner": {
+    "worker_run_id": 44310043851,
+    "worker_tests": 157,
+    "tool_tests": 333,
+    "optional_tool_skips": 8,
+    "contract_run_id": 44310043799,
+    "contract": "passed",
+    "android_run_id": 44310043772,
+    "android_tests": 250,
+    "android": "passed",
+    "lint": "passed",
+    "native_room_compose": "passed",
+    "actual_java11_0_13": "passed",
+    "compiled_beta_stable_exclusion": "passed"
+  },
+  "apk_built": false,
+  "server_changed": false,
+  "device_acceptance": "pending",
+  "prior_android_run": {
+    "id": 44307781000,
+    "tests": 250,
+    "passed": 248,
+    "failed": 2,
+    "reason": "logo image tests used legacy graphics; updated to native Android graphics"
+  },
+  "changes": [
+    "archived_restore_context_and_guards",
+    "archive_cache_lifecycle_and_retry",
+    "keyboard_local_acceptance_and_add_visibility",
+    "pending_cart_full_and_partial_without_confirmed_state_mutation",
+    "suggestions_only_fill_input",
+    "opt_in_metric_units_and_exact_display",
+    "explicit_favicon_discovery_and_verified_worker_logo_publication"
+  ],
+  "post_runner_change": {
+    "scope": "logo job cancellation registry snapshot and two call sites",
+    "production_files": [
+      "android-connection-beta/app/src/main/kotlin/de/korbiva/connectionbeta/LogoJobs.kt",
+      "android-connection-beta/app/src/main/kotlin/de/korbiva/connectionbeta/ConnectionModel.kt"
+    ],
+    "local_jvm_tests": 1,
+    "failures": 0,
+    "app_test_compilation": "passed",
+    "included_in_runner_250_tests": false,
+    "additional_full_actions_run": false
+  }
+}

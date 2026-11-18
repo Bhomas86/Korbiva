@@ -9,6 +9,8 @@ import kotlinx.coroutines.*
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withPermit
 import java.io.IOException
 import java.time.Instant
 import java.util.UUID
@@ -70,11 +72,55 @@ class ConnectionModel internal constructor(application: Application, private val
     var archiveSnapshot by mutableStateOf<Snapshot?>(null); private set
     var archiveMessage by mutableStateOf<String?>(null); private set
     var learned by mutableStateOf(LearningRanking(emptyList(), emptyList())); private set
+    var logos by mutableStateOf<Map<String, ByteArray>>(emptyMap()); private set
+    private val logoJobs = mutableMapOf<String, Job>()
+    private val logoTokens = mutableMapOf<String, Any>()
+    private val logoDigests = mutableMapOf<String, String>()
+    private val logoReads = Semaphore(2)
+    fun loadLogo(id: String) {
+        val saved = session ?: return
+        val snapshot = saved.snapshot ?: return
+        val row = ShoppingCommands(snapshot).rows("stores").firstOrNull { it.text("id") == id } ?: return
+        val ref = StoreLogos.reference(row)
+        if (ref == null) { logos = logos - id; logoDigests.remove(id); return }
+        val digest = ref.text("sha256")
+        if (!foreground || logoJobs[id]?.isActive == true || logoDigests[id] == digest && logos.containsKey(id)) return
+        val token = Any(); logoTokens[id] = token
+        logoJobs[id] = scope.launch {
+            try {
+                val context = currentCoroutineContext()
+                val raw = logoReads.withPermit { withContext(dependencies.io) {
+                    LogoFiles.read(saved.secret, saved.account.uid, snapshot.dataset!!, ref, dependencies.resources) { foreground && context.isActive }
+                } }
+                if (foreground && session?.account?.uid == saved.account.uid && session?.snapshot?.dataset == snapshot.dataset &&
+                    session?.snapshot?.let { ShoppingCommands(it).rows("stores").firstOrNull { r -> r.text("id") == id } }?.let { StoreLogos.reference(it)?.text("sha256") } == digest) {
+                    logos = (logos - id).entries.toList().takeLast(79).associate { it.key to it.value } + (id to raw)
+                    logoDigests.keys.retainAll(logos.keys)
+                    logoDigests[id] = digest
+                }
+            } catch (e: CancellationException) { throw e }
+            catch (_: Exception) { if (logoTokens[id] === token) logos = logos - id }
+            finally {
+                if (logoTokens[id] === token) {
+                    logoJobs.remove(id); logoTokens.remove(id)
+                    val latestDigest = session?.snapshot?.let { ShoppingCommands(it).rows("stores").firstOrNull { s -> s.text("id") == id } }?.let { StoreLogos.reference(it)?.text("sha256") }
+                    if (foreground && online && latestDigest != digest) loadLogo(id)
+                }
+            }
+        }
+    }
+    suspend fun findLogos(website: String): List<StoreLogos.Candidate> {
+        val context = currentCoroutineContext()
+        if (!foreground) throw CancellationException()
+        return withContext(dependencies.io) { StoreLogos.candidates(website) { url, limit -> LogoWeb.fetch(url, limit) { foreground && context.isActive } } }
+    }
     private var historyIndex: com.google.gson.JsonObject? = null
     private var historyGeneration: String? = null
     private var historyCheckAfter = 0L
     private var historyJob: Job? = null
     private var archiveJob: Job? = null
+    private var loadedMonth: String? = null
+    private var loadedMonthGeneration: String? = null
 
     fun learning(snapshot: Snapshot): LearningRanking = if (snapshot.partitionedCurrent == null)
         LearningRanking.from(ShoppingCommands(snapshot)) else learned
@@ -128,7 +174,9 @@ class ConnectionModel internal constructor(application: Application, private val
             catch (_: Exception) { archiveMessage = "Archiv oder Lernen noch nicht aktualisiert. Der bestätigte Stand bleibt erhalten." }
         }
     }
-    fun loadMonth(month: String?) {
+    fun loadMonth(month: String?, force: Boolean = false) {
+        if (!foreground) return
+        if (!force && month != null && loadedMonth == month && loadedMonthGeneration == historyGeneration && archiveSnapshot != null) return
         archiveJob?.cancel(); archiveSnapshot = null
         if (month == null) { archiveMessage = null; return }
         val saved = session ?: return
@@ -141,7 +189,7 @@ class ConnectionModel internal constructor(application: Application, private val
             try {
                 val raw = network { client.readResource(saved.secret, saved.account.uid, snapshot.dataset!!, ref) }
                 val view = withContext(dependencies.io) { HistoryRepository.view(snapshot, listOf(HistoryRepository.month(raw, ref, snapshot))) }
-                if (foreground && historyGeneration == generation) { archiveSnapshot = view; archiveMessage = null }
+                if (foreground && historyGeneration == generation) { archiveSnapshot = view; archiveMessage = null; loadedMonth = month; loadedMonthGeneration = generation }
             } catch (e: CancellationException) { throw e }
             catch (_: Exception) { archiveMessage = "Monat konnte nicht vollständig geladen werden. Bitte erneut wählen." }
         }
@@ -202,6 +250,7 @@ class ConnectionModel internal constructor(application: Application, private val
     fun start() { foreground = true; resume() }
     fun stop() {
         foreground = false; job?.cancel(); job = null; online = false
+        cancelLogoJobs(logoJobs, logoTokens)
         historyJob?.cancel(); archiveJob?.cancel()
         cancelUndo()
     }
@@ -355,6 +404,7 @@ class ConnectionModel internal constructor(application: Application, private val
     fun logout() {
         if (!foreground) return
         val old = session
+        cancelLogoJobs(logoJobs, logoTokens); logoDigests.clear(); logos = emptyMap()
         diagnosticQueue = emptyList(); diagnosticError = null; diagnosticSuccess = null; diagnosticRetry = null
         namespace?.let { ns -> scope.launch { syncStore.dropCache(ns) } }
         namespace = null; planningEdits = emptyList(); catalogEdits = emptyList(); pendingWork = PendingWork.empty(); pendingRemovalEntryIds = emptySet(); pendingProductLines = emptyList(); conflicts = emptyList(); shoppingTrip = null; cancelUndo()

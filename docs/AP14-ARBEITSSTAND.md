@@ -1,0 +1,71 @@
+# AP14 – Bedienung und Komfort
+
+Stand18.11.2026, [gemeinsamer PR #32](https://github.com/Bhomas86/Korbiva/pull/32).
+**Codepaket umgesetzt und geprüft.** Gezielte Geräteabnahme bleibt offen.
+AP13 bleibt vollständig abgeschlossen. Beta11/1011 ist vorbereitet; keine APK
+gebaut, kein Merge und keine Serverumstellung durch diesen Paketabschluss.
+
+## Umgesetzter Umfang
+
+- Archiv-Restore verwendet den geladenen Archivsnapshot. Fehlender Trip zeigt
+  einen schließbaren Hinweis; nach bestehenden Fachregeln gesperrte
+  Wiederherstellung ist deaktiviert und erklärt. Worker prüft die Revision.
+- Navigation Verlauf/Details leert einen geladenen Monat nicht; unveränderter
+  Monat bleibt über Stop/Resume erhalten, abgebrochenes Laden wird beim
+  Wiederverbinden erneut angestoßen, sichtbare Wiederholung nach Fehlern.
+- Hinzufügen bleibt bei Tastatur erreichbar. Fokus/Tastatur schließen erst nach
+  erfolgreicher lokaler Annahme, einschließlich Produktanlage/Zusammenlegung;
+  verspäteter Callback löscht keinen inzwischen geänderten Eingabeentwurf.
+- Vollständige und teilweise Kaufvormerkungen erscheinen lokal im Wagen mit
+  Pending-Hinweis, exakte Restmengen bleiben offen. Dauerhafte Queue bleibt
+  Grundlage; bestätigte Snapshots und immutable Aufträge werden nicht verändert.
+- Suchtreffer/Vorschlagschips füllen nur die Eingabe; Verbrauch erst nach
+  erfolgreichem lokalen Hinzufügen.
+- Explizite metrische Vorbelegung ml/l und g/kg, kompatible Produktauswahl,
+  exakte lesbare Summen auch bei intern zusammengeführten Mengen. Keine
+  Umdeutung benutzerdefinierter Einheiten oder alter historischer Snapshots.
+- Explizite sichere Faviconsuche/Auswahl, begrenztes PNG, revisionsgebundener
+  Auftrag und verifizierte Worker-Publikation vor Katalog/Receipts.
+  Konto-/Datasetcache, Kürzelfallback und keine Websiteabfragen bei App-Start.
+  [Vertrag und Betrieb](AP14-LOGOS-UND-EINHEITEN.md).
+
+## Prüfung
+
+Quelle `fae006588fecdd336e907e1308f73152c3880ad0`:
+
+- [Androidlauf44310043772](https://github.com/Bhomas86/Korbiva/actions/runs/44310043772):
+  **250 Tests und Lint erfolgreich**, einschließlich Native Room/Compose,
+  tatsächlicher Java11.0.13-Regressionskontrolle und kompiliertem
+  Beta-/Stable-Modulausschluss. Keine installierbare APK.
+- [Worker/Werkzeuge44310043851](https://github.com/Bhomas86/Korbiva/actions/runs/44310043851):
+  **157 Worker- und333 Werkzeugtests erfolgreich**, acht optionale Auslassungen.
+- [Vertrag44310043799](https://github.com/Bhomas86/Korbiva/actions/runs/44310043799): erfolgreich.
+- Erster Androidlauf44307781000 hatte248 erfolgreiche und zwei fehlgeschlagene
+  neue Bildtests im Legacy-Grafikmodus. Danach explizit native Android-Grafik
+  verwendet; der aktualisierte Lauf prüft PNG-Konvertierung bis zum echten
+  Python-Worker-Validator. Produktionsprüfung wurde nicht abgeschwächt.
+- Lokal ebenfalls JVM/Lint, Worker/Werkzeuge und vollständige
+  Native-Testquellenkompilierung erfolgreich. Native Ausführung war lokal durch
+  den Robolectric-Runtime-Download mit HTTP403 blockiert und ist nun im Runner belegt.
+
+**Nach dem Runnerlauf separat geprüfte kleine Lifecycle-Sicherung:**
+Logo-Jobs werden beim Stop/Logout aus einer abgetrennten Liste abgebrochen,
+nachdem Registry/Tokens geleert sind. Dadurch können sofort laufende
+Cancellation-finally-Blöcke die Iteration nicht beschädigen oder neue
+Kontozuordnungen entfernen. Diese finale Änderung umfasst LogoJobs.kt und zwei
+Aufrufstellen in ConnectionModel.kt; App/Testquellen kompiliert und
+**ein neuer LogoJobsTest lokal erfolgreich**. Sie gehört nicht zum
+250-Test-Runnernachweis. Kein weiterer vollständiger Actions-Lauf dafür.
+
+[Strukturierter Nachweis](test-results/ap14-package-2026-11-18.json).
+
+## Nächste reale Prüfungen
+
+Nach freigegebener APK und koordiniertem aktualisiertem v2-Testworker:
+kleines Gerät mit Tastatur, Undo/Pending-Wagen inklusive Teilkauf,
+Archivwechsel/Restore-Sperre ohne Absturz, Vorschläge ohne implizites
+Hinzufügen, metrische Summen und alte Mengen, explizite Logoauswahl,
+Bestätigung, Zweitkonto-Leserechte, Offlinefallback und Bildversionswechsel.
+Keine alten AP12-Aktivierungspläne mit neuem Checkout wiederverwenden;
+Fachdispatcher wurde für store.logo.set erweitert. Keine automatische
+Installation, Ordner-/ACL-Einrichtung oder Änderung des getrennten alten Dienstes.

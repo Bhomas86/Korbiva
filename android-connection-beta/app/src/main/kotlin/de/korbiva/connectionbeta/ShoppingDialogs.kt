@@ -36,11 +36,18 @@ import java.text.Normalizer
         return
     }
     when (spec.kind) {
+        "store.logo" -> StoreLogoDialog(spec.row!!, model, dismiss, send)
         "finish", "restore" -> {
             val old = spec.snapshot?.let { ShoppingCommands(it) } ?: commands
-            val t = old.entity("trips", spec.trip!!)
+            val t = old.rows("trips").firstOrNull { it.nullText("id") == spec.trip }
+            if (t == null) {
+                AlertDialog(onDismissRequest = dismiss, title = { Text("Einkauf nicht geladen") },
+                    text = { Text("Bitte den Dialog schließen und den Einkauf erneut öffnen.") },
+                    confirmButton = { TextButton(dismiss) { Text("Schließen") } })
+                return
+            }
             AlertDialog(onDismissRequest = dismiss, title = { Text(if (spec.kind == "finish") "Einkauf abschließen?" else "Einkauf wiederherstellen?") },
-                text = { Text(if (spec.kind == "finish") "${old.purchases(spec.trip).map { it.text("product_id") }.distinct().size} gekauft · ${old.open(t.text("store_id")).map { it.text("product_id") }.distinct().size} offen\nOffene Artikel bleiben auf ihren Listen. Der Abschluss gilt für alle Beteiligten."
+                text = { Text(if (spec.kind == "finish") "${old.purchases(t.text("id")).map { it.text("product_id") }.distinct().size} gekauft · ${old.open(t.text("store_id")).map { it.text("product_id") }.distinct().size} offen\nOffene Artikel bleiben auf ihren Listen. Der Abschluss gilt für alle Beteiligten."
                     else "Dieselbe gemeinsame Sitzung wird erneut geöffnet. Gekaufte Artikel bleiben im Wagen; offene Posten bleiben offen.") },
                 confirmButton = { TextButton({ send(spec.operation!!) }, enabled = model.canEdit) { Text(if (spec.kind == "finish") "Gemeinsam abschließen" else "Wiederherstellen") } },
                 dismissButton = { TextButton(dismiss) { Text("Abbrechen") } })
@@ -137,6 +144,7 @@ private fun normalizedName(s: String) = Normalizer.normalize(s, Normalizer.Form.
             if (!unitsEdit) OutlinedTextField(text, { text = it }, label = { Text("Name") }, singleLine = true)
             if (spec.kind == "unit.create") OutlinedTextField(symbol, { symbol = it }, label = { Text("Kürzel, z. B. Stk") }, singleLine = true)
             if (spec.kind == "product.create" || unitsEdit) {
+                if (unitsEdit && unit != null) TextButton({ selected = selected + MetricUnits.compatible(unit!!, model.catalogRows("units")) }) { Text("Kompatible metrische Einheiten ergänzen") }
                 if (unitsEdit) for (u in model.catalogRows("units")) Row(verticalAlignment = Alignment.CenterVertically) {
                     val id = u.text("id")
                     val required = id in model.requiredProductUnits(spec.row!!.text("id"))
@@ -164,7 +172,7 @@ private fun normalizedName(s: String) = Normalizer.normalize(s, Normalizer.Form.
                 val operation = when {
                     rename -> obj(spec.kind, "id" to spec.row!!.text("id"), "expected_revision" to revision, "name" to label)
                     unitsEdit -> obj("product.units.set", "id" to spec.row!!.text("id"), "expected_revision" to revision, "unit_ids" to selected.sorted(), "default_unit_id" to (unit?.takeIf { it in selected } ?: throw TestFailure("Bitte gültige Standardeinheit auswählen.")))
-                    spec.kind == "product.create" -> obj(spec.kind, "id" to freshId(), "name" to label, "unit_ids" to listOf(unit ?: throw TestFailure("Bitte eine Einheit auswählen.")), "default_unit_id" to unit)
+                    spec.kind == "product.create" -> obj(spec.kind, "id" to freshId(), "name" to label, "unit_ids" to MetricUnits.compatible(unit ?: throw TestFailure("Bitte eine Einheit auswählen."), model.catalogRows("units")), "default_unit_id" to unit)
                     spec.kind == "unit.create" -> obj(spec.kind, "id" to freshId(), "name" to label, "symbol" to symbol.trim(), "compatibility_key" to freshId(), "base_factor" to "1")
                     else -> obj("store.create", "id" to freshId(), "name" to label)
                 }

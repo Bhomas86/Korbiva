@@ -85,7 +85,12 @@ def project(snapshot):
     learning_events = [e for e in events if e.get("planning_capture") is True or
                        e.get("operation", {}).get("type") in ("planning.undo", "trip.start")]
     final_ids = {t["id"] for t in closed}
-    learning = dict(marker=markers[0], history=learning_events, trips=closed,
+    learning_marker = deepcopy(markers[0])
+    # Logo support changes neither the learning cohort nor purchase history.
+    if 'store.logo.v1' in learning_marker.get('capabilities', []):
+        learning_marker['capabilities'] = [c for c in learning_marker['capabilities'] if c != 'store.logo.v1']
+        if not learning_marker['capabilities']: learning_marker.pop('capabilities')
+    learning = dict(marker=learning_marker, history=learning_events, trips=closed,
                     purchased_entries=[p for p in data["purchased_entries"] if p["trip_id"] in final_ids])
     index = dict(envelope, marker=markers[0], months=refs,
                  learning_generation=hashlib.sha256(canonical(learning)).hexdigest(),
