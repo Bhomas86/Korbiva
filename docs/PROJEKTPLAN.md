@@ -1,8 +1,10 @@
 # Projektplanung – AP13 bis AP15
 
-Stand 17.11.2026. **Aktualisierte und vom Nutzer bestätigte Paketplanung** nach der AP12-Abnahme. Dies ist eine Neufassung für die weitere Arbeit, keine wiedergefundene ursprüngliche AP01–14-Checkliste. [Projektstatus](PROJEKTSTATUS.md) führt Abschlüsse und Nachweise; [AP12](AP12-ABNAHME.md) bleibt abgenommen und abgeschlossen. AP13 ist als Codepaket am 18.11.2026 umgesetzt und automatisch geprüft; koordinierter Release/Servertest bleiben getrennt. AP14/AP15 bleiben vereinbarte Folgepakete.
+Stand 18.11.2026. **Aktualisierte und vom Nutzer bestätigte Paketplanung** nach der AP12-Abnahme. Dies ist eine Neufassung für die weitere Arbeit, keine wiedergefundene ursprüngliche AP01–14-Checkliste. [Projektstatus](PROJEKTSTATUS.md) führt Abschlüsse und Nachweise; [AP12](AP12-ABNAHME.md) bleibt abgenommen und abgeschlossen. **AP13 ist am 18.11.2026 vom Nutzer vollständig abgenommen und abgeschlossen**, einschließlich des vereinbarten realen Geräte-/Größentestdurchlaufs. [Abnahme und Nachweise](AP13-ABNAHME.md). AP14/AP15 bleiben Folgepakete; die dokumentierten offenen Befunde werden verbindlich zu Beginn von AP14 bearbeitet.
 
 ## AP13 – Datenaufteilung und Synchronisierung
+
+**Abgeschlossen.** Die nachstehenden Anforderungen beschreiben den erledigten Paketumfang. Maßgeblich sind [Abnahme, Testergebnisse und bewusst begrenzter Testumfang](AP13-ABNAHME.md). Kein weiterer AP13-Testauftrag aus älteren Planungsformulierungen.
 
 Ziel: Der regelmäßig übertragene aktuelle Zustand wächst nicht mit der gesamten Einkaufshistorie. Die Architektur bleibt native Android-App ↔ Nextcloud Files/WebDAV ↔ zentraler SQLite-Worker.
 
@@ -15,9 +17,13 @@ Ziel: Der regelmäßig übertragene aktuelle Zustand wächst nicht mit der gesam
 - **Workerstandard 1000 ms Pause nach jedem vollständigen Zyklus** umsetzen, zuzüglich HTTP-/Verarbeitungszeit. Die bisherige normale Workerbasis lässt in der Konfigurationsprüfung erst drei Sekunden zu; diese Prüfung und die Aktivierungsbindung bei der Änderung berücksichtigen.
 - Bei der hierfür erforderlichen nächsten APK den Messbereich um Zeitstempel des aktuellen Schritts und Fortschritt „x/y Schritte erledigt“ ergänzen.
 
-Den aus AP12 verschobenen Größen-/Wiederaufnahme-Nachtest in kommende betroffene Testläufe aufnehmen. Gemeinsamen Worker-/Android-Vertrag und Abnahmekriterien vor der Implementierung konkretisieren. Kein erneuter pauschaler AP12-Abnahmedurchlauf.
+Der vereinbarte reale AP13-Größen-/Wiederaufnahmedurchlauf ist abgeschlossen; kein erneuter pauschaler AP12-Abnahmedurchlauf.
 
 ## AP14 – Bedienung und verbleibende Komfortfunktionen
+
+### Verbindlich zuerst bearbeiten – Übernahme aus abgeschlossenem AP13
+
+Nutzerentscheidung 18.11.2026: AP13 vollständig abschließen; die offenen Punkte zu Beginn des neuen AP bearbeiten. Reihenfolge: Archiv-Restore-Absturz, Archiv-Lade-/Aktionszustand, Erreichbarkeit von „Hinzufügen“ bei Tastatur, Tastatur nach Mengen-OK schließen, lokaler Wagenwechsel nach zwei Sekunden mit Pending-Kennzeichnung. [Übergabe und Nachweise](AP13-ABNAHME.md). Noch keine dieser Korrekturen implementiert. Die nachfolgenden Rückmeldungen sind historische Befunde; ihre frühere Wartebedingung „erst alle Tests abschließen“ ist durch den jetzigen Testabschluss erfüllt. Umsetzung beginnt im neuen AP14, nicht in diesem Dokumentationsabschluss.
 
 **Ergänzter Fehlerbefund 18.11.2026 – Archiv-Wiederherstellung:** Der Nutzer bestätigt im gerade beschriebenen älteren, durch Herunterscrollen geöffneten Einkauf: Antippen von „Wiederherstellen“ führt zum App-Absturz. Damit ist dieser konkrete Wiederherstellungsfall fehlgeschlagen; eine zuvor sichtbare Aktion belegt keine funktionierende Wiederherstellung. Die früher erfolgreich geprüfte Wiederherstellung eines aktuellen Einkaufs bleibt ein getrennter Nachweis. Absturzursache/Stacktrace und möglicher bereits angelegter oder gesendeter Auftrag sind noch ungeklärt; aus dem Absturz weder eine erfolgreiche noch eine ausgebliebene Serveränderung ableiten. Später gezielt Archivdetails/Ladezustand, Aktionsfreigabe, dauerhafte Queue und Verhalten nach App-Neustart kontrollieren. Gemäß Nutzerreihenfolge jetzt nur dokumentieren; Korrektur erst nach Abschluss der laufenden Tests, keine neue APK oder Actions.
 
