@@ -188,3 +188,22 @@ Neuanlagefalls auf Bestandsprodukte; jetzt weiterhin keine Codekorrektur.
 Nächster Geräteblock: Geschäftslogos, zuvor koordinierte Aktualisierung des
 bisherigen AP13-v2-Testworkers für die neue Logo-Capability erforderlich; noch
 keine erfolgte Workerumstellung oder bestandene Logo-Geräteprüfung behaupten.
+
+## Gerätenachtest Logosuche fehlgeschlagen –18.11.2026
+
+Nutzer meldet erfolglose Suche mit https://www.aldi-sued.de/ und
+https://www.lidl.de. Auch eine längere Aldi-Adresse wurde versucht; deren
+Werbe-/Trackingparameter werden bewusst nicht in die Dokumentation übernommen.
+Screenshot mit vollständiger Lidl-HTTPS-Adresse zeigt „Kein geeignetes Logo
+gefunden. Das Kürzel bleibt erhalten.“ Separater Versuch ohne HTTPS-Präfix zeigt
+eine allgemeine Ladefehlermeldung. Fehlendes Präfix erklärt nicht die ebenfalls
+fehlgeschlagenen vollständigen HTTPS-Adressen.
+
+Logo-Dialog/Button ist auf dem Gerät sichtbar; daraus allein keinen separaten
+Worker-Prozess-/Versionsnachweis ableiten. Kein Logo wurde als erfolgreich
+gefunden/ausgewählt bestätigt; Speichern, Worker-Bildpublikation, Konto-Leserechte,
+Cache-/Offline-Anzeige und Versionswechsel sind dadurch noch nicht geprüft.
+Konkrete HTTP-Status-/Redirect-/Favicon-/Dekodierursache unbekannt. Später gezielt
+untersuchen, keine bestimmte Ursache aus den allgemeinen Meldungen behaupten.
+Gemäß laufender Testreihenfolge jetzt nur dokumentieren, keine Codekorrektur,
+neue APK oder Actions. Suchfehler ist kein nachgewiesener Nextcloud-Uploadfehler.
