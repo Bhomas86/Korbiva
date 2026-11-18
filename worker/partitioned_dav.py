@@ -7,6 +7,14 @@ from worker.snapshot_resources import CURRENT_MAX_BYTES, RESOURCE_MAX_BYTES
 
 
 class PartitionedDav(NextcloudDav):
+    def _url(self, *parts):
+        # Content-addressed AP14 logos are 73 characters, beyond the v1
+        # segment limit. Only this exact resource shape gets an exception.
+        if (len(parts) == 2 and parts[0] == "catalog" and
+                isinstance(parts[1], str) and re.fullmatch(r"logo-[0-9a-f]{64}\.png", parts[1])):
+            return super()._url("catalog") + "/" + parts[1]
+        return super()._url(*parts)
+
     def _req(self, method, parts, data=None, headers=None, max_response=CURRENT_MAX_BYTES):
         for attempt in range(4):
             result = super()._req(method, parts, data, headers, max_response)

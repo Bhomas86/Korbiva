@@ -11,6 +11,23 @@ from worker.tests.test_service import FakeTransport, A, B
 
 
 class PartitionedDavTests(unittest.TestCase):
+    def test_content_addressed_logo_url_and_all_other_path_guards(self):
+        from worker.processor import SyncError
+        dav = PartitionedDav("https://example.invalid", "test", "synthetic", "AP13-Test")
+        name = "logo-" + "a" * 64 + ".png"
+        self.assertEqual(len(name), 73)
+        self.assertEqual(dav._url("catalog", name),
+                         "https://example.invalid/remote.php/dav/files/test/AP13-Test/catalog/" + name)
+        for parts in [("archive", name), ("catalog", "x" * 73),
+                      ("catalog", "logo-" + "a" * 63 + ".png"),
+                      ("catalog", "logo-" + "A" * 64 + ".png"),
+                      ("catalog", name + "/../x"), ("catalog", name, "x"),
+                      ("catalog", ".."), ("catalog", "logo-" + "a" * 64 + ".svg")]:
+            with self.subTest(parts=parts), self.assertRaises(SyncError):
+                dav._url(*parts)
+        legacy = NextcloudDav("https://example.invalid", "test", "synthetic", "AP13-Test")
+        with self.assertRaises(SyncError): legacy._url("catalog", name)
+
     def test_new_config_accepts_one_second_and_defaults_to_one_without_weakening_test_guard(self):
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "worker.toml"
