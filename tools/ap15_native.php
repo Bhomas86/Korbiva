@@ -19,7 +19,7 @@ function ap15Native(array $request): mixed {
     $_SERVER['SCRIPT_FILENAME']=$root.'/occ'; $_SERVER['SCRIPT_NAME']='/occ'; $_SERVER['PHP_SELF']='/occ';
     chdir($root); require_once $root.'/lib/base.php';
     \OC_App::loadApps(['filesystem']);
-    ap15Require(implode('.',array_slice(\OC_Util::getVersion(),0,3))==='34.0.5', 'unsupported-nextcloud-version');
+    ap15Require(implode('.',array_slice(\OCP\Util::getVersion(),0,3))==='34.0.5', 'unsupported-nextcloud-version');
     ap15Require(Server::get(\OCP\IConfig::class)->getAppValue('groupfolders','installed_version')==='22.0.6', 'unsupported-groupfolders-version');
     $v=$request['value']; $action=$request['action'];
     foreach (['group','worker','admin','mount'] as $key) {

@@ -17,7 +17,7 @@ class SetupTests(unittest.TestCase):
                     return dict(nextcloud='34.0.5',groupfolders='22.0.6',authorized=True)
                 answers=['https://example.invalid','members','writer','operator','Synthetic']+([] if preview else ['nein'])
                 out=io.StringIO();journal=Path(d)/'not-created'
-                with patch('tools.ap15_setup.NativeAdapter',return_value=adapter), patch('builtins.input',side_effect=answers), patch('tools.ap15_setup.getpass.getpass',return_value='PRIVATE'), patch('tools.ap15_setup.authenticate') as auth, contextlib.redirect_stdout(out):
+                with patch('tools.ap15_setup.check_server',return_value='https://example.invalid'), patch('tools.ap15_setup.NativeAdapter',return_value=adapter), patch('builtins.input',side_effect=answers), patch('tools.ap15_setup.getpass.getpass',return_value='PRIVATE'), patch('tools.ap15_setup.authenticate') as auth, contextlib.redirect_stdout(out):
                     argv=['--journal-directory',str(journal)]+(['--preview'] if preview else [])
                     self.assertEqual(main(argv),0)
                     self.assertEqual(calls,['accounts'])

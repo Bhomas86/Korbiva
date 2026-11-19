@@ -3,7 +3,7 @@ import argparse
 import getpass
 from pathlib import Path
 from tools.ap15_native import NativeAdapter
-from tools.ap15_preflight import identifier, authenticate, SetupError
+from tools.ap15_preflight import identifier, authenticate, check_server, SetupError
 from tools.ap15_provision import Provisioner, ProvisionError
 
 
@@ -15,7 +15,8 @@ def main(argv=None):
     args=p.parse_args(argv)
     print('Korbiva – Ordner einrichten\nVor Änderungen werden Konten, Gruppe und Anmeldung geprüft.')
     try:
-        base=input('Nextcloud-Adresse (https://…): ').strip()
+        base=check_server(input('Nextcloud-Adresse (https://…): ').strip())
+        print('✓ Nextcloud-Webadresse erreichbar')
         target={k:identifier(input(label)) for k,label in (
             ('group','Nextcloud-Gruppe: '),('worker','Worker-Benutzername: '),
             ('admin','Administrator-Benutzername: '),('mount','Name des gemeinsamen Ordners: '))}
@@ -42,6 +43,8 @@ def main(argv=None):
         return 0
     except (SetupError,ProvisionError,ValueError,OSError,RuntimeError) as error:
         messages={
+            'native-provisioning-failed':'Die interne Nextcloud-Prüfung ist fehlgeschlagen. Das ist kein nachgewiesener Eingabefehler; bitte die technische Diagnose prüfen.',
+            'nextcloud-root-invalid':'Nextcloud wurde im angegebenen Serververzeichnis nicht gefunden.',
             'group-not-found':'Die Nextcloud-Gruppe wurde nicht gefunden. Bitte den genauen Gruppennamen prüfen.',
             'worker-not-found':'Der Worker-Benutzername wurde nicht gefunden.',
             'worker-disabled':'Das Worker-Konto ist deaktiviert.',
@@ -56,6 +59,8 @@ def main(argv=None):
             'worker-permissions-not-confirmed':'Die Worker-Rechte konnten nicht unabhängig bestätigt werden.',
             'member-permissions-not-confirmed':'Die Leserechte der Gruppenmitglieder konnten nicht bestätigt werden.'}
         print('Einrichtung nicht abgeschlossen. Vorhandene Daten bleiben erhalten.')
+        if isinstance(error,SetupError):
+            print(str(error));return 1
         print(messages.get(str(error),'Bitte Konten, Zielordner, Verwaltungszugriff und den privaten Einrichtungsstand prüfen.'))
         return 1
     except (KeyboardInterrupt,EOFError):

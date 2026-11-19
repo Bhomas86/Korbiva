@@ -322,3 +322,26 @@ Lesende Integration zunächst mit `python3 -m tools.ap15_setup --preview
 keine Ordner, Rechte, Journale oder Dienste. Die eigentliche Einrichtung benötigt
 bewusstes Fortsetzen in der interaktiven Zusammenfassung. Noch kein vollständiger
 Produktivinstaller oder AP15-Abschluss, keine neue APK/Actions gestartet.
+
+## Vorschaufehler und verständliche Eingabeprüfung, 19.11.2026
+
+Betreiber bestätigt tatsächlichen Worker-Benutzernamen und die vorhandene
+Gruppe. Der generische Fehler ist kein Beweis einer falschen Eingabe. Konkreter
+Codefehler gefunden: OC_Util::getVersion existiert in Nextcloud34 nicht mehr;
+öffentliche OCP\\Util::getVersion verwenden. Regression führt den echten
+PHP-Accounts-Zweig gegen einen synthetischen NC34-Bootstrap aus, in dem die
+alte Methode absichtlich fehlt. Fehlende Gruppe/Worker/Administrator getrennt prüfen.
+
+HTTPS-Adressprüfung und lesender Statusabruf erfolgen nun vor den weiteren
+Eingaben, der nativen Kontoprüfung und dem Passwort. Verständliche getrennte
+Meldungen für HTTP, ungültige Adresse, Erreichbarkeit, Zertifikat, Timeout,
+Weiterleitung, ungültige Nextcloud-Statusseite, Wartungsmodus und ausstehendes
+Upgrade; Worker-Anmeldung unterscheidet Ablehnung und falsche zurückgemeldete
+Identität. Keine rohen Antworten, Kennwörter oder URLs in Fehlermeldungen.
+Unbekannter nativer Fehler ausdrücklich als interner Prüfungsfehler, nicht
+pauschal als Eingabefehler. Sichtbare Eingaben heißen Benutzername.
+
+Zehn gezielte Fehler-/Vorschau-/Kontenregressionen inklusive PHP-Ausführung und
+PHP-Syntaxprüfung erfolgreich. Vollständige lokale Werkzeugprüfung:353 Tests erfolgreich, acht optionale
+Auslassungen; drei lokale AP13-Fälle außerhalb des PR. Echter Server-Nachtest
+der Korrektur noch offen.
