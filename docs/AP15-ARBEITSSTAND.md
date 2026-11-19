@@ -377,3 +377,19 @@ Dienstinstallation. Dienst wurde gemäß Ausgabe nicht installiert/gestartet.
 Nächster gezielter Fall: denselben Ablauf mit exakt demselben Journal und
 Test-Mount wiederholen; kein zweiter Ordner und keine Rücksetzung vorhandener
 Strukturen. Bestehender Fachtestbestand und bisheriger Worker bleiben getrennt.
+
+## Reale Wiederholung bestätigt, 19.11.2026
+
+Betreiber wiederholt den schreibenden AP15-Ordnerablauf mit demselben privaten
+Journal und demselben isolierten Test-Mount. Anmeldung, Zusammenfassung,
+Fortsetzen und abschließende unabhängige Rechteprüfung erneut erfolgreich.
+Damit ist der erfolgreiche Wiederholungspfad auf dem echten Server bestätigt;
+keine separate manuelle Ordnerzählung oder absichtlich unterbrochene Live-Anlage
+aus dieser Ausgabe ableiten. Die Codeprüfung bindet vorhandene interne IDs
+an das Journal und weist fremde Bestände zurück.
+
+Nächster gezielter Integrationstest: administrative Geräte-ACL-Vorbereitung für
+ein bekanntes berechtigtes Testkonto, mit künstlicher stabiler Test-Gerätekennung.
+Nur im neuen AP15-Test-Mount, keine Aktivierung in der laufenden Workerbasis oder
+Anmeldung der App behaupten. Eigene Inbox-/Receipt-Rechte, fehlender Fremdzugriff
+und Wiederholung mit gleicher Besitzer-/Gerätebindung unabhängig prüfen.
