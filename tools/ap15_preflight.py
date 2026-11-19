@@ -54,8 +54,8 @@ def main(argv=None):
     try:
         base = input('Nextcloud-Adresse (https://…): ').strip()
         group = identifier(input('Nextcloud-Gruppe: '))
-        worker = identifier(input('Worker-Benutzerkennung: '))
-        admin = identifier(input('Administrator-Benutzerkennung: '))
+        worker = identifier(input('Worker-Benutzername: '))
+        admin = identifier(input('Administrator-Benutzername: '))
         root = str(Path(args.nextcloud_root).resolve(strict=True))
         request = dict(root=root, group=group, worker=worker, admin=admin)
         helper = Path(__file__).with_name('ap15_accounts.php').resolve()
