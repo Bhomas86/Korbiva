@@ -393,3 +393,18 @@ ein bekanntes berechtigtes Testkonto, mit künstlicher stabiler Test-Gerätekenn
 Nur im neuen AP15-Test-Mount, keine Aktivierung in der laufenden Workerbasis oder
 Anmeldung der App behaupten. Eigene Inbox-/Receipt-Rechte, fehlender Fremdzugriff
 und Wiederholung mit gleicher Besitzer-/Gerätebindung unabhängig prüfen.
+
+## Reale Geräte-ACL-Vorbereitung und Wiederholung bestätigt, 19.11.2026
+
+Betreiber führt Provisioner.enroll im isolierten neuen AP15-Test-Mount für ein
+bekanntes berechtigtes Testkonto und eine künstliche stabile Gerätekennung aus.
+Ausgabe bestätigt Geräteordner/Rechte und erfolgreiche Wiederholung mit derselben
+Besitzer-/Gerätebindung. Der Code prüft die wirksamen Inbox-/Receipt-Rechte sowie
+fehlenden Zugriff anderer Gruppenmitglieder in frischen nativen Prozessen.
+Damit ist dieser native Geräte-ACL-Pfad einschließlich Wiederholung bestanden.
+
+Ausgabe bestätigt ausdrücklich keine Worker-Aktivierung. Nicht daraus ableiten:
+authentisierte automatische App-Anmeldung, tatsächliche Handy-WebDAV-Zugriffe,
+Widerruf bei Gruppenaustritt, Autostart/Dienstinstallation oder vollständige AP15-
+Abnahme. Diese Integrationen bleiben im gemeinsamen Paket offen. Vorhandener
+Fachtestbestand und sein laufender Worker wurden durch diesen Test nicht umgestellt.
