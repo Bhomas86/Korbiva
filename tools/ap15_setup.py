@@ -42,6 +42,12 @@ def main(argv=None):
         return 0
     except (SetupError,ProvisionError,ValueError,OSError,RuntimeError) as error:
         messages={
+            'group-not-found':'Die Nextcloud-Gruppe wurde nicht gefunden. Bitte den genauen Gruppennamen prüfen.',
+            'worker-not-found':'Der Worker-Benutzername wurde nicht gefunden.',
+            'worker-disabled':'Das Worker-Konto ist deaktiviert.',
+            'admin-not-found':'Der Administrator-Benutzername wurde nicht gefunden.',
+            'admin-disabled':'Das Administratorkonto ist deaktiviert.',
+            'admin-not-authorized':'Das angegebene Konto besitzt keine Administratorrechte.',
             'unowned-existing-folder':'Ein gleichnamiger Ordner existiert bereits und gehört nicht zu dieser Einrichtung. Bitte einen anderen Namen wählen.',
             'unsupported-nextcloud-version':'Diese Nextcloud-Version wird noch nicht unterstützt.',
             'unsupported-groupfolders-version':'Diese Team-Folders-Version wird noch nicht unterstützt.',
