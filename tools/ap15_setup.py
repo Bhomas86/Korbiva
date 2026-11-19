@@ -17,8 +17,8 @@ def main(argv=None):
     try:
         base=input('Nextcloud-Adresse (https://…): ').strip()
         target={k:identifier(input(label)) for k,label in (
-            ('group','Nextcloud-Gruppe: '),('worker','Worker-Benutzerkennung: '),
-            ('admin','Administrator-Benutzerkennung: '),('mount','Name des gemeinsamen Ordners: '))}
+            ('group','Nextcloud-Gruppe: '),('worker','Worker-Benutzername: '),
+            ('admin','Administrator-Benutzername: '),('mount','Name des gemeinsamen Ordners: '))}
         adapter=NativeAdapter(args.nextcloud_root)
         provisioner=Provisioner(args.journal_directory,adapter)
         provisioner.setup(target,apply=False)
