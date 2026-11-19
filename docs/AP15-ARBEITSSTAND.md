@@ -361,3 +361,19 @@ Die Vorschau übernahm keine vorhandenen Bestandsrechte. Für den nächsten
 schreibenden Integrationstest einen neuen isolierten Test-Mount und ein eigenes
 privates Journal verwenden; den laufenden Fachtest nicht als fremden vorhandenen
 Ordner übernehmen. Noch keine finale Bereinigung oder Produktivinstallation.
+
+## Reale Ordner-/Rechteeinrichtung bestätigt, 19.11.2026
+
+Betreiber führt den schreibenden Ablauf bewusst mit neuem isoliertem AP15-Test-
+Mount und eigenem Journal aus. Anmeldung und Zusammenfassung erfolgreich,
+Fortsetzen ausdrücklich bestätigt. Skriptausgabe bestätigt gemeinsamen Ordner,
+Unterordner und unabhängig nachgeprüfte Rechte. Damit ist die native Basisanlage
+für die bestätigte Serverkombination real erfolgreich durchlaufen. Keine
+privaten Konten-/Gruppenkennungen oder Serveradresse übernehmen.
+
+Noch nicht aus dieser Ausgabe ableiten: idempotente Wiederholung, Geräte-Inbox-
+Isolation, automatische App-Anmeldung, Worker-Aktivierung, Gruppenentzug oder
+Dienstinstallation. Dienst wurde gemäß Ausgabe nicht installiert/gestartet.
+Nächster gezielter Fall: denselben Ablauf mit exakt demselben Journal und
+Test-Mount wiederholen; kein zweiter Ordner und keine Rücksetzung vorhandener
+Strukturen. Bestehender Fachtestbestand und bisheriger Worker bleiben getrennt.
