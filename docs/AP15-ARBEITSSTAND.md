@@ -345,3 +345,19 @@ Zehn gezielte Fehler-/Vorschau-/Kontenregressionen inklusive PHP-Ausführung und
 PHP-Syntaxprüfung erfolgreich. Vollständige lokale Werkzeugprüfung:353 Tests erfolgreich, acht optionale
 Auslassungen; drei lokale AP13-Fälle außerhalb des PR. Echter Server-Nachtest
 der Korrektur noch offen.
+
+## Reale lesende Vorschau bestätigt, 19.11.2026
+
+Betreiber meldet mit aktualisiertem Prüfstand: HTTPS-Status erreichbar,
+Nextcloud-Version/Gruppe/Konten geprüft, verdeckte Worker-Anmeldung erfolgreich,
+Zusammenfassung angezeigt, Vorschau ohne Änderungen beendet. Die tatsächlich
+vorhandene Gruppenkennung wurde anhand der Betreiberliste bestätigt; die zuvor
+vermutete Schreibfehlerursache war nicht belegt. Reale Identitäten/Serveradresse
+werden nicht in dieses Dokument übernommen.
+
+Damit ist die lesende Konten-/Anmeldeintegration bestanden. Kein Nachweis der
+Ordneranlage, effektiver neuer ACLs, Geräteaktivierung oder Dienstinstallation.
+Die Vorschau übernahm keine vorhandenen Bestandsrechte. Für den nächsten
+schreibenden Integrationstest einen neuen isolierten Test-Mount und ein eigenes
+privates Journal verwenden; den laufenden Fachtest nicht als fremden vorhandenen
+Ordner übernehmen. Noch keine finale Bereinigung oder Produktivinstallation.
