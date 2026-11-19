@@ -7,6 +7,26 @@ from tools.ap15_preflight import identifier, authenticate, check_server, SetupEr
 from tools.ap15_provision import Provisioner, ProvisionError
 
 
+def setup_message(error):
+    messages={
+        'native-provisioning-failed':'Die interne Nextcloud-Prüfung ist fehlgeschlagen. Das ist kein nachgewiesener Eingabefehler; bitte die technische Diagnose prüfen.',
+        'nextcloud-root-invalid':'Nextcloud wurde im angegebenen Serververzeichnis nicht gefunden.',
+        'group-not-found':'Die Nextcloud-Gruppe wurde nicht gefunden. Bitte den genauen Gruppennamen prüfen.',
+        'worker-not-found':'Der Worker-Benutzername wurde nicht gefunden.',
+        'worker-disabled':'Das Worker-Konto ist deaktiviert.',
+        'admin-not-found':'Der Administrator-Benutzername wurde nicht gefunden.',
+        'admin-disabled':'Das Administratorkonto ist deaktiviert.',
+        'admin-not-authorized':'Das angegebene Konto besitzt keine Administratorrechte.',
+        'unowned-existing-folder':'Ein gleichnamiger Ordner existiert bereits und gehört nicht zu dieser Einrichtung. Bitte einen anderen Namen wählen.',
+        'unsupported-nextcloud-version':'Diese Nextcloud-Version wird noch nicht unterstützt.',
+        'unsupported-groupfolders-version':'Diese Team-Folders-Version wird noch nicht unterstützt.',
+        'accounts-not-authorized':'Gruppe oder Konten fehlen, sind deaktiviert oder besitzen nicht die erforderlichen Rechte.',
+        'journal-target-mismatch':'Das Einrichtungsjournal gehört zu einer anderen Zuordnung. Bitte das passende Journal verwenden.',
+        'worker-permissions-not-confirmed':'Die Worker-Rechte konnten nicht unabhängig bestätigt werden.',
+        'member-permissions-not-confirmed':'Die Leserechte der Gruppenmitglieder konnten nicht bestätigt werden.'}
+    return str(error) if isinstance(error,SetupError) else messages.get(str(error),'Bitte Konten, Zielordner, Verwaltungszugriff und den privaten Einrichtungsstand prüfen.')
+
+
 def main(argv=None):
     p=argparse.ArgumentParser(description='Korbiva – gemeinsame Ordnerstruktur einrichten')
     p.add_argument('--preview',action='store_true',help='Nur lesend prüfen; keine Ordner oder Rechte ändern')
@@ -42,26 +62,8 @@ def main(argv=None):
         print('Die Geräteanmeldung und Dienstinstallation sind separate, noch folgende Schritte.')
         return 0
     except (SetupError,ProvisionError,ValueError,OSError,RuntimeError) as error:
-        messages={
-            'native-provisioning-failed':'Die interne Nextcloud-Prüfung ist fehlgeschlagen. Das ist kein nachgewiesener Eingabefehler; bitte die technische Diagnose prüfen.',
-            'nextcloud-root-invalid':'Nextcloud wurde im angegebenen Serververzeichnis nicht gefunden.',
-            'group-not-found':'Die Nextcloud-Gruppe wurde nicht gefunden. Bitte den genauen Gruppennamen prüfen.',
-            'worker-not-found':'Der Worker-Benutzername wurde nicht gefunden.',
-            'worker-disabled':'Das Worker-Konto ist deaktiviert.',
-            'admin-not-found':'Der Administrator-Benutzername wurde nicht gefunden.',
-            'admin-disabled':'Das Administratorkonto ist deaktiviert.',
-            'admin-not-authorized':'Das angegebene Konto besitzt keine Administratorrechte.',
-            'unowned-existing-folder':'Ein gleichnamiger Ordner existiert bereits und gehört nicht zu dieser Einrichtung. Bitte einen anderen Namen wählen.',
-            'unsupported-nextcloud-version':'Diese Nextcloud-Version wird noch nicht unterstützt.',
-            'unsupported-groupfolders-version':'Diese Team-Folders-Version wird noch nicht unterstützt.',
-            'accounts-not-authorized':'Gruppe oder Konten fehlen, sind deaktiviert oder besitzen nicht die erforderlichen Rechte.',
-            'journal-target-mismatch':'Das Einrichtungsjournal gehört zu einer anderen Zuordnung. Bitte das passende Journal verwenden.',
-            'worker-permissions-not-confirmed':'Die Worker-Rechte konnten nicht unabhängig bestätigt werden.',
-            'member-permissions-not-confirmed':'Die Leserechte der Gruppenmitglieder konnten nicht bestätigt werden.'}
         print('Einrichtung nicht abgeschlossen. Vorhandene Daten bleiben erhalten.')
-        if isinstance(error,SetupError):
-            print(str(error));return 1
-        print(messages.get(str(error),'Bitte Konten, Zielordner, Verwaltungszugriff und den privaten Einrichtungsstand prüfen.'))
+        print(setup_message(error))
         return 1
     except (KeyboardInterrupt,EOFError):
         print('\nAbgebrochen. Eine bereits begonnene Einrichtung kann mit demselben Journal fortgesetzt werden.')

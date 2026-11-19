@@ -26,7 +26,7 @@ from worker.snapshot_resources import ResourceError
 from worker.webdav import TransientDavError
 
 
-def read_config(path, *, allow_empty_devices=False):
+def read_config(path, *, allow_empty_devices=False, managed=False):
     config_path = Path(path).expanduser()
     if config_path.is_symlink() or not config_path.is_file():
         raise ConfigError("Konfiguration fehlt oder ist ein Symlink")
@@ -50,14 +50,18 @@ def read_config(path, *, allow_empty_devices=False):
         raise ConfigError("Worker-Konfiguration unvollständig")
     if set(safety) != {"test_only", "allow_writes"}:
         raise ConfigError("Sicherheitskonfiguration unvollständig")
-    if type(safety["test_only"]) is not bool or not safety["test_only"]:
-        raise ConfigError("Nur Testbetrieb ist aktuell freigegeben")
+    if type(safety["test_only"]) is not bool or (not safety["test_only"] and not managed):
+        raise ConfigError("Produktivbetrieb benötigt den expliziten verwalteten Einstieg")
+    if managed:
+        st = config_path.stat()
+        if not config_path.is_absolute() or st.st_uid != 0 or st.st_mode & 0o022:
+            raise ConfigError("Verwaltete Konfiguration muss administrativ geschützt sein")
     if type(safety["allow_writes"]) is not bool:
         raise ConfigError("allow_writes muss boolesch sein")
     mount = nc["mount"]
-    if not isinstance(mount, str) or not any(
+    if not isinstance(mount, str) or (not managed and not any(
             ("test" in segment.lower() or "pilot" in segment.lower())
-            for segment in mount.split("/")):
+            for segment in mount.split("/"))):
         raise ConfigError("Der Nextcloud-Mount muss ausdrücklich Test/Pilot heißen")
     if not isinstance(nc["url"], str) or not isinstance(nc["username"], str):
         raise ConfigError("Nextcloud-Zugang nicht angegeben")

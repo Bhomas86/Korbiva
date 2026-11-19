@@ -20,6 +20,9 @@ class MaintenanceTests(unittest.TestCase):
             raw = path.read_text()
             self.assertNotIn('DO-NOT-LOG', raw)
             self.assertNotIn('secret.invalid', raw)
+            history=path.with_name('maintenance-errors.jsonl').read_text()
+            self.assertNotIn('DO-NOT-LOG',history)
+            self.assertEqual(json.loads(history)['code'],'SyncError')
             failure = json.loads(raw)['last_error']
             self.assertEqual(failure['code'], 'SyncError')
             self.assertTrue(failure['locations'])
@@ -47,3 +50,22 @@ class MaintenanceTests(unittest.TestCase):
                 self.assertEqual(main(['--config','synthetic','--status-file',str(p),'--version','test']),1)
             self.assertNotIn('PRIVATE',p.read_text())
             self.assertEqual(json.loads(p.read_text())['status'],'failed')
+
+    def test_public_heartbeat_is_throttled_sanitized_and_failure_does_not_stop_worker(self):
+        from worker.maintenance import Publisher
+        from unittest.mock import Mock
+        with tempfile.TemporaryDirectory() as d:
+            status=Maintenance(Path(d)/'status.json','synthetic')
+            status.failure(SyncError('PRIVATE'))
+            dav=Mock();clock=[1]
+            publisher=Publisher(status,dav,lambda:clock[0])
+            publisher.cycle(dict(state_version=42,applied=1));publisher.cycle(dict(state_version=43))
+            self.assertEqual(dav._publish_verified.call_count,1)
+            parts,raw=dav._publish_verified.call_args.args
+            self.assertEqual(parts,('state','maintenance.json'))
+            public=json.loads(raw);self.assertNotIn('locations',public['last_error'])
+            self.assertNotIn('PRIVATE',raw.decode())
+            clock[0]=61;dav._publish_verified.side_effect=SyncError('not reachable')
+            publisher.cycle(dict(state_version=44))
+            self.assertEqual(status.state['cycle']['state_version'],44)
+            self.assertEqual(dav._publish_verified.call_count,2)

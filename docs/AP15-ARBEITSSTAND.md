@@ -439,3 +439,41 @@ Konfigurationsfreigabe, App-Wartungsansicht, sichere Verkürzung der Einkaufsfol
 kontrollierte Diensteinrichtung und echte Tests von automatischer Anmeldung,
 Gruppenentzug und Wiederaufnahme. Bisherige manuelle native Rechte-Tests bleiben
 bestanden; diese neue Anmeldeintegration separat nachtesten. AP15 nicht abgeschlossen.
+
+
+## Implementierung bis zu den Abschlusstests vervollständigt,19.11.2026
+
+Auf Nutzerauftrag wurden die noch offenen Codebausteine im gemeinsamen PR35
+vervollständigt. [Dienstinstallation und Update](AP15-INSTALLATION-UND-UPDATE.md)
+verbinden Ordner-/Rechteeinrichtung, geschütztes App-Passwort, root-eigene Git-Releases,
+eigenes Linux-Dienstkonto, automatische Geräteverwaltung und überwachten Worker.
+Feste getrennte AP15-Dienstnamen erhalten vorhandene alte Dienste.1s Workerpause;
+Autostart und begrenzter Neustart nach Fehler. Neue Installation überschreibt keinen
+vorhandenen Cloud-/DB-Bestand. Vorbereitete Installation und unterbrochener
+Versionswechsel können wiederaufgenommen werden. Updates prüfen Datenkompatibilität
+und neuen vollständigen Zyklus; bei Fehler Rückkehr zum vorherigen kompatiblen Code,
+kein Datenreset oder Kopieren einer laufenden SQLite-/WAL-Datei.
+
+Lokale Fehlerhistorie und letzter Fehler bleiben datiert erhalten. Bereinigter
+Wartungsstatus wird sparsam über state/maintenance.json publiziert; Profil zeigt
+verständliche Meldung, Datum, letzten Durchlauf und Version, inklusive Warnung bei
+veraltetem Stand. Keine Statusmeldung ersetzt die fachliche Snapshotfreigabe.
+Die Einkaufsfolge behält Undo, Receipt und Revision bei; ein bereits sicher
+reservierter Folgeauftrag bezahlt keine weitere künstliche Pollsekunde.
+
+[Lokal geprüfter Stand](test-results/ap15-pre-integration-2026-11-19.json):171 Android-
+JVM-Tests und Lint,171 Worker-Tests sowie360 projektgebundene Werkzeugtests erfolgreich
+(acht optionale Auslassungen; im Workspace zusätzlich drei lokale AP13-Fälle).
+Native Room-/Compose-Testquellen vollständig kompiliert, neue Ausführung und
+Java11-Regressionsausführung bleiben dem gebündelten Abschlusstest vorbehalten.
+PHP-Syntax und synthetische native Konto-/Anfrage-/Datenverzeichnisprüfung erfolgreich.
+Installer/Dienst/Update wurden mit künstlichen Adaptern geprüft; systemd-analyze
+konnte im schreibgeschützten Laufzeitverzeichnis dieser Umgebung keine echte
+Dienstprüfung ersetzen. Keine Live-Installation daraus ableiten.
+
+Nächste Phase ist das dokumentierte gezielte Testpaket: isolierte Diensteinrichtung,
+automatische App-Anmeldung/Wiederaufnahme, zweites Konto und Gruppenentzug,
+Dienst-/Serverneustart und Fehlerdiagnose, kontrolliertes Update sowie Beta13-
+Gerätenachtest der übernommenen Korrekturen. Bisherige native Tests bleiben bestanden.
+Keine neue APK/Actions gestartet. AP15 noch nicht abgenommen; GitHub-/Serverbereinigung
+und finale Neuinstallation erst nach erfolgreichem Abschluss.

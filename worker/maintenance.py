@@ -77,7 +77,51 @@ class Maintenance:
             "at": now(), "version": self.version, "code": code,
             "locations": [{"file": Path(f.filename).name, "line": f.lineno} for f in frames]})
         self.save()
+        self.append_error()
+
+    def append_error(self):
+        """Bounded persistent crash history, independent of journald storage mode."""
+        path=self.path.with_name("maintenance-errors.jsonl")
+        previous=self.path.with_name("maintenance-errors.previous.jsonl")
+        if path.is_symlink() or previous.is_symlink():raise ValueError("error-log-symlink")
+        if path.exists() and path.stat().st_size>=262144:
+            os.replace(path,previous)
+        fd=os.open(path,os.O_WRONLY|os.O_APPEND|os.O_CREAT|os.O_NOFOLLOW,0o600)
+        with os.fdopen(fd,"ab") as out:
+            out.write(json.dumps(self.state["last_error"]).encode()+b"\n")
+            out.flush();os.fsync(out.fileno())
 
     def stopped(self):
         self.state["status"] = "stopped"
         self.save()
+
+
+class Publisher:
+    """Best-effort, at most one public heartbeat per minute; never blocks commits."""
+    def __init__(self, status, dav, monotonic=None):
+        import time
+        self.status, self.dav = status, dav
+        self.clock = monotonic or time.monotonic
+        self.attempted = None
+
+    def publish(self, force=False):
+        at = self.clock()
+        if not force and self.attempted is not None and at-self.attempted < 60:
+            return False
+        self.attempted = at
+        state = self.status.state
+        error = state.get('last_error')
+        value = dict(schema=1, status=state['status'], version=state['version'],
+                     updated_at=state['updated_at'], last_cycle_at=state.get('last_cycle_at'),
+                     state_version=state.get('cycle', {}).get('state_version'),
+                     last_error={k:error[k] for k in ('at','code')} if error else None)
+        try:
+            self.dav._publish_verified(('state', 'maintenance.json'), json.dumps(value).encode())
+            return True
+        except Exception:
+            # Local status is authoritative when DAV is not reachable. No raw error.
+            return False
+
+    def cycle(self, result):
+        self.status.cycle(result)
+        self.publish()

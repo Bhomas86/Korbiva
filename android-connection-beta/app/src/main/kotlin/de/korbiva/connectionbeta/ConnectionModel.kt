@@ -65,6 +65,23 @@ class ConnectionModel internal constructor(application: Application, private val
     var session by mutableStateOf<SavedSession?>(null); private set
     var message by mutableStateOf("Bitte deine Nextcloud und den freigegebenen Syncordner eingeben."); private set
     var enrollmentProgress by mutableStateOf<EnrollmentProgress?>(null); private set
+    var maintenance by mutableStateOf("Wartungsstatus noch nicht abgerufen."); private set
+    var maintenanceBusy by mutableStateOf(false); private set
+    fun readMaintenance() {
+        val saved=session ?: return
+        if(!foreground || maintenanceBusy) return
+        maintenanceBusy=true
+        scope.launch {
+            try {
+                val result=network { client.maintenance(saved.secret,saved.account.uid) }
+                if(foreground && session?.device==saved.device) maintenance=result ?: "Noch kein Wartungsstatus veröffentlicht."
+            } catch(e: CancellationException) { throw e }
+            catch(_: Exception) {
+                if(session?.device==saved.device) maintenance="Wartungsstatus nicht abrufbar. Verbindung und Zugriffsrechte prüfen."
+            } finally { maintenanceBusy=false }
+        }
+    }
+
     var online by mutableStateOf(false); private set
     var busy by mutableStateOf(false); private set
     var waiting by mutableStateOf(false); private set
@@ -361,6 +378,9 @@ class ConnectionModel internal constructor(application: Application, private val
                         "Verbindung bestätigt · Legacy-Bestand ohne Fachmodell 1. Nur Verbindungsmetadaten verfügbar."
                     updatePresence(next)
                     if (pendingWork.totalCount > 0) pause = 1_000L
+                    namespace?.let { ns ->
+                        if (syncStore.pending(ns).any { it.status == "pending_upload" }) pause = 0L
+                    }
                     retry = 5_000L
                 } catch (e: CancellationException) { throw e }
                 catch (e: Exception) {
@@ -426,6 +446,7 @@ class ConnectionModel internal constructor(application: Application, private val
         cancelLogoJobs(logoJobs, logoTokens); logoDigests.clear(); logos = emptyMap()
         diagnosticQueue = emptyList(); diagnosticError = null; diagnosticSuccess = null; diagnosticRetry = null
         namespace?.let { ns -> scope.launch { syncStore.dropCache(ns) } }
+        maintenance = "Wartungsstatus noch nicht abgerufen."
         namespace = null; planningEdits = emptyList(); catalogEdits = emptyList(); pendingWork = PendingWork.empty(); pendingRemovalEntryIds = emptySet(); pendingProductLines = emptyList(); conflicts = emptyList(); shoppingTrip = null; cancelUndo()
         job?.cancel(); pending = null; waiting = false; online = false
         try { store.clear() } catch (_: Exception) {

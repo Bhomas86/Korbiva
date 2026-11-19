@@ -62,15 +62,12 @@ noch offenen Anmeldestatus verschlüsselt und backup-ausgeschlossen.
 Der überwachte Worker unterstützt optional --registry-file und --initialize-empty.
 Initialisierung ist nur für eine tatsächlich leere Datenbank zulässig und legt
 eine Stück-Einheit und ein aktiviertes leeres Fachmodell an. Sie überschreibt
-keinen Altbestand. Die bestehenden Test-only-/Mount-Konfigurationsschranken bleiben
-erhalten. Eine gesonderte Vorlage beschreibt den administrativen Anmeldedienst;
-die normale Workeridentität erhält dadurch keine Nextcloud-Administratorrechte.
-
-Installer muss Konfiguration, geschützte Credentials, private Verzeichnisse,
-Registry-Leserechte des Worker-Dienstkontos und beide Dienste kontrolliert verbinden.
-Diese Dienstinstallation/Updates und App-Wartungsansicht sind noch nicht fertig.
-Die aktuelle Testumgebung bleibt getrennt, kein automatischer Neustart/Umzug
-vorhandener Dienste. Beta13/1013 vorbereitet, noch keine APK erzeugt.
+keinen Altbestand. Der alte Testeinstieg bleibt auf Test-Mounts begrenzt. Der neue überwachte
+Diensteinstieg erlaubt Produktion ausdrücklich mit --managed-install und einer
+root-eigenen, gegen fremde Änderungen geschützten Konfiguration. Die vollständige
+[Dienstinstallation, Updates und Wartung](AP15-INSTALLATION-UND-UPDATE.md) verbinden
+beide Dienste, Credentials und Registry. Keine vorhandenen Dienste automatisch
+umgestellt; Beta13/1013 vorbereitet, noch keine neue APK erzeugt.
 
 ## Prüfgrenzen
 

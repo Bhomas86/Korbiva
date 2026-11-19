@@ -35,6 +35,11 @@ function ap15Native(array $request): mixed {
     ap15Require($admin->isEnabled(),'admin-disabled');
     ap15Require($groups->isAdmin($v['admin']),'admin-not-authorized');
     if ($action==='accounts') return ['nextcloud'=>'34.0.5','groupfolders'=>'22.0.6','authorized'=>true];
+    if ($action==='installation_info') {
+        $data=realpath(Server::get(\OCP\IConfig::class)->getSystemValue('datadirectory'));
+        ap15Require(is_string($data) && is_dir($data),'data-directory-not-found');
+        return ['data_directory'=>$data];
+    }
     if ($action==='members' || $action==='requests' || $action==='request_status') {
         $members=[];
         foreach($group->getUsers() as $user) if($user->isEnabled() && $user->getUID()!==$v['worker']) $members[]=$user;

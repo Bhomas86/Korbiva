@@ -105,6 +105,13 @@ class NextcloudClient(private val wire: Wire, private val resources: ResourceSto
         }
         StrictJson.bad()
     }
+    fun maintenance(s: LoginSecret, davUser: String): String? {
+        val url=Addresses.snapshot(s.base,davUser,s.folder).removeSuffix("current.json")+"maintenance.json"
+        val r=wire.request("GET",url,auth(s),null)
+        if(r.status==404) return null
+        if(r.status!=200) throw HttpFailure(r.status,r.retryAfterMillis)
+        return WorkerMaintenance.describe(r.body)
+    }
     fun enroll(s: LoginSecret, account: Account, device: String): EnrollmentProgress {
         val root=s.base+"/remote.php/dav/files/"+Addresses.segment(account.uid)+"/Korbiva-Anmeldung"
         for(path in listOf(root, "$root/requests", "$root/status")) {

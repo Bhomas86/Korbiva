@@ -10,10 +10,12 @@ StartLimitBurst=5
 Type=simple
 User=root
 WorkingDirectory=@RELEASE_DIR@
-ExecStart=/usr/bin/python3 -m tools.ap15_enrollment_service --config @CONFIG_FILE@ --journal-directory @JOURNAL_DIR@ --registry-file @REGISTRY_FILE@ --worker-group @SERVICE_GROUP@ --nextcloud-root @NEXTCLOUD_ROOT@
+ExecStart=/usr/bin/python3 -m tools.ap15_enrollment_service --managed-install --config @CONFIG_FILE@ --journal-directory @JOURNAL_DIR@ --registry-file @REGISTRY_FILE@ --worker-group @SERVICE_GROUP@ --nextcloud-root @NEXTCLOUD_ROOT@
 Restart=on-failure
 RestartSec=10
 UMask=0077
+Environment=PYTHONDONTWRITEBYTECODE=1
+LoadCredential=nextcloud-password:@PASSWORD_FILE@
 PrivateTmp=true
 ProtectSystem=strict
 ProtectHome=read-only

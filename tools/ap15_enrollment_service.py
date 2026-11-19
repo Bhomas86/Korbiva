@@ -33,10 +33,11 @@ def main(argv=None):
     p.add_argument('--worker-group',required=True)
     p.add_argument('--nextcloud-root',default='/var/www/nextcloud')
     p.add_argument('--once',action='store_true')
+    p.add_argument('--managed-install',action='store_true')
     a=p.parse_args(argv)
     if os.geteuid()!=0:
         print('Die lokale Geräteverwaltung benötigt administrative Serverrechte.');return 1
-    cfg=read_config(a.config,allow_empty_devices=True)
+    cfg=read_config(a.config,allow_empty_devices=True,managed=a.managed_install)
     group=grp.getgrnam(a.worker_group).gr_gid
     parent=Path(a.registry_file).parent
     if not parent.is_dir() or parent.is_symlink() or parent.stat().st_uid!=0 or parent.stat().st_mode & 0o022:

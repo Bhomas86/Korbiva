@@ -1,0 +1,63 @@
+{
+  "schema": 1,
+  "package": "AP15",
+  "date_utc": "2026-11-19T19:37:09.223175+00:00",
+  "scope": "local-code-checks-only-no-server-or-device-activation",
+  "android": {
+    "jvm_tests": 171,
+    "failures": 0,
+    "errors": 0,
+    "lint": "passed",
+    "native_room_compose_sources": "compiled-not-executed",
+    "java11_regression": "not-newly-executed",
+    "apk_built": false
+  },
+  "worker": {
+    "tests": 171,
+    "failures": 0,
+    "errors": 0
+  },
+  "tools": {
+    "workspace_tests": 363,
+    "repository_tests": 360,
+    "untracked_ap13_tests_excluded_from_pr": 3,
+    "skipped_optional": 8,
+    "failures": 0,
+    "errors": 0
+  },
+  "php": {
+    "syntax": "passed",
+    "synthetic_native_accounts_requests": "passed",
+    "real_nextcloud_service": "not-run"
+  },
+  "systemd": {
+    "templates": "rendered-in-local-tests",
+    "live_install_restart": "not-run",
+    "systemd_analyze_verify": "unavailable-in-read-only-run-systemd-environment"
+  },
+  "coverage": [
+    "installer decline no writes",
+    "immutable exact Git commit packaging",
+    "install and resume integration with fake service/native adapters",
+    "update success requires new cycle",
+    "compatible rollback preserves DB and credentials",
+    "protected production configuration, legacy test gate retained",
+    "maintenance throttle, secret exclusion and persistent history",
+    "newly allocated shopping successor starts without added polling delay"
+  ],
+  "actions_started": false,
+  "source_sha256": {
+    "tools/ap15_deploy.py": "dc9c836c6ca110cd111426ca4b39da0f1088d553078af5ce1803d36727ce7269",
+    "tools/ap15_enrollment_service.py": "b32ae838ed8b62ccb1cb75bb600a107539e366ee6e7c1a5104a58eb52e66f8c4",
+    "tools/ap15_native.php": "31c3f3d3d4571c1dd3a72bf448c50cbb18ae36c91e05901b8a46f475e5cb0fcf",
+    "tools/ap15_setup.py": "41bdbebe1fd0f0a92568dc100ee84a507dd681d687fd7b0dd72ed69694372a6b",
+    "worker/partitioned_service.py": "e4189a0293905530099a48b993237a7880fbc9eae9b8772032bb132fc75e889f",
+    "worker/managed_runner.py": "141e07580a95ed6b2716340ede8a958954cc304375910edb3c5390bc6edec34b",
+    "worker/maintenance.py": "3420acbfb3283e594ac77a8cca7df8ef4ac28754ed535b223683d688c4da6e56",
+    "worker/deployment.json": "9ca9bf9fb0007e290771b873ba11f8aef3734f531b2a590283b902a3b742cf0c",
+    "android-connection-beta/app/src/main/kotlin/de/korbiva/connectionbeta/ConnectionModel.kt": "054fbe8cfe7f0cdd4eb04461ba50d5e857d4b750d1e4ac8467392cb1d8023331",
+    "android-connection-beta/app/src/main/kotlin/de/korbiva/connectionbeta/MainActivity.kt": "ef21929a8d129626745c4757538717572da1b0df751ecb8ad0ad750c4fdef374",
+    "android-connection-beta/app/src/main/kotlin/de/korbiva/connectionbeta/NextcloudClient.kt": "bb7d8d88effdb2ddb8ba89eeae9f11ca1ff6752b1a58efbf66ffcae2b789beca",
+    "android-connection-beta/app/src/main/kotlin/de/korbiva/connectionbeta/WorkerMaintenance.kt": "151eefeb918c81aebcd0d23ea756b25a7210d955e13bb882fdb3d4fd64a22b62"
+  }
+}

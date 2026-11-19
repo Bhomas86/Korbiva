@@ -2,9 +2,11 @@
 
 **Korbiva** ist eine native Android-Einkaufslisten-App in Entwicklung mit gemeinsam genutzten Daten auf einer selbst gehosteten Nextcloud.
 
-> **AP13:** Getrennte aktuelle Daten, Katalog und Monatsarchive sowie geordnete Stapelverarbeitung sind in [PR #31](https://github.com/Bhomas86/Korbiva/pull/31) implementiert und automatisch geprüft (237 Android-, 152 Worker- und 333 Werkzeugtests mit acht optionalen Auslassungen). [Umstellung und Prüfstand](docs/AP13-UMSTELLUNG.md). Beta10/1010 ist vorbereitet; noch kein APK-Release oder neuer Serverstart.
-
-> **Aktuell 17.11.2026: AP12 ist vom Nutzer abgenommen und abgeschlossen.** Beta9 ist durch echte Handy-Messberichte belegt; [PR #30](https://github.com/Bhomas86/Korbiva/pull/30) ist in main integriert. Der Größen-/Wiederaufnahme-Nachtest bleibt auf die nächsten Testläufe verschoben. Für künftige Workeranpassungen sind **1000 ms Zykluspause** als Standard festgelegt. Abschluss und Folgeaufgaben: [AP12-Abnahme](docs/AP12-ABNAHME.md), [verbindliche Paketübersicht](docs/PROJEKTSTATUS.md).
+> **Aktuell: AP15 – Betrieb und Installation.** Automatische Geräteanmeldung,
+> Installer/Updates und Wartung werden in [PR35](https://github.com/Bhomas86/Korbiva/pull/35)
+> gebündelt. [Installation und vorbereitete Abschlussprüfungen](docs/AP15-INSTALLATION-UND-UPDATE.md).
+> AP12/AP13 sind abgenommen; AP14-Korrekturen übernommen. Beta13/1013 vorbereitet,
+> keine neue APK oder produktive Installation. Workerstandard:1000ms Zykluspause.
 
 > **AP10 abgeschlossen:** Die getrennte lesende Verbindungsvorschau wurde als [t15-beta-5](https://github.com/Bhomas86/Korbiva/releases/tag/t15-beta-5) veröffentlicht; T15 A–H sind auf beiden Handys bestätigt. Dieser historische Nachweis ersetzt keine Schreib-/Recovery-Abnahme der neuen App. [Abschluss und Grenzen](docs/ABSCHLUSS-AP10.md).
 
@@ -60,9 +62,11 @@ Die [sieben verlinkten HTML-Vorschauseiten](docs/ui-references/demo/README.md) z
 
 ## Nächster Schritt
 
-Die [Folgeplanung AP13–AP15](docs/PROJEKTPLAN.md) ist vom Nutzer bestätigt: Datenaufteilung/Synchronisierung, Bedienung/Komfort und Betrieb/Freigabe. AP15 umfasst auch ein vorgesehenes Worker-Installationsskript für einen neuen Server und einmalige Ordner-/Rechteeinrichtung bei Anmeldung neuer Geräte. Die Details hierzu werden erst in AP15 geklärt; die Umsetzung hat noch nicht begonnen. AP12 bleibt abgeschlossen.
-
-**Nächstes Umsetzungspaket ist AP13.** Zunächst Daten-/Synchronisierungsvertrag und Abnahme für die vereinbarte Aufteilung konkretisieren; AP14 und AP15 folgen gemäß [Projektplan](docs/PROJEKTPLAN.md). Der aus AP12 verschobene Größen-/Wiederaufnahme-Nachtest wird bei den nächsten betroffenen Testläufen nachgeholt. Bestehende Nachweise bleiben erhalten; S25 bleibt zurückgestellt. Details: [Projektstatus](docs/PROJEKTSTATUS.md).
+Das AP15-Codepaket bis zu den abschließenden Tests vervollständigen. Danach folgen
+gezielte Server-/Geräteprüfungen und erst nach Abnahme die vereinbarte GitHub- und
+Serverbereinigung sowie finale Neuinstallation. [Projektplan](docs/PROJEKTPLAN.md),
+[Arbeitsstand](docs/AP15-ARBEITSSTAND.md) und [Prüfablauf](docs/AP15-INSTALLATION-UND-UPDATE.md).
+Keine bestehenden Dienste oder Testdaten allein durch Code-/PR-Arbeit entfernen.
 
 ## Lizenz
 Noch nicht festgelegt.

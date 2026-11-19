@@ -1,14 +1,15 @@
-"""Supervised v2 entry point. Existing test-only configuration gates retained."""
+"""Supervised v2 entry point; managed deployment is an explicit protected mode."""
 import argparse
 import signal
 from worker import service
-from worker.maintenance import Maintenance
+from worker.maintenance import Maintenance, Publisher
 from worker.partitioned_service import read_config, execute
 
 
 def main(argv=None):
     p = argparse.ArgumentParser(description="Korbiva-Dienst mit dauerhaftem Fehlerstatus")
     p.add_argument("--config", required=True)
+    p.add_argument("--managed-install", action="store_true")
     p.add_argument("--status-file", required=True)
     p.add_argument("--version", required=True)
     p.add_argument("--registry-file")
@@ -20,21 +21,30 @@ def main(argv=None):
     except Exception:
         print("Wartungsstatus nicht verfügbar. Dateipfad, Rechte und Version prüfen.", flush=True)
         return 1
+    publisher = None
     try:
         status.save()
-        cfg = read_config(args.config, allow_empty_devices=bool(args.registry_file))
+        cfg = read_config(args.config, allow_empty_devices=bool(args.registry_file), managed=args.managed_install)
+        if args.managed_install and not args.registry_file:
+            raise service.ConfigError("Verwalteter Betrieb benötigt die administrative Geräteregistry")
+        from worker.partitioned_dav import PartitionedDav
+        nc = cfg["nextcloud"]
+        dav = PartitionedDav(nc["url"], nc["username"], service.load_password(cfg), mount=nc["mount"])
+        publisher = Publisher(status, dav)
         from worker.enrollment_registry import Registry
         registry = Registry(args.registry_file,mount=cfg["nextcloud"]["mount"]) if args.registry_file else None
         service.STOP.clear()
         signal.signal(signal.SIGTERM, service._stop)
         signal.signal(signal.SIGINT, service._stop)
-        execute(cfg, "run", enable_writes=args.enable_writes, on_cycle=status.cycle, registry=registry, initialize_empty=args.initialize_empty)
+        execute(cfg, "run", enable_writes=args.enable_writes, transport=dav, on_cycle=publisher.cycle, registry=registry, initialize_empty=args.initialize_empty)
         status.stopped()
+        publisher.publish(force=True)
         print("Korbiva wurde regulär beendet.", flush=True)
         return 0
     except Exception as error:
         try:
             status.failure(error)
+            if publisher: publisher.publish(force=True)
         except Exception:
             print("Fehlerstatus konnte nicht gespeichert werden. Speicherplatz und Rechte prüfen.", flush=True)
         print("Korbiva wurde wegen eines Fehlers beendet. Zeitpunkt und Fehlerstelle stehen im Wartungsstatus.", flush=True)

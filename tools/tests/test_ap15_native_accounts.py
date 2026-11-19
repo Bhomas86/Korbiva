@@ -24,6 +24,7 @@ class Util {static function getVersion(){return [34,0,5,1];}}
 class Server {static function get($c){return new Manager();}}
 class Manager {
 function getAppValue($a,$b){return '22.0.6';}
+function getSystemValue($key){return dirname(__DIR__);}
 function get($uid){return $uid===BAD ? null : new self();}
 function isEnabled(){return true;}
 function isAdmin($uid){return $uid==='operator';}
@@ -38,3 +39,6 @@ function isAdmin($uid){return $uid==='operator';}
                 else:
                     self.assertEqual(r.returncode,0,r.stderr)
                     self.assertEqual(obj['result'],dict(nextcloud='34.0.5',groupfolders='22.0.6',authorized=True))
+                    info=subprocess.run([PHP,'-n','-r',source],input=json.dumps(dict(root=d,action='installation_info',value=value)),text=True,capture_output=True)
+                    self.assertEqual(info.returncode,0,info.stderr)
+                    self.assertEqual(json.loads(info.stdout)['result'],{'data_directory':d})
