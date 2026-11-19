@@ -28,7 +28,12 @@ function ap15Native(array $request): mixed {
     ap15Require(!str_contains($v['mount'],'/') && !in_array($v['mount'],['.','..'],true) && $v['worker']!==$v['admin'], 'invalid-binding');
     $users=Server::get(\OCP\IUserManager::class); $groups=Server::get(\OCP\IGroupManager::class);
     $worker=$users->get($v['worker']); $admin=$users->get($v['admin']); $group=$groups->get($v['group']);
-    ap15Require($worker!==null && $worker->isEnabled() && $admin!==null && $admin->isEnabled() && $groups->isAdmin($v['admin']) && $group!==null, 'accounts-not-authorized');
+    ap15Require($group!==null,'group-not-found');
+    ap15Require($worker!==null,'worker-not-found');
+    ap15Require($worker->isEnabled(),'worker-disabled');
+    ap15Require($admin!==null,'admin-not-found');
+    ap15Require($admin->isEnabled(),'admin-disabled');
+    ap15Require($groups->isAdmin($v['admin']),'admin-not-authorized');
     if ($action==='accounts') return ['nextcloud'=>'34.0.5','groupfolders'=>'22.0.6','authorized'=>true];
     $manager=Server::get(FolderManager::class);
     $find=function(string $name) use ($manager): array {return array_values(array_filter($manager->getAllFolders(),fn($f)=>$f->mountPoint===$name));};
