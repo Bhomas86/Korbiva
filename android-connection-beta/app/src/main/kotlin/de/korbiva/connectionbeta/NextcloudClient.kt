@@ -58,7 +58,7 @@ class HttpsWire(private val isForeground: () -> Boolean) : Wire {
     }
 }
 
-/** No inbox/PUT/MKCOL/LOCK/PROPFIND methods. DELETE is restricted to this device's token. */
+/** Business reads plus a bounded personal enrollment mailbox; no shared inbox writes here. */
 class NextcloudClient(private val wire: Wire, private val resources: ResourceStore = MemoryResourceStore()) {
     @Volatile var serverClock: Pair<Long, Long>? = null
         private set
@@ -104,6 +104,24 @@ class NextcloudClient(private val wire: Wire, private val resources: ResourceSto
             }
         }
         StrictJson.bad()
+    }
+    fun enroll(s: LoginSecret, account: Account, device: String): EnrollmentProgress {
+        val root=s.base+"/remote.php/dav/files/"+Addresses.segment(account.uid)+"/Korbiva-Anmeldung"
+        for(path in listOf(root, "$root/requests", "$root/status")) {
+            val reply=wire.request("MKCOL",path,auth(s),null)
+            if(reply.status !in listOf(201,405)) throw HttpFailure(reply.status,reply.retryAfterMillis)
+        }
+        val request=Enrollment.request(device,s.folder)
+        val url="$root/requests/$device.json"
+        val sent=wire.request("PUT",url,auth(s)+mapOf("If-None-Match" to "*","Content-Type" to "application/json"),request)
+        if(sent.status==412) {
+            val existing=wire.request("GET",url,auth(s),null)
+            if(existing.status!=200 || existing.body!=request) throw TestFailure("Die vorhandene Geräteanfrage passt nicht zu dieser Anmeldung.")
+        } else if(sent.status !in listOf(201,204)) throw HttpFailure(sent.status,sent.retryAfterMillis)
+        val state=wire.request("GET","$root/status/$device.json",auth(s),null)
+        if(state.status==404) return EnrollmentProgress(2,"Warte auf die Rückmeldung des Workers")
+        if(state.status!=200) throw HttpFailure(state.status,state.retryAfterMillis)
+        return Enrollment.status(state.body,device)
     }
     fun readResource(s: LoginSecret, davUser: String, dataset: String, ref: ResourceReference): String {
         val key = sha256(listOf(s.base, davUser, s.folder, dataset, ref.path, ref.digest).joinToString("\u0000"))

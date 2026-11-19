@@ -64,6 +64,7 @@ class ConnectionModel internal constructor(application: Application, private val
     private var pendingSince = 0L
     var session by mutableStateOf<SavedSession?>(null); private set
     var message by mutableStateOf("Bitte deine Nextcloud und den freigegebenen Syncordner eingeben."); private set
+    var enrollmentProgress by mutableStateOf<EnrollmentProgress?>(null); private set
     var online by mutableStateOf(false); private set
     var busy by mutableStateOf(false); private set
     var waiting by mutableStateOf(false); private set
@@ -270,6 +271,7 @@ class ConnectionModel internal constructor(application: Application, private val
         job = scope.launch {
             busy = true
             try {
+                enrollmentProgress = EnrollmentProgress(1,"Bei Nextcloud anmelden")
                 pending = network { client.begin(server, folder) }
                 pendingSince = System.currentTimeMillis()
                 waiting = true
@@ -281,6 +283,7 @@ class ConnectionModel internal constructor(application: Application, private val
         }
     }
     fun cancelLogin() {
+        enrollmentProgress = null
         job?.cancel(); pending = null; waiting = false
         message = "Anmeldung abgebrochen. Eine neue Anmeldung kann gestartet werden."
     }
@@ -313,7 +316,7 @@ class ConnectionModel internal constructor(application: Application, private val
                             continue
                         }
                         val account = network { client.account(secret) }
-                        val fresh = SavedSession(secret, account, null, null, null, UUID.randomUUID().toString().replace("-", ""))
+                        val fresh = SavedSession(secret, account, null, null, null, UUID.randomUUID().toString().replace("-", ""), enrollmentPending = true)
                         store.save(fresh); session = fresh; pending = null; waiting = false
                     }
                     val original = session ?: break
@@ -323,7 +326,16 @@ class ConnectionModel internal constructor(application: Application, private val
                         throw TestFailure("Die Kontoidentität hat sich geändert. Lokale Daten wurden entfernt. Bitte neu anmelden.")
                     }
                     diagnosticPhase = "Bestätigten Serverstand lesen"
-                    val (snapshot, etag) = network { client.read(original.secret, original.snapshot, original.etag, account.uid) }
+                    val loaded = try { network { client.read(original.secret, original.snapshot, original.etag, account.uid) } }
+                    catch(e: HttpFailure) { if(original.enrollmentPending && original.snapshot==null && e.status in listOf(403,404)) null else throw e }
+                    if(original.enrollmentPending && (loaded==null || loaded.first.isModelOne && !loaded.first.deviceApproved(original.device,account.uid))) {
+                        online = false
+                        enrollmentProgress = network { client.enroll(original.secret,account,original.device) }
+                        message = "Einrichtung läuft. Bei Verbindungsabbruch wird sie beim erneuten Öffnen fortgesetzt."
+                        delay(1_000)
+                        continue
+                    }
+                    val (snapshot, etag) = loaded ?: throw TestFailure("Der Datenbestand ist noch nicht verfügbar.")
                     var actualSnapshot = snapshot
                     var actualEtag = etag
                     var device = original.device
@@ -339,9 +351,10 @@ class ConnectionModel internal constructor(application: Application, private val
                         actualEtag = syncStore.cached(ns)?.etag
                         refreshLocalView(ns, actualSnapshot)
                     }
-                    val next = original.copy(account = account, device = device, snapshot = actualSnapshot, etag = actualEtag, checked = Instant.now().toString())
+                    val next = original.copy(account = account, device = device, snapshot = actualSnapshot, etag = actualEtag, checked = Instant.now().toString(), enrollmentPending = false)
                     diagnosticPhase = "Bestätigten Stand lokal sichern"
                     store.save(next); session = next; online = true
+                    enrollmentProgress = null
                     refreshHistory(next)
                     diagnosticSuccess = next.checked
                     message = if (pendingCount > 0) "Änderung übertragen oder noch ungeklärt – fachliche Bestätigung steht aus." else if (snapshot.isModelOne) "Verbindung bestätigt" else
@@ -407,6 +420,7 @@ class ConnectionModel internal constructor(application: Application, private val
         }
     }
     fun logout() {
+        enrollmentProgress = null
         if (!foreground) return
         val old = session
         cancelLogoJobs(logoJobs, logoTokens); logoDigests.clear(); logos = emptyMap()

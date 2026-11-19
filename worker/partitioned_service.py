@@ -26,7 +26,7 @@ from worker.snapshot_resources import ResourceError
 from worker.webdav import TransientDavError
 
 
-def read_config(path):
+def read_config(path, *, allow_empty_devices=False):
     config_path = Path(path).expanduser()
     if config_path.is_symlink() or not config_path.is_file():
         raise ConfigError("Konfiguration fehlt oder ist ein Symlink")
@@ -69,7 +69,7 @@ def read_config(path):
     if not isinstance(wk.get("devices"), list) or not isinstance(owners, dict) or any(not isinstance(k,str) or k not in wk.get("devices", []) or not isinstance(v,str) or not v.strip() or len(v)>512 or any(ord(c)<32 for c in v) for k,v in owners.items()):
         raise ConfigError("Ungültige vertrauenswürdige Geräte-/UID-Zuordnung")
     devices = wk["devices"]
-    if not isinstance(devices, list) or not devices or len(devices) > MAX_DEVICES:
+    if not isinstance(devices, list) or (not devices and not allow_empty_devices) or len(devices) > MAX_DEVICES:
         raise ConfigError("Feste Liste von 1–20 Geräte-UUIDs erforderlich")
     try:
         checked_devices(devices)
@@ -91,21 +91,27 @@ def interval(value):
     return value
 
 
-def execute(cfg, mode, enable_writes=False, poll_seconds=None, transport=None, on_cycle=None):
+def execute(cfg, mode, enable_writes=False, poll_seconds=None, transport=None, on_cycle=None, registry=None, initialize_empty=False):
     pause = interval(cfg["worker"].get("poll_seconds", 1) if poll_seconds is None else poll_seconds)
     nc = cfg["nextcloud"]
     dav = transport if transport is not None else PartitionedDav(nc["url"], nc["username"], service.load_password(cfg), mount=nc["mount"])
     dav.verify_folder()
     for path in (("inbox",), ("state",), ("receipts",), ("catalog",), ("archive",)):
         dav.verify_folder(*path)
-    allowed = service.AllowedTransport(dav, cfg["worker"]["devices"])
+    if registry is not None:
+        from worker.enrollment_registry import RegisteredTransport
+        dav = RegisteredTransport(dav, registry)
+        devices = sorted(dav.refresh())
+    else:
+        devices = cfg["worker"]["devices"]
+    allowed = service.AllowedTransport(dav, devices)
     allowed.list_devices()
-    for device in cfg["worker"]["devices"]:
+    for device in devices:
         dav.verify_folder("inbox", device)
         dav.verify_folder("receipts", device)
     if mode == "check":
         result = dict(mode="check", wire_version=2, poll_seconds=pause,
-                      devices=len(cfg["worker"]["devices"]), database="fehlt")
+                      devices=len(devices), database="fehlt")
         path = Path(cfg["worker"]["database"])
         if path.is_file():
             with contextlib.closing(sqlite3.connect(path.resolve().as_uri() + "?mode=ro", uri=True)) as db:
@@ -120,7 +126,10 @@ def execute(cfg, mode, enable_writes=False, poll_seconds=None, transport=None, o
         db = sqlite_db(cfg["worker"]["database"])
         try:
             try:
-                configure_owners(db, cfg["worker"].get("device_owners", {}))
+                if initialize_empty:
+                    from worker.bootstrap import initialize_empty as bootstrap
+                    bootstrap(db)
+                configure_owners(db, dav.active if registry is not None else cfg["worker"].get("device_owners", {}))
                 from worker.store_logos import enable
                 enable(db)
             except (ValueError, DomainRejection) as exc:
@@ -129,6 +138,13 @@ def execute(cfg, mode, enable_writes=False, poll_seconds=None, transport=None, o
             count, retry = 0, pause
             while not service.STOP.is_set():
                 try:
+                    if registry is not None:
+                        owners = dav.refresh()
+                        for device in owners:
+                            dav.verify_folder("inbox", device)
+                            dav.verify_folder("receipts", device)
+                        configure_owners(db, owners)
+                        allowed.devices = set(owners)
                     result = run_once(db, partitioned)
                     count += 1
                     if on_cycle:

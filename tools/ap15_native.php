@@ -35,6 +35,66 @@ function ap15Native(array $request): mixed {
     ap15Require($admin->isEnabled(),'admin-disabled');
     ap15Require($groups->isAdmin($v['admin']),'admin-not-authorized');
     if ($action==='accounts') return ['nextcloud'=>'34.0.5','groupfolders'=>'22.0.6','authorized'=>true];
+    if ($action==='members' || $action==='requests' || $action==='request_status') {
+        $members=[];
+        foreach($group->getUsers() as $user) if($user->isEnabled() && $user->getUID()!==$v['worker']) $members[]=$user;
+        ap15Require(count($members)<=20,'too-many-group-members');
+        if ($action==='members') return array_map(fn($u)=>$u->getUID(),$members);
+        $rootFolder=Server::get(\OCP\Files\IRootFolder::class);
+        $requests=[];
+        foreach($members as $user) {
+            if ($action==='request_status' && $user->getUID()!==$v['owner']) continue;
+            $home=$rootFolder->getUserFolder($user->getUID());
+            if (!$home->nodeExists('Korbiva-Anmeldung/requests')) continue;
+            $directory=$home->get('Korbiva-Anmeldung/requests');
+            ap15Require($directory instanceof \OCP\Files\Folder,'invalid-registration-directory');
+            $children=$directory->getDirectoryListing();ap15Require(count($children)<=20,'too-many-registration-files');
+            foreach($children as $file) {
+                if (!preg_match('/^([0-9a-f]{32})\.json$/D',$file->getName(),$match)) continue;
+                if ($action==='request_status' && $match[1]!==$v['device']) continue;
+                ap15Require($file instanceof \OCP\Files\File && $file->getSize()<=4096,'invalid-registration-file');
+                // A mount in the personal namespace is not necessarily private.
+                // Reject external/shared storage and any shares on the request's
+                // ancestors or the file itself before treating its owner as author.
+                $registration=$home->get('Korbiva-Anmeldung');
+                foreach([$registration,$directory,$file] as $node) {
+                    ap15Require($node->getOwner()!==null && $node->getOwner()->getUID()===$user->getUID() && $node->getStorage()->getId()===$home->getStorage()->getId(),'unsafe-registration-storage');
+                }
+                ap15Require($directory->getInternalPath()===rtrim($home->getInternalPath(),'/').'/Korbiva-Anmeldung/requests' && $file->getInternalPath()===$directory->getInternalPath().'/'.$file->getName(),'unsafe-registration-path');
+                $shareIds=[$home->getId(),$registration->getId(),$directory->getId(),$file->getId()];
+                $query=Server::get(\OCP\IDBConnection::class)->getQueryBuilder();
+                $shared=$query->select('id')->from('share')->where($query->expr()->in('file_source',$query->createNamedParameter($shareIds,\OCP\DB\QueryBuilder\IQueryBuilder::PARAM_INT_ARRAY)))->setMaxResults(1)->executeQuery()->fetchOne();
+                ap15Require($shared===false,'registration-area-is-shared');
+                $raw=$file->getContent();$data=json_decode($raw,true,16,JSON_THROW_ON_ERROR);
+                ap15Require(is_array($data) && count($data)===4 && ($data['schema'] ?? null)===1 && ($data['device_id'] ?? null)===$match[1] && ($data['request_id'] ?? null)===$match[1] && ($data['mount'] ?? null)===$v['mount'],'invalid-registration-request');
+                $digest=hash('sha256',$raw);
+                if ($action==='requests') {
+                    $requests[]=['uid'=>$user->getUID(),'device'=>$match[1],'request_id'=>$match[1],'digest'=>$digest];
+                    ap15Require(count($requests)<=20,'too-many-requests');
+                } else {
+                    ap15Require($digest===$v['digest'],'registration-changed');
+                    $status=$v['status'];
+                    ap15Require(is_array($status) && count($status)===6 && ($status['schema'] ?? null)===1 && ($status['request_id'] ?? null)===$match[1] && ($status['device_id'] ?? null)===$match[1] && in_array($status['stage'] ?? null,['checking','provisioning','waiting_worker','ready'],true) && is_string($status['updated_at'] ?? null) && (is_int($status['state_version'] ?? null) || array_key_exists('state_version',$status) && $status['state_version']===null),'invalid-registration-status');
+                    if (!$home->nodeExists('Korbiva-Anmeldung/status')) $home->newFolder('Korbiva-Anmeldung/status');
+                    $statusDirectory=$home->get('Korbiva-Anmeldung/status');
+                    ap15Require($statusDirectory instanceof \OCP\Files\Folder && $statusDirectory->getOwner()!==null && $statusDirectory->getOwner()->getUID()===$user->getUID() && $statusDirectory->getStorage()->getId()===$home->getStorage()->getId(),'unsafe-status-storage');
+                    ap15Require($statusDirectory->getInternalPath()===rtrim($home->getInternalPath(),'/').'/Korbiva-Anmeldung/status','unsafe-status-path');
+                    $query=Server::get(\OCP\IDBConnection::class)->getQueryBuilder();
+                    $shared=$query->select('id')->from('share')->where($query->expr()->eq('file_source',$query->createNamedParameter($statusDirectory->getId())))->setMaxResults(1)->executeQuery()->fetchOne();
+                    ap15Require($shared===false,'status-area-is-shared');
+                    $path='Korbiva-Anmeldung/status/'.$match[1].'.json';
+                    $out=$home->nodeExists($path) ? $home->get($path) : $home->newFile($path);
+                    ap15Require($out instanceof \OCP\Files\File && $out->getOwner()!==null && $out->getOwner()->getUID()===$user->getUID() && $out->getStorage()->getId()===$home->getStorage()->getId() && $out->getInternalPath()===$statusDirectory->getInternalPath().'/'.$match[1].'.json','unsafe-status-file');
+                    $query=Server::get(\OCP\IDBConnection::class)->getQueryBuilder();
+                    $shared=$query->select('id')->from('share')->where($query->expr()->eq('file_source',$query->createNamedParameter($out->getId())))->setMaxResults(1)->executeQuery()->fetchOne();
+                    ap15Require($shared===false,'status-file-is-shared');
+                    $out->putContent(json_encode($status,JSON_THROW_ON_ERROR));return true;
+                }
+            }
+        }
+        if ($action==='request_status') throw new Ap15NativeError('request-owner-no-longer-authorized');
+        return $requests;
+    }
     $manager=Server::get(FolderManager::class);
     $find=function(string $name) use ($manager): array {return array_values(array_filter($manager->getAllFolders(),fn($f)=>$f->mountPoint===$name));};
     if ($action==='lookup') return count($find($v['mount']))>0;

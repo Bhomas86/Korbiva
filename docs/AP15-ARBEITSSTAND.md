@@ -408,3 +408,34 @@ authentisierte automatische App-Anmeldung, tatsächliche Handy-WebDAV-Zugriffe,
 Widerruf bei Gruppenaustritt, Autostart/Dienstinstallation oder vollständige AP15-
 Abnahme. Diese Integrationen bleiben im gemeinsamen Paket offen. Vorhandener
 Fachtestbestand und sein laufender Worker wurden durch diesen Test nicht umgestellt.
+
+## Automatischer Anmeldepfad und Worker-Anbindung implementiert, 19.11.2026
+
+[Technischer Ablauf und Prüfgrenzen](AP15-AUTOMATISCHE-ANMELDUNG.md). Neue
+App-Anmeldungen legen eine beständige persönliche Anfrage an und zeigen vier
+Statusschritte mit tatsächlichem Worker-Zeitstempel. Die native lokale Verwaltung
+liest nur geprüfte persönliche Anfragen aktiver Gruppenmitglieder; geteilte
+Anfragebereiche und fremde Mounts werden abgewiesen. Registry-Übergabe und
+Worker-Publikation sind im Code verbunden. ready erst nach veröffentlichter
+UID-/Gerätebindung; App-Schreibfreigabe weiterhin ausschließlich aus dem echten
+bestätigten Snapshot. Neustart verwendet dieselbe Anfrage; App-Stop beendet
+Netzwerkaktivität. Gruppensperrung hält Geräteeingänge aus der Verarbeitung heraus,
+Zuordnung und Historie bleiben erhalten. Vorbereitete Geräte-ACL-Testverzeichnisse
+werden lediglich als bekannte inaktive Verzeichnisse übernommen.
+
+Zusätzliche administrative Dienstvorlage und optionaler Worker-Registrybetrieb
+vorbereitet. Leere Initialisierung ausdrücklich abgesichert; Test-only-Konfiguration
+nicht global für Produktion geöffnet. Beta13/1013 vorbereitet, keine APK gebaut.
+
+Lokaler Nachweis:167 Android-JVM-Tests und Lint erfolgreich; vollständige Native-
+Room-/Compose-Testquellen kompiliert.169 Worker-Tests und357 Werkzeugtests
+(erfolgreich mit acht optionalen Auslassungen; drei lokale AP13-Fälle nicht im PR).
+PHP-Syntax und echte PHP-Ausführung gegen synthetischen NC34-Bootstrap prüfen
+private gegenüber fremden/geteilten Anfragebereichen. Diese Ergebnisse sind kein
+realer neuer App-/Worker-Ende-zu-Ende-Nachweis. Keine neuen Actions gestartet.
+
+Noch offen: ausführbarer kompletter Installer und Updateskript, produktive
+Konfigurationsfreigabe, App-Wartungsansicht, sichere Verkürzung der Einkaufsfolge,
+kontrollierte Diensteinrichtung und echte Tests von automatischer Anmeldung,
+Gruppenentzug und Wiederaufnahme. Bisherige manuelle native Rechte-Tests bleiben
+bestanden; diese neue Anmeldeintegration separat nachtesten. AP15 nicht abgeschlossen.

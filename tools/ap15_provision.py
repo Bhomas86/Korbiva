@@ -12,9 +12,11 @@ class ProvisionError(Exception):
     pass
 
 
-def atomic(path, value):
+def atomic(path, value, mode=0o600, gid=None):
     fd, temp = tempfile.mkstemp(prefix='.provision-', dir=path.parent)
     try:
+        if gid is not None: os.fchown(fd,-1,gid)
+        os.fchmod(fd,mode)
         with os.fdopen(fd, 'w') as out:
             json.dump(value, out)
             out.flush(); os.fsync(out.fileno())

@@ -11,6 +11,8 @@ def main(argv=None):
     p.add_argument("--config", required=True)
     p.add_argument("--status-file", required=True)
     p.add_argument("--version", required=True)
+    p.add_argument("--registry-file")
+    p.add_argument("--initialize-empty",action="store_true")
     p.add_argument("--enable-writes", action="store_true")
     args = p.parse_args(argv)
     try:
@@ -20,11 +22,13 @@ def main(argv=None):
         return 1
     try:
         status.save()
-        cfg = read_config(args.config)
+        cfg = read_config(args.config, allow_empty_devices=bool(args.registry_file))
+        from worker.enrollment_registry import Registry
+        registry = Registry(args.registry_file,mount=cfg["nextcloud"]["mount"]) if args.registry_file else None
         service.STOP.clear()
         signal.signal(signal.SIGTERM, service._stop)
         signal.signal(signal.SIGINT, service._stop)
-        execute(cfg, "run", enable_writes=args.enable_writes, on_cycle=status.cycle)
+        execute(cfg, "run", enable_writes=args.enable_writes, on_cycle=status.cycle, registry=registry, initialize_empty=args.initialize_empty)
         status.stopped()
         print("Korbiva wurde regulär beendet.", flush=True)
         return 0
