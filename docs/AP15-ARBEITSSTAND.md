@@ -602,3 +602,24 @@ Erhalt unklarer fachlicher Aufträge sind real noch nicht zusätzlich belegt.
 Beta13/1013 vorbereitet; keine neue APK, kein Merge, keine AP15-Abnahme oder
 Server-/GitHub-Bereinigung. Der dauerhaft signierte Releaseworkflow läuft nur
 auf main; vor dem App-Release ist deshalb die Nutzerfreigabe zum Merge von PR35 nötig.
+
+
+## Beta13-Anmeldetest und vorgemerkte Wartungsbedienung,20.11.2026
+
+Betreiber bestätigt Installation und laufende Beta13. Eigene Nextcloud-Anmeldung
+zeigt Konto und den neuen AP15-Testordner. Der erste bestätigte Datenstand wird
+in der App nicht geladen; Diagnose meldet in Phase „Bestätigten Serverstand lesen“
+einen als Netzwerk/TLS eingeordneten Fehler, Anmeldeanzeige bleibt auf Schritt1/4.
+Das ist ein offener Fehler, keine erfolgreiche automatische Geräteanmeldung.
+
+Gezielter Wartungsabruf auf demselben Handy erfolgreich: aktueller Workerstatus
+„arbeitet“, installierte Revision44c7a002899d, Datenstand2, letzter vollständiger
+Zyklus mit Zeitstempel, kein gespeicherter Workerfehler. Damit sind App-Zugriff
+auf die Wartungsdatei und deren verständliche Anzeige real bestätigt; der
+fehlschlagende Snapshot-/Katalog-/lokale Cachepfad ist dadurch nicht geprüft.
+Aus der Sammelmeldung keine bestätigte TLS-Ursache ableiten.
+
+**Für den nächsten App-Änderungsdurchlauf ausdrücklich vormerken:** Wartungsstand
+kopierbar machen (Kopieraktion beziehungsweise auswählbarer Text). Nutzer kann
+aktuell nur Screenshot senden. Jetzt ausschließlich dokumentieren, keine APK oder
+UI-Korrektur allein dafür starten. Anmeldefehler weiter gezielt lesend eingrenzen.
