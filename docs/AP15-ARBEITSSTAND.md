@@ -552,3 +552,21 @@ Anzeige dieses nicht abfangbaren Signals im App-Wartungsstatus behaupten.
 Tatsächlicher Serverboot, reguläres Update, App-Anmeldung/Wiederaufnahme,
 Gruppenentzug und weitere Gerätenachtests bleiben separat offen. Nächster Fall:
 kontrollierter regulärer Updatepfad auf den dokumentierten kompatiblen Paketstand.
+
+
+## Regulärer Updatepfad real bestätigt,20.11.2026
+
+Der Betreiber aktualisiert die bestehende isolierte AP15-Dienstinstallation mit
+update von a0b8385c701d auf44c7a002899d und bestätigt die Zusammenfassung.
+Ausgabe: „Aktualisierung und erster Workerzyklus bestätigt.“ Der erfolgreiche
+reguläre Codewechsel und ein neuer vollständiger Zyklus der erwarteten Version
+sind damit real belegt. Zielrevision enthält ergänzte Testdokumentation bei
+identischem Fachcode. Keine separat beobachtete Prüfung von Nutzdatenbestand,
+unklaren Aufträgen oder negativem Update-/Rollbackfall daraus ableiten.
+
+Im Anschluss einmalige gebündelte Paketprüfung von PR35 über ready_for_review
+vorbereitet: Android einschließlich Native Room/Compose, echte Java11-Regression
+und Modulausschluss; Worker/Werkzeuge und Vertrag. Keine APK in diesem Lauf.
+Ergebnis erst nach tatsächlichem Runnerabschluss eintragen. Danach gezielte
+App-Anmeldung, Wartungsanzeige, zweites Konto/Gruppenentzug und übernommene
+Gerätekorrekturen; AP15 bleibt bis zur Abnahme offen.
