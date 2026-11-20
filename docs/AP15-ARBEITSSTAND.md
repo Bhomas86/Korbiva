@@ -535,3 +535,20 @@ oder automatischer Wiederanlauf nach einem Absturz ist dadurch noch nicht belegt
 Nächster Fall ist ein gezielter Prozessabbruch ausschließlich des isolierten
 AP15-Testworkers mit anschließender Prüfung von systemds Neustartzähler,
 neuem vollständigem Zyklus und datiertem Abbruchgrund im Dienstjournal.
+
+
+## Automatischer Wiederanlauf nach Prozessabbruch bestätigt,20.11.2026
+
+Betreiber führt den gezielten SIGKILL-Test ausschließlich am überwachten
+AP15-Testworker aus. Sein Prüfer bestätigt erhöhten systemd-Neustartzähler und
+einen danach geschriebenen vollständigen Workerzyklus der installierten Version.
+Dienstjournal belegt am20.11.2026 um13:22:55+01:00 den Hauptprozessabbruch mit
+code=killed/status=9/KILL und um13:23:05+01:00 den geplanten automatischen
+Neustart, Zähler1, samt Dienststart. Die konfigurierte Zehn-Sekunden-Pause und
+Datierung des Abbruchgrundes sind damit real nachgewiesen.
+
+Der SIGKILL-Grund ist im systemd-Journal belegt; keine zusätzlich beobachtete
+Anzeige dieses nicht abfangbaren Signals im App-Wartungsstatus behaupten.
+Tatsächlicher Serverboot, reguläres Update, App-Anmeldung/Wiederaufnahme,
+Gruppenentzug und weitere Gerätenachtests bleiben separat offen. Nächster Fall:
+kontrollierter regulärer Updatepfad auf den dokumentierten kompatiblen Paketstand.
