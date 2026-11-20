@@ -1,5 +1,8 @@
 # Codex-Arbeitsanweisungen für Korbiva
 
+**AP15-WebDAV-Paket geprüft20.11.2026:** PR37, Code25047aa:282 Android-Tests einschließlich tatsächlicher Room/Compose,Lint,Java11.0.13+8 und kompiliertem Modulausschluss erfolgreich;171 Worker-/366 Werkzeugtests (acht optionale Auslassungen),Vertrag grün. Ein Lauf ohne APK, danach nur Nachweise geändert. [Nachweis](docs/test-results/ap15-webdav-2026-11-20.json). Beta15/1015 vorbereitet; Merge nur auf Nutzerauftrag, Gerätenachtest der Anmeldung noch offen.
+
+
 **AP15-WebDAV-Korrektur20.11.2026:** PR36 auf Nutzerauftrag gemergt, Beta14 installiert. Wartungskopie funktioniert; Anmeldung scheitert weiterhin und persönlicher Anmeldeordner fehlt. Konkreter Transportfehler: HttpURLConnection lehnt MKCOL lokal ab. Folgepaket stellt HttpsWire auf vorhandenes OkHttp um; keine Änderung des Workers oder der Gerätefreigabe. Transportregressionen statt reiner Enrollment-Fakes ergänzen. Beta15/1015 vorbereitet; echte Anmeldung bleibt bis Gerätenachtest offen. [Stand](docs/AP15-ARBEITSSTAND.md). Keine AP15-Abnahme oder Bereinigung ableiten.
 
 

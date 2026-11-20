@@ -710,3 +710,13 @@ kein Workerwechsel. Echte Geräteanmeldung bleibt separat nachzuweisen.
 
 Lokale Prüfung:185 JVM-Tests ohne Fehler/Auslassungen und Android Lint erfolgreich.
 Vollständige Room-/Compose-/Java11-Paketprüfung noch offen. Keine APK.
+
+Abschließende Paketprüfung von Code25047aa erfolgreich, einmaliger Lauf ohne APK:
+[Android44768297478](https://github.com/Bhomas86/Korbiva/actions/runs/44768297478):
+282 Tests einschließlich tatsächlicher Native Room/Compose, Lint, Java11.0.13+8
+und kompiliertem Beta-/Stable-Ausschluss.
+[Worker44768297541](https://github.com/Bhomas86/Korbiva/actions/runs/44768297541):
+171 Worker-/366 Werkzeugtests, acht optionale Auslassungen;
+[Vertrag44768297621](https://github.com/Bhomas86/Korbiva/actions/runs/44768297621) erfolgreich.
+Danach nur Nachweise ergänzt. PR37 prüfbereit, noch kein Merge oder APK.
+Echter Beta15-Anmeldenachtest bleibt offen; Worker unverändert.
