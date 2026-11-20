@@ -70,8 +70,8 @@ class MainActivity : ComponentActivity() {
                             OutlinedTextField(server, { server = it }, label = { Text("Nextcloud-Adresse (HTTPS)") },
                                 placeholder = { Text("https://cloud.beispiel.de") }, modifier = Modifier.fillMaxWidth(), singleLine = true,
                                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri), enabled = !model.busy)
-                            OutlinedTextField(folder, { folder = it }, label = { Text("Freigegebener Syncordner") },
-                                supportingText = { Text("Relativ zum Dateienbereich dieses Kontos; enthält state/current.json.") },
+                            OutlinedTextField(folder, { folder = it }, label = { Text("Gemeinsamer Ordner") },
+                                supportingText = { Text("Name des Korbiva-Ordners. Die Einrichtung erfolgt nach der Anmeldung automatisch.") },
                                 modifier = Modifier.fillMaxWidth(), singleLine = true, enabled = !model.busy)
                             Button({ model.begin(server, folder, openBrowser) }, Modifier.fillMaxWidth().heightIn(min = 56.dp),
                                 enabled = !model.busy && server.isNotBlank() && folder.isNotBlank()) { Text("Mit Nextcloud anmelden") }
@@ -88,7 +88,7 @@ class MainActivity : ComponentActivity() {
                         Text("Server: ${s.secret.base}", style = MaterialTheme.typography.bodySmall)
                         Text("Syncordner: ${s.secret.folder}", style = MaterialTheme.typography.bodySmall)
                         Text("Gerätekennung zur Freischaltung: ${s.device}", style = MaterialTheme.typography.bodySmall)
-                        if (s.snapshot?.deviceApproved(s.device, s.account.uid) != true) Text("Dieses Gerät muss für den gemeinsamen Bestand einzeln freigeschaltet werden. Bis dahin bleiben die Listen schreibgeschützt.")
+                        if (s.snapshot?.deviceApproved(s.device, s.account.uid) != true) Text("Die Geräteanmeldung wird durch den Worker geprüft. Bis zur Bestätigung bleiben die Listen schreibgeschützt.")
                         val snap = s.snapshot
                         if (snap != null) {
                             Card {
@@ -111,6 +111,19 @@ class MainActivity : ComponentActivity() {
                         }
                         Button({ model.refresh() }, Modifier.fillMaxWidth().heightIn(min = 56.dp), enabled = !model.busy) { Text("Verbindung erneut prüfen") }
                         OutlinedButton({ confirmLogout = true }, Modifier.fillMaxWidth().heightIn(min = 56.dp)) { Text("Dieses Gerät abmelden / Konto wechseln") }
+                    }
+                    if (model.session != null) Card {
+                        Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Text("Wartung",fontWeight=FontWeight.Bold)
+                            Text(model.maintenance,style=MaterialTheme.typography.bodySmall)
+                            TextButton({ model.readMaintenance() },enabled=!model.maintenanceBusy) {
+                                Text(if(model.maintenanceBusy) "Wird geladen …" else "Workerstatus abrufen")
+                            }
+                        }
+                    }
+                    model.enrollmentProgress?.let { progress ->
+                        Text("Schritt ${progress.step}/4 · ${progress.text}")
+                        progress.workerAt?.let { Text("Letzte Worker-Rückmeldung: $it",style=MaterialTheme.typography.bodySmall) }
                     }
                     if (model.busy) LinearProgressIndicator(Modifier.fillMaxWidth())
                     Text(model.message, color = MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.bodyLarge)

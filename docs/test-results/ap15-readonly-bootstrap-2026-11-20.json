@@ -1,0 +1,35 @@
+{
+  "schema": 1,
+  "package": "AP15",
+  "date_utc": "2026-11-20T00:45:38.963839+00:00",
+  "scope": "readonly-bootstrap-and-prepared-install-repair",
+  "tools": {
+    "workspace_tests": 369,
+    "repository_tests": 366,
+    "untracked_ap13_tests_excluded": 3,
+    "optional_skipped": 8,
+    "failures": 0,
+    "errors": 0
+  },
+  "php": {
+    "runtime": "portable PHP8.4 in development workspace",
+    "syntax": "passed",
+    "readonly_regression": "real PHP against synthetic NC34 bootstrap; zero-exit text before fix, structured success after fix",
+    "merge_and_secret_and_cleanup_checks": "passed"
+  },
+  "repair": "fake services: interrupted code repair resumes and retains database/credential bytes; active install and modified service rejected",
+  "actual_server": {
+    "pre_fix_host_accounts_members": "passed",
+    "pre_fix_sandbox_readonly_config_block": "confirmed by operator",
+    "post_fix_service": "not-yet-run"
+  },
+  "android_and_worker_sources": "unchanged; not rebuilt or re-executed",
+  "actions_started": false,
+  "source_sha256": {
+    "tools/ap15_native.php": "7782d1c97f5698884f8a96300dec0ea564d488fcb13ead5e2059a7eda810c467",
+    "tools/ap15_native.py": "da717c1224346743f90b9b45e9e2fb1969266d344effa75476187a904fea99f8",
+    "tools/ap15_enrollment_service.py": "a48ccede1e9ff3834f69faf6130630096915024d584a52507be3662c2dd75703",
+    "tools/ap15_deploy.py": "9e94b2d7e6843499b94cbfef31b42987efd2570de38a3d4452ac3b9dc094b0af",
+    "tools/ap15_setup.py": "ff12a06437337a65beb159eb566183a0cc1ffbfb47575cd41cb5a1ed8dbe4322"
+  }
+}

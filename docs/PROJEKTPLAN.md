@@ -1,6 +1,6 @@
 # Projektplanung – AP13 bis AP15
 
-Stand 18.11.2026. **Aktualisierte und vom Nutzer bestätigte Paketplanung** nach der AP12-Abnahme. Dies ist eine Neufassung für die weitere Arbeit, keine wiedergefundene ursprüngliche AP01–14-Checkliste. [Projektstatus](PROJEKTSTATUS.md) führt Abschlüsse und Nachweise; [AP12](AP12-ABNAHME.md) bleibt abgenommen und abgeschlossen. **AP13 ist am 18.11.2026 vom Nutzer vollständig abgenommen und abgeschlossen**, einschließlich des vereinbarten realen Geräte-/Größentestdurchlaufs. [Abnahme und Nachweise](AP13-ABNAHME.md). AP14/AP15 bleiben Folgepakete; die dokumentierten offenen Befunde werden verbindlich zu Beginn von AP14 bearbeitet.
+Stand 19.11.2026. **Aktualisierte und vom Nutzer bestätigte Paketplanung** nach der AP12-Abnahme. Dies ist eine Neufassung für die weitere Arbeit, keine wiedergefundene ursprüngliche AP01–14-Checkliste. [Projektstatus](PROJEKTSTATUS.md) führt Abschlüsse und Nachweise; [AP12](AP12-ABNAHME.md) bleibt abgenommen und abgeschlossen. **AP13 ist am 18.11.2026 vom Nutzer vollständig abgenommen und abgeschlossen**, einschließlich des vereinbarten realen Geräte-/Größentestdurchlaufs. [Abnahme und Nachweise](AP13-ABNAHME.md). AP14-Korrekturen sind übernommen; AP15 wird aktuell in PR35 vervollständigt. Die ausdrücklich zurückgestellten Einheiten-/Vorschlagspunkte bleiben separat dokumentiert.
 
 ## AP13 – Datenaufteilung und Synchronisierung
 
@@ -42,29 +42,35 @@ Nutzerentscheidung 18.11.2026: AP13 vollständig abschließen; die offenen Punkt
 
 ## AP15 – Betrieb, Installation und Freigabe
 
-Ziel: Korbiva auf einem neuen Server nachvollziehbar einrichten und weitere Geräte ohne manuelle Wiederholung der bisherigen Laborschritte anmelden können. Dauerbetrieb, Monitoring, Backup/Wiederherstellung, Aufbewahrung sowie gezielte Abschlussprüfung und Vorbereitung einer regulären Veröffentlichung gehören ebenfalls in dieses Paket.
+Aktualisiert19.11.2026 nach den verbindlichen Nutzerentscheidungen.
+[Arbeitsstand](AP15-ARBEITSSTAND.md), [Dienstinstallation/Update und Testpaket](AP15-INSTALLATION-UND-UPDATE.md).
 
-### Verbindlich übernehmen: Ordner und Rechte aus dem AP13-Servertest
+- Worker auf demselben Nextcloud-Linux-Server; interaktive Prüfung von HTTPS-Adresse,
+  Gruppe, Worker-Benutzername/App-Passwort, Administrator-Benutzername und gemeinsamem Ordner.
+- Installer erstellt den gemeinsamen Ordner samt Unterordnern und eingeschränkten Rechten.
+  Die [AP13-Erfahrungen mit catalog/archive](AP15-ORDNER-UND-RECHTE.md) sind verbindlich
+  übernommen: administrative Einrichtung getrennt vom Worker, frische ACL-Nachprüfung,
+  privates an Ziel/IDs gebundenes Journal und Wiederaufnahme ohne Fremdübernahme.
+- Administrator fügt Nutzer nur der konfigurierten Nextcloud-Gruppe hinzu. App nutzt
+  eigenes Login Flow v2 und Ordnernamen; lokale Verwaltung weist den Ordner/Gerätezugang
+  automatisch zu. Kein Einladungscode oder zusätzlicher manueller Freigabeschritt.
+- Vier verständliche Anmeldeschritte mit echtem Worker-Zeitstempel. Schreibfreigabe
+  ausschließlich aus veröffentlichtem bestätigtem Datenstand, nicht Statusmeldungen.
+- Start mit Server, automatischer Neustart, bleibende datierte Fehlerdiagnose und
+  lesende App-Wartungsanzeige. Normale Zykluspause eine Sekunde plus Verarbeitung.
+- Gruppenentzug sperrt Zugriff/Verarbeitung, Historie unverändert. Kein Versprechen,
+  bereits lokal gelesene Daten nachträglich fernzulöschen.
+- Keine zusätzliche eigene periodische Sicherung; wöchentliches LXC-Backup vorhanden.
+  Updates des Workers per explizitem Skript; App weiterhin per neuer signierter APK.
+- Offline-Logocache, ähnliche Produktschreibweisen und unnötige Einkaufswartepausen
+  im gemeinsamen Paket korrigieren; sichere Receipt-/Revisionsreihenfolge beibehalten.
 
-**Nutzerauftrag 18.11.2026:** Die bereits durchgeführte Einrichtung von catalog/archive muss im AP15-Installationsskript berücksichtigt werden. [Ablauf, bestätigte Rechte, Teilfehler und Anforderungen an die Wiederaufnahme](AP15-ORDNER-UND-RECHTE.md). Insbesondere: administrative Einrichtung getrennt vom eingeschränkten Worker-Konto, keine erweiterten Stammrechte, frische Prozesse für ACL-Nachprüfungen und ein privates Einrichtungsjournal. Das ist eine dokumentierte Anforderung, noch kein fertiges Installationsskript.
+Code wird in PR35 gesammelt; bereits bestandene native Ordner-/Geräte-ACL-Tests
+bleiben erhalten. Vollständige Dienst-/Anmelde-/Entzug-/Update-/Geräteprüfungen folgen.
+Keine vorzeitige AP15-Abnahme oder produktive Umstellung behaupten.
 
-### Neuer Worker-Server – vorgesehener Ablauf
-
-Der Nutzer schlägt ein Installationsskript vor, das den Worker auf einem neuen Server einrichtet und interaktiv den **Worker-Namen beziehungsweise das Nextcloud-Worker-Konto und dessen App-Passwort** abfragt. Bedeutung und erforderliche Angaben werden in AP15 genau festgelegt. Das Passwort verdeckt abfragen und geschützt auf dem Server speichern; keine Eingabe über offen sichtbare Kommandozeilenargumente, keine Ausgabe in Logs oder Git.
-
-Das Skript soll Installation, Konfiguration und erforderliche lokale Worker-Verzeichnisse beziehungsweise Datenbank vorbereiten. Dienstbetrieb, Start/Neustart, Updates und die Standardpause von einer Sekunde werden in AP15 abgestimmt. Neue Installation und vorhandener Datenbestand müssen eindeutig unterschieden werden; Wiederholung oder Update darf nicht versehentlich einen zweiten Writer oder einen Datenreset erzeugen.
-
-### Anmeldung weiterer Geräte – vorgesehener Ablauf
-
-Als Bedienvorbild dient der bisherige Testlauf: Der Benutzer meldet sich in der Android-App mit seinem eigenen Nextcloud-Konto an und gibt den gewünschten Datenbestand/Nextcloud-Ordner an (im Gespräch als „Laufwerk“ bezeichnet). Der Worker soll sich anschließend **einmalig um die erforderlichen Ordner und Zugänge beziehungsweise Berechtigungen für das neue Gerät kümmern**. Die App zeigt Einrichtung und Ergebnis verständlich an; erneute Anmeldung oder Wiederaufnahme nach einem Abbruch soll vorhandene Daten und Gerätezustände erhalten.
-
-Dies ist ein vorgemerktes Ziel, noch keine implementierte automatische Provisionierung. Die eigene Benutzeranmeldung über Login Flow v2 und der geschützte Gerätetoken bleiben die Grundlage; das Worker-App-Passwort gehört zur Servereinrichtung. Die im Labor gemeinsam beschreibbare Testfreigabe ist kein produktives Rechtekonzept.
-
-### In AP15 gemeinsam detailliert klären
-
-- Welche Servervoraussetzungen und Dienstinstallation das Skript unterstützt, welche Angaben „Workername“ und „Laufwerk“ genau bezeichnen und wie Server/Nextcloud-Bestand eindeutig zugeordnet werden.
-- Wie ein neues Gerät authentisiert und zur einmaligen Einrichtung berechtigt wird, welche Freigabe erforderlich ist und wie vorhandene/neue Geräte erkannt, wiederaufgenommen und gegebenenfalls gesperrt werden.
-- Welche Unterordner und Rechte der Worker tatsächlich anlegen darf: eigene Inbox beschreiben, bestätigten Zustand/Archive/Stammdaten und eigene Receipts lesen; Verwaltungsbefugnisse und Benutzerdatenzugriff sauber abgrenzen. Erforderliche Rechte erst nach diesem Abgleich festlegen.
-- Wie Teilfehler bei Installation/Provisionierung, erneute Ausführung, Updates, Sicherung/Wiederherstellung und Gerätewechsel geprüft werden, ohne Datenverlust oder doppelte Verarbeitung.
-
-Die Detailentscheidung und Umsetzung dieses Installations-/Anmeldeablaufs erfolgt **erst in AP15**. Der jetzige Auftrag dokumentiert die Planung; er startet kein Installationsskript und verändert keine Serverordner, Konten oder Rechte.
+Nach erfolgreichem AP15-Abschluss: offene GitHub-Vorgänge und Branches inventarisieren,
+wirklich erledigte/überholte schließen und ungenutzte Branches bereinigen; dann alte
+Korbiva-Dienste/Worktrees/Testbestände auf dem Server inventarisieren und die konkrete
+Entfernungsliste vorlegen. Erst danach finale Neuinstallation mit neuem Skript.
+Andere Nextcloud-Daten/Anwendungen bleiben außerhalb dieser Bereinigung.

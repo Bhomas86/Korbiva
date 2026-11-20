@@ -64,6 +64,24 @@ class ConnectionModel internal constructor(application: Application, private val
     private var pendingSince = 0L
     var session by mutableStateOf<SavedSession?>(null); private set
     var message by mutableStateOf("Bitte deine Nextcloud und den freigegebenen Syncordner eingeben."); private set
+    var enrollmentProgress by mutableStateOf<EnrollmentProgress?>(null); private set
+    var maintenance by mutableStateOf("Wartungsstatus noch nicht abgerufen."); private set
+    var maintenanceBusy by mutableStateOf(false); private set
+    fun readMaintenance() {
+        val saved=session ?: return
+        if(!foreground || maintenanceBusy) return
+        maintenanceBusy=true
+        scope.launch {
+            try {
+                val result=network { client.maintenance(saved.secret,saved.account.uid) }
+                if(foreground && session?.device==saved.device) maintenance=result ?: "Noch kein Wartungsstatus veröffentlicht."
+            } catch(e: CancellationException) { throw e }
+            catch(_: Exception) {
+                if(session?.device==saved.device) maintenance="Wartungsstatus nicht abrufbar. Verbindung und Zugriffsrechte prüfen."
+            } finally { maintenanceBusy=false }
+        }
+    }
+
     var online by mutableStateOf(false); private set
     var busy by mutableStateOf(false); private set
     var waiting by mutableStateOf(false); private set
@@ -90,7 +108,7 @@ class ConnectionModel internal constructor(application: Application, private val
             try {
                 val context = currentCoroutineContext()
                 val raw = logoReads.withPermit { withContext(dependencies.io) {
-                    LogoFiles.read(saved.secret, saved.account.uid, snapshot.dataset!!, ref, dependencies.resources) { foreground && context.isActive }
+                    LogoFiles.read(saved.secret, saved.account.uid, snapshot.dataset!!, ref, dependencies.resources) { foreground && online && context.isActive }
                 } }
                 if (foreground && session?.account?.uid == saved.account.uid && session?.snapshot?.dataset == snapshot.dataset &&
                     session?.snapshot?.let { ShoppingCommands(it).rows("stores").firstOrNull { r -> r.text("id") == id } }?.let { StoreLogos.reference(it)?.text("sha256") } == digest) {
@@ -270,6 +288,7 @@ class ConnectionModel internal constructor(application: Application, private val
         job = scope.launch {
             busy = true
             try {
+                enrollmentProgress = EnrollmentProgress(1,"Bei Nextcloud anmelden")
                 pending = network { client.begin(server, folder) }
                 pendingSince = System.currentTimeMillis()
                 waiting = true
@@ -281,6 +300,7 @@ class ConnectionModel internal constructor(application: Application, private val
         }
     }
     fun cancelLogin() {
+        enrollmentProgress = null
         job?.cancel(); pending = null; waiting = false
         message = "Anmeldung abgebrochen. Eine neue Anmeldung kann gestartet werden."
     }
@@ -313,7 +333,7 @@ class ConnectionModel internal constructor(application: Application, private val
                             continue
                         }
                         val account = network { client.account(secret) }
-                        val fresh = SavedSession(secret, account, null, null, null, UUID.randomUUID().toString().replace("-", ""))
+                        val fresh = SavedSession(secret, account, null, null, null, UUID.randomUUID().toString().replace("-", ""), enrollmentPending = true)
                         store.save(fresh); session = fresh; pending = null; waiting = false
                     }
                     val original = session ?: break
@@ -323,7 +343,16 @@ class ConnectionModel internal constructor(application: Application, private val
                         throw TestFailure("Die Kontoidentität hat sich geändert. Lokale Daten wurden entfernt. Bitte neu anmelden.")
                     }
                     diagnosticPhase = "Bestätigten Serverstand lesen"
-                    val (snapshot, etag) = network { client.read(original.secret, original.snapshot, original.etag, account.uid) }
+                    val loaded = try { network { client.read(original.secret, original.snapshot, original.etag, account.uid) } }
+                    catch(e: HttpFailure) { if(original.enrollmentPending && original.snapshot==null && e.status in listOf(403,404)) null else throw e }
+                    if(original.enrollmentPending && (loaded==null || loaded.first.isModelOne && !loaded.first.deviceApproved(original.device,account.uid))) {
+                        online = false
+                        enrollmentProgress = network { client.enroll(original.secret,account,original.device) }
+                        message = "Einrichtung läuft. Bei Verbindungsabbruch wird sie beim erneuten Öffnen fortgesetzt."
+                        delay(1_000)
+                        continue
+                    }
+                    val (snapshot, etag) = loaded ?: throw TestFailure("Der Datenbestand ist noch nicht verfügbar.")
                     var actualSnapshot = snapshot
                     var actualEtag = etag
                     var device = original.device
@@ -339,15 +368,19 @@ class ConnectionModel internal constructor(application: Application, private val
                         actualEtag = syncStore.cached(ns)?.etag
                         refreshLocalView(ns, actualSnapshot)
                     }
-                    val next = original.copy(account = account, device = device, snapshot = actualSnapshot, etag = actualEtag, checked = Instant.now().toString())
+                    val next = original.copy(account = account, device = device, snapshot = actualSnapshot, etag = actualEtag, checked = Instant.now().toString(), enrollmentPending = false)
                     diagnosticPhase = "Bestätigten Stand lokal sichern"
                     store.save(next); session = next; online = true
+                    enrollmentProgress = null
                     refreshHistory(next)
                     diagnosticSuccess = next.checked
                     message = if (pendingCount > 0) "Änderung übertragen oder noch ungeklärt – fachliche Bestätigung steht aus." else if (snapshot.isModelOne) "Verbindung bestätigt" else
                         "Verbindung bestätigt · Legacy-Bestand ohne Fachmodell 1. Nur Verbindungsmetadaten verfügbar."
                     updatePresence(next)
                     if (pendingWork.totalCount > 0) pause = 1_000L
+                    namespace?.let { ns ->
+                        if (syncStore.pending(ns).any { it.status == "pending_upload" }) pause = 0L
+                    }
                     retry = 5_000L
                 } catch (e: CancellationException) { throw e }
                 catch (e: Exception) {
@@ -407,11 +440,13 @@ class ConnectionModel internal constructor(application: Application, private val
         }
     }
     fun logout() {
+        enrollmentProgress = null
         if (!foreground) return
         val old = session
         cancelLogoJobs(logoJobs, logoTokens); logoDigests.clear(); logos = emptyMap()
         diagnosticQueue = emptyList(); diagnosticError = null; diagnosticSuccess = null; diagnosticRetry = null
         namespace?.let { ns -> scope.launch { syncStore.dropCache(ns) } }
+        maintenance = "Wartungsstatus noch nicht abgerufen."
         namespace = null; planningEdits = emptyList(); catalogEdits = emptyList(); pendingWork = PendingWork.empty(); pendingRemovalEntryIds = emptySet(); pendingProductLines = emptyList(); conflicts = emptyList(); shoppingTrip = null; cancelUndo()
         job?.cancel(); pending = null; waiting = false; online = false
         try { store.clear() } catch (_: Exception) {

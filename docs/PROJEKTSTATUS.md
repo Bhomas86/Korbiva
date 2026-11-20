@@ -1,6 +1,14 @@
-# Aktueller Projektstand – 18.11.2026
+# Aktueller Projektstand – 19.11.2026
 
 ## Verbindliche Fortsetzung
+
+**AP15, PR35:** Nutzerauftrag: alle Implementierung bis zu den Abschlussprüfungen vervollständigen.
+Automatische Anmeldung, lokaler Installer/Updates, geschützter Dauerbetrieb und App-Wartung
+sowie übernommene Korrekturen sind im gemeinsamen Paket. [Aktueller Umfang und nächstes
+Testpaket](AP15-INSTALLATION-UND-UPDATE.md). Native Ordneranlage/Wiederholung und Geräte-ACL-
+Vorbereitung/Wiederholung sind real bestätigt. Neue vollständige Dienst-/App-Integration bleibt
+gezielt zu testen. Keine APK, Actions, Bereinigung oder Produktionsinstallation daraus ableiten.
+Die nachfolgenden datierten AP14-Absätze sind historische Nachweise.
 
 **AP14-Codepaket 18.11.2026, PR #32:** Übernommene Archiv-/Eingabe-/Wagenfehler, Vorschläge, metrische Einheiten und optionale Logos zusammen umgesetzt; [Arbeitsstand](AP14-ARBEITSSTAND.md). Paketprüfung erfolgreich:250 Android-Tests/Lint, Java11/Modulausschluss,157 Worker-/333 Werkzeugtests, Vertrag; finale kleine Logo-Abbruchsicherung zusätzlich lokal geprüft. Gezielte Geräteabnahme bleibt offen. Beta11/1011 vorbereitet, keine neue APK und kein Serverstart. AP13 bleibt vollständig abgenommen. Die frühere Wartebedingung vor UI-Korrekturen ist mit Abschluss des manuellen AP13-Testdurchlaufs erfüllt.
 
@@ -23,7 +31,7 @@
 | Beta8/9-Tempomesslabor, PR #28–30 | Echte Messläufe und Beta9/Android12 durch Betreiberberichte belegt; Workerdiagnose, begrenzter HTTP423-Retry und 4-MiB-Grenze nur im Labor lokal geprüft; Codepaket abgeschlossen und PR #30 gemergt | Auf nächsten Testlauf verschoben: Snapshot über 1 MiB mit Code `1956a2f` veröffentlichen und acht zuletzt offene Aufträge bestätigen; nicht als bestanden führen |
 | AP13, Datenaufteilung und Synchronisierung | **Vollständig vom Nutzer am 18.11.2026 abgenommen und abgeschlossen**; [Nachweise](AP13-ABNAHME.md), PR #31 gemergt, Beta10 und realer v2-Größentest bestätigt | Kein offenes AP13-Paket; bekannte Befunde verbindlich zu Beginn AP14, realer Sieben-Tage-Wartetest entfällt |
 | AP14, Bedienung und Komfort | Codepaket in PR #32 umgesetzt und geprüft; übernommene Fehler, Vorschläge, metrische Einheiten, Logos; [Nachweis](AP14-ARBEITSSTAND.md) | Gezielte Geräte-/Logo-Rechteprüfung nach freigegebener APK; keine abgeschlossene Nutzerabnahme |
-| AP15, Betrieb, Installation und Freigabe | Paketplanung bestätigt; neuer Server und neue Geräte ausdrücklich ergänzt | Installationsskript und einmalige Geräte-/Ordner-/Rechteeinrichtung erst in AP15 konkretisieren; außerdem Dauerbetrieb, Monitoring, Backup/Restore, Aufbewahrung und Freigabevorbereitung |
+| AP15, Betrieb, Installation und Freigabe | Umsetzung in PR35, native Ordner-/Geräte-ACL-Schritte real bestätigt | Vollständige Dienst-, Anmelde-, Entzug-, Update- und Geräteprüfungen; danach Abnahme/Bereinigung/finale Installation |
 | Optionale Geschäftslogos und weitere Betriebsabnahme | Bestehende Vorgaben/Nachweise erhalten | Weiterhin offen; kein Autostart, Produktionswechsel oder Bereinigung durch Paketmerge |
 
 ### Nachweis und verschobene Nachtests des Laborpakets

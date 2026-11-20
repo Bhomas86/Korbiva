@@ -12,7 +12,7 @@ import javax.crypto.KeyGenerator
 import javax.crypto.SecretKey
 import javax.crypto.spec.GCMParameterSpec
 
-data class SavedSession(val secret: LoginSecret, val account: Account, val snapshot: Snapshot?, val etag: String?, val checked: String?, val device: String)
+data class SavedSession(val secret: LoginSecret, val account: Account, val snapshot: Snapshot?, val etag: String?, val checked: String?, val device: String, val enrollmentPending: Boolean = false)
 
 interface SessionStorage {
     fun load(): SavedSession?
@@ -55,7 +55,7 @@ class EncryptedStore(context: Context) : SessionStorage {
         fun optional(name: String) = obj.get(name)?.takeUnless { it.isJsonNull }?.asString
         val secret = LoginSecret(Addresses.base(text("base")), Addresses.folder(text("folder")), text("login"), text("password"))
         val snapshot = optional("snapshot")?.let { Contract.snapshot(it) }
-        return SavedSession(secret, Account(text("uid"), text("display")), snapshot, optional("etag"), optional("checked"), text("device"))
+        return SavedSession(secret, Account(text("uid"), text("display")), snapshot, optional("etag"), optional("checked"), text("device"), obj.get("enrollment_pending")?.asBoolean ?: false)
     }
     @Synchronized override fun save(s: SavedSession) {
         val obj = JsonObject().apply {
@@ -64,7 +64,7 @@ class EncryptedStore(context: Context) : SessionStorage {
             addProperty("uid", s.account.uid); addProperty("display", s.account.displayName)
             // Preserve original bytes for the two-device SHA-256 comparison, including whitespace.
             addProperty("snapshot", s.snapshot?.raw); addProperty("etag", s.etag)
-            addProperty("checked", s.checked); addProperty("device", s.device)
+            addProperty("checked", s.checked); addProperty("device", s.device); addProperty("enrollment_pending",s.enrollmentPending)
         }
         val cipher = Cipher.getInstance("AES/GCM/NoPadding")
         cipher.init(Cipher.ENCRYPT_MODE, key()); cipher.updateAAD(aad)

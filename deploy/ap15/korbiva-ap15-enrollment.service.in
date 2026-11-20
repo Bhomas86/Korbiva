@@ -1,0 +1,27 @@
+# Administrative service; substitutes must be validated by the installer.
+[Unit]
+Description=Korbiva lokale Geräteanmeldung
+Wants=network-online.target
+After=network-online.target
+StartLimitIntervalSec=300
+StartLimitBurst=5
+
+[Service]
+Type=simple
+User=root
+WorkingDirectory=@RELEASE_DIR@
+ExecStart=/usr/bin/python3 -m tools.ap15_enrollment_service --managed-install --config @CONFIG_FILE@ --journal-directory @JOURNAL_DIR@ --registry-file @REGISTRY_FILE@ --worker-group @SERVICE_GROUP@ --nextcloud-root @NEXTCLOUD_ROOT@
+Restart=on-failure
+RestartSec=10
+UMask=0077
+Environment=PYTHONDONTWRITEBYTECODE=1
+LoadCredential=nextcloud-password:@PASSWORD_FILE@
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=read-only
+ReadWritePaths=@NEXTCLOUD_DATA_DIR@ @JOURNAL_DIR@ @REGISTRY_DIR@
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=multi-user.target

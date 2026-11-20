@@ -1,0 +1,29 @@
+# Template: installer must validate all substituted paths and identifiers.
+[Unit]
+Description=Korbiva Worker
+Wants=network-online.target korbiva-ap15-enrollment.service
+After=network-online.target korbiva-ap15-enrollment.service
+StartLimitIntervalSec=300
+StartLimitBurst=5
+
+[Service]
+Type=simple
+User=@SERVICE_USER@
+Group=@SERVICE_GROUP@
+WorkingDirectory=@RELEASE_DIR@
+ExecStart=/usr/bin/python3 -m worker.managed_runner --managed-install --config @CONFIG_FILE@ --status-file @STATE_DIR@/maintenance.json --version @VERSION@ --registry-file @REGISTRY_FILE@ --initialize-empty --enable-writes
+Restart=on-failure
+RestartSec=10
+UMask=0077
+Environment=PYTHONDONTWRITEBYTECODE=1
+LoadCredential=nextcloud-password:@PASSWORD_FILE@
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=@STATE_DIR@
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=multi-user.target
