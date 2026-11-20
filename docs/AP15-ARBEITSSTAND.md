@@ -667,3 +667,19 @@ erfolgreich. Native Room-/Compose-Testquellen erfolgreich kompiliert; deren
 Ausführung und die tatsächliche Java11-Regression sind damit nicht neu belegt.
 Die abschließende gebündelte Runnerprüfung erfolgt einmal am vollständigen
 Folgepaket, ohne APK.
+
+
+### App-Folgepaket vollständig geprüft,20.11.2026
+
+[PR36](https://github.com/Bhomas86/Korbiva/pull/36), geprüfter Head
+9b8f3a922b804e44a343e7e0276803fe9f9937d6: einmaliger gebündelter Lauf erfolgreich.
+[Android44756077569](https://github.com/Bhomas86/Korbiva/actions/runs/44756077569):
+277 Tests einschließlich tatsächlicher Native Room-/Compose-Ausführung, Lint,
+Java11.0.13+8 und kompilierter Beta-/Stable-Ausschluss. Kontrollschritt bestätigt
+23 NativeSync- und sechs Compose-Gestenfälle, weitere native Suiten enthalten.
+[Worker44756077459](https://github.com/Bhomas86/Korbiva/actions/runs/44756077459):
+171 Worker-/366 Werkzeugtests, acht optionale Auslassungen.
+[Vertrag44756077532](https://github.com/Bhomas86/Korbiva/actions/runs/44756077532):
+erfolgreich. Keine APK erzeugt; nach dem geprüften Code ausschließlich Nachweise
+aktualisiert. PR36 prüfbereit, noch nicht gemergt. Beta14-Gerätenachtest und
+verbleibende AP15-Abnahme bleiben offen; bestehender Worker unverändert.

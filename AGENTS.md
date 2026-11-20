@@ -1,5 +1,8 @@
 # Codex-Arbeitsanweisungen für Korbiva
 
+**AP15-App-Folgepaket grün20.11.2026:** [PR36](https://github.com/Bhomas86/Korbiva/pull/36), Code9b8f3a9:277 Android-Tests einschließlich tatsächlicher Room/Compose, Lint, Java11.0.13+8 und kompilierter Modulausschluss;171 Worker-/366 Werkzeugtests (acht optionale Auslassungen), Vertrag erfolgreich. Ein gebündelter Runnerdurchlauf, keine APK. Danach nur Nachweise geändert. [Bericht](docs/test-results/ap15-app-enrollment-2026-11-20.json). Beta14/1014 vorbereitet, noch kein Merge oder Gerätenachtest. Passender Cachefehler lokal reproduziert; konkrete Samsungursache weiterhin nicht bewiesen. PR36 nicht ohne Nutzerauftrag mergen. Keine AP15-Abnahme/Bereinigung ableiten.
+
+
 **AP15-App-Folgepaket20.11.2026:** Beta13 installiert; Wartung und persönliche State-/Katalog-Leserechte bestätigt, automatische Anmeldung weiter blockiert. Passenden optionalen Cache-IOException-Fehler lokal reproduziert; konkrete Handyursache noch offen. Folgepaket trennt Transport-/Speicherdiagnose, lässt nur den verifizierten Ressourcen-Lesecache ausfallen und zeigt nach Kontoprüfung Schritt2. Sitzungs-/Room-/Hash-/UID-Schutz bleibt bestehen. Vorgemerkte Wartungskopie in diese nötige App-Anpassung aufgenommen. Beta14/1014 vorbereitet, keine APK oder AP15-Abnahme. [Stand](docs/AP15-ARBEITSSTAND.md), [Prüfgrenzen](docs/test-results/ap15-app-enrollment-2026-11-20.json). Ältere PR35-vor-Merge-Angaben unten sind historisch; PR35 ist inzwischen gemergt. Keine Server-/GitHub-Bereinigung vor Abnahme.
 
 
