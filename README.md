@@ -2,11 +2,14 @@
 
 **Korbiva** ist eine native Android-Einkaufslisten-App in Entwicklung mit gemeinsam genutzten Daten auf einer selbst gehosteten Nextcloud.
 
-> **Aktuell: AP15 – Betrieb und Installation.** Automatische Geräteanmeldung,
-> Installer/Updates und Wartung werden in [PR35](https://github.com/Bhomas86/Korbiva/pull/35)
-> gebündelt. [Installation und vorbereitete Abschlussprüfungen](docs/AP15-INSTALLATION-UND-UPDATE.md).
-> AP12/AP13 sind abgenommen; AP14-Korrekturen übernommen. Beta13/1013 vorbereitet,
-> keine neue APK oder produktive Installation. Workerstandard:1000ms Zykluspause.
+> **Aktuell: AP15 – Betrieb und Installation.** PR35 ist gemergt; Betreiber bestätigt
+> Dienstreparatur, Neustart, Autoneustart und Update. Beta13 ist installiert;
+> Wartung abrufbar, automatische App-Anmeldung noch blockiert. Das App-Folgepaket
+> verbessert Lesecache, Fehlerdiagnose und kopierbaren Workerstatus.
+> [Arbeitsstand und Prüfgrenzen](docs/AP15-ARBEITSSTAND.md),
+> [Installation und Abschlussprüfungen](docs/AP15-INSTALLATION-UND-UPDATE.md).
+> AP12/AP13 sind abgenommen. Beta14/1014 vorbereitet; AP15-Abnahme und neue APK
+> stehen aus. Workerstandard:1000ms Zykluspause.
 
 > **AP10 abgeschlossen:** Die getrennte lesende Verbindungsvorschau wurde als [t15-beta-5](https://github.com/Bhomas86/Korbiva/releases/tag/t15-beta-5) veröffentlicht; T15 A–H sind auf beiden Handys bestätigt. Dieser historische Nachweis ersetzt keine Schreib-/Recovery-Abnahme der neuen App. [Abschluss und Grenzen](docs/ABSCHLUSS-AP10.md).
 

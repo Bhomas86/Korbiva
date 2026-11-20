@@ -1,0 +1,74 @@
+{
+  "schema": 1,
+  "package": "AP15 app enrollment followup",
+  "date": "2026-11-20",
+  "release_prepared": {
+    "version": "0.2.1-beta.14",
+    "code": 1014,
+    "apk_built": false
+  },
+  "operator_evidence": {
+    "beta13_installed": true,
+    "maintenance_read_in_app": true,
+    "worker_read_http": {
+      "state/current.json": {
+        "status": 200,
+        "bytes": 676
+      },
+      "catalog/current.json": {
+        "status": 200,
+        "bytes": 242
+      },
+      "archive/index.json": {
+        "status": 200,
+        "bytes": 372
+      }
+    },
+    "personal_user_can_open_state_and_catalog": true,
+    "automatic_enrollment_completed": false
+  },
+  "reproduction": {
+    "before_fix": {
+      "tests": 2,
+      "failures": 2,
+      "cases": [
+        "optional cache throws IOException",
+        "actual file instead of cache directory"
+      ]
+    },
+    "handset_root_cause_confirmed": false
+  },
+  "local_checks": {
+    "android_jvm": {
+      "tests": 180,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "roomIntegrationTests": false
+    },
+    "android_lint": "passed",
+    "native_room_compose_test_sources": "compiled successfully",
+    "native_room_compose_execution": "not run locally",
+    "actual_java11_regression": "not rerun locally",
+    "diff_whitespace": "passed"
+  },
+  "safety_regressions": [
+    "resource hash mismatch still rejected with zero cache writes",
+    "personal enrollment with broken disk cache does not grant writes",
+    "critical session write failure stops planning and remains local error",
+    "transport timeout shows step2 and resource role without private values",
+    "HTTP423 and Retry-After preserved",
+    "protocol cache errors not swallowed",
+    "cache warnings cleared on logout"
+  ],
+  "limits": [
+    "Exact Samsung failure remains unconfirmed until device retest",
+    "No worker or server configuration changes",
+    "No APK or real device acceptance from local tests",
+    "AP15 remains open; no cleanup"
+  ],
+  "ci": {
+    "status": "not started",
+    "apk": false
+  }
+}

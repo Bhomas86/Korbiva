@@ -59,7 +59,11 @@ class HttpsWire(private val isForeground: () -> Boolean) : Wire {
 }
 
 /** Business reads plus a bounded personal enrollment mailbox; no shared inbox writes here. */
-class NextcloudClient(private val wire: Wire, private val resources: ResourceStore = MemoryResourceStore()) {
+class NextcloudClient(wire: Wire, resources: ResourceStore = MemoryResourceStore()) {
+    private val wire=wire.diagnosed()
+    private val resources=resources.resilient()
+    val cacheWarning:CacheWarning? get()=resources.warning
+    fun clearCacheWarning() = resources.clearWarning()
     @Volatile var serverClock: Pair<Long, Long>? = null
         private set
     private val jsonHeaders = mapOf("Accept" to "application/json", "OCS-APIRequest" to "true")
