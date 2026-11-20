@@ -523,3 +523,15 @@ Nächster gezielter Fall: Autostart-Konfiguration beider neuen Dienste lesen,
 überwachten Worker regulär neu starten und anhand eines danach geschriebenen
 vollständigen Zyklus seine Bereitschaft bestätigen. Bisherige getrennte alte
 Dienste und Testdaten bleiben erhalten; noch keine AP15-Abnahme oder Bereinigung.
+
+
+## Autostart-Konfiguration und regulärer Worker-Neustart bestätigt,20.11.2026
+
+Der Betreiber meldet für beide AP15-Dienste enabled. Nach systemctl restart des
+neuen überwachten Workers bestätigt wait_ready einen danach geschriebenen
+vollständigen Zyklus der erwarteten installierten Version bei beiden aktiven
+Diensten. Dieser gezielte Wiederanlauf ist bestanden. Ein tatsächlicher Serverboot
+oder automatischer Wiederanlauf nach einem Absturz ist dadurch noch nicht belegt.
+Nächster Fall ist ein gezielter Prozessabbruch ausschließlich des isolierten
+AP15-Testworkers mit anschließender Prüfung von systemds Neustartzähler,
+neuem vollständigem Zyklus und datiertem Abbruchgrund im Dienstjournal.
