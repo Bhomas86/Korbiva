@@ -683,3 +683,40 @@ Java11.0.13+8 und kompilierter Beta-/Stable-Ausschluss. Kontrollschritt bestäti
 erfolgreich. Keine APK erzeugt; nach dem geprüften Code ausschließlich Nachweise
 aktualisiert. PR36 prüfbereit, noch nicht gemergt. Beta14-Gerätenachtest und
 verbleibende AP15-Abnahme bleiben offen; bestehender Worker unverändert.
+
+
+## Beta14-Gerätenachtest: WebDAV-Ordneranlage,20.11.2026
+
+Betreiber bestätigt erfolgreiche Kopie des aktuellen Workerstatus; laufender
+Worker44c7a002899d/Datenstand2 ohne gespeicherten Fehler. Beta14 meldet nun
+„Geräteanmeldung · Ein-/Ausgabe“. Persönlicher Anmeldeordner fehlt laut Betreiber.
+Damit ist die Anmeldung weiterhin offen. Der optionale Cachefehler ist nicht als
+bewiesene Ursache auf dem Handy zu führen.
+
+Konkreter Transportfehler: HttpsWire verwendete HttpURLConnection.setRequestMethod
+mit MKCOL. Die Plattformverbindung weist diese WebDAV-Methode lokal mit
+ProtocolException ab. Die bisherigen Enrollment-Fakes umgingen diesen Transport.
+Korrektur nutzt die bereits vorhandene OkHttp-Abhängigkeit für echte WebDAV-
+Methoden. HTTPS-Prüfung, deaktivierte Weiterleitungen und automatische
+Verbindungswiederholungen,12s Verbindungs-/Lesegrenze,4MiB/UTF8-Prüfung,
+Antwortstatus,Retry-After und unveränderte bedingte Uploadbytes bleiben erhalten.
+Auch Schreibtimeout12s. Fachliche Wiederaufnahme/UID-Freigabe unverändert.
+
+Neue Transporttests vergleichen die alte Methodenabweisung mit der tatsächlichen
+OkHttp-Requestpipeline (synthetischer Interceptor, kein echter Nextcloud-/TLS-
+Nachweis), prüfen MKCOL,exakte UTF8-PUT-Bytes/If-None-Match,423/Retry-After,
+Fehlerkörperunterdrückung,ETag,HTTPS und Vordergrundsperre. Beta15/1015 vorbereitet;
+kein Workerwechsel. Echte Geräteanmeldung bleibt separat nachzuweisen.
+
+Lokale Prüfung:185 JVM-Tests ohne Fehler/Auslassungen und Android Lint erfolgreich.
+Vollständige Room-/Compose-/Java11-Paketprüfung noch offen. Keine APK.
+
+Abschließende Paketprüfung von Code25047aa erfolgreich, einmaliger Lauf ohne APK:
+[Android44768297478](https://github.com/Bhomas86/Korbiva/actions/runs/44768297478):
+282 Tests einschließlich tatsächlicher Native Room/Compose, Lint, Java11.0.13+8
+und kompiliertem Beta-/Stable-Ausschluss.
+[Worker44768297541](https://github.com/Bhomas86/Korbiva/actions/runs/44768297541):
+171 Worker-/366 Werkzeugtests, acht optionale Auslassungen;
+[Vertrag44768297621](https://github.com/Bhomas86/Korbiva/actions/runs/44768297621) erfolgreich.
+Danach nur Nachweise ergänzt. PR37 prüfbereit, noch kein Merge oder APK.
+Echter Beta15-Anmeldenachtest bleibt offen; Worker unverändert.
