@@ -506,3 +506,20 @@ unveränderte Originalbytes, fehlende kopierte Secrets und temporäres Aufräume
 Reparatur/Wiederaufnahme einschließlich unterbrochener Aktivierung künstlich geprüft.
 Android-/Workerquellen unverändert; keine neue APK oder Actions. Reale Wiederaufnahme
 mit korrigiertem Code und alle übrigen Dienst-/Anmeldetests bleiben offen.
+
+
+## Reale Reparatur und erster vollständiger Dienstzyklus bestätigt,20.11.2026
+
+Der Betreiber führt repair mit Code a0b8385 im bereits vorbereiteten isolierten
+AP15-Testbestand aus und bestätigt die Rückfrage. Abschlussausgabe:
+„Dienste aktiv, erster Workerzyklus bestätigt. Pause: eine Sekunde.“
+Damit ist die Wiederaufnahme nach dem zuvor bestätigten NC-Konfigurations-
+Schreibschutzabbruch samt Aktivierung beider AP15-Dienste und neuem vollständigem
+Workerzyklus der erwarteten Version real nachgewiesen. Ein erfolgreicher
+Neustart/Boot, eine automatische Geräteanmeldung, Gruppenentzug oder ein reguläres
+Update werden daraus nicht zusätzlich abgeleitet.
+
+Nächster gezielter Fall: Autostart-Konfiguration beider neuen Dienste lesen,
+überwachten Worker regulär neu starten und anhand eines danach geschriebenen
+vollständigen Zyklus seine Bereitschaft bestätigen. Bisherige getrennte alte
+Dienste und Testdaten bleiben erhalten; noch keine AP15-Abnahme oder Bereinigung.
