@@ -233,14 +233,18 @@ def installation(args):
     return manifest
 
 
-def activate(args, manifest):
+def activate(args, manifest, previous=None):
     values=manifest['values'];revision=manifest['revision']
     release=args.root/'releases'/revision
     if str(release)!=values['RELEASE_DIR']:raise DeployError('Releasepfad stimmt nicht mit der Installation überein.')
     for unit in UNITS:
         expected=render((release/'deploy/ap15'/(unit+'.in')).read_bytes(),values)
         current=args.units/unit
-        if current.is_symlink() or current.exists() and current.read_text()!=expected:
+        allowed={expected}
+        if previous is not None:
+            oldrelease=args.root/'releases'/previous['revision']
+            allowed.add(render((oldrelease/'deploy/ap15'/(unit+'.in')).read_bytes(),previous['values']))
+        if current.is_symlink() or current.exists() and current.read_text() not in allowed:
             raise DeployError('Abweichende Dienstdatei; keine automatische Übernahme.')
         write(current,expected,mode=0o644)
     switch(args.root,release)
@@ -257,6 +261,7 @@ def activate(args, manifest):
 
 def resume(args, files):
     manifest=installation(args)
+    if (args.etc/'repair-pending.json').exists():return repair(args,files)
     if manifest['revision']!=args.revision:raise DeployError('Wiederaufnahme benötigt dieselbe Commit-ID.')
     prepare_release(args.root,args.revision,files)
     print('Vorhandene Installation fortsetzen; Kennwort und Daten werden erhalten.')
@@ -265,8 +270,44 @@ def resume(args, files):
         else:activate(args,manifest)
 
 
+def repair(args, files):
+    """Replace code of an interrupted initial install, preserving its exact target."""
+    current=installation(args)
+    if (args.etc/'update-pending.json').exists():raise DeployError('Unterbrochenes reguläres Update zuerst mit resume klären.')
+    journal=args.etc/'repair-pending.json'
+    if journal.exists() or journal.is_symlink():
+        if not protected_file(journal):raise DeployError('Reparaturjournal ist nicht administrativ geschützt.')
+        previous=json.loads(journal.read_text())
+        if previous.get('compatibility')!=COMPATIBILITY or previous.get('phase')!='prepared' or not re.fullmatch('[0-9a-f]{40}',previous.get('revision','')):
+            raise DeployError('Reparaturjournal passt nicht zu einer vorbereiteten Installation.')
+    else:
+        if current.get('phase')!='prepared':raise DeployError('Aktive Installation bitte mit update aktualisieren.')
+        previous=current
+    stable=lambda v:{k:value for k,value in v.items() if k not in ('RELEASE_DIR','VERSION')}
+    if stable(current['values'])!=stable(previous['values']):raise DeployError('Reparatur darf keine Ziele, Konten oder Datenpfade ändern.')
+    if journal.exists() and current['revision'] not in (previous['revision'],args.revision):
+        raise DeployError('Begonnene Reparatur mit derselben Zielrevision fortsetzen.')
+    release=prepare_release(args.root,args.revision,files)
+    for unit in UNITS:
+        path=args.units/unit
+        old=(args.root/'releases'/previous['revision']/'deploy/ap15'/(unit+'.in')).read_bytes()
+        newvalues={**current['values'],'VERSION':args.revision,'RELEASE_DIR':str(release)}
+        allowed={render(old,previous['values']),render(files['deploy/ap15/'+unit+'.in'],newvalues)}
+        if path.is_symlink() or path.exists() and path.read_text() not in allowed:
+            raise DeployError('Veränderten Dienst nicht automatisch reparieren.')
+    print('Vorbereitete Dienstinstallation mit korrigiertem Code fortsetzen. Ordner, Rechte, Kennwort und Daten bleiben erhalten.')
+    if input('Reparatur jetzt ausführen? [ja/NEIN]: ').strip().lower()!='ja':return
+    if not journal.exists():write(journal,json.dumps(previous),mode=0o600)
+    systemctl('stop',UNITS[1],UNITS[0])
+    newmanifest={**current,'revision':args.revision,'phase':'prepared','values':newvalues}
+    write(args.etc/'install.json',json.dumps(newmanifest),mode=0o600)
+    activate(args,newmanifest,previous=previous)
+    journal.unlink()
+
+
 def update(args, files):
     manifest=installation(args);path=args.etc/'install.json'
+    if (args.etc/'repair-pending.json').exists():raise DeployError('Begonnene Reparatur zuerst mit repair fortsetzen.')
     if (args.etc/'update-pending.json').exists():raise DeployError('Unterbrochenes Update zuerst mit resume klären.')
     if manifest.get('phase')!='active':raise DeployError('Zuerst die unvollständige Installation mit resume fortsetzen.')
     old=manifest['revision'];values=manifest['values']
@@ -313,7 +354,7 @@ def restore_update(args):
 
 def main(argv=None):
     p=argparse.ArgumentParser(description='Korbiva – lokale Dienstinstallation und kontrolliertes Update')
-    p.add_argument('action',choices=('install','resume','update'))
+    p.add_argument('action',choices=('install','resume','repair','update'))
     p.add_argument('--source',type=Path,default=Path.cwd())
     p.add_argument('--revision',required=True,help='Vollständige geprüfte Git-Commit-ID')
     p.add_argument('--nextcloud-root',default='/var/www/nextcloud')
@@ -336,7 +377,7 @@ def main(argv=None):
             if os.fstat(lock.fileno()).st_uid!=0:raise DeployError('Installationssperre gehört nicht dem Administrator.')
             fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
             files=source_archive(args.source,args.revision)
-            {'install':install,'resume':resume,'update':update}[args.action](args,files)
+            {'install':install,'resume':resume,'repair':repair,'update':update}[args.action](args,files)
         return 0
     except (Exception,KeyboardInterrupt) as error:
         if isinstance(error,(SetupError,ProvisionError)):print(setup_message(error))

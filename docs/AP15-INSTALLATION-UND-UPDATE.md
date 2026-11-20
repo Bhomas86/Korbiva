@@ -71,6 +71,39 @@ Vorbereitungsmanifest kann mit `resume` und derselben Revision fortgesetzt werde
 vorherige Ordner-Teilschritte verwenden dasselbe private Journal. Kein Löschen von
 Testbeständen, keine automatische Umstellung alter Dienste.
 
+## Reparatur einer vorbereiteten Installation
+
+Für einen Abbruch vor der ersten erfolgreichen Dienstaktivierung gibt es
+`python3 -m tools.ap15_deploy repair --source <Checkout> --revision <Commit-ID>`
+mit sudo. Es übernimmt korrigierten Code in dieselbe vorbereitete Installation.
+Ordner, Konten, Datenpfade und Credentials müssen unverändert bleiben; die alten
+Dienstdateien müssen exakt zur gespeicherten Vorlage passen. Eine aktive Installation
+verwendet stattdessen update. Ein privates Reparaturjournal ermöglicht Fortsetzung
+mit derselben Zielrevision nach erneutem Abbruch, auch bei bereits teilweise
+gewechselten Dienstdateien. Die Datenbank wird weder initial zurückgesetzt noch kopiert.
+
+**Nachtest20.11.2026:** Im ersten realen Dienststart blockiert Nextclouds
+Konfigurations-Schreibbarkeitsprüfung die Abschottung ProtectSystem=strict.
+Nextcloud beendet dabei CLI mit Text und Rückgabecode0; der Adapter sah deshalb
+invalid-native-response. Der Betreiber hat die Ursache durch getrennte Host- und
+Dienst-Lesetests bestätigt. Korrektur: nur der jeweilige www-data-PHP-Prozess erhält
+eine private temporäre Konfigurationsansicht über NEXTCLOUD_CONFIG_DIR. Diese
+inkludiert originale config.php und natürlich sortierte Zusatzkonfigurationen an
+ihren tatsächlichen Orten, mit config_is_read_only=true nur in dieser Prozesssicht.
+Die Ansicht enthält Dateipfade und das Flag, keine kopierten Kennwort-/Konfigurationswerte.
+Verzeichnis0700, Datei0400; Aufräumen bei Prozessende. Globale Nextcloud-Konfiguration,
+ProtectSystem und die bestehenden Versions-/Konto-/ACL-Prüfungen bleiben erhalten;
+Nextclouds eigene Upgrade-Sperre wird nicht abgeschaltet.
+
+Grundlage sind die gebundenen öffentlichen NC34.0.5-Implementierungen
+[checkConfig](https://github.com/nextcloud/server/blob/v34.0.5/lib/base.php) und
+[Config::readData](https://github.com/nextcloud/server/blob/v34.0.5/lib/private/Config.php).
+Root-Verwaltungsaufrufe wechseln mit runuser auf www-data, damit sudo nicht mehr
+bei jedem Poll den gesamten PHP-Quelltext ins Dienstjournal schreibt. Ohne root
+bleibt sudo als Bedienpfad erhalten. Fehler werden weiterhin ohne rohe Ausgabe
+protokolliert, jetzt mit begrenztem Prüfcode und Datum.
+Die Korrektur ist lokal geprüft; erfolgreicher echter Dienststart damit noch offen.
+
 ## Kontrolliertes Update
 
 `python3 -m tools.ap15_deploy update --source <Checkout> --revision <Commit-ID>`

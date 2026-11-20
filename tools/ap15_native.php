@@ -12,11 +12,34 @@ use OCA\GroupFolders\ACL\UserMapping\UserMapping;
 
 class Ap15NativeError extends RuntimeException {}
 function ap15Require(bool $ok, string $code): void { if (!$ok) throw new Ap15NativeError($code); }
+/** Private config view for this PHP process only. Original files stay read-only. */
+function ap15ReadOnlyConfig(string $root): void {
+    $original = getenv('NEXTCLOUD_CONFIG_DIR') ?: $root.'/config';
+    $original = realpath($original);
+    if (!is_string($original) || !is_file($original.'/config.php') || is_writable($original.'/config.php')) return;
+    $files = [$original.'/config.php'];
+    $extra = glob($original.'/*.config.php');
+    if (is_array($extra)) { natsort($extra); $files=array_merge($files,$extra); }
+    $private = sys_get_temp_dir().'/korbiva-config-'.bin2hex(random_bytes(16));
+    ap15Require(mkdir($private,0700),'private-config-view-create-failed');
+    register_shutdown_function(static function() use ($private): void {
+        @unlink($private.'/config.php'); @rmdir($private);
+    });
+    // Same per-file CONFIG merge as NC34 OC\Config::readData. Include the real
+    // files in place (their __DIR__ remains correct); copy no secret values.
+    $shim = '<?php $CONFIG=(static function() { $merged=[]; foreach ('.var_export($files,true).' as $file) {'
+        .' $CONFIG=[]; include $file; $merged=array_merge($merged,$CONFIG); }'
+        .' return array_merge($merged,["config_is_read_only"=>true]); })();';
+    ap15Require(file_put_contents($private.'/config.php',$shim,LOCK_EX)!==false && chmod($private.'/config.php',0400),'private-config-view-write-failed');
+    ap15Require(putenv('NEXTCLOUD_CONFIG_DIR='.$private),'private-config-view-select-failed');
+}
+
 function ap15Native(array $request): mixed {
     $root = realpath($request['root']);
     ap15Require(is_string($root) && is_file($root.'/occ') && is_file($root.'/lib/base.php'), 'nextcloud-root-invalid');
     define('OC_CONSOLE',true);
     $_SERVER['SCRIPT_FILENAME']=$root.'/occ'; $_SERVER['SCRIPT_NAME']='/occ'; $_SERVER['PHP_SELF']='/occ';
+    ap15ReadOnlyConfig($root);
     chdir($root); require_once $root.'/lib/base.php';
     \OC_App::loadApps(['filesystem']);
     ap15Require(implode('.',array_slice(\OCP\Util::getVersion(),0,3))==='34.0.5', 'unsupported-nextcloud-version');

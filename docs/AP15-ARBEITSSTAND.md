@@ -477,3 +477,32 @@ Dienst-/Serverneustart und Fehlerdiagnose, kontrolliertes Update sowie Beta13-
 Gerätenachtest der übernommenen Korrekturen. Bisherige native Tests bleiben bestanden.
 Keine neue APK/Actions gestartet. AP15 noch nicht abgenommen; GitHub-/Serverbereinigung
 und finale Neuinstallation erst nach erfolgreichem Abschluss.
+
+
+## Erster realer Dienststart: Konfigurationssicht korrigiert,20.11.2026
+
+Konten, Plattform, Worker-Anmeldung und unabhängige Ordnerrechte wurden auf dem
+Server bestätigt. Installer kam bis zur vorbereiteten Dienstinstallation; Registry
+fehlte, erster Workerzyklus daher nicht bestätigt. Anmeldedienst lief mit wiederholtem
+Fehler. Außerhalb des Dienstes accounts erfolgreich und drei Mitglieder gelesen;
+innerhalb des Schutzkontexts beide Abfragen invalid-native-response, Registry-
+Verzeichnis beschreibbar. Separater Bootstrap-Lesetest bestätigt ausdrücklich die
+Nextcloud-Sperre wegen schreibgeschützter Konfiguration. Keine falsche Gruppeneingabe
+als verbleibende Ursache behandeln; vorheriger Tippfehler wurde bereits korrigiert.
+
+Korrektur im selben PR35: private Prozess-Konfigurationsansicht mit unveränderten
+Originaldateien, offizieller readonly-Einstellung nur lokal und natürlicher Mergefolge;
+keine kopierten Secrets. Root-Native-Aufruf mit runuser reduziert sudo-Quelltextflut.
+Begrenzter datierter Dienst-Fehlercode und klare Erkennung der Null-Exit-Textmeldung.
+Gezielter repair-Modus für die vorbereitete Installation erhält Ziel/DB/Kennwort und
+kann einen unterbrochenen Codewechsel anhand eines privaten Journals fortsetzen.
+Aktive Installationen und manuell veränderte Dienstdateien werden dafür abgewiesen.
+
+[Lokaler Nachweis](test-results/ap15-readonly-bootstrap-2026-11-20.json):366
+projektgebundene Werkzeugtests erfolgreich, acht optionale Auslassungen; drei weitere
+lokale AP13-Fälle nicht im PR. PHP-Regression reproduziert den ursprünglichen
+Null-Exit-Abbruch und prüft danach Kontoergebnis, Zusatzkonfiguration/__DIR__,
+unveränderte Originalbytes, fehlende kopierte Secrets und temporäres Aufräumen.
+Reparatur/Wiederaufnahme einschließlich unterbrochener Aktivierung künstlich geprüft.
+Android-/Workerquellen unverändert; keine neue APK oder Actions. Reale Wiederaufnahme
+mit korrigiertem Code und alle übrigen Dienst-/Anmeldetests bleiben offen.

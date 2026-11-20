@@ -135,3 +135,31 @@ class DeployTests(unittest.TestCase):
                 self.assertEqual(calls.count(('start',deploy.UNITS[0])),2)
                 self.assertEqual(calls.count(('start',deploy.UNITS[1])),2)
                 self.assertNotIn('PRIVATE',out.getvalue())
+
+    def test_prepared_install_can_be_repaired_after_interruption_without_data_reset(self):
+        with tempfile.TemporaryDirectory() as d,patch.object(deploy.os,'fchown'),patch.object(deploy,'protected_file',return_value=True),patch('builtins.input',return_value='ja'),contextlib.redirect_stdout(io.StringIO()):
+            args,files,new,manifest=self.fixture(d);args.registry=Path(d)/'registry';args.registry.mkdir()
+            (args.registry/'devices.json').write_text('{}')
+            manifest['phase']='prepared';(args.etc/'install.json').write_text(json.dumps(manifest))
+            (new/'deploy/ap15').mkdir(parents=True)
+            for unit in deploy.UNITS:(new/'deploy/ap15'/(unit+'.in')).write_bytes(files['deploy/ap15/'+unit+'.in'])
+            with patch.object(deploy,'prepare_release',return_value=new),patch.object(deploy,'systemctl'),patch.object(deploy,'wait_ready',side_effect=[deploy.DeployError('interrupted'),None]):
+                with self.assertRaises(deploy.DeployError):deploy.repair(args,files)
+                self.assertTrue((args.etc/'repair-pending.json').is_file())
+                self.assertEqual(json.loads((args.etc/'install.json').read_text())['phase'],'prepared')
+                deploy.resume(args,files)
+            installed=json.loads((args.etc/'install.json').read_text())
+            self.assertEqual(installed['phase'],'active');self.assertEqual(installed['revision'],args.revision)
+            self.assertFalse((args.etc/'repair-pending.json').exists())
+            self.assertEqual((args.state/'worker.sqlite3').read_bytes(),b'SYNTHETIC-DATABASE')
+            self.assertEqual((args.etc/'nextcloud-password').read_bytes(),b'PRIVATE')
+
+    def test_repair_refuses_active_installs_and_manually_changed_service_files(self):
+        with tempfile.TemporaryDirectory() as d,patch.object(deploy,'protected_file',return_value=True):
+            args,files,new,manifest=self.fixture(d)
+            with patch.object(deploy,'systemctl') as service,self.assertRaisesRegex(deploy.DeployError,'Aktive Installation'):deploy.repair(args,files)
+            service.assert_not_called()
+            manifest['phase']='prepared';(args.etc/'install.json').write_text(json.dumps(manifest))
+            (args.units/deploy.UNITS[0]).write_text('manual change')
+            with patch.object(deploy,'prepare_release',return_value=new),patch.object(deploy,'systemctl') as service,self.assertRaisesRegex(deploy.DeployError,'Veränderten Dienst'):deploy.repair(args,files)
+            service.assert_not_called()

@@ -3,6 +3,8 @@ import argparse
 import grp
 import json
 import os
+import datetime
+import re
 from pathlib import Path
 import signal
 import threading
@@ -23,6 +25,12 @@ def confirmed_snapshot(dav,device,uid):
             version=snapshot.get('state_version')
             return version if type(version) is int and version>=0 else None
     return None
+
+
+def failure_code(error):
+    if isinstance(error,ProvisionError) and re.fullmatch(r'[a-z0-9:-]{1,128}',str(error)):
+        return str(error)
+    return type(error).__name__ if type(error).__name__ in ('PermissionError','FileNotFoundError','TimeoutExpired','JSONDecodeError','KeyError','TypeError','ValueError','OSError') else 'internal-error'
 
 
 def main(argv=None):
@@ -54,9 +62,9 @@ def main(argv=None):
         try:
             count=pump.cycle()
             if count:print('Geräteanmeldung: bestätigter Stand verfügbar.',flush=True)
-        except Exception:
+        except Exception as error:
             # Registry freshness expires if native verification no longer works.
-            print('Geräteanmeldung unterbrochen. Konten, Gruppenrechte und lokalen Einrichtungsstand prüfen.',flush=True)
+            print(f'Geräteanmeldung unterbrochen. Prüfgrund: {failure_code(error)} · {datetime.datetime.now(datetime.timezone.utc).isoformat()}',flush=True)
             if a.once:return 1
         if a.once:return 0
         stop.wait(5)

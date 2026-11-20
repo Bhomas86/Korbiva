@@ -51,3 +51,11 @@ class PumpTests(unittest.TestCase):
             path=Path(d)/'registry.json'
             EnrollmentPump(p,path,lambda *_:None).cycle()
             self.assertEqual(json.loads(path.read_text())['devices'][device],dict(uid='member',active=False))
+
+class DiagnosticTests(unittest.TestCase):
+    def test_service_reports_bounded_known_codes_without_arbitrary_exception_content(self):
+        from tools.ap15_enrollment_service import failure_code
+        self.assertEqual(failure_code(ProvisionError('nextcloud-config-not-writable')),'nextcloud-config-not-writable')
+        self.assertEqual(failure_code(ProvisionError('https://private.invalid password=PRIVATE')),'internal-error')
+        self.assertEqual(failure_code(PermissionError('PRIVATE')),'PermissionError')
+        self.assertEqual(failure_code(RuntimeError('PRIVATE')),'internal-error')

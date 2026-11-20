@@ -9,6 +9,7 @@ from tools.ap15_provision import Provisioner, ProvisionError
 
 def setup_message(error):
     messages={
+        'nextcloud-config-not-writable':'Nextcloud hat den Start wegen schreibgeschützter Konfiguration abgebrochen. Die lokale Dienstanbindung muss geprüft werden.',
         'native-provisioning-failed':'Die interne Nextcloud-Prüfung ist fehlgeschlagen. Das ist kein nachgewiesener Eingabefehler; bitte die technische Diagnose prüfen.',
         'nextcloud-root-invalid':'Nextcloud wurde im angegebenen Serververzeichnis nicht gefunden.',
         'group-not-found':'Die Nextcloud-Gruppe wurde nicht gefunden. Bitte den genauen Gruppennamen prüfen.',
