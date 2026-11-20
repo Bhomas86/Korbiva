@@ -1,0 +1,64 @@
+{
+  "schema": 1,
+  "package": "AP15",
+  "date": "2026-11-20",
+  "tested_head": "b61d58150a3eff4ad4a4e533f676c184cbef7981",
+  "tested_merge": "95efa96bffb3cea2b09140df3d6d57f1c2be2f46",
+  "android": {
+    "run_id": 44736713578,
+    "job_id": 136291163450,
+    "attempt": 2,
+    "url": "https://github.com/Bhomas86/Korbiva/actions/runs/44736713578",
+    "conclusion": "success",
+    "tests": 268,
+    "native_sync_tests": 23,
+    "compose_gesture_tests": 6,
+    "lint": "passed",
+    "actual_java_11_0_13_regression": "passed",
+    "compiled_beta_stable_exclusion": "passed",
+    "apk_built": false,
+    "first_attempt": {
+      "job_id": 136289829704,
+      "result": "dependency-resolution-failed-before-tests",
+      "retry_scope": "only failed Android job; no source changes",
+      "repository_probe": "two reported Maven Central POMs returned HTTP200 and XML before retry"
+    }
+  },
+  "worker": {
+    "run_id": 44736713667,
+    "job_id": 136289829441,
+    "url": "https://github.com/Bhomas86/Korbiva/actions/runs/44736713667",
+    "conclusion": "success",
+    "tests": 171,
+    "tool_tests": 366,
+    "optional_tool_skips": 8
+  },
+  "contract": {
+    "run_id": 44736713559,
+    "url": "https://github.com/Bhomas86/Korbiva/actions/runs/44736713559",
+    "conclusion": "success"
+  },
+  "operator_reports": {
+    "native_folder_acl_repeat": "passed",
+    "native_device_acl_repeat": "passed",
+    "prepared_install_repair_and_new_cycle": "passed",
+    "both_services_enabled": "passed",
+    "regular_worker_restart_new_cycle": "passed",
+    "sigkill_automatic_restart_and_new_cycle": "passed",
+    "sigkill_to_restart_seconds": 10,
+    "dated_exit_reason": "systemd journal status9/KILL",
+    "regular_update_new_cycle": "passed"
+  },
+  "remaining": [
+    "actual server boot",
+    "real negative update/rollback and pending business operation preservation not separately demonstrated",
+    "new Beta13 device enrollment/resume",
+    "second account and group removal",
+    "app maintenance view and inherited device corrections",
+    "AP15 acceptance before inventory/cleanup/final install"
+  ],
+  "new_apk": false,
+  "merged": false,
+  "production_cleanup": false,
+  "post_check_changes": "documentation/evidence only"
+}

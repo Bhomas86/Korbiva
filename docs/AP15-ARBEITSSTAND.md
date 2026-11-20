@@ -570,3 +570,35 @@ und Modulausschluss; Worker/Werkzeuge und Vertrag. Keine APK in diesem Lauf.
 Ergebnis erst nach tatsächlichem Runnerabschluss eintragen. Danach gezielte
 App-Anmeldung, Wartungsanzeige, zweites Konto/Gruppenentzug und übernommene
 Gerätekorrekturen; AP15 bleibt bis zur Abnahme offen.
+
+
+## Gebündelte Paketprüfung erfolgreich,20.11.2026
+
+Geprüfter Feature-Head b61d58150a3eff4ad4a4e533f676c184cbef7981,
+PR-Mergebaum95efa96bffb3cea2b09140df3d6d57f1c2be2f46.
+[Strukturierter Bericht](test-results/ap15-package-2026-11-20.json).
+
+- [Androidlauf44736713578](https://github.com/Bhomas86/Korbiva/actions/runs/44736713578),
+  Versuch2:268 Tests einschließlich tatsächlicher Native Room-/Compose-Ausführung,
+  Lint, Java11.0.13-Zeitregression und kompilierter Beta-/Stable-Modulausschluss erfolgreich.
+  Kontrollschritte bestätigen23 NativeSync- und sechs Compose-Gestenfälle; weitere
+  Room-/Compose-Suiten sind im Gesamtumfang enthalten. Kein APK-Build.
+- [Workerlauf44736713667](https://github.com/Bhomas86/Korbiva/actions/runs/44736713667):
+  171 Worker-Tests,366 projektgebundene Werkzeugtests erfolgreich; acht optionale Auslassungen.
+- [Vertragslauf44736713559](https://github.com/Bhomas86/Korbiva/actions/runs/44736713559): erfolgreich.
+
+Erster Androidversuch scheiterte vor Testausführung beim Abruf bekannter
+Maven-Abhängigkeiten. Zwei bemängelte originale POM-Adressen wurden danach mit
+HTTP200/XML geprüft. Ausschließlich der fehlgeschlagene Androidjob wurde ohne
+Quelländerung wiederholt; Worker und Vertrag nicht erneut gestartet. Folgeversuch
+vollständig erfolgreich. Erst danach reine Dokumentations-/Nachweisanpassungen.
+
+PR35 ist prüfbereit. Native Ordner-/Geräte-ACL-Schritte sowie Reparatur,
+Autostart-Konfiguration, regulärer Neustart, automatischer Wiederanlauf und
+reguläres Update bleiben durch die Betreiberberichte bestätigt. Tatsächlicher
+Serverboot, neue App-Anmeldung/Wiederaufnahme, Gruppenentzug, App-Wartung und
+übernommene Gerätefehler sind noch getrennt zu testen. Negativer Updatefall und
+Erhalt unklarer fachlicher Aufträge sind real noch nicht zusätzlich belegt.
+Beta13/1013 vorbereitet; keine neue APK, kein Merge, keine AP15-Abnahme oder
+Server-/GitHub-Bereinigung. Der dauerhaft signierte Releaseworkflow läuft nur
+auf main; vor dem App-Release ist deshalb die Nutzerfreigabe zum Merge von PR35 nötig.

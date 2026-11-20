@@ -1,8 +1,9 @@
 # AP15 – Dienstinstallation, Updates und Wartung
 
-Implementierter Prüfstand vom 19.11.2026 im gemeinsamen PR35. Noch keine
-Diensteinrichtung auf dem echten Server und keine Freigabe zur Bereinigung.
-Die bereits bestandenen nativen Ordner-/Geräte-ACL-Tests bleiben erhalten.
+Stand20.11.2026 im gemeinsamen PR35. Native Ordner-/Geräte-ACL-Prüfungen,
+Dienstreparatur, erster Zyklus, beide Autostart-Einstellungen, regulärer Neustart,
+Absturz-Wiederanlauf und reguläres Update sind auf dem isolierten Testserver bestätigt.
+[Detailnachweise und offene Tests](AP15-ARBEITSSTAND.md). Keine Freigabe zur Bereinigung.
 
 ## Voraussetzungen und Aufgabentrennung
 
@@ -102,7 +103,9 @@ Root-Verwaltungsaufrufe wechseln mit runuser auf www-data, damit sudo nicht mehr
 bei jedem Poll den gesamten PHP-Quelltext ins Dienstjournal schreibt. Ohne root
 bleibt sudo als Bedienpfad erhalten. Fehler werden weiterhin ohne rohe Ausgabe
 protokolliert, jetzt mit begrenztem Prüfcode und Datum.
-Die Korrektur ist lokal geprüft; erfolgreicher echter Dienststart damit noch offen.
+Die Korrektur ist lokal geprüft und durch erfolgreiche reale Reparatur mit neuem
+vollständigem Workerzyklus bestätigt. Weitere reale Neustart-/Update-Nachweise und
+offene App-Fälle stehen im Arbeitsstand.
 
 ## Kontrolliertes Update
 
