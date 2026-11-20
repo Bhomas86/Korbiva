@@ -1,5 +1,8 @@
 # Codex-Arbeitsanweisungen für Korbiva
 
+**AP15-WebDAV-Korrektur20.11.2026:** PR36 auf Nutzerauftrag gemergt, Beta14 installiert. Wartungskopie funktioniert; Anmeldung scheitert weiterhin und persönlicher Anmeldeordner fehlt. Konkreter Transportfehler: HttpURLConnection lehnt MKCOL lokal ab. Folgepaket stellt HttpsWire auf vorhandenes OkHttp um; keine Änderung des Workers oder der Gerätefreigabe. Transportregressionen statt reiner Enrollment-Fakes ergänzen. Beta15/1015 vorbereitet; echte Anmeldung bleibt bis Gerätenachtest offen. [Stand](docs/AP15-ARBEITSSTAND.md). Keine AP15-Abnahme oder Bereinigung ableiten.
+
+
 **AP15-App-Folgepaket grün20.11.2026:** [PR36](https://github.com/Bhomas86/Korbiva/pull/36), Code9b8f3a9:277 Android-Tests einschließlich tatsächlicher Room/Compose, Lint, Java11.0.13+8 und kompilierter Modulausschluss;171 Worker-/366 Werkzeugtests (acht optionale Auslassungen), Vertrag erfolgreich. Ein gebündelter Runnerdurchlauf, keine APK. Danach nur Nachweise geändert. [Bericht](docs/test-results/ap15-app-enrollment-2026-11-20.json). Beta14/1014 vorbereitet, noch kein Merge oder Gerätenachtest. Passender Cachefehler lokal reproduziert; konkrete Samsungursache weiterhin nicht bewiesen. PR36 nicht ohne Nutzerauftrag mergen. Keine AP15-Abnahme/Bereinigung ableiten.
 
 

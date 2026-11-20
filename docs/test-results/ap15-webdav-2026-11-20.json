@@ -1,0 +1,25 @@
+{
+  "schema": 1,
+  "package": "AP15 WebDAV transport",
+  "local": {
+    "jvm": {
+      "tests": 185,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "lint": "passed"
+  },
+  "regressions": [
+    "platform MKCOL rejection and OkHttp method preservation",
+    "exact conditional UTF8 PUT",
+    "423 Retry-After and error body suppression",
+    "ETag UTF8 HTTPS guard",
+    "foreground gate"
+  ],
+  "ci": "pending",
+  "handset_enrollment": "not yet retested",
+  "release_prepared": "0.2.1-beta.15 / 1015",
+  "apk_built": false,
+  "worker_changed": false
+}

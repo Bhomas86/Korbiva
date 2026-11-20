@@ -1,60 +1,59 @@
 package de.korbiva.connectionbeta
 
 import java.io.ByteArrayOutputStream
-import java.net.URL
 import java.util.Base64
-import javax.net.ssl.HttpsURLConnection
+import okhttp3.OkHttpClient
+import okhttp3.Request
+import okhttp3.RequestBody.Companion.toRequestBody
+import java.util.concurrent.TimeUnit
 
 data class Reply(val status: Int, val body: String, val etag: String? = null, val retryAfterMillis: Long = 0,
     val serverTimeMillis: Long? = null, val receivedAtNanos: Long = System.nanoTime())
 fun interface Wire { fun request(method: String, url: String, headers: Map<String, String>, body: String?): Reply }
 
-class HttpsWire(private val isForeground: () -> Boolean) : Wire {
+class HttpsWire internal constructor(private val isForeground: () -> Boolean, private val client: OkHttpClient) : Wire {
+    constructor(isForeground: () -> Boolean) : this(isForeground, OkHttpClient.Builder()
+        .followRedirects(false).followSslRedirects(false).retryOnConnectionFailure(false)
+        .connectTimeout(12,TimeUnit.SECONDS).readTimeout(12,TimeUnit.SECONDS)
+        .writeTimeout(12,TimeUnit.SECONDS).build())
     override fun request(method: String, url: String, headers: Map<String, String>, body: String?): Reply {
         if (!isForeground()) throw TestFailure("Die Verbindung wird beim Zurückkehren zur App fortgesetzt.")
-        val connection = URL(url).openConnection() as HttpsURLConnection
-        try {
-            connection.instanceFollowRedirects = false
-            connection.connectTimeout = 12_000
-            connection.readTimeout = 12_000
-            connection.requestMethod = method
-            connection.useCaches = false
-            connection.setRequestProperty("User-Agent", "Korbiva-T15-Beta/0.1")
-            headers.forEach { (k, v) -> connection.setRequestProperty(k, v) }
-            if (body != null) {
-                val bytes = body.toByteArray(Charsets.UTF_8)
-                connection.doOutput = true
-                connection.setFixedLengthStreamingMode(bytes.size)
-                connection.outputStream.use { it.write(bytes) }
-            }
-            val status = connection.responseCode
-            val headerAt = System.nanoTime()
-            val serverTime = runCatching { java.time.ZonedDateTime.parse(connection.getHeaderField("Date"), java.time.format.DateTimeFormatter.RFC_1123_DATE_TIME).toInstant().toEpochMilli() }.getOrNull()
-            // Error bodies can contain private data or HTML. Never display/log/persist them.
-            if (status != 200) {
-                val retry = connection.getHeaderField("Retry-After")?.let { value ->
+        val builder=Request.Builder().url(url)
+        if(!builder.build().url.isHttps) throw TestFailure("Die Verbindung erfordert HTTPS.")
+        builder.header("User-Agent","Korbiva-T15-Beta/0.1")
+        headers.forEach { (k,v) -> builder.header(k,v) }
+        // WebDAV MKCOL must reach the server unchanged. HttpURLConnection rejects it.
+        val payload=body?.toByteArray(Charsets.UTF_8)?.toRequestBody()
+            ?: if(method in setOf("POST","PUT","PATCH")) ByteArray(0).toRequestBody() else null
+        val request=builder.method(method,payload).build()
+        client.newCall(request).execute().use { response ->
+            val status=response.code
+            val headerAt=System.nanoTime()
+            val serverTime=runCatching { java.time.ZonedDateTime.parse(response.header("Date"),java.time.format.DateTimeFormatter.RFC_1123_DATE_TIME).toInstant().toEpochMilli() }.getOrNull()
+            if(status!=200) {
+                val retry = response.header("Retry-After")?.let { value ->
                     value.toLongOrNull()?.takeIf { it in 0..604800 }?.times(1000) ?: runCatching {
                         java.time.ZonedDateTime.parse(value, java.time.format.DateTimeFormatter.RFC_1123_DATE_TIME)
                             .toInstant().toEpochMilli() - System.currentTimeMillis()
                     }.getOrDefault(0).coerceIn(0, 604800_000)
                 } ?: 0
-                return Reply(status, "", retryAfterMillis = retry, serverTimeMillis = serverTime, receivedAtNanos = headerAt)
+                return Reply(status,"",retryAfterMillis=retry,serverTimeMillis=serverTime,receivedAtNanos=headerAt)
             }
-            val length = connection.contentLengthLong
-            if (length > 4 * 1024 * 1024) StrictJson.bad()
-            val output = ByteArrayOutputStream()
-            connection.inputStream.use { input ->
-                val buffer = ByteArray(8192)
-                while (true) {
-                    val count = input.read(buffer)
-                    if (count < 0) break
-                    if (output.size() + count > 4 * 1024 * 1024) StrictJson.bad()
-                    output.write(buffer, 0, count)
+            val inputBody=response.body ?: StrictJson.bad()
+            if(inputBody.contentLength()>4*1024*1024) StrictJson.bad()
+            val output=ByteArrayOutputStream()
+            inputBody.byteStream().use { input ->
+                val buffer=ByteArray(8192)
+                while(true) {
+                    val count=input.read(buffer)
+                    if(count<0) break
+                    if(output.size()+count>4*1024*1024) StrictJson.bad()
+                    output.write(buffer,0,count)
                 }
             }
-            val raw = Charsets.UTF_8.newDecoder().decode(java.nio.ByteBuffer.wrap(output.toByteArray())).toString()
-            return Reply(status, raw, connection.getHeaderField("ETag")?.takeIf { it.length <= 512 && !it.any(Char::isISOControl) }, serverTimeMillis = serverTime, receivedAtNanos = headerAt)
-        } finally { connection.disconnect() }
+            val raw=Charsets.UTF_8.newDecoder().decode(java.nio.ByteBuffer.wrap(output.toByteArray())).toString()
+            return Reply(status,raw,response.header("ETag")?.takeIf { it.length<=512 && !it.any(Char::isISOControl) },serverTimeMillis=serverTime,receivedAtNanos=headerAt)
+        }
     }
 }
 
