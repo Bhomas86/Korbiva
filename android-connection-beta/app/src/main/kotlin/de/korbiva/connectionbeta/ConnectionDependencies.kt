@@ -19,7 +19,7 @@ internal class ConnectionDependencies(
         fun production(application: Application): ConnectionDependencies {
             val db = SyncDatabase.open(application)
             return ConnectionDependencies(EncryptedStore(application), RoomSyncStore(db), close = { db.close() },
-                resources = FileResourceStore(java.io.File(application.noBackupFilesDir, "snapshot-resources")))
+                resources = FileResourceStore(java.io.File(application.noBackupFilesDir, "snapshot-resources")).resilient())
         }
     }
 }

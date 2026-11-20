@@ -623,3 +623,63 @@ Aus der Sammelmeldung keine bestätigte TLS-Ursache ableiten.
 kopierbar machen (Kopieraktion beziehungsweise auswählbarer Text). Nutzer kann
 aktuell nur Screenshot senden. Jetzt ausschließlich dokumentieren, keine APK oder
 UI-Korrektur allein dafür starten. Anmeldefehler weiter gezielt lesend eingrenzen.
+
+
+## Beta14: Anmeldeanalyse und Lesecache,20.11.2026
+
+Betreiber-Lesetest: state/current.json HTTP200/676 Bytes, catalog/current.json
+HTTP200/242 Bytes, archive/index.json HTTP200/372 Bytes. Auch der persönliche
+Nutzer kann State und Katalog in Nextcloud öffnen. Wartungsabruf auf demselben
+Handy funktioniert. Das belegt die jeweiligen Zugriffe, noch keinen erfolgreichen
+App-Snapshot-/Katalog-/Speicherpfad oder eine abgeschlossene Geräteanmeldung.
+
+Lokal reproduziert: Eine IOException beim optionalen Ressourcen-Lesecache
+unterbricht einen ansonsten gültigen Snapshotabruf. Sowohl künstlich verweigerter
+Cachezugriff als auch ein echter Dateisystemfehler (Datei statt Cacheverzeichnis)
+scheitern vor der Korrektur. Die App ordnete jede IOException pauschal Netzwerk/TLS
+zu. Damit ist ein passender Codefehler nachgewiesen, die konkrete Ursache auf dem
+Handy bleibt bis zum Nachtest offen.
+
+Korrektur als gemeinsames App-Folgepaket:
+
+- Ausschließlich der optionale Ressourcen-Lesecache darf bei IOException ausfallen.
+  Die App lädt die Ressource erneut vom Server und prüft Hash/Schema wie bisher.
+  Sitzungsdatei und Room bleiben zwingend; Fehler dort erlauben keine Bearbeitung.
+- Netzwerkfehler erhalten eine feste Ressourcenrolle und Fehlerklasse; lokale
+  Ein-/Ausgabe wird getrennt angezeigt. Keine rohen Fehlermeldungen, URLs, Pfade,
+  Zugangsdaten oder Nutzinhalte in der Diagnose. Cachewarnung nur im Prozess,
+  beim Abmelden gelöscht.
+- Nach bestätigter Kontoidentität zeigt die Anmeldung Schritt2/4 statt weiter
+  Schritt1/4. Workerstatus allein erlaubt weiterhin keine fachlichen Schreibaktionen;
+  die geprüfte Geräte-/UID-Bindung im bestätigten Snapshot bleibt Voraussetzung.
+- Die ausdrücklich vorgemerkte Wartungskopie kommt in diese ohnehin nötige
+  App-Anpassung: auswählbarer Text und „Workerstatus kopieren“.
+
+Beta14/1014 vorbereitet. Kein Workerwechsel, keine Datenmigration und keine APK
+allein aus diesen lokalen Korrekturen. [Lokaler Nachweis](test-results/ap15-app-enrollment-2026-11-20.json).
+Vor Geräteabnahme noch gezielt prüfen: Anmeldung im bestehenden AP15-Testordner,
+Fortschritt und Synchronisierung, Kopieren der Wartung; bei weiterem Fehler die
+neue bereinigte Diagnose auswerten. Die bisherigen offenen AP15-Geräte-/Gruppen-
+und Betriebsprüfungen bleiben bestehen; keine Endbereinigung vor Abnahme.
+
+Lokale Paketprüfung:180 JVM-Tests ohne Fehler/Auslassungen und Android Lint
+erfolgreich. Native Room-/Compose-Testquellen erfolgreich kompiliert; deren
+Ausführung und die tatsächliche Java11-Regression sind damit nicht neu belegt.
+Die abschließende gebündelte Runnerprüfung erfolgt einmal am vollständigen
+Folgepaket, ohne APK.
+
+
+### App-Folgepaket vollständig geprüft,20.11.2026
+
+[PR36](https://github.com/Bhomas86/Korbiva/pull/36), geprüfter Head
+9b8f3a922b804e44a343e7e0276803fe9f9937d6: einmaliger gebündelter Lauf erfolgreich.
+[Android44756077569](https://github.com/Bhomas86/Korbiva/actions/runs/44756077569):
+277 Tests einschließlich tatsächlicher Native Room-/Compose-Ausführung, Lint,
+Java11.0.13+8 und kompilierter Beta-/Stable-Ausschluss. Kontrollschritt bestätigt
+23 NativeSync- und sechs Compose-Gestenfälle, weitere native Suiten enthalten.
+[Worker44756077459](https://github.com/Bhomas86/Korbiva/actions/runs/44756077459):
+171 Worker-/366 Werkzeugtests, acht optionale Auslassungen.
+[Vertrag44756077532](https://github.com/Bhomas86/Korbiva/actions/runs/44756077532):
+erfolgreich. Keine APK erzeugt; nach dem geprüften Code ausschließlich Nachweise
+aktualisiert. PR36 prüfbereit, noch nicht gemergt. Beta14-Gerätenachtest und
+verbleibende AP15-Abnahme bleiben offen; bestehender Worker unverändert.

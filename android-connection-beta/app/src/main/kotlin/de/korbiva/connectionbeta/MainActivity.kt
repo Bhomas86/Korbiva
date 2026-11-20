@@ -115,7 +115,13 @@ class MainActivity : ComponentActivity() {
                     if (model.session != null) Card {
                         Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             Text("Wartung",fontWeight=FontWeight.Bold)
-                            Text(model.maintenance,style=MaterialTheme.typography.bodySmall)
+                            androidx.compose.foundation.text.selection.SelectionContainer {
+                                Text(model.maintenance,style=MaterialTheme.typography.bodySmall)
+                            }
+                            TextButton({
+                                val clipboard = context.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
+                                clipboard.setPrimaryClip(android.content.ClipData.newPlainText("Korbiva Workerstatus", model.maintenance))
+                            }) { Text("Workerstatus kopieren") }
                             TextButton({ model.readMaintenance() },enabled=!model.maintenanceBusy) {
                                 Text(if(model.maintenanceBusy) "Wird geladen …" else "Workerstatus abrufen")
                             }

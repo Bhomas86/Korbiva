@@ -28,7 +28,7 @@ class ConnectionModel internal constructor(application: Application, private val
     val diagnostics: String get() = diagnosticReport(diagnosticPhase, foreground, online, busy,
         session?.snapshot?.version, session?.snapshot?.takeIf { it.isModelOne }?.ack(session!!.device),
         session?.checked, diagnosticQueue, planningEdits.size + catalogEdits.size, undoProduct != null,
-        diagnosticError, diagnosticSuccess, diagnosticRetry)
+        diagnosticError, diagnosticSuccess, diagnosticRetry) + (client.cacheWarning?.let { "\n" + it.describe() } ?: "")
     private val requests = Mutex()
     private val wake = Channel<Unit>(Channel.CONFLATED)
     @Volatile private var foreground = false
@@ -342,6 +342,7 @@ class ConnectionModel internal constructor(application: Application, private val
                         store.clear(); session = null
                         throw TestFailure("Die Kontoidentität hat sich geändert. Lokale Daten wurden entfernt. Bitte neu anmelden.")
                     }
+                    if(original.enrollmentPending) enrollmentProgress=EnrollmentProgress(2,"Zugang und Worker prüfen",enrollmentProgress?.workerAt)
                     diagnosticPhase = "Bestätigten Serverstand lesen"
                     val loaded = try { network { client.read(original.secret, original.snapshot, original.etag, account.uid) } }
                     catch(e: HttpFailure) { if(original.enrollmentPending && original.snapshot==null && e.status in listOf(403,404)) null else throw e }
@@ -404,7 +405,8 @@ class ConnectionModel internal constructor(application: Application, private val
         online = false
         diagnosticError = Instant.now().toString() + " · " + diagnosticPhase + " · " + when (e) {
             is HttpFailure -> "HTTP ${e.status}"
-            is IOException -> "Netzwerk-/TLS-Fehler"
+            is TransportIoFailure -> "${e.role.label} · ${e.kind.label}"
+            is IOException -> "Lokale Ein-/Ausgabe · ${IoKind.of(e).label}"
             is ProtocolFormatFailure -> "Ungültiges Antwortformat: ${e.response?.label ?: "nicht zugeordnet"}"
             is TestFailure -> "Protokoll-/Zustandsprüfung fehlgeschlagen"
             else -> "Verbindung oder geschützte Speicherung fehlgeschlagen"
@@ -435,7 +437,8 @@ class ConnectionModel internal constructor(application: Application, private val
             }
             e is HttpFailure -> message = "Serverantwort HTTP ${e.status}. Kein neuer Datenstand bestätigt."
             e is TestFailure -> message = e.safeMessage
-            e is IOException -> message = "Offline oder TLS-/Netzverbindung fehlgeschlagen. Der zuletzt bestätigte Stand ist nur lesbar."
+            e is TransportIoFailure -> message = "${e.role.label} fehlgeschlagen: ${e.kind.label}. Bitte Verbindung erneut prüfen. Der zuletzt bestätigte Stand ist nur lesbar."
+            e is IOException -> message = "Lokale Speicherung fehlgeschlagen: ${IoKind.of(e).label}. Bitte Gerätespeicher prüfen. Der zuletzt bestätigte Stand bleibt erhalten."
             else -> message = "Verbindung oder geschützte Speicherung fehlgeschlagen. Bestätigung und gespeicherten Stand bitte erneut prüfen."
         }
     }
@@ -445,6 +448,7 @@ class ConnectionModel internal constructor(application: Application, private val
         val old = session
         cancelLogoJobs(logoJobs, logoTokens); logoDigests.clear(); logos = emptyMap()
         diagnosticQueue = emptyList(); diagnosticError = null; diagnosticSuccess = null; diagnosticRetry = null
+        client.clearCacheWarning()
         namespace?.let { ns -> scope.launch { syncStore.dropCache(ns) } }
         maintenance = "Wartungsstatus noch nicht abgerufen."
         namespace = null; planningEdits = emptyList(); catalogEdits = emptyList(); pendingWork = PendingWork.empty(); pendingRemovalEntryIds = emptySet(); pendingProductLines = emptyList(); conflicts = emptyList(); shoppingTrip = null; cancelUndo()

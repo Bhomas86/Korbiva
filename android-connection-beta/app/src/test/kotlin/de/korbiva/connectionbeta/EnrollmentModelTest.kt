@@ -38,4 +38,30 @@ class EnrollmentModelTest {
             assertEquals(before,calls)
         } finally {model.stop();scope.cancel()}
     }
+    @Test fun criticalSessionWriteFailureStillBlocksPlanningAndIsNotReportedAsNetwork() = runTest {
+        val fixture=javaClass.classLoader!!.getResourceAsStream("partitioned-worker-scenarios.json")!!.bufferedReader().use {
+            StrictJson.parse(it.readText()).getAsJsonArray("scenarios")[0].asJsonObject
+        }
+        val device="0000000000000000000000000000005c";val uid="native-test-user"
+        val saved=SavedSession(LoginSecret("https://example.invalid","Synthetic","alias","PRIVATE"),Account(uid,"Synthetic"),null,null,null,device,true)
+        val storage=object:SessionStorage {
+            override fun load()=saved
+            override fun save(s:SavedSession){throw java.io.IOException("PRIVATE")}
+            override fun clear(){}
+        }
+        val wire=Wire {_,url,_,_->when {
+            url.contains("/ocs/")->Reply(200,"""{"ocs":{"meta":{"statuscode":100},"data":{"id":"$uid","display-name":"Synthetic"}}}""")
+            url.endsWith("/state/current.json")->Reply(200,fixture.text("current"))
+            else->Reply(200,fixture.getAsJsonObject("resources").text("catalog/current.json"))
+        }}
+        val scope=CoroutineScope(SupervisorJob()+StandardTestDispatcher(testScheduler))
+        val model=ConnectionModel(ShoppingAudit.headlessApplication(),ConnectionDependencies(storage,AuditMemoryQueue(),scope,wire={wire},io=StandardTestDispatcher(testScheduler)))
+        try {
+            model.start();testScheduler.runCurrent()
+            assertFalse(model.online);assertFalse(model.canPlan)
+            assertTrue(model.message.contains("Lokale Speicherung"))
+            assertFalse(model.diagnostics.contains("PRIVATE"));assertNull(model.session!!.snapshot)
+        } finally {model.stop();scope.cancel()}
+    }
+
 }
