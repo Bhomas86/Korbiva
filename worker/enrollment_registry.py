@@ -7,11 +7,18 @@ import re
 from worker.processor import SyncError, MAX_DEVICES
 
 
+class RegistryUnavailable(SyncError):
+    """Wait for a current administrative grant list before processing anything."""
+
+
 class Registry:
     def __init__(self,path,owner_uid=0,mount=None):
         self.path=Path(path);self.owner_uid=owner_uid;self.known={};self.mount=mount
     def load(self):
-        fd=os.open(self.path,os.O_RDONLY|os.O_NOFOLLOW)
+        try:
+            fd = os.open(self.path, os.O_RDONLY | os.O_NOFOLLOW)
+        except FileNotFoundError:
+            raise RegistryUnavailable('missing-device-registry') from None
         with os.fdopen(fd,'rb') as source:
             st=os.fstat(source.fileno())
             if st.st_uid!=self.owner_uid or st.st_mode & 0o022 or st.st_size>16384:
@@ -22,8 +29,10 @@ class Registry:
         try:
             checked=datetime.datetime.fromisoformat(value['updated_at'])
             age=(datetime.datetime.now(datetime.timezone.utc)-checked).total_seconds()
-            if not checked.tzinfo or not -5<=age<=120:raise ValueError()
-        except (ValueError,TypeError):raise SyncError('stale-device-registry') from None
+            if not checked.tzinfo:raise ValueError()
+        except (ValueError,TypeError):raise SyncError('invalid-registry-timestamp') from None
+        if not -5 <= age <= 120:
+            raise RegistryUnavailable('stale-device-registry')
         if value['mount']!=self.mount: raise SyncError('registry-mount-mismatch')
         devices=value['devices']
         for device,grant in devices.items():

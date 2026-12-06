@@ -18,6 +18,8 @@ class PartitionedTransport:
     def __init__(self, adapter, db, clock=lambda: datetime.datetime.now(datetime.timezone.utc)):
         self.adapter, self.db, self.clock = adapter, db, clock
         self.verified = {}  # bounded by actual dataset resources, bytes not retained
+        self._projection_key = None
+        self._expected = None
 
     def __getattr__(self, name):
         return getattr(self.adapter, name)
@@ -36,7 +38,13 @@ class PartitionedTransport:
         version = remote.get("state_version")
         if type(version) is not int or not 0 <= version <= local["state_version"]:
             raise SyncError("cloud-version-newer-or-invalid")
-        expected, _ = project(local)
+        # Reuse only the local projection, never the remote answer. SQLite's
+        # counters invalidate on writes here and commits from another connection.
+        key = (self.db.total_changes, self.db.execute("PRAGMA data_version").fetchone()[0])
+        if self._expected is None or self._projection_key != key or self._expected["state_version"] != local["state_version"]:
+            self._expected, _ = project(local)
+            self._projection_key = key
+        expected = self._expected
         if remote.get("dataset") != expected["dataset"]:
             raise SyncError("cloud-dataset-conflict")
         acks = remote.get("processed_sequences")

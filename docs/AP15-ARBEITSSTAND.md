@@ -720,3 +720,19 @@ und kompiliertem Beta-/Stable-Ausschluss.
 [Vertrag44768297621](https://github.com/Bhomas86/Korbiva/actions/runs/44768297621) erfolgreich.
 Danach nur Nachweise ergänzt. PR37 prüfbereit, noch kein Merge oder APK.
 Echter Beta15-Anmeldenachtest bleibt offen; Worker unverändert.
+
+## Betreiberprüfung der Geräte und Dienstlast
+
+Der Betreiber bestätigt mit Beta15 automatische Anmeldung, Hinzufügen,
+Mengenänderung und Entfernen, App-Neustart, Abgleich mit einem zweiten Konto
+sowie Gruppenentzug und Wiederaufnahme bei erhaltenem gemeinsamen Datenbestand.
+Im anschließenden Betriebsnachtest meldet der Betreiber Fehler im Zusammenhang
+mit einem Update und hohe Rechenlast beider Dienste. Installierte
+Nextcloud-/Team-Folders-Versionen, genauer Fehlergrund und CPU-Messwerte für
+den Nachtest sind noch ausstehend.
+
+Das Betriebsfolgepaket reduziert wiederholte Arbeit an fertigen Anmeldungen,
+DAV-Ordnerprüfungen, Snapshot-Projektionen und lokalen Wartungsschreibvorgängen.
+Vorübergehende Startprobleme lassen den Worker mit begrenzter Wartezeit
+weiterlaufen. Die Versions- und Freigabeprüfungen gelten weiterhin.
+[Wartung und Lastmessung](AP15-INSTALLATION-UND-UPDATE.md).

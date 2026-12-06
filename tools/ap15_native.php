@@ -41,9 +41,12 @@ function ap15Native(array $request): mixed {
     $_SERVER['SCRIPT_FILENAME']=$root.'/occ'; $_SERVER['SCRIPT_NAME']='/occ'; $_SERVER['PHP_SELF']='/occ';
     ap15ReadOnlyConfig($root);
     chdir($root); require_once $root.'/lib/base.php';
-    \OC_App::loadApps(['filesystem']);
+    $config = Server::get(\OCP\IConfig::class);
+    ap15Require(!$config->getSystemValueBool('maintenance', false), 'nextcloud-maintenance');
+    ap15Require(!\OCP\Util::needUpgrade(), 'nextcloud-upgrade-required');
     ap15Require(implode('.',array_slice(\OCP\Util::getVersion(),0,3))==='34.0.5', 'unsupported-nextcloud-version');
-    ap15Require(Server::get(\OCP\IConfig::class)->getAppValue('groupfolders','installed_version')==='22.0.6', 'unsupported-groupfolders-version');
+    ap15Require($config->getAppValue('groupfolders','installed_version')==='22.0.6', 'unsupported-groupfolders-version');
+    \OC_App::loadApps(['filesystem']);
     $v=$request['value']; $action=$request['action'];
     foreach (['group','worker','admin','mount'] as $key) {
         ap15Require(isset($v[$key]) && is_string($v[$key]) && strlen($v[$key])>0 && strlen($v[$key])<=128 && !preg_match('/[\x00-\x1f\x7f]/',$v[$key]), 'invalid-binding');

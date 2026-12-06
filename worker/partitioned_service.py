@@ -99,20 +99,21 @@ def execute(cfg, mode, enable_writes=False, poll_seconds=None, transport=None, o
     pause = interval(cfg["worker"].get("poll_seconds", 1) if poll_seconds is None else poll_seconds)
     nc = cfg["nextcloud"]
     dav = transport if transport is not None else PartitionedDav(nc["url"], nc["username"], service.load_password(cfg), mount=nc["mount"])
-    dav.verify_folder()
-    for path in (("inbox",), ("state",), ("receipts",), ("catalog",), ("archive",)):
-        dav.verify_folder(*path)
     if registry is not None:
         from worker.enrollment_registry import RegisteredTransport
         dav = RegisteredTransport(dav, registry)
         devices = sorted(dav.refresh())
     else:
         devices = cfg["worker"]["devices"]
+    dav.verify_folder()
+    for path in (("inbox",), ("state",), ("receipts",), ("catalog",), ("archive",)):
+        dav.verify_folder(*path)
     allowed = service.AllowedTransport(dav, devices)
     allowed.list_devices()
     for device in devices:
         dav.verify_folder("inbox", device)
         dav.verify_folder("receipts", device)
+    last_folder_check = time.monotonic()
     if mode == "check":
         result = dict(mode="check", wire_version=2, poll_seconds=pause,
                       devices=len(devices), database="fehlt")
@@ -128,6 +129,7 @@ def execute(cfg, mode, enable_writes=False, poll_seconds=None, transport=None, o
         raise service.ConfigError("Explizite Schreibfreigabe erforderlich")
     with service.WriterLock(cfg["worker"]["database"]):
         db = sqlite_db(cfg["worker"]["database"])
+        previous_owners = dict(dav.active) if registry is not None else {}
         try:
             try:
                 if initialize_empty:
@@ -144,10 +146,17 @@ def execute(cfg, mode, enable_writes=False, poll_seconds=None, transport=None, o
                 try:
                     if registry is not None:
                         owners = dav.refresh()
-                        for device in owners:
+                        checked_at = time.monotonic()
+                        full_check = checked_at - last_folder_check >= 60
+                        needs_check = owners if full_check else owners.keys() - previous_owners.keys()
+                        for device in sorted(needs_check):
                             dav.verify_folder("inbox", device)
                             dav.verify_folder("receipts", device)
-                        configure_owners(db, owners)
+                        if full_check:
+                            last_folder_check = checked_at
+                        if owners != previous_owners:
+                            configure_owners(db, owners)
+                            previous_owners = dict(owners)
                         allowed.devices = set(owners)
                     result = run_once(db, partitioned)
                     count += 1

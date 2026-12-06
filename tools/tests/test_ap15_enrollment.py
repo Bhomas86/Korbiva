@@ -19,14 +19,23 @@ class PumpTests(unittest.TestCase):
                 if action.startswith('device_'):return dict(inbox=101,receipts=102)
                 return base(action,v)
             p=Provisioner(d,api);p.setup(fixtures.ProvisionTests.target,True)
-            file=Path(d)/'registry.json';pump=EnrollmentPump(p,file,lambda *_:confirmed[0])
+            file=Path(d)/'registry.json';clock=[0]
+            pump=EnrollmentPump(p,file,lambda *_:confirmed[0],monotonic=lambda:clock[0])
             self.assertEqual(pump.cycle(),0)
             self.assertEqual([v['status']['stage'] for a,v in calls if a=='request_status'],['provisioning','waiting_worker'])
             self.assertTrue(json.loads(file.read_text())['devices'][device]['active'])
             confirmed[0]=42;self.assertEqual(pump.cycle(),1)
             self.assertEqual([v['status']['stage'] for a,v in calls if a=='request_status'][-1],'ready')
+            calls.clear(); clock[0]=5
+            self.assertEqual(pump.cycle(),0)
+            self.assertEqual([action for action,_ in calls],['members','requests'])
+            clock[0]=60
+            self.assertEqual(pump.cycle(),1)
+            self.assertIn('device_verify', [action for action,_ in calls])
             members.clear();pump.cycle()
             self.assertFalse(json.loads(file.read_text())['devices'][device]['active'])
+            members.append('member')
+            self.assertEqual(pump.cycle(),1)
     def test_unproven_owner_never_gets_device_acl(self):
         with tempfile.TemporaryDirectory() as d:
             base=fixtures.Fake();calls=[]

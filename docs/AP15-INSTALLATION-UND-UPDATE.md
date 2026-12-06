@@ -147,6 +147,40 @@ letzter Fehler mit Datum. Mehr als zwei Minuten alte Meldungen werden als veralt
 gekennzeichnet. Eine erfolgreiche HTTP-Abfrage allein behauptet keinen lebenden
 Worker; Wartungsstatus erteilt niemals fachliche Schreibfreigabe.
 
+### Verhalten bei einem Nextcloud-Update
+
+Vorübergehende WebDAV-Ausfälle beim Start und fehlende oder abgelaufene
+Gerätefreigaben lassen den verwalteten Worker im selben Prozess warten. Die
+Wartezeit steigt von fünf auf höchstens 60 Sekunden. Nach einem erfolgreichen
+Zyklus gilt wieder die normale Zykluspause. Ungültige Geräteregistry,
+Identitätskonflikte und dauerhafte DAV-Fehler behandeln die Dienste weiterhin als
+Fehler. Bei einem neuen Prüfgrund stehen Zeitpunkt und Fehlerklasse im Journal.
+Bei geändertem Nextcloud- oder Team-Folders-Stand gelten die
+Kompatibilitätsprüfungen der nativen Verwaltung. Mit `occ status` zuerst
+Wartungsmodus und `needsDbUpgrade` prüfen. Bei einer tatsächlich neu installierten
+Version die native Ordner- und Geräteprüfung für dieses Versionspaar vor einer
+Anpassung der Freigabe bestätigen.
+
+Im Normalbetrieb bleibt die Worker-Zykluspause bei einer Sekunde. Eingänge und
+aktive Freigaben werden weiterhin pro Zyklus geprüft. Zusätzliche DAV-Prüfungen
+der Geräteordner erfolgen beim Start, bei neu aktiven Geräten und danach einmal
+pro Minute. Die SQLite-Projektion wird bei unveränderten Daten wiederverwendet.
+Der lokale Wartungsstatus wird ab dem ersten erfolgreichen Zyklus etwa einmal
+pro Minute gespeichert, zusätzlich bei Fehlern und beim Beenden. Die
+Geräteanmeldung prüft Gruppenmitgliedschaft und Privatheit der Anfragen weiterhin
+alle fünf Sekunden. Für bereits bestätigte Anfragen wiederholt sie aufwendige
+ACL-Prüfung, Statusschreiben und Snapshotabruf höchstens einmal pro Minute.
+Entzug und Wiederaufnahme werden bei der nächsten erfolgreichen Prüfung
+verarbeitet. Bei Fehlern wartet die Geräteanmeldung bis zu 60 Sekunden zwischen
+den Versuchen.
+
+Für den Lastvergleich bei geöffneten bzw. geschlossenen Apps jeweils
+`systemctl show korbiva-ap15-worker.service korbiva-ap15-enrollment.service -p Id -p CPUUsageNSec -p ActiveEnterTimestamp -p NRestarts`
+zweimal im Abstand von 60 Sekunden ausführen. Die Differenz von `CPUUsageNSec`
+zeigt die verbrauchte CPU-Zeit im Messfenster, sofern die Dienste darin nicht neu
+gestartet wurden. Die durch WebDAV ausgelöste Arbeit des Nextcloud-Webdienstes
+separat messen.
+
 ## Vorbereitetes Testpaket, noch nicht als bestanden ausgeben
 
 1. Isolierte vollständige Installation und Wiederaufnahme; keine Änderung am alten Dienst.

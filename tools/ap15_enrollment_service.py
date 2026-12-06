@@ -58,16 +58,22 @@ def main(argv=None):
     pump=EnrollmentPump(provisioner,a.registry_file,lambda d,u:confirmed_snapshot(dav,d,u),registry_gid=group)
     stop=threading.Event()
     signal.signal(signal.SIGTERM,lambda *_:stop.set());signal.signal(signal.SIGINT,lambda *_:stop.set())
+    retry = 5
     while not stop.is_set():
+        delay = 5
         try:
             count=pump.cycle()
             if count:print('Geräteanmeldung: bestätigter Stand verfügbar.',flush=True)
+            retry = 5
         except Exception as error:
             # Registry freshness expires if native verification no longer works.
+            pump.completed.clear()
             print(f'Geräteanmeldung unterbrochen. Prüfgrund: {failure_code(error)} · {datetime.datetime.now(datetime.timezone.utc).isoformat()}',flush=True)
             if a.once:return 1
+            delay = retry
+            retry = min(60, retry * 2)
         if a.once:return 0
-        stop.wait(5)
+        stop.wait(delay)
     return 0
 
 

@@ -2,8 +2,10 @@
 import argparse
 import signal
 from worker import service
+from worker.enrollment_registry import Registry, RegistryUnavailable
 from worker.maintenance import Maintenance, Publisher
 from worker.partitioned_service import read_config, execute
+from worker.webdav import TransientDavError
 
 
 def main(argv=None):
@@ -31,12 +33,33 @@ def main(argv=None):
         nc = cfg["nextcloud"]
         dav = PartitionedDav(nc["url"], nc["username"], service.load_password(cfg), mount=nc["mount"])
         publisher = Publisher(status, dav)
-        from worker.enrollment_registry import Registry
         registry = Registry(args.registry_file,mount=cfg["nextcloud"]["mount"]) if args.registry_file else None
         service.STOP.clear()
         signal.signal(signal.SIGTERM, service._stop)
         signal.signal(signal.SIGINT, service._stop)
-        execute(cfg, "run", enable_writes=args.enable_writes, transport=dav, on_cycle=publisher.cycle, registry=registry, initialize_empty=args.initialize_empty)
+        retry = 5
+        waiting_reason = None
+
+        def report_cycle(result):
+            nonlocal retry, waiting_reason
+            if waiting_reason is not None:
+                print("Korbiva: Workerzyklus nach Wartephase wieder bestätigt.", flush=True)
+            retry, waiting_reason = 5, None
+            publisher.cycle(result)
+
+        while not service.STOP.is_set():
+            try:
+                execute(cfg, "run", enable_writes=args.enable_writes, transport=dav,
+                        on_cycle=report_cycle, registry=registry, initialize_empty=args.initialize_empty)
+                break
+            except (TransientDavError, RegistryUnavailable) as error:
+                reason = "Gerätefreigaben fehlen oder sind abgelaufen" if isinstance(error, RegistryUnavailable) else "Nextcloud/WebDAV vorübergehend nicht erreichbar"
+                if reason != waiting_reason:
+                    status.failure(error)
+                    print(f"Korbiva wartet: {reason}.", flush=True)
+                    waiting_reason = reason
+                service.STOP.wait(retry)
+                retry = min(60, retry * 2)
         status.stopped()
         publisher.publish(force=True)
         print("Korbiva wurde regulär beendet.", flush=True)

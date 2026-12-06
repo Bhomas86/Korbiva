@@ -61,6 +61,7 @@ class MaintenanceTests(unittest.TestCase):
             publisher=Publisher(status,dav,lambda:clock[0])
             publisher.cycle(dict(state_version=42,applied=1));publisher.cycle(dict(state_version=43))
             self.assertEqual(dav._publish_verified.call_count,1)
+            self.assertEqual(json.loads(status.path.read_text())['cycle']['state_version'],42)
             parts,raw=dav._publish_verified.call_args.args
             self.assertEqual(parts,('state','maintenance.json'))
             public=json.loads(raw);self.assertNotIn('locations',public['last_error'])
@@ -68,4 +69,37 @@ class MaintenanceTests(unittest.TestCase):
             clock[0]=61;dav._publish_verified.side_effect=SyncError('not reachable')
             publisher.cycle(dict(state_version=44))
             self.assertEqual(status.state['cycle']['state_version'],44)
+            self.assertEqual(json.loads(status.path.read_text())['cycle']['state_version'],44)
             self.assertEqual(dav._publish_verified.call_count,2)
+
+    def test_runner_waits_for_dav_and_registry_then_completes_cycle_in_same_process(self):
+        from threading import Event
+        from worker.enrollment_registry import RegistryUnavailable
+        from worker.webdav import TransientDavError
+
+        with tempfile.TemporaryDirectory() as d:
+            path = Path(d)/'status.json'
+            stop = Event()
+            attempts = []
+
+            def execute(*args, on_cycle, **kwargs):
+                attempts.append(1)
+                if len(attempts) == 1:
+                    raise TransientDavError('PRIVATE')
+                if len(attempts) == 2:
+                    raise RegistryUnavailable('missing-device-registry')
+                on_cycle({'state_version': 42})
+                self.assertEqual(json.loads(path.read_text())['status'], 'running')
+                stop.set()
+
+            config = {'nextcloud': {'url': 'https://example.invalid', 'username': 'writer', 'mount': 'Test'}}
+            with patch('worker.managed_runner.read_config', return_value=config), \
+                    patch('worker.managed_runner.execute', side_effect=execute), \
+                    patch('worker.managed_runner.signal.signal'), \
+                    patch('worker.service.STOP', stop), patch.object(stop, 'wait') as wait, \
+                    patch('worker.service.load_password', return_value='synthetic'), \
+                    patch('worker.partitioned_dav.PartitionedDav'):
+                self.assertEqual(main(['--config','synthetic','--status-file',str(path),'--version','test']),0)
+            self.assertEqual([call.args for call in wait.call_args_list], [(5,), (10,)])
+            self.assertEqual(json.loads(path.read_text())['cycle']['state_version'],42)
+            self.assertNotIn('PRIVATE',path.read_text())

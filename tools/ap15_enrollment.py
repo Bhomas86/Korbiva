@@ -4,6 +4,7 @@ import json
 import os
 from pathlib import Path
 import re
+import time
 from worker.processor import MAX_DEVICES
 from tools.ap15_provision import atomic, ProvisionError
 
@@ -12,9 +13,11 @@ def now():return datetime.datetime.now(datetime.timezone.utc).isoformat()
 
 
 class EnrollmentPump:
-    def __init__(self,provisioner,registry_path,confirmed,registry_gid=None):
+    def __init__(self,provisioner,registry_path,confirmed,registry_gid=None,monotonic=time.monotonic):
         self.provisioner=provisioner;self.api=provisioner.api
         self.path=Path(registry_path);self.confirmed=confirmed;self.registry_gid=registry_gid
+        self.monotonic = monotonic
+        self.completed = {}
     def cycle(self):
         source=self.provisioner.directory/'provision.json'
         if source.is_symlink() or source.stat().st_size>16384:raise ProvisionError('invalid-setup-journal')
@@ -48,6 +51,8 @@ class EnrollmentPump:
         value['updated_at']=now();atomic(self.path,value,mode=0o640 if self.registry_gid is not None else 0o600,gid=self.registry_gid)
         requests=self.api('requests',target)
         if not isinstance(requests,list) or len(requests)>20:raise ProvisionError('too-many-requests')
+        # Retain proofs only for requests observed again in this live scan.
+        prior_completed, self.completed = self.completed, {}
         completed=0
         for request in requests:
             if not isinstance(request,dict) or set(request)!={'uid','device','request_id','digest'}:raise ProvisionError('invalid-request-proof')
@@ -55,6 +60,13 @@ class EnrollmentPump:
             if uid not in members or not isinstance(device,str) or not re.fullmatch('[0-9a-f]{32}',device) or request['request_id']!=device or not re.fullmatch('[0-9a-f]{64}',request['digest']):raise ProvisionError('invalid-request-proof')
             previous=value['devices'].get(device)
             if previous and previous['uid']!=uid:raise ProvisionError('device-owner-conflict')
+            key = (uid, device, request['digest'])
+            checked_at = prior_completed.get(key)
+            if previous and previous['active'] and checked_at is not None and self.monotonic() - checked_at < 60:
+                # Membership and the native private request proof are still
+                # checked each cycle. Periodically recheck ACL and snapshot.
+                self.completed[key] = checked_at
+                continue
             def status(stage,version=None):
                 self.api('request_status',{**target,'owner':uid,'device':device,'digest':request['digest'],'status':dict(schema=1,request_id=device,device_id=device,stage=stage,updated_at=now(),state_version=version)})
             if device not in value['devices']:
@@ -76,4 +88,5 @@ class EnrollmentPump:
             version=self.confirmed(device,uid)
             if type(version) is int and version>=0:
                 status('ready',version);completed+=1
+                self.completed[key] = self.monotonic()
         return completed

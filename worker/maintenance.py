@@ -62,15 +62,16 @@ class Maintenance:
             if os.path.exists(name):
                 os.unlink(name)
 
-    def cycle(self, result):
+    def cycle(self, result, *, persist=True):
         fields = ("state_version", "applied", "rejected", "duplicate", "gaps", "cleaned")
         values = {k: result[k] for k in fields if type(result.get(k)) is int and result[k] >= 0}
         self.state.update(status="running", last_cycle_at=now(), cycle=values)
-        self.save()
+        if persist:
+            self.save()
 
     def failure(self, error):
         code = type(error).__name__
-        if code not in {"SyncError", "ConfigError", "ResourceError", "ProtocolError", "OperationalError", "IntegrityError", "OSError", "ValueError"}:
+        if code not in {"SyncError", "RegistryUnavailable", "TransientDavError", "ConfigError", "ResourceError", "ProtocolError", "OperationalError", "IntegrityError", "OSError", "ValueError"}:
             code = "unexpected-error"
         frames = traceback.extract_tb(error.__traceback__)[-6:]
         self.state.update(status="failed", last_error={
@@ -123,5 +124,10 @@ class Publisher:
             return False
 
     def cycle(self, result):
-        self.status.cycle(result)
-        self.publish()
+        # Update live cycle data every time. Persist the first successful cycle
+        # immediately for deployment readiness, then at heartbeat cadence.
+        due = (self.attempted is None or self.clock() - self.attempted >= 60
+               or self.status.state["status"] != "running")
+        self.status.cycle(result, persist=due)
+        if due:
+            self.publish(force=True)
