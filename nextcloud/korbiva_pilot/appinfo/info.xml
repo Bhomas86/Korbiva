@@ -1,0 +1,15 @@
+<?xml version="1.0"?>
+<info>
+    <id>korbiva_pilot</id>
+    <name>Korbiva Pilot</name>
+    <summary>Gemeinsame Test-Einkaufsliste für Korbiva</summary>
+    <description>Getrennte Testliste für Stapelbestätigungen über die Korbiva-API.</description>
+    <version>0.1.0</version>
+    <licence>agpl</licence>
+    <author>Korbiva</author>
+    <namespace>KorbivaPilot</namespace>
+    <category>organization</category>
+    <dependencies>
+        <nextcloud min-version="35" max-version="35"/>
+    </dependencies>
+</info>

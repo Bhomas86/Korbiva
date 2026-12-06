@@ -74,3 +74,13 @@ wirklich erledigte/überholte schließen und ungenutzte Branches bereinigen; dan
 Korbiva-Dienste/Worktrees/Testbestände auf dem Server inventarisieren und die konkrete
 Entfernungsliste vorlegen. Erst danach finale Neuinstallation mit neuem Skript.
 Andere Nextcloud-Daten/Anwendungen bleiben außerhalb dieser Bereinigung.
+
+## Folgepaket – Native Nextcloud-App
+
+Am 06.12.2026 hat der Betreiber den Beginn einer nativen Korbiva-App bestätigt.
+Der Betreiber testet auf seiner bestehenden Nextcloud mit getrennten
+Pilotdaten und einem separaten Zugriffsbereich. Zuerst werden zwei Konten,
+Gruppenentzug, gebündelte Bestätigung, Wiederholung und Konflikte geprüft.
+Danach folgen Android-Anbindung, Datenübernahme und ein eigener Test des
+Updatepfads. Die Veröffentlichung im Store ist ein späterer Schritt.
+[Installations- und Testanleitung](KORBIVA-NEXTCLOUD-PILOT.md).
