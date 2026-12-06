@@ -9,8 +9,9 @@ Absturz-Wiederanlauf und reguläres Update sind auf dem isolierten Testserver be
 
 Ziel ist derselbe Linux-Server wie Nextcloud, Python ab3.11, systemd ab247,
 PHP-CLI und sudo mit lokalem Zugriff auf www-data. Die native Integration ist
-gezielt für Nextcloud34.0.5 / Team Folders22.0.6 gebunden. Andere Versionen
-werden abgewiesen, bis ihre API geprüft wurde. Die HTTPS-Adresse muss eine
+auf die Versionspaare Nextcloud 34.0.5 mit Team Folders 22.0.6 und Nextcloud
+35.0.3 mit Team Folders 23.0.2 begrenzt. Nach dem Wechsel das vorhandene
+Ordnerjournal und die Geräte-ACLs im Gegentest prüfen. Die HTTPS-Adresse muss eine
 reine Nextcloud-Basisadresse ohne Unterpfad sein. Worker-Benutzername und
 Ordnername folgen aktuell den DAV-Pfadgrenzen:1–64 ASCII-Buchstaben, Ziffern,
 Punkt, Unterstrich oder Bindestrich; keine Leerzeichen oder Punktsegmente.

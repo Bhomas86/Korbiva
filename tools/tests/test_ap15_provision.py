@@ -1,7 +1,7 @@
 import tempfile
 import unittest
 from pathlib import Path
-from tools.ap15_provision import Provisioner, ProvisionError
+from tools.ap15_provision import Provisioner, ProvisionError, accounts_confirmed
 
 
 class Fake:
@@ -17,6 +17,18 @@ class Fake:
 
 class ProvisionTests(unittest.TestCase):
     target=dict(group='synthetic',worker='writer',admin='operator',mount='Synthetic')
+    def test_account_proof_requires_an_exact_supported_pair_and_boolean_authorization(self):
+        for core, folders, authorized, expected in (
+            ('34.0.5', '22.0.6', True, True),
+            ('35.0.3', '23.0.2', True, True),
+            ('35.0.3', '22.0.6', True, False),
+            ('35.0.4', '23.0.2', True, False),
+            ('35.0.3', '23.0.2', 1, False),
+            ([], '23.0.2', True, False),
+        ):
+            with self.subTest(core=core, folders=folders, authorized=authorized):
+                self.assertIs(accounts_confirmed(dict(nextcloud=core, groupfolders=folders,
+                                                      authorized=authorized)), expected)
     def test_preview_does_not_create_journal_or_mutate(self):
         with tempfile.TemporaryDirectory() as d:
             a=Fake(); p=Provisioner(Path(d)/'absent',a)

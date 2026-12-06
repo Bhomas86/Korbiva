@@ -11,15 +11,18 @@ PHP=os.environ.get('AP15_PHP_BIN') or shutil.which('php')
 class NativeRequestOwnerTests(unittest.TestCase):
     def test_personal_request_is_accepted_but_external_or_shared_origin_is_rejected(self):
         source=Path('tools/ap15_native.php').read_text().removeprefix('<?php')
-        for unsafe,code in ((0,None),(1,'unsafe-registration-storage'),(2,'registration-area-is-shared')):
-            with self.subTest(unsafe=unsafe),tempfile.TemporaryDirectory() as d:
+        cases = ((version, folders, unsafe, code)
+                 for version, folders in (([34,0,5,1], '22.0.6'), ([35,0,3,2], '23.0.2'))
+                 for unsafe, code in ((0,None),(1,'unsafe-registration-storage'),(2,'registration-area-is-shared')))
+        for version, folders, unsafe, code in cases:
+            with self.subTest(version=version, unsafe=unsafe), tempfile.TemporaryDirectory() as d:
                 root=Path(d);(root/'lib').mkdir();(root/'occ').touch()
                 (root/'lib/base.php').write_text('''<?php
 namespace {define('UNSAFE',UNSAFE_VALUE);class OC_App {static function loadApps($a){}}}
 namespace OCP {
-class Util {static function getVersion(){return [34,0,5,1];}}
+class Util {static function getVersion(){return [34,0,5,1];} static function needUpgrade(){return false;}}
 class Server {static function get($c){return match($c){'OCP\\\\IUserManager'=>new Users(),'OCP\\\\IGroupManager'=>new Groups(),'OCP\\\\Files\\\\IRootFolder'=>new Root(),'OCP\\\\IDBConnection'=>new Query(),default=>new Config()};}}
-class Config {function getAppValue($a,$b){return '22.0.6';}}
+class Config {function getSystemValueBool($key,$default=false){return false;} function getAppValue($a,$b){return '22.0.6';}}
 class User {function __construct(public $uid){} function getUID(){return $this->uid;} function isEnabled(){return true;}}
 class Users {function get($uid){return new User($uid);}}
 class Group {function getUsers(){return [new User('member')];}}
@@ -46,7 +49,7 @@ function getContent(){return json_encode(['schema'=>1,'device_id'=>str_repeat('a
 function getSize(){return strlen($this->getContent());}
 }
 }
-'''.replace('UNSAFE_VALUE',str(unsafe)))
+'''.replace('UNSAFE_VALUE',str(unsafe)).replace('[34,0,5,1]',json.dumps(version)).replace('22.0.6',folders))
                 request=dict(root=d,action='requests',value=dict(group='members',worker='writer',admin='operator',mount='Synthetic'))
                 r=subprocess.run([PHP,'-n','-r',source],input=json.dumps(request),text=True,capture_output=True)
                 result=json.loads(r.stdout)

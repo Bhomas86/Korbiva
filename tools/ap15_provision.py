@@ -12,6 +12,17 @@ class ProvisionError(Exception):
     pass
 
 
+SUPPORTED_PLATFORMS = {'34.0.5': '22.0.6', '35.0.3': '23.0.2'}
+
+
+def accounts_confirmed(proof):
+    if not isinstance(proof, dict) or set(proof) != {'nextcloud', 'groupfolders', 'authorized'}:
+        return False
+    version = proof['nextcloud']
+    return (proof['authorized'] is True and isinstance(version, str)
+            and version in SUPPORTED_PLATFORMS and SUPPORTED_PLATFORMS[version] == proof['groupfolders'])
+
+
 def atomic(path, value, mode=0o600, gid=None):
     fd, temp = tempfile.mkstemp(prefix='.provision-', dir=path.parent)
     try:
@@ -37,7 +48,7 @@ class Provisioner:
         if '/' in target['mount'] or target['mount'] in ('.','..') or target['worker']==target['admin']:
             raise ProvisionError('invalid-target')
         proof = self.api('accounts', target)
-        if proof != {'nextcloud':'34.0.5', 'groupfolders':'22.0.6', 'authorized':True}:
+        if not accounts_confirmed(proof):
             raise ProvisionError('accounts-or-platform-not-confirmed')
         if not apply:
             return {'mode':'preview', 'target':target, 'changes':['gemeinsamer Ordner','Stammstruktur','eingeschränkte Rechte']}
@@ -107,7 +118,8 @@ class Provisioner:
                 state={'binding':binding,'ids':None,'rules_applied':False}
                 atomic(path,state)
             proof=self.api('accounts',setup['target'])
-            if proof!={'nextcloud':'34.0.5','groupfolders':'22.0.6','authorized':True}: raise ProvisionError('accounts-not-confirmed')
+            if not accounts_confirmed(proof):
+                raise ProvisionError('accounts-not-confirmed')
             ids=self.api('device_reserve',{**binding,'completed':state['ids']})
             if not isinstance(ids,dict) or set(ids)!={'inbox','receipts'} or any(type(i) is not int or i<=0 for i in ids.values()):
                 raise ProvisionError('invalid-device-ids')

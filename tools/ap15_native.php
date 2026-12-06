@@ -1,5 +1,5 @@
 <?php
-/** Local administrative RPC; stdin only. Nextcloud34.0.5 / Groupfolders22.0.6. */
+/** Local administrative RPC; stdin only. */
 declare(strict_types=1);
 use OCP\Server;
 use OCA\GroupFolders\Folder\FolderManager;
@@ -44,8 +44,11 @@ function ap15Native(array $request): mixed {
     $config = Server::get(\OCP\IConfig::class);
     ap15Require(!$config->getSystemValueBool('maintenance', false), 'nextcloud-maintenance');
     ap15Require(!\OCP\Util::needUpgrade(), 'nextcloud-upgrade-required');
-    ap15Require(implode('.',array_slice(\OCP\Util::getVersion(),0,3))==='34.0.5', 'unsupported-nextcloud-version');
-    ap15Require($config->getAppValue('groupfolders','installed_version')==='22.0.6', 'unsupported-groupfolders-version');
+    $nextcloud = implode('.', array_slice(\OCP\Util::getVersion(), 0, 3));
+    $groupfolders = $config->getAppValue('groupfolders', 'installed_version');
+    $supported = ['34.0.5' => '22.0.6', '35.0.3' => '23.0.2'];
+    ap15Require(isset($supported[$nextcloud]), 'unsupported-nextcloud-version');
+    ap15Require($supported[$nextcloud] === $groupfolders, 'unsupported-groupfolders-version');
     \OC_App::loadApps(['filesystem']);
     $v=$request['value']; $action=$request['action'];
     foreach (['group','worker','admin','mount'] as $key) {
@@ -60,7 +63,7 @@ function ap15Native(array $request): mixed {
     ap15Require($admin!==null,'admin-not-found');
     ap15Require($admin->isEnabled(),'admin-disabled');
     ap15Require($groups->isAdmin($v['admin']),'admin-not-authorized');
-    if ($action==='accounts') return ['nextcloud'=>'34.0.5','groupfolders'=>'22.0.6','authorized'=>true];
+    if ($action==='accounts') return ['nextcloud'=>$nextcloud,'groupfolders'=>$groupfolders,'authorized'=>true];
     if ($action==='installation_info') {
         $data=realpath(Server::get(\OCP\IConfig::class)->getSystemValue('datadirectory'));
         ap15Require(is_string($data) && is_dir($data),'data-directory-not-found');

@@ -736,3 +736,19 @@ DAV-Ordnerprüfungen, Snapshot-Projektionen und lokalen Wartungsschreibvorgänge
 Vorübergehende Startprobleme lassen den Worker mit begrenzter Wartezeit
 weiterlaufen. Die Versions- und Freigabeprüfungen gelten weiterhin.
 [Wartung und Lastmessung](AP15-INSTALLATION-UND-UPDATE.md).
+
+## Betrieb nach dem Ubuntu-Release-Upgrade, 06.12.2026
+
+Der Betreiber meldet PHP 8.5.4, Nextcloud 35.0.3 und Team Folders 23.0.2.
+Nextcloud meldet weder Wartungsmodus noch ausstehendes DB-Upgrade. Der gemeinsame
+Testordner wird weiterhin gelistet. Die Geräteanmeldung meldet
+`unsupported-nextcloud-version`, die zuletzt am 22.11. geschriebene Registry ist
+abgelaufen und der Worker erreicht nach Startfehlern die systemd-Startgrenze.
+
+Die PHP- und Python-Prüfungen berücksichtigen beide konkreten Versionspaare.
+Die verwendeten Mount- und ACL-Schnittstellen wurden in den Upstream-Quellen
+verglichen. PHP-Syntax und 30 gezielte Python-/PHP-Tests (PHP 8.4) erfolgreich,
+einschließlich der Ablehnung versionsfremder und geteilter Anmeldeanfragen in
+synthetischen Tests. Die reale Prüfung der Ordner- und Geräterechtbindungen mit
+PHP 8.5 folgt vor dem Dienstupdate. Serverwiederanlauf und CPU-Vergleich bleiben
+Betreiberprüfungen.
