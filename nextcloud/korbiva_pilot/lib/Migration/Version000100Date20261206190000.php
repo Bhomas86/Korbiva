@@ -4,7 +4,7 @@ declare(strict_types=1);
 namespace OCA\KorbivaPilot\Migration;
 
 use Closure;
-use OCA\KorbivaPilot\Service\PilotList;
+use OCA\KorbivaPilot\Repair\SeedPilotList;
 use OCA\KorbivaPilot\Service\PilotStore;
 use OCP\DB\Types;
 use OCP\IDBConnection;
@@ -29,11 +29,6 @@ final class Version000100Date20261206190000 extends SimpleMigrationStep {
     }
 
     public function postSchemaChange(IOutput $output, Closure $schemaClosure, array $options) {
-        $this->database->insertIfNotExist(PilotStore::TABLE, [
-            'id' => PilotStore::LIST_ID,
-            'generation' => 0,
-            'version' => 0,
-            'payload' => json_encode(PilotList::seed(), JSON_THROW_ON_ERROR),
-        ], ['id']);
+        (new SeedPilotList($this->database))->run($output);
     }
 }

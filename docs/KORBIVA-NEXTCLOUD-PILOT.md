@@ -106,3 +106,13 @@ Lokal geprüft werden PHP-Syntax, die Verarbeitung und Identität von Stapeln
 sowie die Autorisierung mit synthetischen Konten vor Datenbankzugriff.
 Die echte Nextcloud-Routenregistrierung, Datenbankmigration und Anmeldung
 mit zwei Konten werden auf dem vorhandenen Server mit der Pilotgruppe geprüft.
+
+### Nachweis bei der Erstinstallation
+
+Auf Nextcloud 35 wurde die Pilot-App aktiviert, und die Gruppenzuordnung
+wurde angenommen. Der erste Listenabruf mit gültigen Zugangsdaten meldete
+HTTP 500, weil der Datensatz für die Testliste fehlte. Nextcloud führt bei
+der Erstinstallation Schema-Migrationen aus und überspringt deren
+Post-Schema-Schritte. Der Testbestand wird deshalb über einen ausdrücklich
+registrierten Installationsschritt angelegt. Der Schritt fügt höchstens die
+fehlende einzelne Zeile der Pilottabelle ein und erhält bestehende Testdaten.

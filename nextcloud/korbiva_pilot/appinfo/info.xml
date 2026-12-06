@@ -9,6 +9,11 @@
     <author>Korbiva</author>
     <namespace>KorbivaPilot</namespace>
     <category>organization</category>
+    <repair-steps>
+        <install>
+            <step>OCA\KorbivaPilot\Repair\SeedPilotList</step>
+        </install>
+    </repair-steps>
     <dependencies>
         <nextcloud min-version="35" max-version="35"/>
     </dependencies>
