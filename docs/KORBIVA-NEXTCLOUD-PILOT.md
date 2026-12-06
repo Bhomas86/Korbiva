@@ -116,3 +116,18 @@ der Erstinstallation Schema-Migrationen aus und überspringt deren
 Post-Schema-Schritte. Der Testbestand wird deshalb über einen ausdrücklich
 registrierten Installationsschritt angelegt. Der Schritt fügt höchstens die
 fehlende einzelne Zeile der Pilottabelle ein und erhält bestehende Testdaten.
+
+## Betreiberprüfung auf der vorhandenen Nextcloud
+
+Am 06.12.2026 bestätigte der Betreiber unter Nextcloud 35.0.3 den API-Pilot
+mit zwei getrennten Konten. Nach einmaligem Anlegen der Pilotliste lieferte
+ein Stapel mit acht Bestätigungen nach 132 ms seine Antwort. Nach rund 235 ms
+war die neue Version über das zweite Konto abrufbar. Die Liste entsprach den
+Änderungen und die identische Wiederholung lieferte die gleichen Bestätigungen.
+Nach Entfernen des zweiten Kontos aus der Pilotgruppe verweigerten die API-Routen
+Lesen und Schreiben mit HTTP 403. Nach Wiederaufnahme war die Liste mit demselben
+App-Passwort wieder mit HTTP 200 abrufbar.
+
+Die Werte stammen aus einem einzelnen CLI-Testlauf und messen weder Android-UI
+noch die Hostlast. Der korrigierte Installationsschritt wurde lokal geprüft.
+Auf dem Server wurde die fehlende initiale Pilotzeile gezielt nachgetragen.
