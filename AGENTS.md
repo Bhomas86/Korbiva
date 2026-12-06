@@ -1,5 +1,13 @@
 # Codex-Arbeitsanweisungen für Korbiva
 
+**Native Nextcloud-App, Betreiberentscheidung 06.12.2026.** Die native PHP-App
+beginnt als getrennte Pilotliste innerhalb der vorhandenen Nextcloud des
+Betreibers. Eigene App-ID, Testgruppe und Testdaten. Die Entscheidung ergänzt
+den bisherigen WebDAV-Vertrag als neues Backend-Paket. Bestehende Android-
+und AP15-Freigaben werden erst nach erprobter Migration umgestellt.
+[Plan und Ablauf](docs/KORBIVA-NEXTCLOUD-PILOT.md).
+
+
 **AP15-WebDAV-Paket geprüft20.11.2026:** PR37, Code25047aa:282 Android-Tests einschließlich tatsächlicher Room/Compose,Lint,Java11.0.13+8 und kompiliertem Modulausschluss erfolgreich;171 Worker-/366 Werkzeugtests (acht optionale Auslassungen),Vertrag grün. Ein Lauf ohne APK, danach nur Nachweise geändert. [Nachweis](docs/test-results/ap15-webdav-2026-11-20.json). Beta15/1015 vorbereitet; Merge nur auf Nutzerauftrag, Gerätenachtest der Anmeldung noch offen.
 
 

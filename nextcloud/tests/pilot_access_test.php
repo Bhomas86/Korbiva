@@ -1,0 +1,95 @@
+<?php
+declare(strict_types=1);
+
+namespace OCP {
+    interface IRequest { public function getHeader(string $name): string; }
+    interface IUserSession { public function getUser(): ?User; }
+    interface IGroupManager { public function get(string $id): ?Group; }
+    interface IAppConfig { public function getValueString(string $app, string $key): string; }
+    interface IDBConnection { public function getQueryBuilder(): mixed; }
+
+    final class User {
+        public function isEnabled(): bool { return true; }
+        public function getUID(): string { return 'account-a'; }
+    }
+    final class Group {
+        public bool $member = true;
+        public function inGroup(User $user): bool { return $this->member; }
+    }
+}
+
+namespace OCP\AppFramework {
+    class OCSController {
+        public function __construct(string $app, protected \OCP\IRequest $request) {}
+    }
+}
+
+namespace OCP\AppFramework\Http {
+    final class DataResponse {
+        public function __construct(public array $data, public int $status, public array $headers) {}
+    }
+}
+
+namespace OCP\AppFramework {
+    final class Http {
+        public const STATUS_OK = 200;
+        public const STATUS_FORBIDDEN = 403;
+        public const STATUS_BAD_REQUEST = 400;
+        public const STATUS_UNSUPPORTED_MEDIA_TYPE = 415;
+    }
+}
+
+namespace {
+    use OCA\KorbivaPilot\Controller\PilotController;
+    use OCA\KorbivaPilot\Service\PilotStore;
+    use OCP\Group;
+    use OCP\User;
+
+    require __DIR__ . '/../korbiva_pilot/lib/Service/PilotList.php';
+    require __DIR__ . '/../korbiva_pilot/lib/Service/PilotStore.php';
+    require __DIR__ . '/../korbiva_pilot/lib/Controller/PilotController.php';
+
+    $request = new class implements OCP\IRequest {
+        public string $type = 'application/json';
+        public function getHeader(string $name): string { return $this->type; }
+    };
+    $session = new class implements OCP\IUserSession {
+        public ?User $user = null;
+        public function getUser(): ?User { return $this->user; }
+    };
+    $groups = new class implements OCP\IGroupManager {
+        public ?Group $group = null;
+        public function get(string $id): ?Group { return $id === 'test' ? $this->group : null; }
+    };
+    $config = new class implements OCP\IAppConfig {
+        public string $id = '';
+        public function getValueString(string $app, string $key): string { return $this->id; }
+    };
+    $store = new PilotStore(new class implements OCP\IDBConnection {
+        public function getQueryBuilder(): mixed { throw new RuntimeException('Unexpected database access'); }
+    });
+    $controller = new PilotController($request, $session, $groups, $config, $store);
+    $checks = [$controller->version(), $controller->snapshot(), $controller->batch([])];
+    $session->user = new User();
+    $checks[] = $controller->snapshot();
+    $config->id = 'test';
+    $checks[] = $controller->snapshot();
+    $groups->group = new Group();
+    if ($controller->batch([])->status !== 400) {
+        throw new RuntimeException('Allowed user must reach request validation');
+    }
+    $request->type = 'text/plain';
+    if ($controller->batch([])->status !== 415) {
+        throw new RuntimeException('Only JSON mutation inputs are accepted');
+    }
+    $groups->group->member = false;
+    $checks[] = $controller->version();
+    $checks[] = $controller->snapshot();
+    $checks[] = $controller->batch([]);
+    foreach ($checks as $response) {
+        if ($response->status !== 403 || $response->headers['Cache-Control'] !== 'private, no-store') {
+            throw new RuntimeException('Expected private access denial');
+        }
+    }
+    echo "Fehlende Anmeldung, fehlende Gruppe und Gruppenentzug verweigern Zugriff vor Datenbankzugriff: OK\n";
+}
