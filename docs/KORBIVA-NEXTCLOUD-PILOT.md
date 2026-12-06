@@ -131,3 +131,38 @@ App-Passwort wieder mit HTTP 200 abrufbar.
 Die Werte stammen aus einem einzelnen CLI-Testlauf und messen weder Android-UI
 noch die Hostlast. Der korrigierte Installationsschritt wurde lokal geprüft.
 Auf dem Server wurde die fehlende initiale Pilotzeile gezielt nachgetragen.
+
+## Android-Pilot mit einem Handy
+
+Beta16 ergänzt im Profil den Bereich **Beta · Nextcloud-Pilotliste**. Er
+verwendet den bereits gespeicherten Nextcloud-Login und die Pilot-API auf
+demselben Server. Für den Einstieg muss das Konto Mitglied der Pilotgruppe
+sein. Die Liste ist separat von der WebDAV-Synchronisierung der normalen App.
+Der Beta-Bereich ruft bei geöffnetem Profil und geöffneter Pilotliste alle
+zwei Sekunden die Version ab und erst bei einer Änderung die Artikel.
+
+Wenn acht Artikel schnell getippt werden, sammelt der Pilot die Änderungen
+und sendet sie zwei Sekunden nach dem letzten Häkchen zusammen. Vor dem
+Versand lässt sich ein Häkchen zurücknehmen. Noch nicht zum Versand
+gesicherte Entwürfe entfallen beim Schließen oder Hintergrundwechsel.
+Der versandbereit gespeicherte Stapel bleibt über Unterbrechungen erhalten
+und wird mit exakt denselben Auftrags-IDs wiederholt. Ein zweites Konto oder
+ein anderer Server erhält diesen lokal gespeicherten Stapel nicht. Die
+Anzeige nennt die Anzahl der Bestätigungen und Konflikte sowie die
+Zeit für den API-Aufruf. Die Undo-Frist ist in dieser Zeit nicht enthalten.
+
+Ein Handy reicht für den ersten Test. Auf dem Handy im Beta-Profil die
+Pilotliste öffnen, das Ausgangsbild prüfen und alle acht Häkchen zügig in
+dieselbe Richtung ändern. Nach dem Versand muss der Bericht acht Aufträge
+und acht Bestätigungen zeigen. Anschließend auf dem Server mit einem
+anderen berechtigten Konto ausschließlich lesen:
+
+```bash
+read -r -p "Nextcloud-Adresse (https://…): " korbiva_url
+python3 nextcloud/tests/pilot_smoke.py "$korbiva_url" --read-only
+```
+
+Dieser Abruf gibt Version, Artikelzahl und Zahl der Häkchen aus. Der
+sichtbare Live-Abgleich auf einem zweiten Handy folgt, sobald es verfügbar
+ist. Die Android-Anbindung ist vorerst ein Beta-Profil für diese acht
+Testartikel. Eine Migration des normalen Einkaufsbestands folgt separat.

@@ -55,7 +55,9 @@ def client(base, label):
 def run(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("url")
-    parser.add_argument("--verify-denied", action="store_true", help="Nur die Zugriffsverweigerung für ein Konto prüfen")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--verify-denied", action="store_true", help="Nur die Zugriffsverweigerung für ein Konto prüfen")
+    mode.add_argument("--read-only", action="store_true", help="Eine bestehende Liste für ein Konto lesen")
     args = parser.parse_args(argv)
     parsed = urllib.parse.urlsplit(args.url)
     if parsed.scheme != "https" or not parsed.hostname or parsed.username or parsed.password or parsed.query or parsed.fragment:
@@ -68,6 +70,11 @@ def run(argv=None):
         # Empty batch cannot change anything even if the group check regresses.
         first("checks", {"operations": []}, status=403)
         print("Zugriff ohne Gruppenmitgliedschaft: Lesen und Schreiben mit HTTP 403 gesperrt.")
+        return
+    if args.read_only:
+        snapshot = first("list")
+        checked = sum(item["checked"] is True for item in snapshot["items"])
+        print(f"Pilotliste Version {snapshot['version']}: {checked} von {len(snapshot['items'])} Artikeln abgehakt.")
         return
     name_b, second = client(base, "Konto B")
     if name_a == name_b:

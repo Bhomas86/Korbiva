@@ -24,6 +24,7 @@ import java.util.concurrent.atomic.AtomicBoolean
             context.getSharedPreferences("beta-speed-lab",Context.MODE_PRIVATE).edit().putString("report",value).commit()
         }).run(count, repeats, poll)
     }
+    NextcloudPilotProfile(session)
 }
 
 internal typealias SpeedLabRunner = suspend (SavedSession, String, Int, Int, Int, () -> Boolean, suspend (String) -> Unit) -> String
