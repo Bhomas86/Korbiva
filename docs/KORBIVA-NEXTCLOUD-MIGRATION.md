@@ -170,8 +170,40 @@ zurückgerollt. Eine Wiederholung mit demselben Paket vergleicht den
 gespeicherten Bestand mit `rows_written: 0`. Dazu kann `--write`
 weggelassen werden. Ein anderes Paket wird in dieser Tabelle abgewiesen.
 
-Der Test mit der echten Nextcloud-Datenbank steht noch aus. Lokal werden
-die exakte Rückleseprüfung, ein veränderter oder unvollständiger Bestand,
-ein fremdes Paket, eine Wiederholung und das Rückrollen mit einer
-nachgebildeten Datenbank geprüft. Ausstehende Handy- und DAV-Aufträge
-sowie die fachliche Übernahme in die native App bleiben eigene Schritte.
+### Betreiberprüfung auf der vorhandenen Nextcloud
+
+Am 07.12.2026 aktivierte der Betreiber `korbiva_transfer` 0.1.0 aus
+Revision `14904ca`. Der erste OCC-Lauf meldete `verified: true` für
+Quellversion 1482 mit 4268 geschriebenen und zurückgelesenen Quellzeilen.
+Ein neuer OCC-Aufruf mit derselben Datei und ohne `--write` meldete erneut
+`verified: true`, 4268 zurückgelesene Zeilen und null Schreibvorgänge.
+Beide Läufe bestätigten dieselben Mengen wie der Export. Dazu zählen 291
+abgeschlossene Einkäufe, 320 Kaufpositionen, 1398 Historieneinträge, ein
+offener und 377 entfernte Listenposten, zwei Logos und 1461 Journalaufträge.
+Die Läufe bestätigen die dauerhafte Übernahme in die Prüftabelle.
+Veränderte oder fehlende Zeilen, ein fremdes Paket und das Rückrollen
+wurden lokal mit einer nachgebildeten Datenbank geprüft.
+
+### Nächster Abschnitt der Migration
+
+Die importierten Zeilen bilden eine geprüfte Quelle für die Abbildung in
+ein fachliches Datenmodell. Der vorhandene API-Pilot speichert nur seine
+acht Testartikel. Für das neue Modell gelten die Beziehungen der
+Worker-Daten und die Abläufe im [Synchronisationsvertrag](SYNC-API-V1.md).
+
+| Quelle | Abbildung im nativen Datenmodell |
+| --- | --- |
+| Geschäfte, Produkte, Einheiten | Stabile IDs und Revisionen, erlaubte Einheiten je Produkt und dessen Standardeinheit erhalten. |
+| Listenposten und Lebenszyklus | Allgemeine und geschäftsbezogene Herkunft, ursprüngliche Mengen und Einheiten sowie entfernte Posten erhalten. |
+| Einkäufe und Kaufpositionen | Sitzungs-ID, Zustände, Verweis auf den Quellposten, Abhakgruppe, Teilmengen und historische Namens- und Einheitendaten erhalten. |
+| Historie und Logos | Lernhistorie und Logo-Verweise samt Inhalt für den neuen Bestand verfügbar machen. Anwesenheit aus aktuellen Sitzungen aufbauen. |
+| Journal und Geräte | Historische Bestätigungen und Zuordnungen für den Abgleich aufbewahren. Berechtigungen aus der aktuellen Nextcloud-Gruppenmitgliedschaft ableiten. |
+
+Für die fachliche Probe zuerst den vollständigen Altbestand in einem
+getrennten Testbestand abbilden. Beziehungen und Mengen beim Lesen
+prüfen. Die anschließenden Funktionstests decken einen Teilkauf mit
+offener Restmenge in der ursprünglichen Liste und die Wiederherstellung
+eines abgeschlossenen Einkaufs ab. Beim Wiederherstellen bleibt dieselbe
+Sitzungs-ID erhalten und die gekauften Positionen bleiben im Einkaufswagen.
+Vor einer Umstellung sind ausstehende Handy- und DAV-Aufträge separat
+abzugleichen.
