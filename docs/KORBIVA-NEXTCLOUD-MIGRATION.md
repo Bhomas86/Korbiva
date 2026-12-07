@@ -60,3 +60,14 @@ Fünf lokale Tests prüfen den vollständigen Altbestand einschließlich mehr
 als drei abgeschlossener Einkäufe, unbekannte Objekte, unterbrochene
 Gerätesequenzen, konsistente Sicht bei einem offenen Schreibvorgang und
 die Auswahl einer Quelle aus der bestehenden Konfiguration.
+
+## Bestandsbericht des AP15-Dienstes
+
+Der Betreiber führte die lesende Prüfung am 07.12.2026 auf dem vorhandenen
+Server aus. Der AP15-Datenbestand steht bei Version 13. Er enthält je ein
+Produkt, Geschäft, eine Einheit und ein Logo, zwei entfernte Einträge,
+neun Historieneinträge, neun Journalaufträge und zwei Gerätebindungen.
+Offene Listenposten, Einkäufe und Kaufpositionen sind in dieser Quelle leer.
+Die Referenz- und Sequenzprüfungen meldeten keine Auffälligkeiten. Ausstehende
+Aufträge auf Geräten oder in DAV wurden nicht geprüft. Die Quelle eignet
+sich für eine kleine Probe, deckt jedoch keine Übernahme von Einkäufen ab.
