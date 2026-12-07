@@ -48,7 +48,7 @@ internal fun NextcloudPilotProfile(session: SavedSession?) {
     val active = remember(owner) { AtomicBoolean(owner.lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) }
     var open by remember(key) { mutableStateOf(false) }
     var ready by remember(key) { mutableStateOf(false) }
-    var busy by remember(key) { mutableStateOf(false) }
+    var controlsBusy by remember(key) { mutableStateOf(false) }
     var status by remember(key) { mutableStateOf("Pilotliste noch nicht geöffnet.") }
     var report by remember(key) { mutableStateOf<String?>(null) }
     var snapshot by remember(key) { mutableStateOf<PilotSnapshot?>(null) }
@@ -89,7 +89,8 @@ internal fun NextcloudPilotProfile(session: SavedSession?) {
                         withTimeoutOrNull(nextPoll - now) { wake.receive() }
                         continue
                     }
-                    busy = true
+                    // Refreshing a confirmed list should not disable its checkboxes.
+                    controlsBusy = !ready || pending != null || draft.isNotEmpty()
                     try {
                         if (pending == null && draft.isNotEmpty()) {
                             val batch = PilotBatch.of(draft)
@@ -144,7 +145,7 @@ internal fun NextcloudPilotProfile(session: SavedSession?) {
                         while (wake.tryReceive().isSuccess) Unit
                         blocked = true
                     } finally {
-                        busy = false
+                        controlsBusy = false
                     }
                 }
             } catch (e: CancellationException) {
@@ -153,7 +154,7 @@ internal fun NextcloudPilotProfile(session: SavedSession?) {
                 status = "Der lokal gespeicherte Pilotauftrag konnte nicht gelesen werden."
             } finally {
                 ready = false
-                busy = false
+                controlsBusy = false
                 draft = emptyList()
                 snapshot = null
             }
@@ -178,7 +179,7 @@ internal fun NextcloudPilotProfile(session: SavedSession?) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Checkbox(
                                 checked = selected?.checked ?: queued?.checked ?: item.checked,
-                                enabled = ready && !busy && pending == null,
+                                enabled = ready && !controlsBusy && pending == null,
                                 onCheckedChange = {
                                     draft = if (selected == null) draft + PilotOperation.toggle(item) else draft - selected
                                     due = SystemClock.elapsedRealtime() + 2_000
@@ -188,7 +189,7 @@ internal fun NextcloudPilotProfile(session: SavedSession?) {
                             Text(item.name)
                         }
                     }
-                    if (!ready && !busy) TextButton(onClick = { wake.trySend(Unit) }) { Text("Erneut prüfen") }
+                    if (!ready && !controlsBusy) TextButton(onClick = { wake.trySend(Unit) }) { Text("Erneut prüfen") }
                 }
             }
         }

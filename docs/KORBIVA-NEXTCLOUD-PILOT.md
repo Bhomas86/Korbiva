@@ -166,3 +166,17 @@ Dieser Abruf gibt Version, Artikelzahl und Zahl der Häkchen aus. Der
 sichtbare Live-Abgleich auf einem zweiten Handy folgt, sobald es verfügbar
 ist. Die Android-Anbindung ist vorerst ein Beta-Profil für diese acht
 Testartikel. Eine Migration des normalen Einkaufsbestands folgt separat.
+
+## Erste Android-Beobachtung mit Beta16
+
+Der Betreiber bestätigt am 07.12.2026 auf einem Handy einen sichtbaren Stapel
+mit vier Aufträgen, vier Bestätigungen, null Konflikten und 231 ms API-Zeit.
+Der Bildschirm zeigte anschließend die bestätigte Version 18. Dies belegt
+einen Android-Stapel mit vier Operationen. Acht Operationen in einem einzelnen
+Android-Stapel und die Anzeige auf dem zweiten Handy bleiben gesonderte Tests.
+
+Die Häkchen verfärbten sich während der regelmäßigen Versionsabfrage. Beta16
+hat auch für diesen reinen Lesezugriff die Eingabe kurz gesperrt. Die Sperre wird
+jetzt auf das erste Laden und den Zeitraum von der Stapelsicherung bis zum
+bestätigten Abgleich beschränkt. Der Hintergrundabruf einer bereits geladenen
+Liste lässt die Häkchen bedienbar.
