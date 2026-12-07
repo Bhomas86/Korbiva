@@ -67,8 +67,9 @@ def count_unlinked(data):
     return dict(products=bad_products, entries=bad_entries, trips=bad_trips, purchases=bad_purchases)
 
 
-def inventory(database):
-    """Take a consistent SQLite read transaction. No DAV or target connection."""
+@contextlib.contextmanager
+def read_source(database):
+    """Open and validate a consistent SQLite read transaction."""
     if not database.is_absolute() or database.is_symlink() or not database.is_file():
         raise InventoryError('existing-database-required')
     with contextlib.closing(sqlite3.connect(database.as_uri() + '?mode=ro', uri=True, timeout=5)) as db:
@@ -80,46 +81,50 @@ def inventory(database):
             raise InventoryError('unsupported-sqlite-schema')
         if db.execute('PRAGMA quick_check(1)').fetchone()[0] != 'ok':
             raise InventoryError('sqlite-integrity-check-failed')
-        snapshot = state(db)
-        data = snapshot['data']
-        meta = [row for row in data['history'] if row.get('record_type') == 'dataset']
-        kinds = dict(db.execute('SELECT kind, COUNT(*) FROM domain_objects GROUP BY kind'))
-        tables = {name for (name,) in db.execute("SELECT name FROM sqlite_schema WHERE type='table'")
-                  if not name.startswith('sqlite_')}
-        journal = dict(db.execute('SELECT status, COUNT(*) FROM operations GROUP BY status'))
-        # The unique device/sequence index makes count == max sufficient when
-        # the first sequence is 1. Include devices that only exist in one table.
-        per_device = {
-            device: (count, minimum, maximum)
-            for device, count, minimum, maximum in db.execute(
-                'SELECT device_id, COUNT(*), MIN(sequence), MAX(sequence) FROM operations GROUP BY device_id'
-            )
-        }
-        progress = snapshot['processed_sequences']
-        mismatches = 0
-        for device in progress.keys() | per_device.keys():
-            count, minimum, maximum = per_device.get(device, (0, 1, 0))
-            if minimum != 1 or count != maximum or progress.get(device, 0) != maximum:
-                mismatches += 1
-        trips = Counter(row['state'] for row in data['trips'])
-        faults = {
-            'active_domain': len(meta) == 1 and meta[0].get('model_version') == 1,
-            'unlinked_rows': count_unlinked(data),
-            'journal_sequences_with_gaps': mismatches,
-            'unknown_receipt_status_count': sum(n for k, n in journal.items() if k not in ('applied', 'rejected')),
-            'unknown_trip_state_count': sum(n for k, n in trips.items() if k not in TRIP_STATES),
-            'unknown_domain_object_count': sum(n for k, n in kinds.items() if k not in KNOWN_OBJECT_KINDS),
-            'additional_table_count': len(tables - KNOWN_TABLES),
-        }
-        counts = {
-            **{name: kinds.get(name, 0) for name in sorted(KNOWN_OBJECT_KINDS)},
-            'open_entries': sum(not row['removed'] for row in data['entries']),
-            'removed_entries': sum(row['removed'] for row in data['entries']),
-            'trips_by_state': {key: trips[key] for key in TRIP_STATES},
-            'device_bindings': db.execute('SELECT COUNT(*) FROM device_owners').fetchone()[0],
-            'journal_entries': sum(journal.values()),
-            'journal_rejected': journal.get('rejected', 0),
-        }
+        yield db
+
+
+def inspect_source(db):
+    snapshot = state(db)
+    data = snapshot['data']
+    meta = [row for row in data['history'] if row.get('record_type') == 'dataset']
+    kinds = dict(db.execute('SELECT kind, COUNT(*) FROM domain_objects GROUP BY kind'))
+    tables = {name for (name,) in db.execute("SELECT name FROM sqlite_schema WHERE type='table'")
+              if not name.startswith('sqlite_')}
+    journal = dict(db.execute('SELECT status, COUNT(*) FROM operations GROUP BY status'))
+    # The unique device/sequence index makes count == max sufficient when
+    # the first sequence is 1. Include devices that only exist in one table.
+    per_device = {
+        device: (count, minimum, maximum)
+        for device, count, minimum, maximum in db.execute(
+            'SELECT device_id, COUNT(*), MIN(sequence), MAX(sequence) FROM operations GROUP BY device_id'
+        )
+    }
+    progress = snapshot['processed_sequences']
+    mismatches = 0
+    for device in progress.keys() | per_device.keys():
+        count, minimum, maximum = per_device.get(device, (0, 1, 0))
+        if minimum != 1 or count != maximum or progress.get(device, 0) != maximum:
+            mismatches += 1
+    trips = Counter(row['state'] for row in data['trips'])
+    faults = {
+        'active_domain': len(meta) == 1 and meta[0].get('model_version') == 1,
+        'unlinked_rows': count_unlinked(data),
+        'journal_sequences_with_gaps': mismatches,
+        'unknown_receipt_status_count': sum(n for k, n in journal.items() if k not in ('applied', 'rejected')),
+        'unknown_trip_state_count': sum(n for k, n in trips.items() if k not in TRIP_STATES),
+        'unknown_domain_object_count': sum(n for k, n in kinds.items() if k not in KNOWN_OBJECT_KINDS),
+        'additional_table_count': len(tables - KNOWN_TABLES),
+    }
+    counts = {
+        **{name: kinds.get(name, 0) for name in sorted(KNOWN_OBJECT_KINDS)},
+        'open_entries': sum(not row['removed'] for row in data['entries']),
+        'removed_entries': sum(row['removed'] for row in data['entries']),
+        'trips_by_state': {key: trips[key] for key in TRIP_STATES},
+        'device_bindings': db.execute('SELECT COUNT(*) FROM device_owners').fetchone()[0],
+        'journal_entries': sum(journal.values()),
+        'journal_rejected': journal.get('rejected', 0),
+    }
     consistent = faults['active_domain'] and not any(faults['unlinked_rows'].values()) and not any(
         value for key, value in faults.items() if key not in ('active_domain', 'unlinked_rows')
     )
@@ -133,6 +138,12 @@ def inventory(database):
         'pending_phone_and_dav_operations': 'not_checked',
         'cloud_writes': 0,
     }
+
+
+def inventory(database):
+    """Report source integrity without a DAV or target connection."""
+    with read_source(database) as db:
+        return inspect_source(db)
 
 
 def main(argv=None):

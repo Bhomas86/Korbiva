@@ -71,3 +71,49 @@ Offene Listenposten, Einkäufe und Kaufpositionen sind in dieser Quelle leer.
 Die Referenz- und Sequenzprüfungen meldeten keine Auffälligkeiten. Ausstehende
 Aufträge auf Geräten oder in DAV wurden nicht geprüft. Die Quelle eignet
 sich für eine kleine Probe, deckt jedoch keine Übernahme von Einkäufen ab.
+
+## S10-Bestand und privates Exportpaket
+
+Der lesende Betreiberbericht vom 07.12.2026 bestätigt den früheren
+S10-Bestand bei Version 1482 mit 13 Produkten, sechs Geschäften, elf
+Einheiten, einem offenen und 377 entfernten Listenposten. Darin liegen
+291 abgeschlossene Einkäufe und 320 Kaufpositionen, 1398 Historieneinträge,
+zwei Logos und 1461 Journalaufträge, darunter sieben abgelehnte.
+Integritäts-, Referenz- und Sequenzprüfungen waren erfolgreich. Für die
+Übernahmeprobe nutzen wir diesen größeren Testbestand.
+
+Der Export liest alle sieben bekannten Tabellen in einer konsistenten
+SQLite-Transaktion. Das Paket bewahrt unter anderem die internen
+Lebenszyklusdaten, die Originaldaten der Auftragsbestätigungen, exakte
+Mengenzeichenfolgen und die historische Kontozuordnung. Abweichende
+Versionen, unbekannte Tabellen oder Spalten und unklare Referenzen
+stoppen den Export. Er erfordert die zuletzt geprüfte Quellversion.
+Eine bestehende Paketdatei wird nicht ersetzt.
+
+Im Arbeitsverzeichnis des Datenübernahme-Pakets ausführen:
+
+```bash
+(
+  set -e
+  transfer="$HOME/.local/state/korbiva/native-transfer"
+  install -d -m 700 "$transfer"
+  sudo /usr/bin/python3 -m tools.nextcloud_migration_bundle \
+    --database "$HOME/.local/state/korbiva/model-lab/worker.sqlite3" \
+    --expected-version 1482 \
+    --output "$transfer/s10-v1482.json"
+  sudo /usr/bin/php nextcloud/tests/verify_migration_bundle.php "$transfer/s10-v1482.json"
+)
+```
+
+Der zweite Befehl überprüft unabhängig in PHP die Prüfsumme, alle
+Tabellenzeilen und die Datensatzmengen. Der Bericht enthält nur Kennzahlen.
+Das Paket selbst enthält die alten Artikeldaten und Kontozuordnungen und
+bleibt als lokale Datei mit Modus 0600 auf dem Server. Die Prüfsumme schützt
+vor unbeabsichtigter Veränderung. Der Validator stellt keine Verbindung zur
+Nextcloud-Datenbank her. Die Ablage im getrennten Zielschema ist der
+darauffolgende Schritt.
+
+21 gezielte Python- und PHP-Tests erfolgreich, einschließlich exakter
+Übernahme interner Zeilen, Verweigerung bei Versionsabweichung und
+zusätzlichen Spalten, Schutz vorhandener Pakete sowie unabhängiger
+PHP-Erkennung von Prüfsummen- und Mengenabweichungen.
