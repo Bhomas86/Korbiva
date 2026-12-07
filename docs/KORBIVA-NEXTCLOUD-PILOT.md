@@ -169,11 +169,14 @@ Testartikel. Eine Migration des normalen Einkaufsbestands folgt separat.
 
 ## Erste Android-Beobachtung mit Beta16
 
-Der Betreiber bestätigt am 07.12.2026 auf einem Handy einen sichtbaren Stapel
-mit vier Aufträgen, vier Bestätigungen, null Konflikten und 231 ms API-Zeit.
-Der Bildschirm zeigte anschließend die bestätigte Version 18. Dies belegt
-einen Android-Stapel mit vier Operationen. Acht Operationen in einem einzelnen
-Android-Stapel und die Anzeige auf dem zweiten Handy bleiben gesonderte Tests.
+Der Betreiber bestätigt am 07.12.2026 auf einem Handy zunächst einen Stapel
+mit vier Aufträgen, vier Bestätigungen, null Konflikten und 231 ms API-Zeit
+bei Version 18. Die Kontrollabfrage über das zweite Konto las später
+Version 20 mit acht offenen Artikeln. Ausgehend von diesem Stand bestätigte
+Beta16 acht Aufträge in einem einzigen Stapel ohne Konflikte in 236 ms
+und zeigte Version 28 mit acht abgehakten Artikeln. Die Messung erfasst
+nur den API-Aufruf. Die Kontrollabfrage für Version 28 und der sichtbare
+Abgleich auf dem zweiten Handy stehen noch aus.
 
 Die Häkchen verfärbten sich während der regelmäßigen Versionsabfrage. Beta16
 hat auch für diesen reinen Lesezugriff die Eingabe kurz gesperrt. Die Sperre wird
