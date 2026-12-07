@@ -84,3 +84,9 @@ Gruppenentzug, gebündelte Bestätigung, Wiederholung und Konflikte geprüft.
 Danach folgen Android-Anbindung, Datenübernahme und ein eigener Test des
 Updatepfads. Die Veröffentlichung im Store ist ein späterer Schritt.
 [Installations- und Testanleitung](KORBIVA-NEXTCLOUD-PILOT.md).
+
+Am 07.12.2026 hat der Betreiber den Test des sichtbaren Abgleichs zwischen
+zwei Handys zurückgestellt. Der erfolgreiche Android-Stapel und die
+Kontrollabfrage mit einem zweiten Konto erlauben den nächsten Schritt
+zur Datenübernahme. Zuerst den bisherigen SQLite-Bestand lesend prüfen.
+[Bestandsaufnahme und Übernahmeprobe](KORBIVA-NEXTCLOUD-MIGRATION.md).
