@@ -175,8 +175,10 @@ bei Version 18. Die Kontrollabfrage über das zweite Konto las später
 Version 20 mit acht offenen Artikeln. Ausgehend von diesem Stand bestätigte
 Beta16 acht Aufträge in einem einzigen Stapel ohne Konflikte in 236 ms
 und zeigte Version 28 mit acht abgehakten Artikeln. Die Messung erfasst
-nur den API-Aufruf. Die Kontrollabfrage für Version 28 und der sichtbare
-Abgleich auf dem zweiten Handy stehen noch aus.
+nur den API-Aufruf. Der Betreiber bestätigte anschließend, dass die
+lesende Terminalabfrage mit einem zweiten Konto dieselbe Version 28 und
+alle acht Häkchen zeigte. Der sichtbare Abgleich zwischen zwei Handys und
+dessen Dauer bleiben offen.
 
 Die Häkchen verfärbten sich während der regelmäßigen Versionsabfrage. Beta16
 hat auch für diesen reinen Lesezugriff die Eingabe kurz gesperrt. Die Sperre wird
