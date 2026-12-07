@@ -82,3 +82,10 @@ class MigrationBundleTests(unittest.TestCase):
         bad_count = subprocess.run(command, capture_output=True)
         self.assertEqual(bad_count.returncode, 2)
         self.assertEqual(json.loads(bad_count.stdout)['reason'], 'transfer-counts-mismatch')
+
+    @unittest.skipUnless(PHP, 'PHP runtime unavailable')
+    def test_php_rehearsal_persists_and_compares_every_row(self):
+        raw, _ = package(self.fixture.path, self.version)
+        command = [PHP, '-n', str(VERIFIER.with_name('migration_rehearsal_test.php'))]
+        tested = subprocess.run(command, input=raw, capture_output=True)
+        self.assertEqual(tested.returncode, 0, tested.stderr.decode())

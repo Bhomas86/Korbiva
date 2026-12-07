@@ -117,3 +117,61 @@ darauffolgende Schritt.
 Übernahme interner Zeilen, Verweigerung bei Versionsabweichung und
 zusätzlichen Spalten, Schutz vorhandener Pakete sowie unabhängiger
 PHP-Erkennung von Prüfsummen- und Mengenabweichungen.
+
+## Probeimport auf der vorhandenen Nextcloud
+
+Der Betreiber hat den S10-Export mit 2.856.386 Bytes und die unabhängige
+PHP-Prüfung für Version 1482 bestätigt. Beide Berichte liefern dieselben
+Mengen einschließlich 291 abgeschlossener Einkäufe, 320 Kaufpositionen und
+1461 Aufträgen. Export und Prüfung haben keine Daten nach Nextcloud geschrieben.
+
+Für die Übernahmeprobe wird die lokale App `korbiva_transfer` mit OCC auf
+Nextcloud 35 aktiviert. Sie legt eine eigene Datenbanktabelle
+`korbiva_transfer_rows` an. Die App hat keine HTTP-Endpunkte und keinen
+Hintergrunddienst. Die Prüftabelle hält die exakten Quellzeilen für den
+Vergleich. Das fachliche Zielschema und das Umschalten der Android-App
+folgen erst nach dieser Prüfung. Historische Kontobindungen werden in der
+Prüftabelle als Quelldaten gespeichert.
+
+1. Im neuen Git-Arbeitsverzeichnis die lokale Prüf-App installieren.
+   Bei einem vorhandenen Zielverzeichnis stoppt dieser Block.
+
+   ```bash
+   (
+     set -e
+     app=/var/www/nextcloud/apps/korbiva_transfer
+     sudo mkdir -m 0755 -- "$app"
+     sudo cp -R -- nextcloud/korbiva_transfer/. "$app/"
+     sudo chown -R root:root -- "$app"
+     sudo -u www-data /usr/bin/php /var/www/nextcloud/occ app:enable korbiva_transfer
+     sudo -u www-data /usr/bin/php /var/www/nextcloud/occ help korbiva-transfer:rehearse
+   )
+   ```
+
+2. Die geprüfte Exportdatei über die Standardeingabe einlesen. Dadurch
+   kann die Datei am privaten Pfad mit ihren bestehenden Rechten bleiben.
+
+   ```bash
+   (
+     set -e -o pipefail
+     sudo -v
+     sudo cat -- "$HOME/.local/state/korbiva/native-transfer/s10-v1482.json" |
+       sudo -u www-data /usr/bin/php /var/www/nextcloud/occ korbiva-transfer:rehearse \
+         --expected-version=1482 --write
+   )
+   ```
+
+Der Befehl überprüft Quellversion und Prüfsumme, schreibt in einer
+Datenbanktransaktion und vergleicht jede Zeile vor dem Commit. Der
+Ergebnisbericht zählt nur Quellzeilen in `rows_written` und
+`rows_verified`. Das Werkzeug speichert zusätzlich eine Prüfzeile mit
+der Paketkennung. Bei einem Vergleichsfehler wird die Transaktion
+zurückgerollt. Eine Wiederholung mit demselben Paket vergleicht den
+gespeicherten Bestand mit `rows_written: 0`. Dazu kann `--write`
+weggelassen werden. Ein anderes Paket wird in dieser Tabelle abgewiesen.
+
+Der Test mit der echten Nextcloud-Datenbank steht noch aus. Lokal werden
+die exakte Rückleseprüfung, ein veränderter oder unvollständiger Bestand,
+ein fremdes Paket, eine Wiederholung und das Rückrollen mit einer
+nachgebildeten Datenbank geprüft. Ausstehende Handy- und DAV-Aufträge
+sowie die fachliche Übernahme in die native App bleiben eigene Schritte.
