@@ -392,6 +392,9 @@ Revision. Der Client prüft identische Wiederholung, veränderten Inhalt
 unter derselben ID und Wiederverwendung einer ID durch das andere Konto.
 Der Modus `--verify-denied` prüft den Gruppenentzug mit einem angemeldeten
 Konto. Bei diesem Zugriffstest werden keine Mengen geändert.
+Die Benutzernamen lassen sich mit `--user-a` und `--user-b` vorgeben. Im
+Modus `--verify-denied` genügt `--user-a`. Das Skript fragt weiterhin für
+jedes Konto verdeckt nach dem App-Passwort.
 
 Die Routen liegen unter `/ocs/v2.php/apps/korbiva/api/v1/`.
 
@@ -407,3 +410,11 @@ Datenstand werden mit einem einzigen bedingten Datenbankupdate gespeichert.
 Die Warteschlange des bisherigen Android-Clients wird hier nicht verwendet.
 Die Testtabelle nimmt bis zu 512 Ergebnisse auf. Danach bleiben diese
 abrufbar, und neue Aufträge erhalten HTTP 507.
+
+Am 08.12.2026 bestätigte der Betreiber den Schreibtest auf seiner Nextcloud.
+Zwei gleichzeitige Änderungen ergaben eine Bestätigung, einmal HTTP 409
+und genau eine erhöhte Revision. Beide Konten sahen denselben Stand. Eine
+identische Wiederholung lieferte dieselbe Bestätigung. Abweichender Inhalt
+und Wiederverwendung einer ID durch das andere Konto wurden abgewiesen.
+Nach dem Gruppenentzug waren Lesen und Schreiben für das betroffene Konto
+mit HTTP 403 gesperrt.

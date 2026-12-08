@@ -28,13 +28,17 @@ def require(condition, reason):
 def run(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("url")
+    parser.add_argument("--user-a", help="Nextcloud-Benutzername für Konto A")
+    parser.add_argument("--user-b", help="Nextcloud-Benutzername für Konto B")
     parser.add_argument("--verify-denied", action="store_true", help="Lesen und Schreiben gegen ein nicht freigegebenes Konto prüfen")
     args = parser.parse_args(argv)
+    if args.verify_denied and args.user_b is not None:
+        parser.error("--verify-denied prüft nur Konto A.")
     parsed = urllib.parse.urlsplit(args.url)
     if parsed.scheme != "https" or not parsed.hostname or parsed.username or parsed.password or parsed.query or parsed.fragment:
         parser.error("HTTPS-Basisadresse ohne Zugangsdaten, Query oder Fragment erforderlich.")
     base = args.url.rstrip("/")
-    name_a, first = client(base, "Konto A", "korbiva")
+    name_a, first = client(base, "Konto A", "korbiva", username=args.user_a)
     read, write = "write-test", "write-test/quantity"
     if args.verify_denied:
         first(read, status=403)
@@ -42,7 +46,7 @@ def run(argv=None):
         print("Zugriff ohne Schreibtestgruppe: Lesen und Schreiben mit HTTP 403 gesperrt.")
         return
 
-    name_b, second = client(base, "Konto B", "korbiva")
+    name_b, second = client(base, "Konto B", "korbiva", username=args.user_b)
     require(name_a != name_b, "Für diesen Test zwei unterschiedliche Nextcloud-Konten verwenden.")
     start = first(read)
     require(start == second(read), "Die Konten sehen verschiedene Schreibtestbestände.")

@@ -17,10 +17,12 @@ class NoRedirect(urllib.request.HTTPRedirectHandler):
         return None
 
 
-def client(base, label, app="korbiva_pilot"):
-    name = input(f"Nextcloud-Benutzername ({label}): ").strip()
-    password = getpass.getpass(f"App-Passwort ({label}): ")
-    if not name or ':' in name or not password:
+def client(base, label, app="korbiva_pilot", *, username=None):
+    name = (input(f"Nextcloud-Benutzername ({label}): ") if username is None else username).strip()
+    if not name or ':' in name or not name.isprintable():
+        raise ValueError(f"{label}: gültige Zugangsdaten erforderlich")
+    password = getpass.getpass(f"App-Passwort ({name}): ")
+    if not password:
         raise ValueError(f"{label}: gültige Zugangsdaten erforderlich")
     token = base64.b64encode(f"{name}:{password}".encode()).decode()
     opener = urllib.request.build_opener(NoRedirect())
