@@ -495,7 +495,7 @@ stammt aus einem einzelnen Terminalaufruf.
 
 ### Stapelschreibtest auf Android
 
-Im Profil unter **Beta · Nativer Schreibtest** öffnet **Stapeltest öffnen**
+Ab Beta 19 öffnet **Stapeltest öffnen** im Profil unter **Beta · Nativer Schreibtest**
 die acht künstlichen Posten. **Alle Testmengen ändern** füllt die acht Felder
 mit neuen Mengen. **Stapel speichern** sendet die geänderten Mengen in einer
 Anfrage. Die App zeigt die Anzahl der Bestätigungen und Revisionskonflikte
