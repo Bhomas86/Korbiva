@@ -2,7 +2,6 @@ package de.korbiva.connectionbeta
 
 import com.google.gson.JsonArray
 import com.google.gson.JsonObject
-import java.util.Base64
 import java.util.UUID
 
 internal data class PilotItem(val id: Int, val name: String, val checked: Boolean, val revision: Long)
@@ -36,7 +35,7 @@ internal data class PilotBatch(val body: String, val operations: List<PilotOpera
         fun parse(body: String): PilotBatch {
             val root = StrictJson.parse(body, 16_384)
             if (root.keySet() != setOf("operations")) StrictJson.bad()
-            val operations = root.array("operations").map { value ->
+            val operations = root.ocsArray("operations").map { value ->
                 if (!value.isJsonObject) StrictJson.bad()
                 val operation = value.asJsonObject
                 if (operation.keySet() != setOf("id", "item", "expected_revision", "checked")) StrictJson.bad()
@@ -53,20 +52,15 @@ internal data class PilotBatch(val body: String, val operations: List<PilotOpera
     }
 }
 
-internal class NextcloudPilotApi(secret: LoginSecret, private val wire: Wire) {
-    private val endpoint = Addresses.base(secret.base) + "/ocs/v2.php/apps/korbiva_pilot/api/v1"
-    private val headers = mapOf(
-        "Authorization" to "Basic " + Base64.getEncoder().encodeToString("${secret.login}:${secret.password}".toByteArray()),
-        "OCS-APIRequest" to "true",
-        "Accept" to "application/json"
-    )
+internal class NextcloudPilotApi(secret: LoginSecret, wire: Wire) {
+    private val api = NextcloudOcsApi(secret, "korbiva_pilot", wire)
 
-    fun version(): Long = StrictJson.integer(call("version"), "version")
+    fun version(): Long = StrictJson.integer(api.call("version"), "version")
 
     fun snapshot(): PilotSnapshot {
-        val data = call("list")
+        val data = api.call("list")
         val version = StrictJson.integer(data, "version")
-        val values = data.array("items")
+        val values = data.ocsArray("items")
         if (values.size() != 8) StrictJson.bad()
         val items = values.map { value ->
             if (!value.isJsonObject) StrictJson.bad()
@@ -82,9 +76,9 @@ internal class NextcloudPilotApi(secret: LoginSecret, private val wire: Wire) {
     }
 
     fun send(batch: PilotBatch): List<PilotReceipt> {
-        val data = call("checks", batch.body)
+        val data = api.call("checks", batch.body)
         val version = StrictJson.integer(data, "version")
-        val results = data.array("results")
+        val results = data.ocsArray("results")
         if (results.size() != batch.operations.size) StrictJson.bad()
         return results.mapIndexed { index, value ->
             if (!value.isJsonObject) StrictJson.bad()
@@ -94,7 +88,7 @@ internal class NextcloudPilotApi(secret: LoginSecret, private val wire: Wire) {
             val operation = batch.operations[index]
             if (id != operation.id || status !in setOf("confirmed", "revision_conflict", "operation_id_conflict")) StrictJson.bad()
             if (status != "operation_id_conflict") {
-                val item = entry.child("item")
+                val item = entry.ocsObject("item")
                 val revision = StrictJson.integer(item, "revision")
                 if (StrictJson.integer(item, "id") != operation.item.toLong() || revision > version) StrictJson.bad()
                 val checked = item.flag("checked")
@@ -105,15 +99,6 @@ internal class NextcloudPilotApi(secret: LoginSecret, private val wire: Wire) {
             PilotReceipt(id, status)
         }
     }
-
-    private fun call(path: String, body: String? = null): JsonObject {
-        val requestHeaders = if (body == null) headers else headers + ("Content-Type" to "application/json")
-        val reply = wire.request(if (body == null) "GET" else "POST", "$endpoint/$path?format=json", requestHeaders, body)
-        if (reply.status != 200) throw HttpFailure(reply.status, reply.retryAfterMillis)
-        val ocs = StrictJson.parse(reply.body, 131_072).child("ocs")
-        if (StrictJson.text(ocs.child("meta"), "status") != "ok") StrictJson.bad()
-        return ocs.child("data")
-    }
 }
 
 private fun JsonObject.flag(key: String): Boolean {
@@ -121,9 +106,3 @@ private fun JsonObject.flag(key: String): Boolean {
     if (!value.isJsonPrimitive || !value.asJsonPrimitive.isBoolean) StrictJson.bad()
     return value.asBoolean
 }
-
-private fun JsonObject.array(key: String): JsonArray =
-    get(key)?.takeIf { it.isJsonArray }?.asJsonArray ?: StrictJson.bad()
-
-private fun JsonObject.child(key: String): JsonObject =
-    get(key)?.takeIf { it.isJsonObject }?.asJsonObject ?: StrictJson.bad()

@@ -1,0 +1,18 @@
+<?xml version="1.0"?>
+<info>
+    <id>korbiva_transfer</id>
+    <name>Korbiva Transferprüfung</name>
+    <summary>Probeimport für die Korbiva-Datenübernahme</summary>
+    <description>Prüft eine Korbiva-Übernahmedatei in einer eigenen Tabelle über die lokale OCC-Konsole.</description>
+    <version>0.1.0</version>
+    <licence>agpl</licence>
+    <author>Korbiva</author>
+    <namespace>KorbivaTransfer</namespace>
+    <category>organization</category>
+    <dependencies>
+        <nextcloud min-version="35" max-version="35"/>
+    </dependencies>
+    <commands>
+        <command>OCA\KorbivaTransfer\Command\RehearseImport</command>
+    </commands>
+</info>

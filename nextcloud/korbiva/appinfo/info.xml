@@ -1,0 +1,18 @@
+<?xml version="1.0"?>
+<info>
+    <id>korbiva</id>
+    <name>Korbiva</name>
+    <summary>Gemeinsamer Einkaufsbestand</summary>
+    <description>Nativer Korbiva-Datenbestand mit geschützter Leseübersicht und lokaler Datenübernahme.</description>
+    <version>0.2.0</version>
+    <licence>agpl</licence>
+    <author>Korbiva</author>
+    <namespace>Korbiva</namespace>
+    <category>organization</category>
+    <dependencies>
+        <nextcloud min-version="35" max-version="35"/>
+    </dependencies>
+    <commands>
+        <command>OCA\Korbiva\Command\ImportRehearsal</command>
+    </commands>
+</info>
