@@ -340,5 +340,104 @@ Der normale Einkauf bleibt im bestehenden WebDAV-Client.
 Am 08.12.2026 bestätigte der Betreiber die Aktualisierung auf Korbiva 0.2.0
 und den HTTPS-Abruf von Version 1482 mit sechs Geschäften, einem offenen
 Posten und 291 abgeschlossenen Einkäufen. Ein mit eigenem App-Passwort
-angemeldetes Konto außerhalb der Lesergruppe erhielt HTTP 403. Die Prüfung
-der Übersicht auf dem Android-Gerät steht noch aus.
+angemeldetes Konto außerhalb der Lesergruppe erhielt HTTP 403. Auf dem
+Android-Gerät zeigte Beta 17 denselben Datenstand, den offenen Posten und
+fünf abgeschlossene Einkäufe. Der Wechsel in den Hintergrund schloss die
+Übersicht. Nach erneutem Abruf erschien wieder Stand 1482.
+
+## Native Mengenänderung im Schreibtest
+
+Korbiva 0.3.0 stellt einen einzelnen aus dem bestätigten Bestand kopierten
+Posten in der eigenen Tabelle `korbiva_quantity_test` bereit. Der erste
+Schreibvorgang ändert die Menge in der vorhandenen Einheit. Geprüft werden
+nächste Revision, Wiederholung, parallele Änderungen und Kontobindung.
+Die Leseübersicht und der bestehende Einkauf verwenden weiterhin ihre
+bisherigen Datensätze.
+
+Die Server-App im geprüften Arbeitsverzeichnis wie beim Lesezugriff
+aktualisieren. Ausgangsversion ist 0.2.0. Das erneute Aktivieren übernimmt
+die neue Tabelle. Danach den Schreibtest mit dem geprüften Quellstand
+vorbereiten. Eine Wiederholung erhält den vorhandenen Teststand.
+
+```bash
+(
+  set -e
+  app=/var/www/nextcloud/apps/korbiva
+  occ() { sudo -u www-data /usr/bin/php /var/www/nextcloud/occ "$@"; }
+  sudo test -f "$app/appinfo/info.xml"
+  test "$(occ config:app:get korbiva installed_version)" = 0.2.0
+  occ app:disable korbiva
+  sudo cp -R -- nextcloud/korbiva/. "$app/"
+  sudo chown -R root:root -- "$app"
+  occ app:enable korbiva
+  occ korbiva:prepare-write-test --expected-version=1482
+)
+```
+
+Eine eigene Nextcloud-Gruppe mit zwei ausgewählten Testkonten unter
+`korbiva` als `write_test_group_id` konfigurieren. Die Gruppenfreigabe gilt
+für die Schreibprobe. Das Konto braucht für deren Abruf und Änderung ein
+gültiges Nextcloud-App-Passwort. Fehlende Gruppenfreigabe ergibt HTTP 403.
+Mit dem folgenden Test wird der Posten in der Schreibprobe verändert.
+
+```bash
+read -r -p "Nextcloud-Adresse (https://…): " server
+python3 nextcloud/tests/native_write_smoke.py "$server"
+```
+
+Beide Konten senden gleichzeitig verschiedene Mengen mit derselben
+erwarteten Revision. Ein Konto erhält eine Bestätigung, das andere HTTP 409.
+Beide sehen anschließend die bestätigte Menge und genau eine zusätzliche
+Revision. Der Client prüft identische Wiederholung, veränderten Inhalt
+unter derselben ID und Wiederverwendung einer ID durch das andere Konto.
+Der Modus `--verify-denied` prüft den Gruppenentzug mit einem angemeldeten
+Konto. Bei diesem Zugriffstest werden keine Mengen geändert.
+Die Benutzernamen lassen sich mit `--user-a` und `--user-b` vorgeben. Im
+Modus `--verify-denied` genügt `--user-a`. Das Skript fragt weiterhin für
+jedes Konto verdeckt nach dem App-Passwort.
+
+Die Routen liegen unter `/ocs/v2.php/apps/korbiva/api/v1/`.
+
+| Methode und Route | Inhalt |
+| --- | --- |
+| GET `write-test` | Ursprünglicher Quellstand und aktueller Testposten einschließlich Revision |
+| POST `write-test/quantity` | JSON-Objekt mit `operation` und den Feldern `id`, `entry_id`, `expected_revision` und `quantity` |
+
+Auftrags- und Posten-ID bestehen aus 32 kleinen Hexadezimalzeichen. Die Menge
+ist ein Dezimaltext mit höchstens sechs Nachkommastellen oder `null` für
+eine offene Mengenangabe. Eine fachliche Antwort und der daraus folgende
+Datenstand werden mit einem einzigen bedingten Datenbankupdate gespeichert.
+Die Warteschlange des bisherigen Android-Clients wird hier nicht verwendet.
+Die Testtabelle nimmt bis zu 512 Ergebnisse auf. Danach bleiben diese
+abrufbar, und neue Aufträge erhalten HTTP 507.
+
+Am 08.12.2026 bestätigte der Betreiber den Schreibtest auf seiner Nextcloud.
+Zwei gleichzeitige Änderungen ergaben eine Bestätigung, einmal HTTP 409
+und genau eine erhöhte Revision. Beide Konten sahen denselben Stand. Eine
+identische Wiederholung lieferte dieselbe Bestätigung. Abweichender Inhalt
+und Wiederverwendung einer ID durch das andere Konto wurden abgewiesen.
+Nach dem Gruppenentzug waren Lesen und Schreiben für das betroffene Konto
+mit HTTP 403 gesperrt.
+
+## Schreibprobe auf Android
+
+Ab Beta 18 öffnet **Profil → Beta · Nativer Schreibtest → Schreibtest
+öffnen** den kopierten Posten. **Testmenge speichern** sendet die eingegebene
+Menge in der angezeigten Einheit. Eine leere Eingabe setzt die Menge auf
+offen. Die App zeigt die bestätigte Menge und Revision aus der anschließenden
+Serverabfrage.
+
+Bei einer unklaren Antwort bleibt der Auftrag lokal für denselben Server und
+das Konto erhalten. Das App-Verzeichnis ist von Backups ausgenommen. **Erneut
+senden** übermittelt denselben Inhalt mit derselben ID. Eine bestätigte
+Revision oder ein zur Auftrags-ID passender Konflikt schließt den Auftrag
+ab. Die App lädt den aktuellen Stand. Ein Revisionskonflikt überschreibt die
+zwischenzeitlich bestätigte Menge nicht. Beim Verlassen der App schließt sich
+die Schreibprobe. Der Auftrag bleibt für das angemeldete Konto abrufbar.
+
+Für den Handytest mit einem Konto der Schreibtestgruppe eine neue Menge
+speichern. Bestätigung und eine um eins erhöhte Revision prüfen. Anschließend
+den Testposten mit einem zweiten berechtigten Konto abrufen. Eine konkurrierende
+Änderung lässt sich wie im bestätigten Terminaltest auslösen, während das
+Handy eine ältere Revision anzeigt. Die alte Revision muss als Konflikt
+gemeldet werden, dann zeigt die App die aktuelle Menge.

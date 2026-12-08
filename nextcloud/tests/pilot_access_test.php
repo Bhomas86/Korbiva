@@ -43,6 +43,8 @@ namespace OCP\AppFramework {
 namespace {
     use OCA\Korbiva\Controller\ShoppingController;
     use OCA\Korbiva\Service\NativeDatasetStore;
+    use OCA\Korbiva\Service\QuantityTest;
+    use OCA\Korbiva\Service\QuantityTestStore;
     use OCA\KorbivaPilot\Controller\PilotController;
     use OCA\KorbivaPilot\Service\PilotStore;
     use OCP\Group;
@@ -52,6 +54,8 @@ namespace {
     require __DIR__ . '/../korbiva_pilot/lib/Service/PilotStore.php';
     require __DIR__ . '/../korbiva_pilot/lib/Controller/PilotController.php';
     require __DIR__ . '/../korbiva/lib/Service/NativeDatasetStore.php';
+    require __DIR__ . '/../korbiva/lib/Service/QuantityTest.php';
+    require __DIR__ . '/../korbiva/lib/Service/QuantityTestStore.php';
     require __DIR__ . '/../korbiva/lib/Controller/ShoppingController.php';
 
     $request = new class implements OCP\IRequest {
@@ -69,8 +73,9 @@ namespace {
     $config = new class implements OCP\IAppConfig {
         public string $id = '';
         public string $nativeGroup = '';
+        public string $writeGroup = '';
         public function getValueString(string $app, string $key): string {
-            return $app === 'korbiva' && $key === 'read_group_id' ? $this->nativeGroup : $this->id;
+            return $app === 'korbiva' ? ($key === 'read_group_id' ? $this->nativeGroup : $this->writeGroup) : $this->id;
         }
     };
     $database = new class implements OCP\IDBConnection {
@@ -78,8 +83,9 @@ namespace {
     };
     $store = new PilotStore($database);
     $controller = new PilotController($request, $session, $groups, $config, $store);
-    $native = new ShoppingController($request, $session, $groups, $config, new NativeDatasetStore($database));
-    $checks = [$controller->version(), $controller->snapshot(), $controller->batch([]), $native->overview()];
+    $native = new ShoppingController($request, $session, $groups, $config, new NativeDatasetStore($database), new QuantityTestStore($database));
+    $checks = [$controller->version(), $controller->snapshot(), $controller->batch([]), $native->overview(),
+        $native->writeTest(), $native->setTestQuantity([])];
     $session->user = new User();
     $checks[] = $controller->snapshot();
     $config->id = 'test';
@@ -92,6 +98,12 @@ namespace {
     $session->user->enabled = false;
     $checks[] = $native->overview();
     $session->user->enabled = true;
+    $checks[] = $native->writeTest();
+    $checks[] = $native->setTestQuantity([]);
+    $config->writeGroup = 'test';
+    if ($native->setTestQuantity([])->status !== 400) {
+        throw new RuntimeException('Allowed writer must reach request validation');
+    }
     try {
         $native->overview();
         throw new RuntimeException('Expected to reach protected database read');
@@ -109,6 +121,8 @@ namespace {
     }
     $groups->group->member = false;
     $checks[] = $native->overview();
+    $checks[] = $native->writeTest();
+    $checks[] = $native->setTestQuantity([]);
     $checks[] = $controller->version();
     $checks[] = $controller->snapshot();
     $checks[] = $controller->batch([]);

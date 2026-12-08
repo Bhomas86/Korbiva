@@ -26,6 +26,7 @@ import java.util.concurrent.atomic.AtomicBoolean
     }
     NextcloudPilotProfile(session)
     NextcloudNativeProfile(session)
+    NextcloudNativeWriteProfile(session)
 }
 
 internal typealias SpeedLabRunner = suspend (SavedSession, String, Int, Int, Int, () -> Boolean, suspend (String) -> Unit) -> String

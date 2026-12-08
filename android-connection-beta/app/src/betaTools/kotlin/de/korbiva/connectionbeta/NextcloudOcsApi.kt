@@ -13,13 +13,18 @@ internal class NextcloudOcsApi(secret: LoginSecret, app: String, private val wir
         "Accept" to "application/json"
     )
 
-    fun call(path: String, body: String? = null): JsonObject {
+    fun call(path: String, body: String? = null): JsonObject = exchange(path, body).second
+
+    fun exchange(path: String, body: String?, expectedErrors: Set<Int> = emptySet()): Pair<Int, JsonObject> {
         val requestHeaders = if (body == null) headers else headers + ("Content-Type" to "application/json")
         val reply = wire.request(if (body == null) "GET" else "POST", "$endpoint/$path?format=json", requestHeaders, body)
-        if (reply.status != 200) throw HttpFailure(reply.status, reply.retryAfterMillis)
+        if (reply.status != 200 && reply.status !in expectedErrors) throw HttpFailure(reply.status, reply.retryAfterMillis)
         val ocs = StrictJson.parse(reply.body, 131_072).ocsObject("ocs")
-        if (StrictJson.text(ocs.ocsObject("meta"), "status") != "ok") StrictJson.bad()
-        return ocs.ocsObject("data")
+        val meta = ocs.ocsObject("meta")
+        val expectedStatus = if (reply.status == 200) "ok" else "failure"
+        if (meta.text("status") != expectedStatus) StrictJson.bad()
+        if (reply.status != 200 && meta.number("statuscode") != reply.status.toLong()) StrictJson.bad()
+        return reply.status to ocs.ocsObject("data")
     }
 }
 

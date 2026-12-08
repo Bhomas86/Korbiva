@@ -17,16 +17,19 @@ class NoRedirect(urllib.request.HTTPRedirectHandler):
         return None
 
 
-def client(base, label):
-    name = input(f"Nextcloud-Benutzername ({label}): ").strip()
-    password = getpass.getpass(f"App-Passwort ({label}): ")
-    if not name or ':' in name or not password:
+def client(base, label, app="korbiva_pilot", *, username=None):
+    name = (input(f"Nextcloud-Benutzername ({label}): ") if username is None else username).strip()
+    if not name or ':' in name or not name.isprintable():
+        raise ValueError(f"{label}: gültige Zugangsdaten erforderlich")
+    password = getpass.getpass(f"App-Passwort ({name}): ")
+    if not password:
         raise ValueError(f"{label}: gültige Zugangsdaten erforderlich")
     token = base64.b64encode(f"{name}:{password}".encode()).decode()
     opener = urllib.request.build_opener(NoRedirect())
-    prefix = f"{base}/ocs/v2.php/apps/korbiva_pilot/api/v1"
+    prefix = f"{base}/ocs/v2.php/apps/{app}/api/v1"
 
     def request(endpoint, body=None, *, status=200):
+        expected = (status,) if isinstance(status, int) else status
         headers = {"Authorization": f"Basic {token}", "OCS-APIRequest": "true", "Accept": "application/json"}
         data = None
         if body is not None:
@@ -35,11 +38,11 @@ def client(base, label):
         request = urllib.request.Request(f"{prefix}/{endpoint}?format=json", data=data, headers=headers)
         try:
             with opener.open(request, timeout=15) as result:
-                if result.status != status:
+                if result.status not in expected:
                     raise ValueError(f"{label}, {endpoint}: unerwartet HTTP {result.status}")
                 raw = result.read(131073)
         except urllib.error.HTTPError as error:
-            if error.code == status and status != 200:
+            if error.code in expected and error.code != 200:
                 return None
             raise ValueError(f"{label}, {endpoint}: HTTP {error.code}") from None
         if len(raw) > 131072:
