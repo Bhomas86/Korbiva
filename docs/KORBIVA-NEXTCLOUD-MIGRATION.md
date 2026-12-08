@@ -485,3 +485,10 @@ Wiederholung, den gemeinsamen Endstand und den separaten Einzeltest.
 python3 nextcloud/tests/native_batch_smoke.py "https://nextcloud.example" \
   --user-a konto-a --user-b konto-b
 ```
+
+## APKs für native Arbeitspakete
+
+Server- und API-Prüfungen laufen während der Entwicklung. Die ausstehenden
+Android-Gerätetests eines Arbeitspakets werden gesammelt und mit einer
+gemeinsamen signierten APK durchgeführt. Für den Terminaltest der
+Stapelverarbeitung genügt die bereits installierte Android-App.
