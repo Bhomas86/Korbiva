@@ -60,8 +60,7 @@ final class ShoppingController extends OCSController {
         if ($owner === null) {
             return $this->denied();
         }
-        $contentType = explode(';', $this->request->getHeader('Content-Type'), 2)[0];
-        if (strtolower(trim($contentType)) !== 'application/json') {
+        if (!$this->hasJsonBody()) {
             return $this->reply(['error' => 'json_required'], Http::STATUS_UNSUPPORTED_MEDIA_TYPE);
         }
         try {
@@ -82,6 +81,46 @@ final class ShoppingController extends OCSController {
             'entry_not_found' => Http::STATUS_NOT_FOUND,
             default => Http::STATUS_CONFLICT,
         });
+    }
+
+    #[NoAdminRequired]
+    public function batchTest(): DataResponse {
+        if ($this->member('write_test_group_id') === null) {
+            return $this->denied();
+        }
+        $state = $this->test->batchSnapshot();
+        return $state === null
+            ? $this->reply(['error' => 'quantity_batch_unavailable'], Http::STATUS_SERVICE_UNAVAILABLE)
+            : $this->reply($state, Http::STATUS_OK);
+    }
+
+    #[NoAdminRequired]
+    public function applyTestBatch(mixed $operations = null): DataResponse {
+        $owner = $this->member('write_test_group_id');
+        if ($owner === null) {
+            return $this->denied();
+        }
+        if (!$this->hasJsonBody()) {
+            return $this->reply(['error' => 'json_required'], Http::STATUS_UNSUPPORTED_MEDIA_TYPE);
+        }
+        try {
+            $operations = QuantityTest::validateBatch($operations);
+        } catch (InvalidArgumentException $error) {
+            return $this->reply(['error' => $error->getMessage()], Http::STATUS_BAD_REQUEST);
+        }
+        try {
+            $result = $this->test->applyBatch($owner, $operations);
+        } catch (OverflowException) {
+            return $this->reply(['error' => 'quantity_test_capacity_reached'], 507);
+        }
+        return $result === null
+            ? $this->reply(['error' => 'quantity_batch_unavailable_or_retry'], Http::STATUS_SERVICE_UNAVAILABLE)
+            : $this->reply($result, Http::STATUS_OK);
+    }
+
+    private function hasJsonBody(): bool {
+        $contentType = explode(';', $this->request->getHeader('Content-Type'), 2)[0];
+        return strtolower(trim($contentType)) === 'application/json';
     }
 
     private function member(string $configKey): ?string {

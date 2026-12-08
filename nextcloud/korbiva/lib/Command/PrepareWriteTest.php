@@ -20,7 +20,8 @@ final class PrepareWriteTest extends Command {
     protected function configure(): void {
         $this->setName('korbiva:prepare-write-test')
             ->setDescription('Einen offenen Posten für den isolierten Schreibtest kopieren')
-            ->addOption('expected-version', null, InputOption::VALUE_REQUIRED, 'Erwarteter Quellstand');
+            ->addOption('expected-version', null, InputOption::VALUE_REQUIRED, 'Erwarteter Quellstand')
+            ->addOption('with-batch', null, InputOption::VALUE_NONE, 'Acht zusätzliche Stapel-Testposten vorbereiten');
     }
 
     protected function execute(InputInterface $input, OutputInterface $output): int {
@@ -30,7 +31,9 @@ final class PrepareWriteTest extends Command {
             return Command::FAILURE;
         }
         try {
-            $created = $this->test->prepare($this->source->quantityTestSource((int)$version));
+            $source = $this->source->quantityTestSource((int)$version);
+            $withBatch = (bool)$input->getOption('with-batch');
+            $created = $withBatch ? $this->test->prepareBatch($source) : $this->test->prepare($source);
         } catch (DomainException $error) {
             $output->writeln('Schreibtest konnte nicht vorbereitet werden (' . $error->getMessage() . ').');
             return Command::FAILURE;
@@ -38,8 +41,9 @@ final class PrepareWriteTest extends Command {
             $output->writeln('Datenbankfehler bei der Vorbereitung des Schreibtests.');
             return Command::FAILURE;
         }
-        $output->writeln($created ? 'Schreibtest für Quellstand ' . $version . ' vorbereitet.'
-            : 'Schreibtest bereits vorhanden. Die bisherigen Ergebnisse bleiben erhalten.');
+        $label = $withBatch ? 'Stapelschreibtest' : 'Schreibtest';
+        $output->writeln($created ? $label . ' für Quellstand ' . $version . ' vorbereitet.'
+            : $label . ' bereits vorhanden. Die bisherigen Ergebnisse bleiben erhalten.');
         return Command::SUCCESS;
     }
 }

@@ -36,13 +36,54 @@ final class QuantityTestStore {
         ];
     }
 
+    public function prepareBatch(array $source): bool {
+        $this->prepare($source);
+        $result = $this->mutate(static function (array $state): array {
+            if (isset($state['batch_entries'])) {
+                return ['state' => $state, 'result' => ['created' => false], 'changed' => false];
+            }
+            $state['batch_entries'] = QuantityTest::seedBatch();
+            return ['state' => $state, 'result' => ['created' => true], 'changed' => true];
+        });
+        if ($result === null) {
+            throw new DomainException('quantity_batch_preparation_retry');
+        }
+        return $result['created'];
+    }
+
+    public function batchSnapshot(): ?array {
+        $row = $this->load();
+        return isset($row['state']['batch_entries']) ? [
+            'source_version' => $row['state']['source_version'],
+            'entries' => array_values($row['state']['batch_entries']),
+        ] : null;
+    }
+
     public function apply(string $owner, array $operation): ?array {
+        return $this->mutate(static fn (array $state): array => QuantityTest::apply($state, $owner, $operation));
+    }
+
+    public function applyBatch(string $owner, array $operations): ?array {
+        return $this->mutate(static function (array $state) use ($owner, $operations): ?array {
+            if (!isset($state['batch_entries'])) {
+                return null;
+            }
+            $next = QuantityTest::applyBatch($state, $owner, $operations);
+            $next['result'] = ['results' => $next['results']];
+            return $next;
+        });
+    }
+
+    private function mutate(callable $change): ?array {
         for ($attempt = 0; $attempt < 4; $attempt++) {
             $row = $this->load();
             if ($row === null) {
                 return null;
             }
-            $next = QuantityTest::apply($row['state'], $owner, $operation);
+            $next = $change($row['state']);
+            if ($next === null) {
+                return null;
+            }
             if (!$next['changed'] || $this->commit($row['generation'], $next['state'])) {
                 return $next['result'];
             }
