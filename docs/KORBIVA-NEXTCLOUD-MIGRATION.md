@@ -486,6 +486,13 @@ python3 nextcloud/tests/native_batch_smoke.py "https://nextcloud.example" \
   --user-a konto-a --user-b konto-b
 ```
 
+Am 08.12.2026 bestätigte der Betreiber den Stapeltest auf seiner Nextcloud
+mit Korbiva 0.4.0 aus Revision `bf1bc6c`. Die erste HTTPS-Anfrage bestätigte
+acht Mengenänderungen in 129 ms. Der gemischte Stapel lieferte sieben
+Bestätigungen und einen Revisionskonflikt. Die Wiederholungen lieferten
+dieselben Antworten und beide Konten sahen denselben Endstand. Die Dauer
+stammt aus einem einzelnen Terminalaufruf.
+
 ## APKs für native Arbeitspakete
 
 Server- und API-Prüfungen laufen während der Entwicklung. Die ausstehenden
