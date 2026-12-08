@@ -335,5 +335,10 @@ Android zeigt die Übersicht im Profil ab `0.2.1-beta.17` unter **Beta ·
 Nativer Korbiva-Bestand**. Verwendet wird die gespeicherte Nextcloud-Anmeldung.
 Der Abruf läuft auf Anforderung im Vordergrund. Beim Schließen der Übersicht
 oder Wechsel in den Hintergrund werden die angezeigten Daten verworfen.
-Der normale Einkauf bleibt im bestehenden WebDAV-Client. Die neue Übersicht
-und die Serverrechte müssen auf dem vorhandenen System geprüft werden.
+Der normale Einkauf bleibt im bestehenden WebDAV-Client.
+
+Am 08.12.2026 bestätigte der Betreiber die Aktualisierung auf Korbiva 0.2.0
+und den HTTPS-Abruf von Version 1482 mit sechs Geschäften, einem offenen
+Posten und 291 abgeschlossenen Einkäufen. Ein mit eigenem App-Passwort
+angemeldetes Konto außerhalb der Lesergruppe erhielt HTTP 403. Die Prüfung
+der Übersicht auf dem Android-Gerät steht noch aus.
