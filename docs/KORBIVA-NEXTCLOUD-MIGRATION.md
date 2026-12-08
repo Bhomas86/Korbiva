@@ -251,3 +251,17 @@ Die Teständerungen bleiben im Arbeitsspeicher. Wenn kein Einkauf für
 die Wiederherstellung zulässig ist, meldet der Bericht `no_eligible_purchase`.
 Eine Wiederholung ohne `--write` vergleicht den Bestand erneut und meldet
 `records_written: 0`. Ein anderes Exportpaket wird abgewiesen.
+
+### Betreiberprüfung des nativen Testbestands
+
+Am 08.12.2026 bestätigte der Betreiber den Import aus Revision `aef9e0a`
+in seiner Nextcloud. Für Quellversion 1482 meldete der Befehl
+`verified: true`, 2795 geschriebene und 2795 verifizierte Fachdatensätze.
+Die Mengen entsprachen dem bestätigten Bestand einschließlich 291
+Einkäufen, 320 Kaufpositionen und 1398 Historieneinträgen. Der Teilkauf
+und die Wiederherstellung im Arbeitsspeicher meldeten jeweils `passed`.
+`changes_saved: false` bestätigt, dass die beiden Prüfungen keine
+Änderungen an den übernommenen Datensätzen gespeichert haben.
+
+Die erneute Prüfung mit einem frischen OCC-Aufruf ohne `--write` steht
+noch aus.
