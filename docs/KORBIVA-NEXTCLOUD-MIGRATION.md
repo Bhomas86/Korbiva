@@ -263,5 +263,8 @@ und die Wiederherstellung im Arbeitsspeicher meldeten jeweils `passed`.
 `changes_saved: false` bestätigt, dass die beiden Prüfungen keine
 Änderungen an den übernommenen Datensätzen gespeichert haben.
 
-Die erneute Prüfung mit einem frischen OCC-Aufruf ohne `--write` steht
-noch aus.
+Ein neuer OCC-Aufruf ohne `--write` verifizierte alle 2795 Datensätze und
+meldete `records_written: 0`. Teilkauf und Wiederherstellung waren erneut
+erfolgreich. Damit ist der native Import des S10-Testbestands bestätigt.
+Die Anbindung der Android-App an eine authentifizierte native API und der
+Abgleich ausstehender Handy- und DAV-Aufträge folgen separat.
