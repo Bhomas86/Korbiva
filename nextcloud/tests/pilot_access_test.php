@@ -9,7 +9,8 @@ namespace OCP {
     interface IDBConnection { public function getQueryBuilder(): mixed; }
 
     final class User {
-        public function isEnabled(): bool { return true; }
+        public bool $enabled = true;
+        public function isEnabled(): bool { return $this->enabled; }
         public function getUID(): string { return 'account-a'; }
     }
     final class Group {
@@ -40,6 +41,8 @@ namespace OCP\AppFramework {
 }
 
 namespace {
+    use OCA\Korbiva\Controller\ShoppingController;
+    use OCA\Korbiva\Service\NativeDatasetStore;
     use OCA\KorbivaPilot\Controller\PilotController;
     use OCA\KorbivaPilot\Service\PilotStore;
     use OCP\Group;
@@ -48,6 +51,8 @@ namespace {
     require __DIR__ . '/../korbiva_pilot/lib/Service/PilotList.php';
     require __DIR__ . '/../korbiva_pilot/lib/Service/PilotStore.php';
     require __DIR__ . '/../korbiva_pilot/lib/Controller/PilotController.php';
+    require __DIR__ . '/../korbiva/lib/Service/NativeDatasetStore.php';
+    require __DIR__ . '/../korbiva/lib/Controller/ShoppingController.php';
 
     $request = new class implements OCP\IRequest {
         public string $type = 'application/json';
@@ -63,18 +68,38 @@ namespace {
     };
     $config = new class implements OCP\IAppConfig {
         public string $id = '';
-        public function getValueString(string $app, string $key): string { return $this->id; }
+        public string $nativeGroup = '';
+        public function getValueString(string $app, string $key): string {
+            return $app === 'korbiva' && $key === 'read_group_id' ? $this->nativeGroup : $this->id;
+        }
     };
-    $store = new PilotStore(new class implements OCP\IDBConnection {
+    $database = new class implements OCP\IDBConnection {
         public function getQueryBuilder(): mixed { throw new RuntimeException('Unexpected database access'); }
-    });
+    };
+    $store = new PilotStore($database);
     $controller = new PilotController($request, $session, $groups, $config, $store);
-    $checks = [$controller->version(), $controller->snapshot(), $controller->batch([])];
+    $native = new ShoppingController($request, $session, $groups, $config, new NativeDatasetStore($database));
+    $checks = [$controller->version(), $controller->snapshot(), $controller->batch([]), $native->overview()];
     $session->user = new User();
     $checks[] = $controller->snapshot();
     $config->id = 'test';
     $checks[] = $controller->snapshot();
     $groups->group = new Group();
+    $checks[] = $native->overview();
+    $config->nativeGroup = 'missing';
+    $checks[] = $native->overview();
+    $config->nativeGroup = 'test';
+    $session->user->enabled = false;
+    $checks[] = $native->overview();
+    $session->user->enabled = true;
+    try {
+        $native->overview();
+        throw new RuntimeException('Expected to reach protected database read');
+    } catch (RuntimeException $error) {
+        if ($error->getMessage() !== 'Unexpected database access') {
+            throw $error;
+        }
+    }
     if ($controller->batch([])->status !== 400) {
         throw new RuntimeException('Allowed user must reach request validation');
     }
@@ -83,6 +108,7 @@ namespace {
         throw new RuntimeException('Only JSON mutation inputs are accepted');
     }
     $groups->group->member = false;
+    $checks[] = $native->overview();
     $checks[] = $controller->version();
     $checks[] = $controller->snapshot();
     $checks[] = $controller->batch([]);

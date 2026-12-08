@@ -13,6 +13,7 @@ namespace OCP {
 namespace OCP\DB\QueryBuilder {
     interface IQueryBuilder {
         public const PARAM_INT = 1;
+        public const PARAM_STR_ARRAY = 2;
     }
 }
 
@@ -28,7 +29,7 @@ namespace {
         require __DIR__ . '/../korbiva_transfer/lib/Service/' . $name . '.php';
     }
 
-    foreach (['ShoppingDataset', 'NativeDatasetStore', 'ShoppingActions', 'ShoppingChecks'] as $name) {
+    foreach (['ShoppingDataset', 'NativeDatasetStore', 'ShoppingActions', 'ShoppingChecks', 'ShoppingOverview'] as $name) {
         require __DIR__ . '/../korbiva/lib/Service/' . $name . '.php';
     }
 
@@ -85,6 +86,9 @@ namespace {
         public function eq(string $column, mixed $value): array {
             return [$column, $value];
         }
+        public function in(string $column, array $values): array {
+            return [$column, $values];
+        }
         public function where(array $filter): self {
             $this->filters = [$filter];
             return $this;
@@ -116,7 +120,7 @@ namespace {
                     continue;
                 }
                 foreach ($this->filters as [$column, $value]) {
-                    if ($row[$column] !== $value) {
+                    if (is_array($value) ? !in_array($row[$column], $value, true) : $row[$column] !== $value) {
                         continue 2;
                     }
                 }
@@ -220,6 +224,11 @@ namespace {
     $allRows = $database->rows;
     $repeat = $store->import($records, $version, $bundle['sha256'], false);
     check(!$repeat['written'] && $database->rows === $allRows);
+    $overview = $store->overview();
+    check($overview['version'] === $version && $overview['closed_count'] === 5 && $overview['open_count'] === 1);
+    check($overview['open_items'] === [['name' => 'Milch', 'quantity' => '2.1', 'unit' => 'l', 'store' => null]]);
+    check(count($overview['recent_trips']) === 5 && array_keys($overview['recent_trips'][0]) === ['store', 'finished_at']);
+    check(array_keys($overview) === ['version', 'stores_count', 'open_count', 'closed_count', 'open_items', 'recent_trips']);
     try {
         $store->import($records, $version, str_repeat('0', 64), true);
         throw new RuntimeException('Expected other native import to fail');

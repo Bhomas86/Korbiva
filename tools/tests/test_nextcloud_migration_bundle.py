@@ -85,7 +85,8 @@ class MigrationBundleTests(unittest.TestCase):
 
     @unittest.skipUnless(PHP, 'PHP runtime unavailable')
     def test_php_rehearsal_persists_and_compares_every_row(self):
-        raw, _ = package(self.fixture.path, self.version)
+        self.fixture.add('2.1')
+        raw, _ = package(self.fixture.path, state(self.fixture.db)['state_version'])
         command = [PHP, '-n', str(VERIFIER.with_name('migration_rehearsal_test.php'))]
         tested = subprocess.run(command, input=raw, capture_output=True)
         self.assertEqual(tested.returncode, 0, tested.stderr.decode())

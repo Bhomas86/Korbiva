@@ -16,6 +16,14 @@ final class NativeDatasetStore {
     public function __construct(private IDBConnection $database) {
     }
 
+    public function overview(): ?array {
+        $binding = $this->binding();
+        if ($binding === false) {
+            return null;
+        }
+        return ShoppingOverview::fromRecords((int)$binding['source_version'], $this->readRecords(ShoppingOverview::KINDS));
+    }
+
     public function import(array $records, int $version, string $sha256, bool $write): array {
         $this->database->beginTransaction();
         try {
@@ -73,12 +81,15 @@ final class NativeDatasetStore {
         }
     }
 
-    private function readRecords(): array {
+    private function readRecords(?array $kinds = null): array {
         $records = array_fill_keys(ShoppingDataset::KINDS, []);
         $query = $this->database->getQueryBuilder();
         $result = $query->select('kind', 'record_id', 'payload')->from(self::RECORDS)
-            ->where($query->expr()->eq('dataset_id', $query->createNamedParameter(self::REHEARSAL_ID, IQueryBuilder::PARAM_INT)))
-            ->executeQuery();
+            ->where($query->expr()->eq('dataset_id', $query->createNamedParameter(self::REHEARSAL_ID, IQueryBuilder::PARAM_INT)));
+        if ($kinds !== null) {
+            $query->andWhere($query->expr()->in('kind', $query->createNamedParameter($kinds, IQueryBuilder::PARAM_STR_ARRAY)));
+        }
+        $result = $query->executeQuery();
         try {
             while (($saved = $result->fetchAssociative()) !== false) {
                 $kind = $saved['kind'];

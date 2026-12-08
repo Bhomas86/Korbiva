@@ -268,3 +268,72 @@ meldete `records_written: 0`. Teilkauf und Wiederherstellung waren erneut
 erfolgreich. Damit ist der native Import des S10-Testbestands bestätigt.
 Die Anbindung der Android-App an eine authentifizierte native API und der
 Abgleich ausstehender Handy- und DAV-Aufträge folgen separat.
+
+## Native Leseübersicht
+
+Korbiva 0.2.0 bietet `GET /ocs/v2.php/apps/korbiva/api/v1/overview?format=json`.
+Der Endpunkt benötigt eine aktive Nextcloud-Anmeldung und die Mitgliedschaft
+in der unter `korbiva` als `read_group_id` eingetragenen Gruppe. Ohne diese
+Konfiguration ist der Zugriff gesperrt. Die Antwort liefert den Datenstand,
+die Anzahl der Geschäfte, der offenen Posten und der abgeschlossenen
+Einkäufe sowie bis zu 50 offene Posten und die letzten fünf abgeschlossenen
+Einkäufe. Die Leseübersicht enthält keine Gerätebindungen, Journalaufträge,
+Lernereignisse oder Bilddaten. Antworten dürfen nicht im HTTP-Cache bleiben.
+
+Die vorhandene lokale App `korbiva` auf dem Nextcloud-Server aus dem neuen
+Arbeitsverzeichnis aktualisieren. Die bekannten Datenbankmigrationen sind
+unverändert. Das erneute Aktivieren übernimmt die App-Version.
+
+```bash
+(
+  set -e
+  app=/var/www/nextcloud/apps/korbiva
+  occ() { sudo -u www-data /usr/bin/php /var/www/nextcloud/occ "$@"; }
+  sudo test -f "$app/appinfo/info.xml"
+  test "$(occ config:app:get korbiva installed_version)" = 0.1.0
+  occ app:disable korbiva
+  sudo cp -R -- nextcloud/korbiva/. "$app/"
+  sudo chown -R root:root -- "$app"
+  occ app:enable korbiva
+)
+```
+
+Eine Nextcloud-Gruppe mit den gewünschten Testkonten ausdrücklich als
+Lesergruppe einstellen. Vor dem Setzen die Mitglieder der Gruppe prüfen.
+
+```bash
+(
+  set -e -o pipefail
+  occ() { sudo -u www-data /usr/bin/php /var/www/nextcloud/occ "$@"; }
+  read -r -p "Nextcloud-Gruppe für den nativen Lesetest: " group
+  test -n "$group"
+  occ group:list --output=json -- "$group" |
+    python3 -c 'import json,sys; users=json.load(sys.stdin).get(sys.argv[1]); sys.exit("Keine Mitglieder gefunden.") if not users else print("Mitglieder:\n" + "\n".join(users))' "$group"
+  read -r -p "Dieser Gruppe Zugriff auf den Testbestand geben? [ja/NEIN]: " confirm
+  test "$confirm" = ja
+  occ config:app:set korbiva read_group_id --value="$group"
+)
+```
+
+Für einen berechtigten Nutzer den HTTPS-Abruf mit einem Nextcloud-App-Passwort
+testen. Die Zahlen werden ohne Artikelnamen ausgegeben. Ein angemeldetes Konto
+außerhalb der freigegebenen Gruppe muss HTTP 403 erhalten.
+
+```bash
+(
+  set -e -o pipefail
+  read -r -p "Nextcloud-Adresse (https://…): " server
+  read -r -p "Nextcloud-Benutzername: " login
+  curl --proto '=https' --max-time 20 --silent --show-error --fail \
+    -H 'OCS-APIRequest: true' --user "$login" \
+    "${server%/}/ocs/v2.php/apps/korbiva/api/v1/overview?format=json" |
+    python3 -c 'import json,sys; o=json.load(sys.stdin)["ocs"]; assert o["meta"]["status"] == "ok"; d=o["data"]; print({k:d[k] for k in ("version","stores_count","open_count","closed_count")})'
+)
+```
+
+Android zeigt die Übersicht im Profil ab `0.2.1-beta.17` unter **Beta ·
+Nativer Korbiva-Bestand**. Verwendet wird die gespeicherte Nextcloud-Anmeldung.
+Der Abruf läuft auf Anforderung im Vordergrund. Beim Schließen der Übersicht
+oder Wechsel in den Hintergrund werden die angezeigten Daten verworfen.
+Der normale Einkauf bleibt im bestehenden WebDAV-Client. Die neue Übersicht
+und die Serverrechte müssen auf dem vorhandenen System geprüft werden.
