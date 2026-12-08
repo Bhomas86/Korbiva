@@ -207,3 +207,47 @@ eines abgeschlossenen Einkaufs ab. Beim Wiederherstellen bleibt dieselbe
 Sitzungs-ID erhalten und die gekauften Positionen bleiben im Einkaufswagen.
 Vor einer Umstellung sind ausstehende Handy- und DAV-Aufträge separat
 abzugleichen.
+
+## Nativen Testbestand importieren
+
+Die lokale App `korbiva` 0.1.0 legt für diesen Test eigene Tabellen an.
+Der OCC-Befehl erwartet die bereits bestätigte Exportdatei und vergleicht
+sie erneut mit der Prüftabelle von `korbiva_transfer`. Er übernimmt die
+Fachdatensätze unter ihren ursprünglichen IDs, prüft ihre Beziehungen und
+liest jede gespeicherte Zeile vor dem Commit zurück. Historische
+Gerätebindungen und Auftragsbestätigungen bleiben in der Prüftabelle.
+Historische Lernereignisse und Logos werden ins Fachmodell übernommen.
+Die App stellt in diesem Stand keine HTTP-Schnittstelle bereit.
+
+Im Git-Arbeitsverzeichnis der geprüften Revision ausführen:
+
+```bash
+(
+  set -e
+  app=/var/www/nextcloud/apps/korbiva
+  sudo mkdir -m 0755 -- "$app"
+  sudo cp -R -- nextcloud/korbiva/. "$app/"
+  sudo chown -R root:root -- "$app"
+  sudo -u www-data /usr/bin/php /var/www/nextcloud/occ app:enable korbiva
+)
+```
+
+```bash
+(
+  set -e -o pipefail
+  sudo -v
+  sudo cat -- "$HOME/.local/state/korbiva/native-transfer/s10-v1482.json" |
+    sudo -u www-data /usr/bin/php /var/www/nextcloud/occ korbiva:import-rehearsal \
+      --expected-version=1482 --write
+)
+```
+
+Für Version 1482 erwarten wir 2795 Fachdatensätze, darunter 378 offene
+und entfernte Listenposten, 291 Einkäufe und 320 Kaufpositionen. Der
+Befehl testet einen Teilkauf an Testzeilen im Arbeitsspeicher mit einem
+übernommenen Produkt und einer übernommenen Einheit. Er prüft die
+Wiederherstellung an einem dafür zulässigen übernommenen Einkauf.
+Die Teständerungen bleiben im Arbeitsspeicher. Wenn kein Einkauf für
+die Wiederherstellung zulässig ist, meldet der Bericht `no_eligible_purchase`.
+Eine Wiederholung ohne `--write` vergleicht den Bestand erneut und meldet
+`records_written: 0`. Ein anderes Exportpaket wird abgewiesen.

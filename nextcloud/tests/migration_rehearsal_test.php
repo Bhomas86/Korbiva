@@ -17,12 +17,19 @@ namespace OCP\DB\QueryBuilder {
 }
 
 namespace {
+    use OCA\Korbiva\Service\NativeDatasetStore;
+    use OCA\Korbiva\Service\ShoppingActions;
+    use OCA\Korbiva\Service\ShoppingDataset;
     use OCA\KorbivaTransfer\Service\RehearsalFailure;
     use OCA\KorbivaTransfer\Service\RehearsalStore;
     use OCA\KorbivaTransfer\Service\TransferBundle;
 
     foreach (['TransferBundle', 'RehearsalFailure', 'RehearsalStore'] as $name) {
         require __DIR__ . '/../korbiva_transfer/lib/Service/' . $name . '.php';
+    }
+
+    foreach (['ShoppingDataset', 'NativeDatasetStore', 'ShoppingActions', 'ShoppingChecks'] as $name) {
+        require __DIR__ . '/../korbiva/lib/Service/' . $name . '.php';
     }
 
     final class Database implements OCP\IDBConnection {
@@ -46,6 +53,7 @@ namespace {
     }
 
     final class Query {
+        private string $table;
         private array $columns = [];
         private array $filters = [];
         private array $values = [];
@@ -57,7 +65,8 @@ namespace {
             return $this;
         }
         public function from(string $table): self {
-            check($table === 'korbiva_transfer_rows');
+            check(in_array($table, ['korbiva_transfer_rows', 'korbiva_dataset', 'korbiva_records'], true));
+            $this->table = $table;
             return $this;
         }
         public function insert(string $table): self {
@@ -85,7 +94,12 @@ namespace {
             return $this;
         }
         public function executeStatement(): int {
-            $key = $this->values['section'] . '/' . $this->values['row_no'];
+            $key = match ($this->table) {
+                'korbiva_transfer_rows' => $this->values['section'] . '/' . $this->values['row_no'],
+                'korbiva_dataset' => 'native-dataset/' . $this->values['id'],
+                'korbiva_records' => 'native-record/' . $this->values['dataset_id'] . '/'
+                    . $this->values['kind'] . '/' . $this->values['record_id'],
+            };
             check(!isset($this->database->rows[$key]));
             $this->database->rows[$key] = $this->values;
             return 1;
@@ -93,6 +107,14 @@ namespace {
         public function executeQuery(): Result {
             $matching = [];
             foreach ($this->database->rows as $row) {
+                $matchingTable = match ($this->table) {
+                    'korbiva_transfer_rows' => isset($row['section']),
+                    'korbiva_dataset' => isset($row['source_sha256']),
+                    'korbiva_records' => isset($row['dataset_id']),
+                };
+                if (!$matchingTable) {
+                    continue;
+                }
                 foreach ($this->filters as [$column, $value]) {
                     if ($row[$column] !== $value) {
                         continue 2;
@@ -100,7 +122,9 @@ namespace {
                 }
                 $matching[] = array_intersect_key($row, array_flip($this->columns));
             }
-            if ($this->database->damageOnRead && $this->filters === []) {
+            if ($this->database->damageOnRead && $this->table === 'korbiva_records') {
+                $matching[0]['payload'] = '{}';
+            } elseif ($this->database->damageOnRead && $this->filters === []) {
                 $matching[1]['payload'] .= ' ';
             }
             return new Result($matching);
@@ -163,4 +187,86 @@ namespace {
     $database->rows['unexpected/0'] = ['section' => 'unexpected', 'row_no' => 0, 'payload' => '{}'];
     refusal($store, $bundle, false, 'rehearsal-readback-mismatch');
     echo "Probeimport, vollständiger Vergleich, Wiederholung, Abweisungen und Rückrollen: OK\n";
+
+    // Continue from the confirmed staging data using the native schema.
+    $database->rows = $saved;
+    $version = $bundle['source_version'];
+    $store = new NativeDatasetStore($database);
+    $records = ShoppingDataset::fromTransfer($bundle);
+    $metadata = reset($records['metadata']);
+    check(!isset($metadata['device_owners']) && !isset($metadata['client_protocol']) && !isset($records['presence']));
+    check(count($records['purchased_entries']) === 5);
+    $bad = $bundle;
+    $bad['tables']['entries'][0]['product_id'] = str_repeat('f', 32);
+    try {
+        ShoppingDataset::fromTransfer($bad);
+        throw new RuntimeException('Expected broken reference to fail');
+    } catch (DomainException $error) {
+        check($error->getMessage() === 'entry-reference-missing');
+    }
+    $database->damageOnRead = true;
+    try {
+        $store->import($records, $version, $bundle['sha256'], true);
+        throw new RuntimeException('Expected native read-back to fail');
+    } catch (DomainException $error) {
+        check($error->getMessage() === 'native-records-mismatch');
+    }
+    check($database->rows === $saved);
+    $database->damageOnRead = false;
+    $import = $store->import($records, $version, $bundle['sha256'], true);
+    check($import['written'] && $import['records'] === $records && $import['shopping_checks'] === [
+        'restore' => 'passed', 'partial_purchase' => 'passed', 'changes_saved' => false,
+    ]);
+    $allRows = $database->rows;
+    $repeat = $store->import($records, $version, $bundle['sha256'], false);
+    check(!$repeat['written'] && $database->rows === $allRows);
+    try {
+        $store->import($records, $version, str_repeat('0', 64), true);
+        throw new RuntimeException('Expected other native import to fail');
+    } catch (DomainException $error) {
+        check($error->getMessage() === 'native-dataset-bound-to-other-source' && $database->rows === $allRows);
+    }
+
+    $trips = array_values($records['trips']);
+    usort($trips, static fn (array $a, array $b) => $a['creation_ordinal'] <=> $b['creation_ordinal']);
+    try {
+        ShoppingActions::restore($records, $trips[0]['id'], $trips[0]['revision']);
+        throw new RuntimeException('Expected older shopping trip to be locked');
+    } catch (DomainException $error) {
+        check($error->getMessage() === 'RESTORE_NEWER_STORE_TRIP');
+    }
+    $recent = $trips[count($trips) - 1];
+    try {
+        ShoppingActions::restore($records, $recent['id'], $recent['revision'] - 1);
+        throw new RuntimeException('Expected stale restore to fail');
+    } catch (DomainException $error) {
+        check($error->getMessage() === 'VERSION_CONFLICT');
+    }
+
+    $active = ShoppingActions::restore($records, $recent['id'], $recent['revision']);
+    $entry = reset($active['entries']);
+    $general = str_repeat('d', 32);
+    $specific = str_repeat('c', 32);
+    $source = ['product_id' => $entry['product_id'], 'unit_id' => $entry['unit_id'], 'revision' => 1, 'removed' => false];
+    $active['entries'][$general] = $source + [
+        'entry_id' => $general, 'list_scope' => 'general', 'store_id' => null, 'quantity' => '999999999000',
+    ];
+    $active['entries'][$specific] = $source + [
+        'entry_id' => $specific, 'list_scope' => 'store', 'store_id' => $recent['store_id'], 'quantity' => '1',
+    ];
+    $expectedSources = ShoppingActions::sourceRevisions($active, $recent['store_id'], $entry['product_id']);
+    $original = $active;
+    $now = new DateTimeImmutable('2026-12-08T00:00:00Z');
+    try {
+        ShoppingActions::buyPartial($active, $recent['id'], $recent['revision'] + 1, $entry['product_id'],
+            $expectedSources, [$general => '0.000000001', $specific => '1.000000001'], $version + 1, $now);
+        throw new RuntimeException('Expected out-of-range partial purchase to fail');
+    } catch (DomainException $error) {
+        check($error->getMessage() === 'INVALID_QUANTITY' && $active === $original);
+    }
+    $after = ShoppingActions::buyPartial($active, $recent['id'], $recent['revision'] + 1, $entry['product_id'],
+        $expectedSources, [$general => '0.000000001', $specific => '1'], $version + 1, $now);
+    check($after['entries'][$general]['quantity'] === '999999998999.999999999');
+    check($after['entries'][$specific]['removed'] && $active === $original);
+    echo "Nativer Import, Teilkauf, Wiederherstellung und schreibfreie Wiederholung: OK\n";
 }
