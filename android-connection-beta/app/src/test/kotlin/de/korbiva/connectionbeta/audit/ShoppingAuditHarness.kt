@@ -66,45 +66,68 @@ internal class AuditSessions(var value: SavedSession?) : SessionStorage {
 
 /** Local model tests use this queue; the same scenarios run with actual Room too. */
 internal class AuditMemoryQueue : SyncStore {
-    val identities = mutableMapOf<String, SyncIdentity>()
-    val snapshots = mutableMapOf<String, ConfirmedSnapshot>()
-    val items = mutableListOf<OutboxItem>()
-    val errors = mutableListOf<SyncConflict>()
-    override suspend fun identity(ns: String) = identities.getValue(ns)
-    override suspend fun attach(ns: String, preferredDevice: String, snapshot: Snapshot, etag: String?): SyncIdentity {
+    // Both simulated installations share this store and can pump on different threads.
+    private val lock = Any()
+    private val identities = mutableMapOf<String, SyncIdentity>()
+    private val snapshots = mutableMapOf<String, ConfirmedSnapshot>()
+    private val outbox = mutableListOf<OutboxItem>()
+    private val errors = mutableListOf<SyncConflict>()
+    val items: List<OutboxItem> get() = synchronized(lock) { outbox.toList() }
+
+    override suspend fun identity(ns: String) = synchronized(lock) { identities.getValue(ns) }
+    override suspend fun attach(ns: String, preferredDevice: String, snapshot: Snapshot, etag: String?): SyncIdentity = synchronized(lock) {
         val id = identities.getOrPut(ns) { SyncIdentity(ns, preferredDevice) }
-        accept(ns, snapshot, etag); return id
+        acceptLocked(ns, snapshot, etag)
+        id
     }
-    override suspend fun cached(ns: String) = snapshots[ns]
-    override suspend fun accept(ns: String, snapshot: Snapshot, etag: String?) {
+    override suspend fun cached(ns: String) = synchronized(lock) { snapshots[ns] }
+    override suspend fun accept(ns: String, snapshot: Snapshot, etag: String?) = synchronized(lock) {
+        acceptLocked(ns, snapshot, etag)
+    }
+    private fun acceptLocked(ns: String, snapshot: Snapshot, etag: String?) {
         snapshots[ns]?.let { Contract.snapshot(snapshot.raw, Contract.snapshot(it.raw)) }
-        check(snapshot.ack(identity(ns).device) < identity(ns).nextSequence)
+        val identity = identities.getValue(ns)
+        check(snapshot.ack(identity.device) < identity.nextSequence)
         snapshots[ns] = ConfirmedSnapshot(ns, snapshot.raw, etag)
     }
-    override suspend fun enqueue(ns: String, operation: JsonObject, draftVersion: Long, operationId: String, createdAt: String): OutboxItem {
-        val id = identity(ns)
-        check(draftVersion >= 0 && draftVersion <= Contract.snapshot(cached(ns)!!.raw).version)
+    override suspend fun enqueue(ns: String, operation: JsonObject, draftVersion: Long, operationId: String, createdAt: String): OutboxItem = synchronized(lock) {
+        val id = identities.getValue(ns)
+        check(draftVersion >= 0 && draftVersion <= Contract.snapshot(snapshots.getValue(ns).raw).version)
         val raw = obj("unused", "schema_version" to 1, "operation_id" to operationId, "device_id" to id.device,
             "sequence" to id.nextSequence, "client_created_at" to createdAt, "base_state_version" to draftVersion,
             "operation" to operation).apply { remove("type") }.toString().toByteArray()
-        return OutboxItem(operationId, ns, id.device, id.nextSequence, raw).also {
-            items.add(it); identities[ns] = id.copy(nextSequence = id.nextSequence + 1)
+        OutboxItem(operationId, ns, id.device, id.nextSequence, raw).also {
+            outbox.add(it)
+            identities[ns] = id.copy(nextSequence = id.nextSequence + 1)
         }
     }
-    override suspend fun first(ns: String) = pending(ns).firstOrNull()
-    override suspend fun pending(ns: String) = items.filter { it.namespace == ns }.sortedBy { it.sequence }
-    override suspend fun count(ns: String) = pending(ns).size
-    override suspend fun update(item: OutboxItem) { items[items.indexOfFirst { it.id == item.id }] = item }
-    override suspend fun complete(item: OutboxItem, receipt: OperationReceipt) {
-        check(first(item.namespace)!!.id == item.id)
-        val snapshot = Contract.snapshot(cached(item.namespace)!!.raw)
-        check(snapshot.version >= receipt.version && snapshot.ack(item.device) >= item.sequence)
-        if (receipt.status == "rejected" && !receipt.isObsoletePresence(item)) errors.add(SyncConflict(item.id, item.namespace, receipt.code!!, String(item.bytes)))
-        items.removeAll { it.id == item.id }
+    private fun firstLocked(ns: String) = outbox.asSequence().filter { it.namespace == ns }.minByOrNull { it.sequence }
+    override suspend fun first(ns: String) = synchronized(lock) { firstLocked(ns) }
+    override suspend fun pending(ns: String) = synchronized(lock) { outbox.filter { it.namespace == ns }.sortedBy { it.sequence } }
+    override suspend fun count(ns: String) = synchronized(lock) { outbox.count { it.namespace == ns } }
+    override suspend fun update(item: OutboxItem) = synchronized(lock) {
+        val index = outbox.indexOfFirst { it.id == item.id }
+        check(index >= 0)
+        outbox[index] = item
     }
-    override suspend fun dropCache(ns: String) { snapshots.remove(ns) }
-    override suspend fun conflicts(ns: String) = errors.filter { it.namespace == ns }
-    override suspend fun clearConflicts(ns: String, ids: List<String>) { errors.removeAll { it.namespace == ns && it.id in ids } }
+    override suspend fun complete(item: OutboxItem, receipt: OperationReceipt) {
+        synchronized(lock) {
+            check(firstLocked(item.namespace)?.id == item.id)
+            val snapshot = Contract.snapshot(snapshots.getValue(item.namespace).raw)
+            check(snapshot.version >= receipt.version && snapshot.ack(item.device) >= item.sequence)
+            if (receipt.status == "rejected" && !receipt.isObsoletePresence(item)) {
+                errors.add(SyncConflict(item.id, item.namespace, receipt.code!!, String(item.bytes)))
+            }
+            outbox.removeAll { it.id == item.id }
+        }
+    }
+    override suspend fun dropCache(ns: String) {
+        synchronized(lock) { snapshots.remove(ns) }
+    }
+    override suspend fun conflicts(ns: String) = synchronized(lock) { errors.filter { it.namespace == ns } }
+    override suspend fun clearConflicts(ns: String, ids: List<String>) {
+        synchronized(lock) { errors.removeAll { it.namespace == ns && it.id in ids } }
+    }
 }
 
 @OptIn(ExperimentalCoroutinesApi::class)

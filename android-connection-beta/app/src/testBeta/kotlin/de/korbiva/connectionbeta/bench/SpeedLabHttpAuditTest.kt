@@ -64,6 +64,30 @@ class SpeedLabHttpAuditTest {
     @Test(timeout=60000) fun temporaryReceipt423RecoversWithoutReplacingOperations() { exercise("receipt", 423) }
     @Test(timeout=60000) fun temporarySnapshot423RecoversWithoutCounterReset() { exercise("snapshot", 423) }
     @Test(timeout=60000) fun initialManifestLockRecovers() { exercise("manifest",423) }
+    @Test(timeout=30000) fun simulatedDevicesShareAuditQueueWithoutLosingUpdates() = runBlocking {
+        val snapshot = BenchPeer().use { peer ->
+            Contract.snapshot(peer.http("GET", "state/current.json", null, emptyMap()).body)
+        }
+        val queue = AuditMemoryQueue()
+        val start = CompletableDeferred<Unit>()
+        val actors = (1..4).map { actor ->
+            val namespace = "audit-$actor"
+            queue.attach(namespace, "%032x".format(actor), snapshot, null)
+            async(Dispatchers.Default) {
+                start.await()
+                repeat(40) { index ->
+                    val id = "%032x".format(actor * 100 + index)
+                    val item = queue.enqueue(namespace, obj("store.create"), snapshot.version, operationId = id)
+                    queue.update(item.copy(status = "uploaded_unconfirmed"))
+                    assertEquals(index + 1, queue.pending(namespace).size)
+                }
+            }
+        }
+        start.complete(Unit)
+        actors.awaitAll()
+        assertEquals(160, queue.items.map { it.id }.toSet().size)
+        assertTrue(queue.items.all { it.status == "uploaded_unconfirmed" })
+    }
     @Test(timeout=60000) fun controlWriteLockRecovers() { exercise("control",423) }
     @Test(timeout=60000) fun statisticsReadLockRecovers() { exercise("stats",423) }
     @Test(timeout=60000) fun postcommitSnapshotLockRecovers() { exercise("postcommit_snapshot",423) }
