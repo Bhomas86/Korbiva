@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace OCP {
     interface IDBConnection {
         public function getQueryBuilder();
+        public function insertIgnoreConflict(string $table, array $values): int;
         public function beginTransaction();
         public function commit();
         public function rollBack();
@@ -19,6 +20,8 @@ namespace OCP\DB\QueryBuilder {
 
 namespace {
     use OCA\Korbiva\Service\NativeDatasetStore;
+    use OCA\Korbiva\Service\QuantityTest;
+    use OCA\Korbiva\Service\QuantityTestStore;
     use OCA\Korbiva\Service\ShoppingActions;
     use OCA\Korbiva\Service\ShoppingDataset;
     use OCA\KorbivaTransfer\Service\RehearsalFailure;
@@ -29,7 +32,7 @@ namespace {
         require __DIR__ . '/../korbiva_transfer/lib/Service/' . $name . '.php';
     }
 
-    foreach (['ShoppingDataset', 'NativeDatasetStore', 'ShoppingActions', 'ShoppingChecks', 'ShoppingOverview'] as $name) {
+    foreach (['ShoppingDataset', 'NativeDatasetStore', 'ShoppingActions', 'ShoppingChecks', 'ShoppingOverview', 'QuantityTest', 'QuantityTestStore'] as $name) {
         require __DIR__ . '/../korbiva/lib/Service/' . $name . '.php';
     }
 
@@ -37,9 +40,19 @@ namespace {
         public array $rows = [];
         private ?array $before = null;
         public bool $damageOnRead = false;
+        public ?Closure $beforeQuantityUpdate = null;
 
         public function getQueryBuilder(): Query {
             return new Query($this);
+        }
+        public function insertIgnoreConflict(string $table, array $values): int {
+            check($table === 'korbiva_quantity_test');
+            $key = 'quantity-test/' . $values['id'];
+            if (isset($this->rows[$key])) {
+                return 0;
+            }
+            $this->rows[$key] = $values;
+            return 1;
         }
         public function beginTransaction(): void {
             $this->before = $this->rows;
@@ -58,6 +71,7 @@ namespace {
         private array $columns = [];
         private array $filters = [];
         private array $values = [];
+        private array $updates = [];
 
         public function __construct(private Database $database) {
         }
@@ -66,12 +80,19 @@ namespace {
             return $this;
         }
         public function from(string $table): self {
-            check(in_array($table, ['korbiva_transfer_rows', 'korbiva_dataset', 'korbiva_records'], true));
+            check(in_array($table, ['korbiva_transfer_rows', 'korbiva_dataset', 'korbiva_records', 'korbiva_quantity_test'], true));
             $this->table = $table;
             return $this;
         }
         public function insert(string $table): self {
             return $this->from($table);
+        }
+        public function update(string $table): self {
+            return $this->from($table);
+        }
+        public function set(string $column, mixed $value): self {
+            $this->updates[$column] = $value;
+            return $this;
         }
         public function values(array $values): self {
             $this->values = $values;
@@ -98,6 +119,21 @@ namespace {
             return $this;
         }
         public function executeStatement(): int {
+            if ($this->table === 'korbiva_quantity_test') {
+                $interleave = $this->database->beforeQuantityUpdate;
+                $this->database->beforeQuantityUpdate = null;
+                if ($interleave !== null) {
+                    $interleave();
+                }
+                $row = $this->database->rows['quantity-test/1'];
+                foreach ($this->filters as [$column, $value]) {
+                    if ($row[$column] !== $value) {
+                        return 0;
+                    }
+                }
+                $this->database->rows['quantity-test/1'] = $this->updates + $row;
+                return 1;
+            }
             $key = match ($this->table) {
                 'korbiva_transfer_rows' => $this->values['section'] . '/' . $this->values['row_no'],
                 'korbiva_dataset' => 'native-dataset/' . $this->values['id'],
@@ -115,6 +151,7 @@ namespace {
                     'korbiva_transfer_rows' => isset($row['section']),
                     'korbiva_dataset' => isset($row['source_sha256']),
                     'korbiva_records' => isset($row['dataset_id']),
+                    'korbiva_quantity_test' => isset($row['generation']),
                 };
                 if (!$matchingTable) {
                     continue;
@@ -278,4 +315,41 @@ namespace {
     check($after['entries'][$general]['quantity'] === '999999998999.999999999');
     check($after['entries'][$specific]['removed'] && $active === $original);
     echo "Nativer Import, Teilkauf, Wiederherstellung und schreibfreie Wiederholung: OK\n";
+
+    $writeTest = new QuantityTestStore($database);
+    check($writeTest->snapshot() === null);
+    $source = $store->quantityTestSource($version);
+    check($writeTest->prepare($source));
+    $initial = $writeTest->snapshot();
+    $operation = QuantityTest::validate([
+        'quantity' => '3.50', 'expected_revision' => $initial['entry']['revision'],
+        'entry_id' => $initial['entry']['id'], 'id' => str_repeat('a', 32),
+    ]);
+    $other = array_replace($operation, ['id' => str_repeat('b', 32), 'quantity' => '4']);
+    $winner = null;
+    $database->beforeQuantityUpdate = static function () use ($writeTest, $operation, &$winner): void {
+        $winner = $writeTest->apply('writer-a', $operation);
+    };
+    $loser = $writeTest->apply('writer-b', $other);
+    check($winner['status'] === 'confirmed' && $winner['entry']['quantity'] === '3.5');
+    check($winner['entry']['revision'] === $initial['entry']['revision'] + 1);
+    check($loser['status'] === 'revision_conflict' && $loser['entry'] === $winner['entry']);
+    check($writeTest->snapshot()['entry'] === $winner['entry']);
+    $savedWriteTest = $database->rows;
+    check($writeTest->apply('writer-a', $operation) === $winner);
+    check($writeTest->apply('writer-b', $other) === $loser);
+    check($writeTest->apply('writer-b', $operation) === ['id' => $operation['id'], 'status' => 'operation_id_conflict']);
+    check($writeTest->apply('writer-a', array_replace($operation, ['quantity' => '3.5']))['status'] === 'operation_id_conflict');
+    check(!$writeTest->prepare($source) && $database->rows === $savedWriteTest);
+    check($store->overview() === $overview);
+    foreach (['0', '-1', '1e2', '1.0000001', '999999999.1', 42] as $invalid) {
+        try {
+            QuantityTest::validate(array_replace($operation, ['quantity' => $invalid]));
+            throw new RuntimeException('Expected invalid quantity to fail');
+        } catch (InvalidArgumentException $error) {
+            check($error->getMessage() === 'invalid_quantity');
+        }
+    }
+    check(QuantityTest::validate(array_replace($operation, ['quantity' => '999999999.000000']))['quantity'] === '999999999.000000');
+    echo "Isolierter Schreibtest, parallele Revisionen und unveränderliche Bestätigungen: OK\n";
 }

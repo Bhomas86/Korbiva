@@ -24,6 +24,25 @@ final class NativeDatasetStore {
         return ShoppingOverview::fromRecords((int)$binding['source_version'], $this->readRecords(ShoppingOverview::KINDS));
     }
 
+    public function quantityTestSource(int $version): array {
+        $binding = $this->binding();
+        if ($binding === false || (int)$binding['source_version'] !== $version) {
+            throw new DomainException('quantity_test_source_version_mismatch');
+        }
+        $records = $this->readRecords(['stores', 'products', 'units', 'entries']);
+        $entries = array_filter($records['entries'], static fn (array $entry): bool => !$entry['removed']);
+        ksort($entries);
+        $entry = reset($entries);
+        if ($entry === false) {
+            throw new DomainException('quantity_test_needs_open_entry');
+        }
+        return [
+            'source_version' => $version,
+            'source_sha256' => $binding['source_sha256'],
+            'entry' => ['id' => $entry['entry_id'], 'revision' => $entry['revision']] + ShoppingOverview::openItem($records, $entry),
+        ];
+    }
+
     public function import(array $records, int $version, string $sha256, bool $write): array {
         $this->database->beginTransaction();
         try {

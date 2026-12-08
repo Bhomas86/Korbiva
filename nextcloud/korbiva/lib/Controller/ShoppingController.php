@@ -3,7 +3,10 @@ declare(strict_types=1);
 
 namespace OCA\Korbiva\Controller;
 
+use InvalidArgumentException;
 use OCA\Korbiva\Service\NativeDatasetStore;
+use OCA\Korbiva\Service\QuantityTest;
+use OCA\Korbiva\Service\QuantityTestStore;
 use OCP\AppFramework\Http;
 use OCP\AppFramework\Http\Attribute\NoAdminRequired;
 use OCP\AppFramework\Http\DataResponse;
@@ -12,6 +15,7 @@ use OCP\IAppConfig;
 use OCP\IGroupManager;
 use OCP\IRequest;
 use OCP\IUserSession;
+use OverflowException;
 
 final class ShoppingController extends OCSController {
     public const APP_ID = 'korbiva';
@@ -22,18 +26,14 @@ final class ShoppingController extends OCSController {
         private IGroupManager $groups,
         private IAppConfig $config,
         private NativeDatasetStore $store,
+        private QuantityTestStore $test,
     ) {
         parent::__construct(self::APP_ID, $request);
     }
 
     #[NoAdminRequired]
     public function overview(): DataResponse {
-        $user = $this->users->getUser();
-        if ($user === null || !$user->isEnabled()) {
-            return $this->denied();
-        }
-        $groupId = $this->config->getValueString(self::APP_ID, 'read_group_id');
-        if ($groupId === '' || !($this->groups->get($groupId)?->inGroup($user) ?? false)) {
+        if ($this->member('read_group_id') === null) {
             return $this->denied();
         }
         $overview = $this->store->overview();
@@ -41,6 +41,56 @@ final class ShoppingController extends OCSController {
             return $this->reply(['error' => 'native_dataset_unavailable'], Http::STATUS_SERVICE_UNAVAILABLE);
         }
         return $this->reply($overview, Http::STATUS_OK);
+    }
+
+    #[NoAdminRequired]
+    public function writeTest(): DataResponse {
+        if ($this->member('write_test_group_id') === null) {
+            return $this->denied();
+        }
+        $state = $this->test->snapshot();
+        return $state === null
+            ? $this->reply(['error' => 'quantity_test_unavailable'], Http::STATUS_SERVICE_UNAVAILABLE)
+            : $this->reply($state, Http::STATUS_OK);
+    }
+
+    #[NoAdminRequired]
+    public function setTestQuantity(mixed $operation = null): DataResponse {
+        $owner = $this->member('write_test_group_id');
+        if ($owner === null) {
+            return $this->denied();
+        }
+        $contentType = explode(';', $this->request->getHeader('Content-Type'), 2)[0];
+        if (strtolower(trim($contentType)) !== 'application/json') {
+            return $this->reply(['error' => 'json_required'], Http::STATUS_UNSUPPORTED_MEDIA_TYPE);
+        }
+        try {
+            $operation = QuantityTest::validate($operation);
+        } catch (InvalidArgumentException $error) {
+            return $this->reply(['error' => $error->getMessage()], Http::STATUS_BAD_REQUEST);
+        }
+        try {
+            $result = $this->test->apply($owner, $operation);
+        } catch (OverflowException) {
+            return $this->reply(['error' => 'quantity_test_capacity_reached'], 507);
+        }
+        if ($result === null) {
+            return $this->reply(['error' => 'quantity_test_unavailable_or_retry'], Http::STATUS_SERVICE_UNAVAILABLE);
+        }
+        return $this->reply($result, match ($result['status']) {
+            'confirmed' => Http::STATUS_OK,
+            'entry_not_found' => Http::STATUS_NOT_FOUND,
+            default => Http::STATUS_CONFLICT,
+        });
+    }
+
+    private function member(string $configKey): ?string {
+        $user = $this->users->getUser();
+        if ($user === null || !$user->isEnabled()) {
+            return null;
+        }
+        $groupId = $this->config->getValueString(self::APP_ID, $configKey);
+        return $groupId !== '' && ($this->groups->get($groupId)?->inGroup($user) ?? false) ? $user->getUID() : null;
     }
 
     private function denied(): DataResponse {

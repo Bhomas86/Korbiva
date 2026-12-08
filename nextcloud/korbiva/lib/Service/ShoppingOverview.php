@@ -18,12 +18,7 @@ final class ShoppingOverview {
         $items = [];
         ksort($open);
         foreach (array_slice($open, 0, self::MAX_OPEN) as $entry) {
-            $items[] = [
-                'name' => $records['products'][$entry['product_id']]['name'],
-                'quantity' => $entry['quantity'],
-                'unit' => $records['units'][$entry['unit_id']]['symbol'],
-                'store' => $entry['store_id'] === null ? null : $records['stores'][$entry['store_id']]['name'],
-            ];
+            $items[] = self::openItem($records, $entry);
         }
         $recent = [];
         foreach (array_slice($closed, 0, self::MAX_RECENT) as $trip) {
@@ -39,6 +34,15 @@ final class ShoppingOverview {
             'closed_count' => count($closed),
             'open_items' => $items,
             'recent_trips' => $recent,
+        ];
+    }
+
+    public static function openItem(array $records, array $entry): array {
+        return [
+            'name' => $records['products'][$entry['product_id']]['name'],
+            'quantity' => $entry['quantity'],
+            'unit' => $records['units'][$entry['unit_id']]['symbol'],
+            'store' => $entry['store_id'] === null ? null : $records['stores'][$entry['store_id']]['name'],
         ];
     }
 }
