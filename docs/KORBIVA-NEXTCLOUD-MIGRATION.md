@@ -493,6 +493,23 @@ Bestätigungen und einen Revisionskonflikt. Die Wiederholungen lieferten
 dieselben Antworten und beide Konten sahen denselben Endstand. Die Dauer
 stammt aus einem einzelnen Terminalaufruf.
 
+### Stapelschreibtest auf Android
+
+Im Profil unter **Beta · Nativer Schreibtest** öffnet **Stapeltest öffnen**
+die acht künstlichen Posten. **Alle Testmengen ändern** füllt die acht Felder
+mit neuen Mengen. **Stapel speichern** sendet die geänderten Mengen in einer
+Anfrage. Die App zeigt die Anzahl der Bestätigungen und Revisionskonflikte
+sowie die Ergebnisse bei den jeweiligen Posten. Nach einem Konflikt zeigt
+sie die aktuelle Menge und Revision aus Nextcloud an.
+
+Für den gemeinsamen Handytest zunächst alle acht Mengen speichern und die
+Bestätigungen prüfen. Für den Konflikttest nach dem Laden der Ansicht mit
+dem zweiten Konto einen Posten ändern und anschließend alle acht Mengen
+auf dem Handy speichern. Erwartet sind sieben Bestätigungen und ein
+Revisionskonflikt. Bei einer unterbrochenen Übertragung bleibt der Auftrag
+lokal für dieses Konto und diesen Server gespeichert. **Erneut senden**
+verwendet dieselben Auftragsnummern und Anfragedaten.
+
 ## APKs für native Arbeitspakete
 
 Server- und API-Prüfungen laufen während der Entwicklung. Die ausstehenden

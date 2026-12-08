@@ -38,14 +38,16 @@ import java.util.concurrent.atomic.AtomicBoolean
 internal fun NextcloudNativeWriteProfile(session: SavedSession?) {
     if (session == null) return
     key(session.secret, session.account.uid) {
-        var open by remember { mutableStateOf(false) }
+        var mode by remember { mutableStateOf<NativeWriteMode?>(null) }
         Card {
             Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("Beta · Nativer Schreibtest", style = MaterialTheme.typography.titleMedium)
-                if (open) {
-                    WriteTest(session) { open = false }
+                val current = mode
+                if (current != null) {
+                    key(current) { WriteTest(session, current) { mode = null } }
                 } else {
-                    TextButton(onClick = { open = true }) { Text("Schreibtest öffnen") }
+                    TextButton(onClick = { mode = NativeWriteMode.SINGLE }) { Text("Schreibtest öffnen") }
+                    TextButton(onClick = { mode = NativeWriteMode.BATCH }) { Text("Stapeltest öffnen") }
                 }
             }
         }
@@ -53,21 +55,23 @@ internal fun NextcloudNativeWriteProfile(session: SavedSession?) {
 }
 
 @Composable
-private fun WriteTest(session: SavedSession, close: () -> Unit) {
+private fun WriteTest(session: SavedSession, mode: NativeWriteMode, close: () -> Unit) {
+    val batch = mode == NativeWriteMode.BATCH
     val directory = LocalContext.current.noBackupFilesDir
     val owner = LocalLifecycleOwner.current
     val scope = rememberCoroutineScope()
     val active = remember(owner) { AtomicBoolean(owner.lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) }
-    val outbox = remember(directory) { NativeWriteOutbox(directory, session.secret.base, session.account.uid) }
+    val outbox = remember(directory) { NativeWriteOutbox(directory, session.secret.base, session.account.uid, mode) }
     val api = remember(active) {
         NextcloudNativeWriteApi(session.secret, HttpsWire(active::get, NextcloudNativeWriteApi.RECEIPT_ERRORS))
     }
     var job by remember { mutableStateOf<Job?>(null) }
     var busy by remember { mutableStateOf(false) }
-    var pending by remember { mutableStateOf<NativeWriteOperation?>(null) }
-    var snapshot by remember { mutableStateOf<NativeWriteSnapshot?>(null) }
+    var pending by remember { mutableStateOf<NativeWritePayload?>(null) }
+    var entries by remember { mutableStateOf(emptyList<NativeWriteEntry>()) }
+    var outcomes by remember { mutableStateOf(emptyMap<String, NativeWriteOutcome>()) }
     var status by remember { mutableStateOf<String?>(null) }
-    var amount by remember { mutableStateOf("") }
+    var amounts by remember { mutableStateOf(emptyMap<String, String>()) }
 
     fun closeTest() {
         active.set(false)
@@ -75,42 +79,84 @@ private fun WriteTest(session: SavedSession, close: () -> Unit) {
         close()
     }
 
-    fun request(operation: NativeWriteOperation? = null, reserve: Boolean = false) {
+    fun request(payload: NativeWritePayload? = null, reserve: Boolean = false) {
         if (busy || !active.get()) return
         busy = true
-        snapshot = null
-        status = if (operation == null) "Testposten wird geladen …" else "Mengenänderung wird gesendet …"
+        entries = emptyList()
+        outcomes = emptyMap()
+        status = when {
+            payload is NativeWriteBatch -> "Stapel wird gesendet …"
+            payload != null -> "Mengenänderung wird gesendet …"
+            batch -> "Testposten werden geladen …"
+            else -> "Testposten wird geladen …"
+        }
         job = scope.launch {
             var result: String? = null
             try {
                 pending = runInterruptible(Dispatchers.IO) {
-                    if (reserve) outbox.reserve(checkNotNull(operation))
+                    if (reserve) outbox.reserve(checkNotNull(payload))
                     outbox.load()
                 }
-                val receipt = operation?.let { runInterruptible(Dispatchers.IO) { outbox.send(api, it) } }
-                if (receipt != null) {
+                val receipts = payload?.let { sent ->
+                    val replies = runInterruptible(Dispatchers.IO) { outbox.send(api, sent) }
+                    sent.operations.zip(replies)
+                }.orEmpty()
+                if (receipts.isNotEmpty()) {
                     pending = null
-                    result = when (receipt.outcome) {
-                        NativeWriteOutcome.CONFIRMED -> "Menge bestätigt."
-                        NativeWriteOutcome.REVISION_CONFLICT -> "Die Menge wurde inzwischen geändert."
-                        NativeWriteOutcome.ID_CONFLICT -> "Die Auftrags-ID wurde abgewiesen."
-                        NativeWriteOutcome.ENTRY_MISSING -> "Der Testposten ist nicht mehr verfügbar."
+                    outcomes = receipts.associate { (operation, receipt) -> operation.entryId to receipt.outcome }
+                    result = if (batch) {
+                        val confirmed = receipts.count { it.second.outcome == NativeWriteOutcome.CONFIRMED }
+                        val conflicts = receipts.count { it.second.outcome == NativeWriteOutcome.REVISION_CONFLICT }
+                        val rejected = receipts.size - confirmed - conflicts
+                        val conflictLabel = if (conflicts == 1) "Revisionskonflikt" else "Revisionskonflikte"
+                        val rejectedLabel = if (rejected > 0) " · $rejected abgewiesen" else ""
+                        "$confirmed von ${receipts.size} bestätigt · $conflicts $conflictLabel$rejectedLabel"
+                    } else {
+                        receipts.single().second.outcome.message()
                     }
                 }
-                val current = runInterruptible(Dispatchers.IO) { api.snapshot() }
-                if (receipt?.revision != null && current.entry.revision < receipt.revision) StrictJson.bad()
-                snapshot = current
-                amount = current.entry.item.quantity?.replace('.', ',').orEmpty()
+                val current = runInterruptible(Dispatchers.IO) {
+                    if (batch) api.batchEntries() else listOf(api.snapshot().entry)
+                }
+                val revisions = current.associate { it.id to it.revision }
+                for ((operation, receipt) in receipts) {
+                    val revision = receipt.revision ?: continue
+                    if ((revisions[operation.entryId] ?: 0) < revision) StrictJson.bad()
+                }
+                amounts = current.associate { it.id to it.amountText() }
+                entries = current
                 status = result
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (error: Exception) {
                 pending = runInterruptible(Dispatchers.IO) { runCatching { outbox.load() }.getOrNull() }
-                status = listOfNotNull(result, writeTestError(error), pending?.let { "Der Auftrag bleibt zum erneuten Senden gespeichert." })
-                    .joinToString(" ")
+                val waiting = pending?.let {
+                    if (batch) "Der Stapel bleibt zum erneuten Senden gespeichert."
+                    else "Der Auftrag bleibt zum erneuten Senden gespeichert."
+                }
+                status = listOfNotNull(result, writeTestError(error), waiting).joinToString(" ")
             } finally {
                 busy = false
             }
+        }
+    }
+
+    fun save() {
+        try {
+            val payload = if (batch) {
+                val changed = entries.filter { quantityInput(amounts.getValue(it.id)) != it.item.quantity }
+                if (changed.isEmpty()) {
+                    status = "Keine Mengenänderung eingegeben."
+                    return
+                }
+                NativeWriteBatch.create(changed.map { NativeWriteOperation.create(it, amounts.getValue(it.id)) })
+            } else {
+                val entry = entries.single()
+                NativeWriteOperation.create(entry, amounts.getValue(entry.id))
+            }
+            request(payload, reserve = true)
+        } catch (error: TestFailure) {
+            status = error.safeMessage
         }
     }
 
@@ -127,31 +173,57 @@ private fun WriteTest(session: SavedSession, close: () -> Unit) {
     }
     LaunchedEffect(Unit) { request() }
 
-    TextButton(onClick = ::closeTest) { Text("Schreibtest schließen") }
+    TextButton(onClick = ::closeTest) { Text(if (batch) "Stapeltest schließen" else "Schreibtest schließen") }
     status?.let { Text(it) }
-    snapshot?.let { current ->
-        val entry = current.entry
-        val quantity = entry.item.quantity?.let { "${it.replace('.', ',')} ${entry.item.unit}" } ?: "Menge offen"
-        Text("${entry.item.name} · ${entry.item.store ?: "Allgemein"}")
-        Text("$quantity · Revision ${entry.revision}")
-        if (pending == null) {
-            OutlinedTextField(amount, { if (it.length <= 24) amount = it }, Modifier.fillMaxWidth(),
-                label = { Text("Testmenge (${entry.item.unit})") }, enabled = !busy, singleLine = true,
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
-            Button(onClick = {
-                try {
-                    request(NativeWriteOperation.create(entry, amount), reserve = true)
-                } catch (error: TestFailure) {
-                    status = error.safeMessage
-                }
-            }, enabled = !busy) { Text("Testmenge speichern") }
+    if (batch && entries.isNotEmpty() && pending == null) {
+        TextButton(onClick = {
+            amounts = entries.associate { it.id to if (it.item.quantity == "2") "1" else "2" }
+        }, enabled = !busy) { Text("Alle Testmengen ändern") }
+        Button(onClick = ::save, enabled = !busy && entries.any { amounts[it.id] != it.amountText() }) {
+            Text("Stapel speichern")
         }
     }
-    pending?.let { operation ->
-        Text("Ausstehender Auftrag · Revision ${operation.revision}")
-        Button(onClick = { request(operation) }, enabled = !busy) { Text("Erneut senden") }
+    for (entry in entries) {
+        val quantity = entry.item.quantity?.let { "${it.replace('.', ',')} ${entry.item.unit}" } ?: "Menge offen"
+        key(entry.id) {
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(if (batch) entry.item.name else "${entry.item.name} · ${entry.item.store ?: "Allgemein"}")
+                Text("$quantity · Revision ${entry.revision}")
+                if (batch) outcomes[entry.id]?.let { Text(it.message()) }
+                if (pending == null) {
+                    OutlinedTextField(
+                        amounts.getValue(entry.id),
+                        { if (it.length <= 24) amounts = amounts + (entry.id to it) },
+                        Modifier.fillMaxWidth(),
+                        label = { Text("Testmenge (${entry.item.unit})") },
+                        enabled = !busy,
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal)
+                    )
+                }
+            }
+        }
+    }
+    if (!batch && entries.isNotEmpty() && pending == null) {
+        Button(onClick = ::save, enabled = !busy) { Text("Testmenge speichern") }
+    }
+    pending?.let { payload ->
+        Text(when (payload) {
+            is NativeWriteOperation -> "Ausstehender Auftrag · Revision ${payload.revision}"
+            is NativeWriteBatch -> "Ausstehender Stapel · ${payload.operations.size} Änderungen"
+        })
+        Button(onClick = { request(payload) }, enabled = !busy) { Text("Erneut senden") }
     }
     TextButton(onClick = { request() }, enabled = !busy) { Text("Neu laden") }
+}
+
+private fun NativeWriteEntry.amountText(): String = item.quantity?.replace('.', ',').orEmpty()
+
+private fun NativeWriteOutcome.message(): String = when (this) {
+    NativeWriteOutcome.CONFIRMED -> "Menge bestätigt."
+    NativeWriteOutcome.REVISION_CONFLICT -> "Die Menge wurde inzwischen geändert."
+    NativeWriteOutcome.ID_CONFLICT -> "Die Auftrags-ID wurde abgewiesen."
+    NativeWriteOutcome.ENTRY_MISSING -> "Der Testposten ist nicht mehr verfügbar."
 }
 
 private fun writeTestError(error: Exception): String = when (error) {
