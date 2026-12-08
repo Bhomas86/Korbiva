@@ -418,3 +418,26 @@ identische Wiederholung lieferte dieselbe Bestätigung. Abweichender Inhalt
 und Wiederverwendung einer ID durch das andere Konto wurden abgewiesen.
 Nach dem Gruppenentzug waren Lesen und Schreiben für das betroffene Konto
 mit HTTP 403 gesperrt.
+
+## Schreibprobe auf Android
+
+Ab Beta 18 öffnet **Profil → Beta · Nativer Schreibtest → Schreibtest
+öffnen** den kopierten Posten. **Testmenge speichern** sendet die eingegebene
+Menge in der angezeigten Einheit. Eine leere Eingabe setzt die Menge auf
+offen. Die App zeigt die bestätigte Menge und Revision aus der anschließenden
+Serverabfrage.
+
+Bei einer unklaren Antwort bleibt der Auftrag lokal für denselben Server und
+das Konto erhalten. Das App-Verzeichnis ist von Backups ausgenommen. **Erneut
+senden** übermittelt denselben Inhalt mit derselben ID. Eine bestätigte
+Revision oder ein zur Auftrags-ID passender Konflikt schließt den Auftrag
+ab. Die App lädt den aktuellen Stand. Ein Revisionskonflikt überschreibt die
+zwischenzeitlich bestätigte Menge nicht. Beim Verlassen der App schließt sich
+die Schreibprobe. Der Auftrag bleibt für das angemeldete Konto abrufbar.
+
+Für den Handytest mit einem Konto der Schreibtestgruppe eine neue Menge
+speichern. Bestätigung und eine um eins erhöhte Revision prüfen. Anschließend
+den Testposten mit einem zweiten berechtigten Konto abrufen. Eine konkurrierende
+Änderung lässt sich wie im bestätigten Terminaltest auslösen, während das
+Handy eine ältere Revision anzeigt. Die alte Revision muss als Konflikt
+gemeldet werden, dann zeigt die App die aktuelle Menge.

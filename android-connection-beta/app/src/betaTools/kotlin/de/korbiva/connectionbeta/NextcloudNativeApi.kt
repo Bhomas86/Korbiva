@@ -30,10 +30,7 @@ internal class NextcloudNativeApi(secret: LoginSecret, wire: Wire) {
         }
         val openItems = items.map { value ->
             if (!value.isJsonObject) StrictJson.bad()
-            val item = value.asJsonObject
-            val quantity = item.optionalText("quantity")
-            if (quantity != null && (!quantity.matches(QUANTITY) || quantity.none { it in '1'..'9' })) StrictJson.bad()
-            NativeOpenItem(item.label("name"), quantity, item.label("unit"), item.optionalText("store"))
+            value.asJsonObject.nativeOpenItem()
         }
         val recent = trips.map { value ->
             if (!value.isJsonObject) StrictJson.bad()
@@ -43,19 +40,24 @@ internal class NextcloudNativeApi(secret: LoginSecret, wire: Wire) {
             } catch (_: java.time.DateTimeException) {
                 StrictJson.bad()
             }
-            NativeClosedTrip(trip.label("store"), finishedAt)
+            NativeClosedTrip(trip.nativeLabel("store"), finishedAt)
         }
         return NativeOverview(version, storesCount, openCount, closedCount, openItems, recent)
     }
 
-    private fun JsonObject.label(key: String): String = StrictJson.text(this, key).also {
-        if (it.isBlank() || it.length > 240 || it.any(Char::isISOControl)) StrictJson.bad()
-    }
-
-    private fun JsonObject.optionalText(key: String): String? =
-        if (get(key)?.isJsonNull == true) null else label(key)
-
-    private companion object {
-        val QUANTITY = Regex("(?:0|[1-9][0-9]{0,11})(?:\\.[0-9]{1,9})?")
-    }
 }
+
+private val nativeQuantity = Regex("(?:0|[1-9][0-9]{0,11})(?:\\.[0-9]{1,9})?")
+
+internal fun JsonObject.nativeOpenItem(): NativeOpenItem {
+    val quantity = nativeOptionalLabel("quantity")
+    if (quantity != null && (!quantity.matches(nativeQuantity) || quantity.none { it in '1'..'9' })) StrictJson.bad()
+    return NativeOpenItem(nativeLabel("name"), quantity, nativeLabel("unit"), nativeOptionalLabel("store"))
+}
+
+private fun JsonObject.nativeLabel(key: String): String = text(key).also {
+    if (it.isBlank() || it.length > 240 || it.any(Char::isISOControl)) StrictJson.bad()
+}
+
+private fun JsonObject.nativeOptionalLabel(key: String): String? =
+    if (get(key)?.isJsonNull == true) null else nativeLabel(key)

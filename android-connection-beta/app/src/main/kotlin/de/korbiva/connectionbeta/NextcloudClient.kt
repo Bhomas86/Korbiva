@@ -11,11 +11,18 @@ data class Reply(val status: Int, val body: String, val etag: String? = null, va
     val serverTimeMillis: Long? = null, val receivedAtNanos: Long = System.nanoTime())
 fun interface Wire { fun request(method: String, url: String, headers: Map<String, String>, body: String?): Reply }
 
-class HttpsWire internal constructor(private val isForeground: () -> Boolean, private val client: OkHttpClient) : Wire {
-    constructor(isForeground: () -> Boolean) : this(isForeground, OkHttpClient.Builder()
-        .followRedirects(false).followSslRedirects(false).retryOnConnectionFailure(false)
-        .connectTimeout(12,TimeUnit.SECONDS).readTimeout(12,TimeUnit.SECONDS)
-        .writeTimeout(12,TimeUnit.SECONDS).build())
+class HttpsWire internal constructor(private val isForeground: () -> Boolean, private val client: OkHttpClient,
+    private val errorResponsesWithBody: Set<Int> = emptySet()) : Wire {
+    constructor(isForeground: () -> Boolean) : this(isForeground, defaultClient())
+    internal constructor(isForeground: () -> Boolean, errorResponsesWithBody: Set<Int>) :
+        this(isForeground, defaultClient(), errorResponsesWithBody)
+
+    private companion object {
+        fun defaultClient() = OkHttpClient.Builder()
+            .followRedirects(false).followSslRedirects(false).retryOnConnectionFailure(false)
+            .connectTimeout(12, TimeUnit.SECONDS).readTimeout(12, TimeUnit.SECONDS)
+            .writeTimeout(12, TimeUnit.SECONDS).build()
+    }
     override fun request(method: String, url: String, headers: Map<String, String>, body: String?): Reply {
         if (!isForeground()) throw TestFailure("Die Verbindung wird beim Zurückkehren zur App fortgesetzt.")
         val builder=Request.Builder().url(url)
@@ -30,7 +37,7 @@ class HttpsWire internal constructor(private val isForeground: () -> Boolean, pr
             val status=response.code
             val headerAt=System.nanoTime()
             val serverTime=runCatching { java.time.ZonedDateTime.parse(response.header("Date"),java.time.format.DateTimeFormatter.RFC_1123_DATE_TIME).toInstant().toEpochMilli() }.getOrNull()
-            if(status!=200) {
+            if(status!=200 && status !in errorResponsesWithBody) {
                 val retry = response.header("Retry-After")?.let { value ->
                     value.toLongOrNull()?.takeIf { it in 0..604800 }?.times(1000) ?: runCatching {
                         java.time.ZonedDateTime.parse(value, java.time.format.DateTimeFormatter.RFC_1123_DATE_TIME)
@@ -40,14 +47,15 @@ class HttpsWire internal constructor(private val isForeground: () -> Boolean, pr
                 return Reply(status,"",retryAfterMillis=retry,serverTimeMillis=serverTime,receivedAtNanos=headerAt)
             }
             val inputBody=response.body ?: StrictJson.bad()
-            if(inputBody.contentLength()>4*1024*1024) StrictJson.bad()
+            val limit = if (status == 200) 4 * 1024 * 1024 else 131_072
+            if(inputBody.contentLength()>limit) StrictJson.bad()
             val output=ByteArrayOutputStream()
             inputBody.byteStream().use { input ->
                 val buffer=ByteArray(8192)
                 while(true) {
                     val count=input.read(buffer)
                     if(count<0) break
-                    if(output.size()+count>4*1024*1024) StrictJson.bad()
+                    if(output.size()+count>limit) StrictJson.bad()
                     output.write(buffer,0,count)
                 }
             }

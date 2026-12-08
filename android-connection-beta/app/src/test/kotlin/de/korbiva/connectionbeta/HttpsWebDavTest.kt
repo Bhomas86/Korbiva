@@ -6,14 +6,15 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class HttpsWebDavTest {
-    private fun wire(status:Int=201,headers:Map<String,String> = emptyMap(),content:String="",inspect:(Request)->Unit = {}):HttpsWire {
+    private fun wire(status:Int=201,headers:Map<String,String> = emptyMap(),content:String="",
+        readableErrors:Set<Int> = emptySet(),inspect:(Request)->Unit = {}):HttpsWire {
         val client=OkHttpClient.Builder().addInterceptor { chain ->
             inspect(chain.request())
             Response.Builder().request(chain.request()).protocol(Protocol.HTTP_1_1).code(status).message("synthetic")
                 .headers(Headers.headersOf(*headers.flatMap { listOf(it.key,it.value) }.toTypedArray()))
                 .body(content.toResponseBody()).build()
         }.build()
-        return HttpsWire({true},client)
+        return HttpsWire({true},client,readableErrors)
     }
     @Test fun platformConnectionRejectsMkcolButRealOkHttpPipelinePreservesIt() {
         val connection=java.net.URL("https://example.invalid").openConnection() as javax.net.ssl.HttpsURLConnection
@@ -33,6 +34,15 @@ class HttpsWebDavTest {
     @Test fun statusRetryAfterAndErrorBodyPolicyRemainUnchanged() {
         val result=wire(423,mapOf("Retry-After" to "2"),"PRIVATE").request("MKCOL","https://example.invalid/status",emptyMap(),null)
         assertEquals(423,result.status);assertEquals(2000L,result.retryAfterMillis);assertEquals("",result.body)
+    }
+    @Test fun requestedConflictBodyUsesABoundedRead() {
+        val url="https://example.invalid/ocs"
+        val body="{\"status\":\"revision_conflict\"}"
+        assertEquals("",wire(409,content=body).request("POST",url,emptyMap(),"{}").body)
+        val conflict=wire(409,content=body,readableErrors=setOf(409)).request("POST",url,emptyMap(),"{}")
+        assertEquals(409,conflict.status);assertEquals(body,conflict.body)
+        val huge=wire(409,content="x".repeat(131_073),readableErrors=setOf(409))
+        assertThrows(ProtocolFormatFailure::class.java) {huge.request("POST",url,emptyMap(),"{}")}
     }
     @Test fun validReplyRetainsEtagAndUtf8AndHttpIsRejected() {
         val transport=wire(200,mapOf("ETag" to "synthetic"),"Äpfel")
