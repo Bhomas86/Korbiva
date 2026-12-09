@@ -622,6 +622,9 @@ sehen danach 1,3 Stück in der allgemeinen Liste und 0,8 Stück in der
 betroffenen Wagenposition. Der Prüfer kontrolliert eine identische
 Wiederholung und einen Auftrag mit veralteter Revision.
 
-Für die gemeinsame Handyprüfung nach dem Teilkauf **0,4 Stk zurücklegen**
+Der Betreiber bestätigte diesen Endstand auf seiner Nextcloud mit 0.6.1.
+
+Für den gemeinsamen Handytest mit Beta 21 und Nextcloud-App 0.6.1 den
+Android-Testeinkauf aus Beta 20 öffnen. Nach dem Teilkauf **0,4 Stk zurücklegen**
 antippen und die beiden Mengen prüfen. Wird anschließend abgeschlossen,
 stehen drei Positionen im Archiv und 1,3 Stück auf der allgemeinen Liste.
