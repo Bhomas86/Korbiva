@@ -159,6 +159,11 @@ private fun ShoppingTest(session: SavedSession, close: () -> Unit) {
                         Text("2,2 $unit in den Wagen")
                     }
                 }
+                if (current.returnCandidate() != null) {
+                    Button(onClick = { request(ShoppingTestCommand.returnPartial(current), reserve = true) }, enabled = !busy) {
+                        Text("0,4 $unit zurücklegen")
+                    }
+                }
                 Button(onClick = { request(ShoppingTestCommand.finish(current), reserve = true) }, enabled = !busy) {
                     Text("Testeinkauf abschließen")
                 }

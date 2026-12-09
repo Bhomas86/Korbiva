@@ -59,12 +59,54 @@ def finish(first, second, start):
     print("Abschluss bestätigt. Drei Positionen im Archiv, 0,9 Stück auf der allgemeinen Liste. Beide Konten sehen denselben Stand.")
 
 
+def return_partial(first, second, start):
+    trip = start["trip"]
+    revision = trip["revision"]
+    require((revision, trip["state"]) in ((4, "closed"), (5, "active"), (6, "active")),
+            "Die Rückgabeprobe setzt den bestätigten Abschluss des Terminal-Testeinkaufs voraus.")
+    if revision == 4:
+        start = confirmed(first, operation(start, "restore"))
+        require(start["trip"]["id"] == trip["id"] and start["trip"]["state"] == "active"
+                and start["trip"]["revision"] == 5 and second(PATH) == start,
+                "Der archivierte Testeinkauf konnte nicht gemeinsam wieder geöffnet werden.")
+    require(len(start["open_entries"]) == 1 and len(start["cart"]) == 3,
+            "Der Testeinkauf hat unerwartete Quell- oder Wagenpositionen.")
+    source = start["open_entries"][0]
+    matches = [item for item in start["cart"] if item["source_entry_id"] == source["entry_id"]]
+    require(source["list_scope"] == "general" and len(matches) == 1, "Die ursprüngliche Liste konnte nicht eindeutig zugeordnet werden.")
+    purchase = matches[0]
+    if revision < 6:
+        require(source["quantity"] == "0.9" and purchase["quantity"] == "1.2", "Die Ausgangsmengen für die Rückgabe stimmen nicht.")
+        fields = {
+            "purchase_id": purchase["id"],
+            "expected_purchase_revision": purchase["revision"],
+            "expected_sources": {source["entry_id"]: source["revision"]},
+            "quantity": "0.4",
+        }
+        end = confirmed(second, operation(start, "return_partial", **fields))
+        first(PATH, operation(start, "return_partial", **fields), status=409)
+        expected = dict(purchase, quantity="0.8", returned_quantity="0.4", revision=purchase["revision"] + 1)
+        require(end["open_entries"] == [dict(source, quantity="1.3", revision=source["revision"] + 1)]
+                and end["cart"] == [expected if item["id"] == purchase["id"] else item for item in start["cart"]],
+                "Restmenge, Herkunft oder Wagen stimmen nach der Rückgabe nicht.")
+    else:
+        end = start
+        require(source["quantity"] == "1.3" and purchase["quantity"] == "0.8" and purchase["returned_quantity"] == "0.4",
+                "Die bereits gespeicherte Rückgabe stimmt nicht.")
+    require(first(PATH) == second(PATH) == end and end["trip"]["id"] == trip["id"]
+            and end["trip"]["revision"] == 6 and end["trip"]["state"] == "active",
+            "Beide Konten müssen denselben Rückgabestand sehen.")
+    print("Teilmenge zurückgelegt. 1,3 Stück in der allgemeinen Liste, 0,8 Stück in der zugehörigen Wagenposition.")
+
+
 def run(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("url")
     parser.add_argument("--user-a", help="Nextcloud-Benutzername für Konto A")
     parser.add_argument("--user-b", help="Nextcloud-Benutzername für Konto B")
-    parser.add_argument("--finish", action="store_true", help="Den Testeinkauf nach dem Teilkauf abschließen")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--finish", action="store_true", help="Den Testeinkauf nach dem Teilkauf abschließen")
+    mode.add_argument("--return-partial", action="store_true", help="Den archivierten Testeinkauf öffnen und 0,4 Stück zurücklegen")
     args = parser.parse_args(argv)
     parsed = urllib.parse.urlsplit(args.url)
     if parsed.scheme != "https" or not parsed.hostname or parsed.username or parsed.password or parsed.query or parsed.fragment:
@@ -77,6 +119,9 @@ def run(argv=None):
     require(start == second(PATH), "Die Konten sehen verschiedene Einkaufsstände.")
     if args.finish:
         finish(first, second, start)
+        return
+    if args.return_partial:
+        return_partial(first, second, start)
         return
     trip = start["trip"]
     if trip["state"] == "closed":

@@ -597,3 +597,31 @@ Für die gemeinsame Handyprüfung am Ende des Arbeitspakets öffnet
 **Testeinkauf abschließen** im aktiven Android-Testeinkauf den Abschluss.
 Danach sind **Archiv · 3 Positionen** und **0,9 Stk offen** zu sehen.
 Die Probe verwendet den bereits für Beta 20 vorbereiteten Bestand.
+
+Der Betreiber bestätigte den Abschluss auf seiner Nextcloud mit drei
+archivierten Positionen und 0,9 Stück auf der allgemeinen Liste.
+Beide Konten sahen denselben Stand.
+
+### Teilmenge aus dem Wagen zurücklegen
+
+Nextcloud-App 0.6.1 ergänzt im Testbestand `action: "return_partial"`.
+Der Auftrag bindet Sitzungsrevision, Kaufposition und Kaufrevision,
+alle offenen Quellrevisionen dieses Produkts und die Rückgabemenge.
+Die Teilmenge geht in die ursprüngliche Liste und Einheit zurück.
+Bei einem vollständig gekauften Quellposten ohne passenden offenen
+Posten wird eine neue Position in derselben Liste angelegt.
+
+```bash
+python3 nextcloud/tests/native_shopping_smoke.py "https://nextcloud.example" \
+  --user-a konto-a --user-b konto-b --return-partial
+```
+
+Der Terminaltest öffnet den abgeschlossenen Testeinkauf erneut. Er legt
+0,4 Stück aus der Wagenposition mit 1,2 Stück zurück. Beide Konten
+sehen danach 1,3 Stück in der allgemeinen Liste und 0,8 Stück in der
+betroffenen Wagenposition. Der Prüfer kontrolliert eine identische
+Wiederholung und einen Auftrag mit veralteter Revision.
+
+Für die gemeinsame Handyprüfung nach dem Teilkauf **0,4 Stk zurücklegen**
+antippen und die beiden Mengen prüfen. Wird anschließend abgeschlossen,
+stehen drei Positionen im Archiv und 1,3 Stück auf der allgemeinen Liste.

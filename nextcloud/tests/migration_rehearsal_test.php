@@ -487,4 +487,41 @@ namespace {
         && $reopened['snapshot']['open_entries'] === $archived['open_entries']
         && array_column($reopened['snapshot']['cart'], 'status') === ['checked', 'checked', 'checked']);
     echo "Abschluss mit Quell- und Wagenrevisionen, Archiv und erneuter Wiederherstellung: OK\n";
+
+    $current = $reopened['snapshot'];
+    $leftover = $current['open_entries'][0];
+    $purchase = current(array_filter($current['cart'], static fn (array $item): bool => $item['source_entry_id'] === $leftover['entry_id']));
+    $return = ShoppingRehearsal::validate([
+        'id' => str_repeat('6', 32), 'trip_id' => $trip['id'], 'action' => 'return_partial',
+        'expected_revision' => $current['trip']['revision'], 'purchase_id' => $purchase['id'],
+        'expected_purchase_revision' => $purchase['revision'],
+        'expected_sources' => [$leftover['entry_id'] => $leftover['revision']], 'quantity' => '0.4',
+    ]);
+    $tooMuch = array_replace($return, ['id' => str_repeat('5', 32), 'quantity' => '1.2']);
+    check($shopping->apply('writer-b', $tooMuch)['code'] === 'INVALID_QUANTITY' && $shopping->snapshot() === $current);
+    $staleSource = array_replace($return, ['id' => str_repeat('2', 32), 'expected_sources' => [$leftover['entry_id'] => $leftover['revision'] - 1]]);
+    check($shopping->apply('writer-b', $staleSource)['code'] === 'SOURCE_CHANGED' && $shopping->snapshot() === $current);
+    $returned = $shopping->apply('writer-a', $return);
+    $afterReturn = $returned['snapshot'];
+    check($afterReturn['open_entries'] === [array_replace($leftover, ['quantity' => '1.3', 'revision' => $leftover['revision'] + 1])]);
+    $purchases = array_column($afterReturn['cart'], null, 'id');
+    foreach ($current['cart'] as $item) {
+        $expected = $item['id'] === $purchase['id']
+            ? array_replace($item, ['quantity' => '0.8', 'returned_quantity' => '0.4', 'revision' => $item['revision'] + 1]) : $item;
+        check($purchases[$item['id']] === $expected);
+    }
+    check($shopping->apply('writer-b', array_replace($return, ['id' => str_repeat('4', 32)]))['code'] === 'VERSION_CONFLICT');
+    check($shopping->apply('writer-a', $return) === $returned && $shopping->snapshot() === $afterReturn);
+    $storePurchase = current(array_filter($afterReturn['cart'], static fn (array $item): bool => $item['list_scope'] === 'store'));
+    $storeReturn = array_replace($return, [
+        'id' => str_repeat('3', 32), 'purchase_id' => $storePurchase['id'], 'expected_purchase_revision' => $storePurchase['revision'],
+        'expected_sources' => array_column($afterReturn['open_entries'], 'revision', 'entry_id'),
+        'expected_revision' => $afterReturn['trip']['revision'], 'quantity' => '0.5',
+    ]);
+    $afterStoreReturn = $shopping->apply('writer-b', $storeReturn)['snapshot'];
+    [$unchangedGeneral, $reopenedSource] = $afterStoreReturn['open_entries'];
+    check($unchangedGeneral === $afterReturn['open_entries'][0] && $reopenedSource['list_scope'] === 'store'
+        && $reopenedSource['store_id'] === $storePurchase['store_id'] && $reopenedSource['quantity'] === '0.5'
+        && $reopenedSource['entry_id'] !== $storePurchase['source_entry_id']);
+    echo "Teilmenge zurückgelegt, Listenherkunft, Wiederholung und Revisionskonflikt: OK\n";
 }

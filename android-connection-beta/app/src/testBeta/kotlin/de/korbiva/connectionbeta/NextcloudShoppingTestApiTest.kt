@@ -29,7 +29,7 @@ class NextcloudShoppingTestApiTest {
             {"entry_id":"$store","product_id":"$product","revision":1,"list_scope":"store","quantity":"1"}"""
         return """{"trip":{"id":"$trip","revision":$revision,"state":"$state"},
             "open_entries":[{"entry_id":"$general","product_id":"$product","revision":1,"list_scope":"general","quantity":"$amount"}$extra],
-            "cart":[{"id":"${"e".repeat(32)}","trip_id":"$trip","status":"$status","quantity":"1","revision":$revision,
+            "cart":[{"id":"${"e".repeat(32)}","trip_id":"$trip","source_entry_id":"$general","status":"$status","quantity":"1","revision":$revision,
                 "product_name_fallback":"Testartikel","unit_snapshot":{"symbol":"Stk"}}]}"""
     }
 
@@ -108,5 +108,24 @@ class NextcloudShoppingTestApiTest {
             response("""{"id":"${command.id}","status":"confirmed","snapshot":$invalid}""")
         })
         assertThrows(ProtocolFormatFailure::class.java) { stillActive.send(command) }
+    }
+
+    @Test fun returningAPartialQuantityUsesTheOriginalSourceAndThePurchaseRevision() {
+        val active = snapshot(3).replace(""""quantity":"1"""", """"quantity":"1.2"""")
+        val api = NextcloudShoppingTestApi(secret, Wire { method, _, _, body ->
+            if (method == "GET") return@Wire response(active)
+            val sent = StrictJson.parse(body!!).ocsObject("operation")
+            assertEquals("return_partial", sent.text("action"))
+            assertEquals("e".repeat(32), sent.text("purchase_id"))
+            assertEquals(3L, sent.number("expected_purchase_revision"))
+            assertEquals(1L, sent.ocsObject("expected_sources").number(general))
+            assertEquals("0.4", sent.text("quantity"))
+            val after = active.replace("0.9", "1.3").replace("1.2", "0.8").replace(""""revision":3""", """"revision":4""")
+            response("""{"id":"${sent.text("id")}","status":"confirmed","snapshot":$after}""")
+        })
+        val confirmed = api.send(ShoppingTestCommand.returnPartial(api.snapshot())).snapshot!!
+        assertEquals("1.3", confirmed.entries.single().quantity)
+        assertEquals("0.8", confirmed.cart.single().quantity)
+        assertNull(confirmed.returnCandidate())
     }
 }
