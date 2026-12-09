@@ -352,4 +352,48 @@ namespace {
     }
     check(QuantityTest::validate(array_replace($operation, ['quantity' => '999999999.000000']))['quantity'] === '999999999.000000');
     echo "Isolierter Schreibtest, parallele Revisionen und unveränderliche Bestätigungen: OK\n";
+
+    $single = $writeTest->snapshot();
+    check($writeTest->batchSnapshot() === null);
+    check($writeTest->prepareBatch($source));
+    $batch = $writeTest->batchSnapshot();
+    check($batch['source_version'] === $version && count($batch['entries']) === 8);
+    $batchOperations = [];
+    foreach ($batch['entries'] as $index => $entry) {
+        $batchOperations[] = [
+            'id' => sprintf('%032x', $index + 100),
+            'entry_id' => $entry['id'],
+            'expected_revision' => $entry['revision'],
+            'quantity' => '2',
+        ];
+    }
+    $batchOperations = QuantityTest::validateBatch($batchOperations);
+    foreach ([[], [$batchOperations[0], $batchOperations[0]], array_fill(0, 33, $batchOperations[0])] as $invalidBatch) {
+        try {
+            QuantityTest::validateBatch($invalidBatch);
+            throw new RuntimeException('Expected invalid batch to fail');
+        } catch (InvalidArgumentException $error) {
+            check(in_array($error->getMessage(), ['invalid_batch', 'duplicate_operation_id'], true));
+        }
+    }
+
+    $concurrent = array_replace($batchOperations[0], ['id' => str_repeat('c', 32), 'quantity' => '3']);
+    $database->beforeQuantityUpdate = static function () use ($writeTest, $concurrent): void {
+        check($writeTest->applyBatch('writer-b', [$concurrent])['results'][0]['status'] === 'confirmed');
+    };
+    $result = $writeTest->applyBatch('writer-a', $batchOperations);
+    check(array_column($result['results'], 'status') === ['revision_conflict', ...array_fill(0, 7, 'confirmed')]);
+    check(array_column($result['results'], 'id') === array_column($batchOperations, 'id'));
+    $afterBatch = $writeTest->batchSnapshot();
+    check($afterBatch['entries'] === array_column($result['results'], 'entry'));
+    check(array_column($afterBatch['entries'], 'quantity') === ['3', ...array_fill(0, 7, '2')]);
+    check(array_column($afterBatch['entries'], 'revision') === array_fill(0, 8, 2));
+    $savedBatch = $database->rows;
+    check($writeTest->applyBatch('writer-a', $batchOperations) === $result);
+    check(array_column($writeTest->applyBatch('writer-b', $batchOperations)['results'], 'status')
+        === array_fill(0, 8, 'operation_id_conflict'));
+    check(!$writeTest->prepareBatch($source) && $database->rows === $savedBatch);
+    check($writeTest->snapshot() === $single && $writeTest->apply('writer-a', $operation) === $winner);
+    check($store->overview() === $overview);
+    echo "Stapel, Einzelkonflikt, Wiederholung und getrennter Datenbestand: OK\n";
 }

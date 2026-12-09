@@ -441,3 +441,78 @@ den Testposten mit einem zweiten berechtigten Konto abrufen. Eine konkurrierende
 Änderung lässt sich wie im bestätigten Terminaltest auslösen, während das
 Handy eine ältere Revision anzeigt. Die alte Revision muss als Konflikt
 gemeldet werden, dann zeigt die App die aktuelle Menge.
+
+
+Die Mengenänderung in Beta 18 wurde auf dem Handy gespeichert. Ein zweites
+Konto las anschließend dieselbe Revision von Nextcloud. Der Konflikttest
+über zwei Konten wurde über die Server-API bestätigt. Die Darstellung dieses
+Konflikts auf dem Handy ist zurückgestellt.
+
+## Native Mengenänderungen im Stapel
+
+Korbiva 0.4.0 ergänzt acht künstliche Posten für den Stapelschreibtest.
+Der Stapel verwendet dieselbe Schreibtestgruppe. Die Posten werden
+einmalig in derselben Testtabelle angelegt. Der kopierte Posten aus der
+Einzelprobe und seine gespeicherten Bestätigungen bleiben erhalten.
+
+Nach dem serverseitigen Update lässt sich der Stapel im vorhandenen
+Schreibtest einmalig vorbereiten:
+
+```bash
+sudo -u www-data /usr/bin/php /var/www/nextcloud/occ \
+  korbiva:prepare-write-test --expected-version=1482 --with-batch
+```
+
+Zur Lese- und Schreibprobe dient `/ocs/v2.php/apps/korbiva/api/v1/write-test/batch`.
+`GET` liefert die acht Posten. `POST` erwartet `operations` mit bis zu
+32 Mengenänderungen nach dem Format der Einzelprobe. Alle Eingaben werden
+vor der Verarbeitung geprüft. Gleiche Auftrags-IDs innerhalb derselben
+Anfrage werden abgewiesen. Das Ergebnis enthält in Auftragsreihenfolge
+jeweils eine Bestätigung oder einen Konflikt. Die Menge eines Postens
+bleibt bei einem Konflikt erhalten. Änderungen an anderen Posten im
+selben Stapel können bestätigt werden. Neue Zustände und Bestätigungen
+werden mit einer gemeinsamen bedingten Aktualisierung gespeichert.
+Wiederholungen derselben Aufträge liefern die gespeicherten Antworten.
+
+Der Terminaltest verwendet zwei Konten der Schreibtestgruppe. Der erste
+Stapel bestätigt alle acht Mengenänderungen und misst die Dauer der
+HTTP-Anfrage. Danach ändert Konto B einen Posten, bevor Konto A einen
+Stapel mit älteren Revisionen sendet. Erwartet sind sieben Bestätigungen
+und ein Konflikt. Der Test prüft noch dieselben Ergebnisse bei
+Wiederholung, den gemeinsamen Endstand und den separaten Einzeltest.
+
+```bash
+python3 nextcloud/tests/native_batch_smoke.py "https://nextcloud.example" \
+  --user-a konto-a --user-b konto-b
+```
+
+Am 08.12.2026 bestätigte der Betreiber den Stapeltest auf seiner Nextcloud
+mit Korbiva 0.4.0 aus Revision `bf1bc6c`. Die erste HTTPS-Anfrage bestätigte
+acht Mengenänderungen in 129 ms. Der gemischte Stapel lieferte sieben
+Bestätigungen und einen Revisionskonflikt. Die Wiederholungen lieferten
+dieselben Antworten und beide Konten sahen denselben Endstand. Die Dauer
+stammt aus einem einzelnen Terminalaufruf.
+
+### Stapelschreibtest auf Android
+
+Ab Beta 19 öffnet **Stapeltest öffnen** im Profil unter **Beta · Nativer Schreibtest**
+die acht künstlichen Posten. **Alle Testmengen ändern** füllt die acht Felder
+mit neuen Mengen. **Stapel speichern** sendet die geänderten Mengen in einer
+Anfrage. Die App zeigt die Anzahl der Bestätigungen und Revisionskonflikte
+sowie die Ergebnisse bei den jeweiligen Posten. Nach einem Konflikt zeigt
+sie die aktuelle Menge und Revision aus Nextcloud an.
+
+Für den gemeinsamen Handytest zunächst alle acht Mengen speichern und die
+Bestätigungen prüfen. Für den Konflikttest nach dem Laden der Ansicht mit
+dem zweiten Konto einen Posten ändern und anschließend alle acht Mengen
+auf dem Handy speichern. Erwartet sind sieben Bestätigungen und ein
+Revisionskonflikt. Bei einer unterbrochenen Übertragung bleibt der Auftrag
+lokal für dieses Konto und diesen Server gespeichert. **Erneut senden**
+verwendet dieselben Auftragsnummern und Anfragedaten.
+
+## APKs für native Arbeitspakete
+
+Server- und API-Prüfungen laufen während der Entwicklung. Die ausstehenden
+Android-Gerätetests eines Arbeitspakets werden gesammelt und mit einer
+gemeinsamen signierten APK durchgeführt. Für den Terminaltest der
+Stapelverarbeitung genügt die bereits installierte Android-App.

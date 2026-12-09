@@ -85,7 +85,7 @@ namespace {
     $controller = new PilotController($request, $session, $groups, $config, $store);
     $native = new ShoppingController($request, $session, $groups, $config, new NativeDatasetStore($database), new QuantityTestStore($database));
     $checks = [$controller->version(), $controller->snapshot(), $controller->batch([]), $native->overview(),
-        $native->writeTest(), $native->setTestQuantity([])];
+        $native->writeTest(), $native->setTestQuantity([]), $native->batchTest(), $native->applyTestBatch([])];
     $session->user = new User();
     $checks[] = $controller->snapshot();
     $config->id = 'test';
@@ -100,8 +100,10 @@ namespace {
     $session->user->enabled = true;
     $checks[] = $native->writeTest();
     $checks[] = $native->setTestQuantity([]);
+    $checks[] = $native->batchTest();
+    $checks[] = $native->applyTestBatch([]);
     $config->writeGroup = 'test';
-    if ($native->setTestQuantity([])->status !== 400) {
+    if ($native->setTestQuantity([])->status !== 400 || $native->applyTestBatch([])->status !== 400) {
         throw new RuntimeException('Allowed writer must reach request validation');
     }
     try {
@@ -123,6 +125,8 @@ namespace {
     $checks[] = $native->overview();
     $checks[] = $native->writeTest();
     $checks[] = $native->setTestQuantity([]);
+    $checks[] = $native->batchTest();
+    $checks[] = $native->applyTestBatch([]);
     $checks[] = $controller->version();
     $checks[] = $controller->snapshot();
     $checks[] = $controller->batch([]);
