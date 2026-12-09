@@ -551,3 +551,29 @@ Geschäftsposten vollständig. Beide sehen anschließend 0,9 Stück auf der
 allgemeinen Liste und drei Positionen im Wagen. Der Prüfer übernimmt
 einen bereits erreichten Stand nach einer Unterbrechung und prüft das
 verbleibende Szenario oder den gemeinsamen Endstand.
+
+Der Betreiber bestätigte am 09.12.2026 auf seiner Nextcloud die
+Wiederherstellung unter derselben Sitzungs-ID, den übernommenen Wagen,
+die identische Wiederholung und den Revisionskonflikt. Nach dem Teilkauf
+sahen beide Konten 0,9 Stück auf der allgemeinen Liste sowie drei
+Wagenpositionen.
+
+### Einkaufsprobe auf Android
+
+Beta 20 verwendet mit der Nextcloud-App 0.5.1 einen eigenen Testeinkauf in
+derselben Testtabelle. Nach dem Nextcloud-App-Update wird er mit
+`korbiva:prepare-shopping-test --android` vorbereitet. Die App fordert
+ihn über `shopping-test?format=json&sample=android` an. Der bisherige
+Terminaltest arbeitet weiterhin mit dem Standardbestand.
+
+1. Im Profil **Beta · Nativer Einkaufstest** öffnen. Erwartet werden ein
+   abgeschlossener Testeinkauf und eine Position im Einkaufswagen.
+2. **Einkauf wiederherstellen** antippen. Der Testeinkauf wird geöffnet,
+   die Revision erhöht sich um eins und der Wagen enthält die bisherige
+   Position.
+3. **2,2 Stk in den Wagen** antippen. Im Wagen erscheinen drei
+   Positionen. Auf der allgemeinen Liste bleiben 0,9 Stück offen.
+
+Bei einer unklaren Antwort speichert die App den Auftrag für dasselbe
+Konto und denselben Server. **Auftrag erneut senden** wiederholt ihn
+mit denselben Anfragedaten.

@@ -7,14 +7,12 @@ use OCP\DB\QueryBuilder\IQueryBuilder;
 use OCP\IDBConnection;
 
 final class RehearsalStateStore {
-    private const TEST_ID = 1;
-
-    public function __construct(private IDBConnection $database, private string $table) {
+    public function __construct(private IDBConnection $database, private string $table, private int $id = 1) {
     }
 
     public function prepare(array $state): bool {
         return $this->database->insertIgnoreConflict($this->table, [
-            'id' => self::TEST_ID,
+            'id' => $this->id,
             'generation' => 0,
             'payload' => json_encode($state, JSON_THROW_ON_ERROR),
         ]) === 1;
@@ -40,7 +38,7 @@ final class RehearsalStateStore {
     public function load(): ?array {
         $query = $this->database->getQueryBuilder();
         $result = $query->select('generation', 'payload')->from($this->table)
-            ->where($query->expr()->eq('id', $query->createNamedParameter(self::TEST_ID, IQueryBuilder::PARAM_INT)))
+            ->where($query->expr()->eq('id', $query->createNamedParameter($this->id, IQueryBuilder::PARAM_INT)))
             ->executeQuery();
         try {
             $row = $result->fetchAssociative();
@@ -59,7 +57,7 @@ final class RehearsalStateStore {
         return $query->update($this->table)
             ->set('generation', $query->createNamedParameter($generation + 1, IQueryBuilder::PARAM_INT))
             ->set('payload', $query->createNamedParameter(json_encode($state, JSON_THROW_ON_ERROR)))
-            ->where($query->expr()->eq('id', $query->createNamedParameter(self::TEST_ID, IQueryBuilder::PARAM_INT)))
+            ->where($query->expr()->eq('id', $query->createNamedParameter($this->id, IQueryBuilder::PARAM_INT)))
             ->andWhere($query->expr()->eq('generation', $query->createNamedParameter($generation, IQueryBuilder::PARAM_INT)))
             ->executeStatement() === 1;
     }

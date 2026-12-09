@@ -127,7 +127,7 @@ namespace {
                 if ($interleave !== null) {
                     $interleave();
                 }
-                $key = $this->table . '/1';
+                $key = $this->table . '/' . $this->filters[0][1];
                 $row = $this->database->rows[$key];
                 foreach ($this->filters as [$column, $value]) {
                     if ($row[$column] !== $value) {
@@ -154,7 +154,7 @@ namespace {
                     'korbiva_transfer_rows' => isset($row['section']),
                     'korbiva_dataset' => isset($row['source_sha256']),
                     'korbiva_records' => isset($row['dataset_id']),
-                    'korbiva_quantity_test', 'korbiva_shopping_test' => $key === $this->table . '/1',
+                    'korbiva_quantity_test', 'korbiva_shopping_test' => str_starts_with($key, $this->table . '/'),
                 };
                 if (!$matchingTable) {
                     continue;
@@ -439,6 +439,12 @@ namespace {
     check(count($end['cart']) === 3 && $end['cart'][0] === $active['cart'][0]);
     $bought = array_column(array_slice($end['cart'], 1), 'quantity', 'source_entry_id');
     check($bought == $amounts);
+    check($shopping->snapshot(true) === null && $shopping->prepare(true) && !$shopping->prepare(true));
+    $androidStart = $shopping->snapshot(true);
+    check($androidStart['trip']['state'] === 'closed' && $androidStart['trip']['id'] !== $end['trip']['id']);
+    $androidRestore = array_replace($restore, ['trip_id' => $androidStart['trip']['id']]);
+    check($shopping->apply('writer-a', $androidRestore, true)['status'] === 'confirmed');
+    check($shopping->snapshot(true)['trip']['state'] === 'active' && $shopping->snapshot() === $end);
     $savedShopping = $database->rows;
     check($shopping->apply('writer-b', $partial) === $partialResult && $shopping->apply('writer-a', $restore) === $restored);
     check($shopping->apply('writer-a', $partial)['code'] === 'OPERATION_ID_CONFLICT');

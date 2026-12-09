@@ -122,18 +122,24 @@ final class ShoppingController extends OCSController {
     }
 
     #[NoAdminRequired]
-    public function shoppingTest(): DataResponse {
+    public function shoppingTest(mixed $sample = 'terminal'): DataResponse {
         if ($this->member('write_test_group_id') === null) {
             return $this->denied();
         }
-        $snapshot = $this->shoppingTest->snapshot();
+        if (!in_array($sample, ['terminal', 'android'], true)) {
+            return $this->reply(['error' => 'INVALID_SAMPLE'], Http::STATUS_BAD_REQUEST);
+        }
+        $snapshot = $this->shoppingTest->snapshot($sample === 'android');
+        if ($snapshot !== null && $sample === 'android') {
+            $snapshot['sample'] = 'android';
+        }
         return $snapshot === null
             ? $this->reply(['error' => 'shopping_test_unavailable'], Http::STATUS_SERVICE_UNAVAILABLE)
             : $this->reply($snapshot, Http::STATUS_OK);
     }
 
     #[NoAdminRequired]
-    public function applyShoppingTest(mixed $operation = null): DataResponse {
+    public function applyShoppingTest(mixed $operation = null, mixed $sample = 'terminal'): DataResponse {
         $owner = $this->member('write_test_group_id');
         if ($owner === null) {
             return $this->denied();
@@ -141,18 +147,24 @@ final class ShoppingController extends OCSController {
         if (!$this->hasJsonBody()) {
             return $this->reply(['error' => 'json_required'], Http::STATUS_UNSUPPORTED_MEDIA_TYPE);
         }
+        if (!in_array($sample, ['terminal', 'android'], true)) {
+            return $this->reply(['error' => 'INVALID_SAMPLE'], Http::STATUS_BAD_REQUEST);
+        }
         try {
             $operation = ShoppingRehearsal::validate($operation);
         } catch (InvalidArgumentException $error) {
             return $this->reply(['error' => $error->getMessage()], Http::STATUS_BAD_REQUEST);
         }
         try {
-            $result = $this->shoppingTest->apply($owner, $operation);
+            $result = $this->shoppingTest->apply($owner, $operation, $sample === 'android');
         } catch (OverflowException) {
             return $this->reply(['error' => 'shopping_test_capacity_reached'], 507);
         }
         if ($result === null) {
             return $this->reply(['error' => 'shopping_test_unavailable_or_retry'], Http::STATUS_SERVICE_UNAVAILABLE);
+        }
+        if ($sample === 'android') {
+            $result['sample'] = 'android';
         }
         return $this->reply($result, $result['status'] === 'confirmed' ? Http::STATUS_OK : Http::STATUS_CONFLICT);
     }

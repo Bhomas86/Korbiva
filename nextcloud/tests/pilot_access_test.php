@@ -89,7 +89,8 @@ namespace {
     $controller = new PilotController($request, $session, $groups, $config, $store);
     $native = new ShoppingController($request, $session, $groups, $config, new NativeDatasetStore($database), new QuantityTestStore($database), new ShoppingRehearsalStore($database));
     $checks = [$controller->version(), $controller->snapshot(), $controller->batch([]), $native->overview(),
-        $native->writeTest(), $native->setTestQuantity([]), $native->batchTest(), $native->applyTestBatch([]), $native->shoppingTest(), $native->applyShoppingTest([])];
+        $native->writeTest(), $native->setTestQuantity([]), $native->batchTest(), $native->applyTestBatch([]),
+        $native->shoppingTest(), $native->applyShoppingTest([]), $native->shoppingTest('android'), $native->applyShoppingTest([], 'android')];
     $session->user = new User();
     $checks[] = $controller->snapshot();
     $config->id = 'test';
@@ -110,7 +111,7 @@ namespace {
     $checks[] = $native->applyShoppingTest([]);
     $config->writeGroup = 'test';
     if ($native->setTestQuantity([])->status !== 400 || $native->applyTestBatch([])->status !== 400
-        || $native->applyShoppingTest([])->status !== 400) {
+        || $native->applyShoppingTest([])->status !== 400 || $native->shoppingTest('unknown')->status !== 400) {
         throw new RuntimeException('Allowed writer must reach request validation');
     }
     try {

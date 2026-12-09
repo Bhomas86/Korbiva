@@ -3,8 +3,6 @@ package de.korbiva.connectionbeta
 import com.google.gson.JsonArray
 import com.google.gson.JsonObject
 import java.io.File
-import java.nio.file.Files
-import java.nio.file.StandardCopyOption
 
 private val nativeId = Regex("[0-9a-f]{32}")
 
@@ -167,48 +165,26 @@ internal enum class NativeWriteMode(val filePrefix: String, val maxBytes: Int) {
     BATCH("native-write-batch-", NativeWriteBatch.MAX_BYTES)
 }
 
-/** One pending request per test, server and account. Stores no credentials. */
 internal class NativeWriteOutbox(directory: File, base: String, uid: String, private val mode: NativeWriteMode) {
-    private val file = File(directory, mode.filePrefix + sha256(Addresses.base(base) + "\u0000" + uid) + ".json")
+    private val pending = NativePendingRequest(directory, base, uid, mode.filePrefix, mode.maxBytes)
 
-    fun load(): NativeWritePayload? = synchronized(lock) {
-        if (!file.exists()) return@synchronized null
-        if (!file.isFile || file.length() > mode.maxBytes) StrictJson.bad()
-        val body = file.readText(Charsets.UTF_8)
+    fun load(): NativeWritePayload? = pending.load()?.let { body ->
         when (mode) {
             NativeWriteMode.SINGLE -> NativeWriteOperation.parse(body)
             NativeWriteMode.BATCH -> NativeWriteBatch.parse(body)
         }
     }
 
-    fun reserve(payload: NativeWritePayload): Unit = synchronized(lock) {
+    fun reserve(payload: NativeWritePayload) {
         check((mode == NativeWriteMode.SINGLE) == (payload is NativeWriteOperation))
-        check(!file.exists())
-        val temp = File.createTempFile(mode.filePrefix, ".tmp", file.parentFile)
-        try {
-            temp.outputStream().use { output ->
-                output.write(payload.body.toByteArray(Charsets.UTF_8))
-                output.fd.sync()
+        pending.reserve(payload.body)
+    }
+
+    fun send(api: NextcloudNativeWriteApi, payload: NativeWritePayload): List<NativeWriteReceipt> =
+        pending.send(payload.body) {
+            when (payload) {
+                is NativeWriteOperation -> listOf(api.send(payload))
+                is NativeWriteBatch -> api.send(payload)
             }
-            Files.move(temp.toPath(), file.toPath(), StandardCopyOption.ATOMIC_MOVE)
-        } finally {
-            temp.delete()
         }
-    }
-
-    fun send(api: NextcloudNativeWriteApi, payload: NativeWritePayload): List<NativeWriteReceipt> {
-        check(load()?.body == payload.body)
-        val receipts = when (payload) {
-            is NativeWriteOperation -> listOf(api.send(payload))
-            is NativeWriteBatch -> api.send(payload)
-        }
-        synchronized(lock) {
-            if (load()?.body == payload.body) Files.delete(file.toPath())
-        }
-        return receipts
-    }
-
-    private companion object {
-        val lock = Any()
-    }
 }
