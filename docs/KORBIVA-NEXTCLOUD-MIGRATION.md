@@ -593,7 +593,7 @@ python3 nextcloud/tests/native_shopping_smoke.py "https://nextcloud.example" \
   --user-a konto-a --user-b konto-b --finish
 ```
 
-In Beta 21 erscheint im aktiven Android-Testeinkauf **Testeinkauf abschließen**.
-Nach dem Abschluss sind **Archiv · 3 Positionen** und **0,9 Stk offen**
-zu sehen. Der bereits in Beta 20 vorbereitete Bestand kann für diese
-Probe weiterverwendet werden.
+Für die gemeinsame Handyprüfung am Ende des Arbeitspakets öffnet
+**Testeinkauf abschließen** im aktiven Android-Testeinkauf den Abschluss.
+Danach sind **Archiv · 3 Positionen** und **0,9 Stk offen** zu sehen.
+Die Probe verwendet den bereits für Beta 20 vorbereiteten Bestand.
