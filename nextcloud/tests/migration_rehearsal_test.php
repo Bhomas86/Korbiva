@@ -24,6 +24,8 @@ namespace {
     use OCA\Korbiva\Service\QuantityTestStore;
     use OCA\Korbiva\Service\ShoppingActions;
     use OCA\Korbiva\Service\ShoppingDataset;
+    use OCA\Korbiva\Service\ShoppingRehearsal;
+    use OCA\Korbiva\Service\ShoppingRehearsalStore;
     use OCA\KorbivaTransfer\Service\RehearsalFailure;
     use OCA\KorbivaTransfer\Service\RehearsalStore;
     use OCA\KorbivaTransfer\Service\TransferBundle;
@@ -32,7 +34,7 @@ namespace {
         require __DIR__ . '/../korbiva_transfer/lib/Service/' . $name . '.php';
     }
 
-    foreach (['ShoppingDataset', 'NativeDatasetStore', 'ShoppingActions', 'ShoppingChecks', 'ShoppingOverview', 'QuantityTest', 'QuantityTestStore'] as $name) {
+    foreach (['ShoppingDataset', 'NativeDatasetStore', 'ShoppingActions', 'ShoppingChecks', 'ShoppingOverview', 'QuantityTest', 'RehearsalStateStore', 'QuantityTestStore', 'ShoppingRehearsal', 'ShoppingRehearsalStore'] as $name) {
         require __DIR__ . '/../korbiva/lib/Service/' . $name . '.php';
     }
 
@@ -46,8 +48,8 @@ namespace {
             return new Query($this);
         }
         public function insertIgnoreConflict(string $table, array $values): int {
-            check($table === 'korbiva_quantity_test');
-            $key = 'quantity-test/' . $values['id'];
+            check(in_array($table, ['korbiva_quantity_test', 'korbiva_shopping_test'], true));
+            $key = $table . '/' . $values['id'];
             if (isset($this->rows[$key])) {
                 return 0;
             }
@@ -80,7 +82,7 @@ namespace {
             return $this;
         }
         public function from(string $table): self {
-            check(in_array($table, ['korbiva_transfer_rows', 'korbiva_dataset', 'korbiva_records', 'korbiva_quantity_test'], true));
+            check(in_array($table, ['korbiva_transfer_rows', 'korbiva_dataset', 'korbiva_records', 'korbiva_quantity_test', 'korbiva_shopping_test'], true));
             $this->table = $table;
             return $this;
         }
@@ -119,19 +121,20 @@ namespace {
             return $this;
         }
         public function executeStatement(): int {
-            if ($this->table === 'korbiva_quantity_test') {
+            if (in_array($this->table, ['korbiva_quantity_test', 'korbiva_shopping_test'], true)) {
                 $interleave = $this->database->beforeQuantityUpdate;
                 $this->database->beforeQuantityUpdate = null;
                 if ($interleave !== null) {
                     $interleave();
                 }
-                $row = $this->database->rows['quantity-test/1'];
+                $key = $this->table . '/1';
+                $row = $this->database->rows[$key];
                 foreach ($this->filters as [$column, $value]) {
                     if ($row[$column] !== $value) {
                         return 0;
                     }
                 }
-                $this->database->rows['quantity-test/1'] = $this->updates + $row;
+                $this->database->rows[$key] = $this->updates + $row;
                 return 1;
             }
             $key = match ($this->table) {
@@ -146,12 +149,12 @@ namespace {
         }
         public function executeQuery(): Result {
             $matching = [];
-            foreach ($this->database->rows as $row) {
+            foreach ($this->database->rows as $key => $row) {
                 $matchingTable = match ($this->table) {
                     'korbiva_transfer_rows' => isset($row['section']),
                     'korbiva_dataset' => isset($row['source_sha256']),
                     'korbiva_records' => isset($row['dataset_id']),
-                    'korbiva_quantity_test' => isset($row['generation']),
+                    'korbiva_quantity_test', 'korbiva_shopping_test' => $key === $this->table . '/1',
                 };
                 if (!$matchingTable) {
                     continue;
@@ -396,4 +399,50 @@ namespace {
     check($writeTest->snapshot() === $single && $writeTest->apply('writer-a', $operation) === $winner);
     check($store->overview() === $overview);
     echo "Stapel, Einzelkonflikt, Wiederholung und getrennter Datenbestand: OK\n";
+
+    $shopping = new ShoppingRehearsalStore($database);
+    check($shopping->snapshot() === null && $shopping->prepare());
+    $start = $shopping->snapshot();
+    check(!$shopping->prepare() && $shopping->snapshot() === $start);
+    $trip = $start['trip'];
+    $restore = ShoppingRehearsal::validate([
+        'id' => str_repeat('a', 32), 'trip_id' => $trip['id'], 'action' => 'restore',
+        'expected_revision' => $trip['revision'],
+    ]);
+    $restored = null;
+    $database->beforeQuantityUpdate = static function () use ($shopping, $restore, &$restored): void {
+        $restored = $shopping->apply('writer-a', $restore);
+    };
+    $stale = array_replace($restore, ['id' => str_repeat('b', 32)]);
+    check($shopping->apply('writer-b', $stale)['code'] === 'VERSION_CONFLICT');
+    $active = $shopping->snapshot();
+    check($restored['status'] === 'confirmed' && $restored['snapshot'] === $active);
+    check($active['trip']['state'] === 'active' && $active['trip']['id'] === $trip['id'] && !$active['trip']['is_final']);
+    check($active['cart'][0]['id'] === $start['cart'][0]['id'] && $active['cart'][0]['status'] === 'checked');
+    check($active['open_entries'] === $start['open_entries']);
+
+    [$general, $specific] = $active['open_entries'];
+    $sources = [$general['entry_id'] => $general['revision'], $specific['entry_id'] => $specific['revision']];
+    $amounts = [$general['entry_id'] => '1.2', $specific['entry_id'] => '1'];
+    $partial = ShoppingRehearsal::validate([
+        'id' => str_repeat('c', 32), 'trip_id' => $trip['id'], 'action' => 'partial_purchase',
+        'expected_revision' => $active['trip']['revision'], 'product_id' => $general['product_id'],
+        'expected_sources' => $sources, 'amounts' => $amounts,
+    ]);
+    $invalid = array_replace($partial, ['id' => str_repeat('d', 32), 'amounts' => [$general['entry_id'] => '3']]);
+    check($shopping->apply('writer-b', $invalid)['code'] === 'INVALID_QUANTITY' && $shopping->snapshot() === $active);
+    $partialResult = $shopping->apply('writer-b', $partial);
+    $end = $shopping->snapshot();
+    check($partialResult['status'] === 'confirmed' && $end === $partialResult['snapshot']);
+    check(count($end['open_entries']) === 1 && $end['open_entries'][0]['list_scope'] === 'general'
+        && $end['open_entries'][0]['entry_id'] === $general['entry_id'] && $end['open_entries'][0]['quantity'] === '0.9');
+    check(count($end['cart']) === 3 && $end['cart'][0] === $active['cart'][0]);
+    $bought = array_column(array_slice($end['cart'], 1), 'quantity', 'source_entry_id');
+    check($bought == $amounts);
+    $savedShopping = $database->rows;
+    check($shopping->apply('writer-b', $partial) === $partialResult && $shopping->apply('writer-a', $restore) === $restored);
+    check($shopping->apply('writer-a', $partial)['code'] === 'OPERATION_ID_CONFLICT');
+    check(!$shopping->prepare() && $database->rows === $savedShopping);
+    check($writeTest->snapshot() === $single && $writeTest->batchSnapshot() === $afterBatch && $store->overview() === $overview);
+    echo "Einkaufsprobe mit Restore, Teilkauf, Konflikt und getrenntem Datenbestand: OK\n";
 }

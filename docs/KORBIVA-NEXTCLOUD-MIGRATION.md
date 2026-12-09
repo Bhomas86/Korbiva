@@ -516,3 +516,38 @@ Server- und API-Prüfungen laufen während der Entwicklung. Die ausstehenden
 Android-Gerätetests eines Arbeitspakets werden gesammelt und mit einer
 gemeinsamen signierten APK durchgeführt. Für den Terminaltest der
 Stapelverarbeitung genügt die bereits installierte Android-App.
+
+## Nativer Einkaufstest
+
+Korbiva 0.5.0 ergänzt einen künstlichen Einkauf mit zwei offenen
+Quellposten und einer bereits gekauften Position. Der Einkauf liegt in
+einer eigenen Testtabelle. Nach dem Update der Testinstallation richtet
+der folgende Befehl den Testbestand einmalig ein. Eine Wiederholung
+liest denselben Testbestand.
+
+```bash
+sudo -u www-data /usr/bin/php /var/www/nextcloud/occ korbiva:prepare-shopping-test
+```
+
+Die beiden Konten benötigen die vorhandene Schreibtestgruppe
+(`write_test_group_id`). **GET** auf
+`/ocs/v2.php/apps/korbiva/api/v1/shopping-test` liefert Sitzung, offene
+Posten und Wagen. **POST** auf denselben Pfad erwartet `operation` mit
+`id`, `action`, `trip_id` und `expected_revision`. `restore` öffnet die
+bisherige Sitzung mit ihrem Wagen. Für `partial_purchase` kommen
+`product_id`, `expected_sources` mit den Revisionen aller offenen Quellen
+und `amounts` mit den Teilmengen je gewählter Quelle hinzu. Ein
+Revisionskonflikt ergibt HTTP 409. Bei identischer Wiederholung mit
+demselben Konto liefert die API die gespeicherte Antwort.
+
+```bash
+python3 nextcloud/tests/native_shopping_smoke.py "https://nextcloud.example" \
+  --user-a konto-a --user-b konto-b
+```
+
+Konto A stellt den Einkauf unter derselben Sitzungs-ID wieder her. Konto B
+kauft von 2,1 Stück aus der allgemeinen Liste 1,2 Stück und den
+Geschäftsposten vollständig. Beide sehen anschließend 0,9 Stück auf der
+allgemeinen Liste und drei Positionen im Wagen. Der Prüfer übernimmt
+einen bereits erreichten Stand nach einer Unterbrechung und prüft das
+verbleibende Szenario oder den gemeinsamen Endstand.
