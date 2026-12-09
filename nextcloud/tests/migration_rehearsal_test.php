@@ -451,4 +451,40 @@ namespace {
     check(!$shopping->prepare() && $database->rows === $savedShopping);
     check($writeTest->snapshot() === $single && $writeTest->batchSnapshot() === $afterBatch && $store->overview() === $overview);
     echo "Einkaufsprobe mit Restore, Teilkauf, Konflikt und getrenntem Datenbestand: OK\n";
+
+    $finish = ShoppingRehearsal::validate([
+        'id' => str_repeat('e', 32), 'trip_id' => $trip['id'], 'action' => 'finish',
+        'expected_revision' => $end['trip']['revision'],
+        'expected_sources' => array_column($end['open_entries'], 'revision', 'entry_id'),
+        'expected_purchases' => array_column($end['cart'], 'revision', 'id'),
+    ]);
+    $missingSource = array_replace($finish, ['id' => str_repeat('f', 32), 'expected_sources' => []]);
+    $missingPurchase = array_replace($finish, [
+        'id' => str_repeat('9', 32), 'expected_purchases' => array_slice($finish['expected_purchases'], 1, null, true),
+    ]);
+    check($shopping->apply('writer-b', $missingSource)['code'] === 'SOURCE_CHANGED');
+    check($shopping->apply('writer-b', $missingPurchase)['code'] === 'PURCHASES_CHANGED' && $shopping->snapshot() === $end);
+    $finished = null;
+    $database->beforeQuantityUpdate = static function () use ($shopping, $finish, &$finished): void {
+        $finished = $shopping->apply('writer-a', $finish);
+    };
+    $contender = array_replace($finish, ['id' => str_repeat('8', 32)]);
+    check($shopping->apply('writer-b', $contender)['code'] === 'VERSION_CONFLICT');
+    $archived = $shopping->snapshot();
+    check($finished['status'] === 'confirmed' && $finished['snapshot'] === $archived);
+    check($archived['trip']['id'] === $trip['id'] && $archived['trip']['state'] === 'closed'
+        && $archived['trip']['is_final'] && $archived['trip']['revision'] === $end['trip']['revision'] + 1
+        && $archived['trip']['first_completion_ordinal'] === $trip['first_completion_ordinal']
+        && $archived['trip']['completion_revision'] === 2);
+    check($archived['open_entries'] === $end['open_entries'] && count($archived['cart']) === count($end['cart']));
+    foreach ($end['cart'] as $index => $purchase) {
+        check($archived['cart'][$index] === array_replace($purchase, ['status' => 'archived', 'revision' => $purchase['revision'] + 1]));
+    }
+    check($shopping->apply('writer-a', $finish) === $finished && $shopping->snapshot() === $archived);
+    $reopen = array_replace($restore, ['id' => str_repeat('7', 32), 'expected_revision' => $archived['trip']['revision']]);
+    $reopened = $shopping->apply('writer-a', $reopen);
+    check($reopened['status'] === 'confirmed' && $reopened['snapshot']['trip']['id'] === $trip['id']
+        && $reopened['snapshot']['open_entries'] === $archived['open_entries']
+        && array_column($reopened['snapshot']['cart'], 'status') === ['checked', 'checked', 'checked']);
+    echo "Abschluss mit Quell- und Wagenrevisionen, Archiv und erneuter Wiederherstellung: OK\n";
 }

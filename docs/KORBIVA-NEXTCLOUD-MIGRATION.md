@@ -577,3 +577,23 @@ Terminaltest arbeitet weiterhin mit dem Standardbestand.
 Bei einer unklaren Antwort speichert die App den Auftrag für dasselbe
 Konto und denselben Server. **Auftrag erneut senden** wiederholt ihn
 mit denselben Anfragedaten.
+
+### Testeinkauf abschließen
+
+Nach dem bestätigten Teilkauf kann Korbiva 0.6.0 den vorhandenen
+Testeinkauf abschließen. Ein Auftrag mit `action: "finish"` enthält
+die Sitzungsrevision, `expected_sources` mit allen offenen Quellrevisionen
+und `expected_purchases` mit allen Wagenrevisionen. Der Abschluss
+archiviert die gekauften Positionen unter derselben Sitzungs-ID. Die
+offenen Quellposten werden mit ihren bisherigen Mengen und Revisionen
+weitergeführt. Eine identische Wiederholung liefert dieselbe Bestätigung.
+
+```bash
+python3 nextcloud/tests/native_shopping_smoke.py "https://nextcloud.example" \
+  --user-a konto-a --user-b konto-b --finish
+```
+
+In Beta 21 erscheint im aktiven Android-Testeinkauf **Testeinkauf abschließen**.
+Nach dem Abschluss sind **Archiv · 3 Positionen** und **0,9 Stk offen**
+zu sehen. Der bereits in Beta 20 vorbereitete Bestand kann für diese
+Probe weiterverwendet werden.

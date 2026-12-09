@@ -87,7 +87,8 @@ private fun ShoppingTest(session: SavedSession, close: () -> Unit) {
                     pending = null
                     result = when (receipt.rejection) {
                         null -> "Auftrag bestätigt."
-                        "VERSION_CONFLICT", "GROUP_CHANGED" -> "Der Einkauf wurde inzwischen geändert."
+                        "VERSION_CONFLICT", "GROUP_CHANGED", "SOURCE_CHANGED", "PURCHASES_CHANGED" ->
+                            "Der Einkauf wurde inzwischen geändert."
                         else -> "Der Auftrag wurde abgewiesen."
                     }
                 }
@@ -136,7 +137,9 @@ private fun ShoppingTest(session: SavedSession, close: () -> Unit) {
     snapshot?.let { current ->
         val state = if (current.active) "Offener Testeinkauf" else "Abgeschlossener Testeinkauf"
         Text("$state · Revision ${current.revision}")
-        Text("Einkaufswagen · ${current.cart.size} Positionen")
+        val section = if (current.active) "Einkaufswagen" else "Archiv"
+        val positions = if (current.cart.size == 1) "Position" else "Positionen"
+        Text("$section · ${current.cart.size} $positions")
         for (item in current.cart) {
             Text("${item.name} · ${item.quantity.replace('.', ',')} ${item.unit}")
         }
@@ -150,9 +153,14 @@ private fun ShoppingTest(session: SavedSession, close: () -> Unit) {
                 Button(onClick = { request(ShoppingTestCommand.restore(current), reserve = true) }, enabled = !busy) {
                     Text("Einkauf wiederherstellen")
                 }
-            } else if (current.partialSources() != null) {
-                Button(onClick = { request(ShoppingTestCommand.partial(current), reserve = true) }, enabled = !busy) {
-                    Text("2,2 $unit in den Wagen")
+            } else {
+                if (current.partialSources() != null) {
+                    Button(onClick = { request(ShoppingTestCommand.partial(current), reserve = true) }, enabled = !busy) {
+                        Text("2,2 $unit in den Wagen")
+                    }
+                }
+                Button(onClick = { request(ShoppingTestCommand.finish(current), reserve = true) }, enabled = !busy) {
+                    Text("Testeinkauf abschließen")
                 }
             }
         }

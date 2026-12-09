@@ -105,16 +105,67 @@ final class ShoppingActions {
         return $records;
     }
 
+    public static function finish(
+        array $records, string $tripId, int $revision, array $expectedSources,
+        array $expectedPurchases, DateTimeImmutable $finishedAt
+    ): array {
+        $trip = self::trip($records, $tripId, $revision);
+        if ($trip['state'] !== 'active') {
+            throw new DomainException('TRIP_NOT_ACTIVE');
+        }
+        $sources = array_map(static fn (array $entry): int => $entry['revision'],
+            self::openForStore($records, $trip['store_id']));
+        ksort($sources);
+        ksort($expectedSources);
+        if ($sources !== $expectedSources) {
+            throw new DomainException('SOURCE_CHANGED');
+        }
+        $purchases = array_filter($records['purchased_entries'],
+            static fn (array $purchase): bool => $purchase['trip_id'] === $tripId && $purchase['status'] === 'checked');
+        if ($purchases === []) {
+            throw new DomainException('NO_PURCHASES');
+        }
+        $purchaseRevisions = array_map(static fn (array $purchase): int => $purchase['revision'], $purchases);
+        ksort($purchaseRevisions);
+        ksort($expectedPurchases);
+        if ($purchaseRevisions !== $expectedPurchases) {
+            throw new DomainException('PURCHASES_CHANGED');
+        }
+        $firstCompletion = $trip['first_completion_ordinal'] === null;
+        if ($firstCompletion) {
+            $ordinals = array_column($records['trips'], 'first_completion_ordinal');
+            $trip['first_completion_ordinal'] = max(0, ...$ordinals) + 1;
+            $trip['first_finished_at'] = $finishedAt->format(DATE_ATOM);
+        }
+        // A test checkout created before this field existed already had a first completion.
+        $trip['completion_revision'] = ($trip['completion_revision'] ?? ($firstCompletion ? 0 : 1)) + 1;
+        $trip['state'] = 'closed';
+        $trip['is_final'] = true;
+        $trip['finished_at'] = $finishedAt->format(DATE_ATOM);
+        $trip['revision']++;
+        $records['trips'][$tripId] = $trip;
+        foreach ($purchases as $id => $purchase) {
+            $purchase['status'] = 'archived';
+            $purchase['revision']++;
+            $records['purchased_entries'][$id] = $purchase;
+        }
+        return $records;
+    }
+
     public static function sourceRevisions(array $records, string $storeId, string $productId): array {
         $revisions = [];
-        foreach ($records['entries'] as $id => $entry) {
-            if (!$entry['removed'] && $entry['product_id'] === $productId
-                && ($entry['list_scope'] === 'general' || $entry['store_id'] === $storeId)) {
+        foreach (self::openForStore($records, $storeId) as $id => $entry) {
+            if ($entry['product_id'] === $productId) {
                 $revisions[$id] = $entry['revision'];
             }
         }
         ksort($revisions);
         return $revisions;
+    }
+
+    private static function openForStore(array $records, string $storeId): array {
+        return array_filter($records['entries'], static fn (array $entry): bool => !$entry['removed']
+            && ($entry['list_scope'] === 'general' || $entry['store_id'] === $storeId));
     }
 
     private static function trip(array $records, string $id, int $revision): array {
