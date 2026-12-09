@@ -7,6 +7,8 @@ use InvalidArgumentException;
 use OCA\Korbiva\Service\NativeDatasetStore;
 use OCA\Korbiva\Service\QuantityTest;
 use OCA\Korbiva\Service\QuantityTestStore;
+use OCA\Korbiva\Service\ShoppingRehearsal;
+use OCA\Korbiva\Service\ShoppingRehearsalStore;
 use OCP\AppFramework\Http;
 use OCP\AppFramework\Http\Attribute\NoAdminRequired;
 use OCP\AppFramework\Http\DataResponse;
@@ -27,6 +29,7 @@ final class ShoppingController extends OCSController {
         private IAppConfig $config,
         private NativeDatasetStore $store,
         private QuantityTestStore $test,
+        private ShoppingRehearsalStore $shoppingTest,
     ) {
         parent::__construct(self::APP_ID, $request);
     }
@@ -116,6 +119,54 @@ final class ShoppingController extends OCSController {
         return $result === null
             ? $this->reply(['error' => 'quantity_batch_unavailable_or_retry'], Http::STATUS_SERVICE_UNAVAILABLE)
             : $this->reply($result, Http::STATUS_OK);
+    }
+
+    #[NoAdminRequired]
+    public function shoppingTest(mixed $sample = 'terminal'): DataResponse {
+        if ($this->member('write_test_group_id') === null) {
+            return $this->denied();
+        }
+        if (!in_array($sample, ['terminal', 'android'], true)) {
+            return $this->reply(['error' => 'INVALID_SAMPLE'], Http::STATUS_BAD_REQUEST);
+        }
+        $snapshot = $this->shoppingTest->snapshot($sample === 'android');
+        if ($snapshot !== null && $sample === 'android') {
+            $snapshot['sample'] = 'android';
+        }
+        return $snapshot === null
+            ? $this->reply(['error' => 'shopping_test_unavailable'], Http::STATUS_SERVICE_UNAVAILABLE)
+            : $this->reply($snapshot, Http::STATUS_OK);
+    }
+
+    #[NoAdminRequired]
+    public function applyShoppingTest(mixed $operation = null, mixed $sample = 'terminal'): DataResponse {
+        $owner = $this->member('write_test_group_id');
+        if ($owner === null) {
+            return $this->denied();
+        }
+        if (!$this->hasJsonBody()) {
+            return $this->reply(['error' => 'json_required'], Http::STATUS_UNSUPPORTED_MEDIA_TYPE);
+        }
+        if (!in_array($sample, ['terminal', 'android'], true)) {
+            return $this->reply(['error' => 'INVALID_SAMPLE'], Http::STATUS_BAD_REQUEST);
+        }
+        try {
+            $operation = ShoppingRehearsal::validate($operation);
+        } catch (InvalidArgumentException $error) {
+            return $this->reply(['error' => $error->getMessage()], Http::STATUS_BAD_REQUEST);
+        }
+        try {
+            $result = $this->shoppingTest->apply($owner, $operation, $sample === 'android');
+        } catch (OverflowException) {
+            return $this->reply(['error' => 'shopping_test_capacity_reached'], 507);
+        }
+        if ($result === null) {
+            return $this->reply(['error' => 'shopping_test_unavailable_or_retry'], Http::STATUS_SERVICE_UNAVAILABLE);
+        }
+        if ($sample === 'android') {
+            $result['sample'] = 'android';
+        }
+        return $this->reply($result, $result['status'] === 'confirmed' ? Http::STATUS_OK : Http::STATUS_CONFLICT);
     }
 
     private function hasJsonBody(): bool {

@@ -45,6 +45,7 @@ namespace {
     use OCA\Korbiva\Service\NativeDatasetStore;
     use OCA\Korbiva\Service\QuantityTest;
     use OCA\Korbiva\Service\QuantityTestStore;
+    use OCA\Korbiva\Service\ShoppingRehearsalStore;
     use OCA\KorbivaPilot\Controller\PilotController;
     use OCA\KorbivaPilot\Service\PilotStore;
     use OCP\Group;
@@ -55,7 +56,10 @@ namespace {
     require __DIR__ . '/../korbiva_pilot/lib/Controller/PilotController.php';
     require __DIR__ . '/../korbiva/lib/Service/NativeDatasetStore.php';
     require __DIR__ . '/../korbiva/lib/Service/QuantityTest.php';
+    require __DIR__ . '/../korbiva/lib/Service/RehearsalStateStore.php';
     require __DIR__ . '/../korbiva/lib/Service/QuantityTestStore.php';
+    require __DIR__ . '/../korbiva/lib/Service/ShoppingRehearsal.php';
+    require __DIR__ . '/../korbiva/lib/Service/ShoppingRehearsalStore.php';
     require __DIR__ . '/../korbiva/lib/Controller/ShoppingController.php';
 
     $request = new class implements OCP\IRequest {
@@ -83,9 +87,10 @@ namespace {
     };
     $store = new PilotStore($database);
     $controller = new PilotController($request, $session, $groups, $config, $store);
-    $native = new ShoppingController($request, $session, $groups, $config, new NativeDatasetStore($database), new QuantityTestStore($database));
+    $native = new ShoppingController($request, $session, $groups, $config, new NativeDatasetStore($database), new QuantityTestStore($database), new ShoppingRehearsalStore($database));
     $checks = [$controller->version(), $controller->snapshot(), $controller->batch([]), $native->overview(),
-        $native->writeTest(), $native->setTestQuantity([]), $native->batchTest(), $native->applyTestBatch([])];
+        $native->writeTest(), $native->setTestQuantity([]), $native->batchTest(), $native->applyTestBatch([]),
+        $native->shoppingTest(), $native->applyShoppingTest([]), $native->shoppingTest('android'), $native->applyShoppingTest([], 'android')];
     $session->user = new User();
     $checks[] = $controller->snapshot();
     $config->id = 'test';
@@ -102,8 +107,11 @@ namespace {
     $checks[] = $native->setTestQuantity([]);
     $checks[] = $native->batchTest();
     $checks[] = $native->applyTestBatch([]);
+    $checks[] = $native->shoppingTest();
+    $checks[] = $native->applyShoppingTest([]);
     $config->writeGroup = 'test';
-    if ($native->setTestQuantity([])->status !== 400 || $native->applyTestBatch([])->status !== 400) {
+    if ($native->setTestQuantity([])->status !== 400 || $native->applyTestBatch([])->status !== 400
+        || $native->applyShoppingTest([])->status !== 400 || $native->shoppingTest('unknown')->status !== 400) {
         throw new RuntimeException('Allowed writer must reach request validation');
     }
     try {
@@ -127,6 +135,8 @@ namespace {
     $checks[] = $native->setTestQuantity([]);
     $checks[] = $native->batchTest();
     $checks[] = $native->applyTestBatch([]);
+    $checks[] = $native->shoppingTest();
+    $checks[] = $native->applyShoppingTest([]);
     $checks[] = $controller->version();
     $checks[] = $controller->snapshot();
     $checks[] = $controller->batch([]);

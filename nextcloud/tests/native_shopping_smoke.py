@@ -1,0 +1,100 @@
+#!/usr/bin/env python3
+"""Check restore and partial purchase in the synthetic native shopping test."""
+import argparse
+import sys
+import urllib.error
+import urllib.parse
+import uuid
+
+from native_write_smoke import require
+from pilot_smoke import client
+
+
+PATH = "shopping-test"
+
+
+def operation(snapshot, action, **fields):
+    trip = snapshot["trip"]
+    return {"operation": {
+        "id": uuid.uuid4().hex,
+        "trip_id": trip["id"],
+        "expected_revision": trip["revision"],
+        "action": action,
+        **fields,
+    }}
+
+
+def confirmed(request, command):
+    response = request(PATH, command)
+    require(response["id"] == command["operation"]["id"] and response["status"] == "confirmed",
+            "Die Auftragsbestätigung stimmt nicht.")
+    require(request(PATH, command) == response, "Die Wiederholung lieferte eine andere Bestätigung.")
+    return response["snapshot"]
+
+
+def run(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("url")
+    parser.add_argument("--user-a", help="Nextcloud-Benutzername für Konto A")
+    parser.add_argument("--user-b", help="Nextcloud-Benutzername für Konto B")
+    args = parser.parse_args(argv)
+    parsed = urllib.parse.urlsplit(args.url)
+    if parsed.scheme != "https" or not parsed.hostname or parsed.username or parsed.password or parsed.query or parsed.fragment:
+        parser.error("HTTPS-Basisadresse ohne Zugangsdaten, Query oder Fragment erforderlich.")
+    base = args.url.rstrip("/")
+    name_a, first = client(base, "Konto A", "korbiva", username=args.user_a)
+    name_b, second = client(base, "Konto B", "korbiva", username=args.user_b)
+    require(name_a != name_b, "Zwei unterschiedliche Nextcloud-Konten verwenden.")
+    start = first(PATH)
+    require(start == second(PATH), "Die Konten sehen verschiedene Einkaufsstände.")
+    trip = start["trip"]
+    if trip["state"] == "closed":
+        require(trip["revision"] == 1 and len(start["open_entries"]) == 2 and len(start["cart"]) == 1,
+                "Der vorbereitete Einkauf entspricht nicht der Testvorgabe.")
+        restore = operation(start, "restore")
+        active = confirmed(first, restore)
+        second(PATH, operation(start, "restore"), status=409)
+        second(PATH, restore, status=409)
+        require(active["trip"]["id"] == trip["id"] and active["trip"]["state"] == "active"
+                and active["trip"]["revision"] == 2 and active["cart"][0]["id"] == start["cart"][0]["id"]
+                and active["cart"][0]["status"] == "checked" and active["open_entries"] == start["open_entries"]
+                and second(PATH) == active, "Wiederherstellung oder Einkaufswagen stimmen nicht.")
+        print("Einkauf unter derselben ID wiederhergestellt. Wagen, Wiederholung und Revisionskonflikt geprüft.")
+    else:
+        active = start
+
+    require(active["trip"]["state"] == "active" and active["trip"]["revision"] in (2, 3),
+            "Der Einkauf befindet sich außerhalb des erwarteten Testablaufs.")
+    if active["trip"]["revision"] == 2:
+        general, store = active["open_entries"]
+        require(general["list_scope"] == "general" and store["list_scope"] == "store"
+                and general["quantity"] == "2.1" and store["quantity"] == "1", "Die Ausgangsmengen stimmen nicht.")
+        partial = operation(active, "partial_purchase", product_id=general["product_id"],
+                            expected_sources={entry["entry_id"]: entry["revision"] for entry in (general, store)},
+                            amounts={general["entry_id"]: "1.2", store["entry_id"]: "1"})
+        end = confirmed(second, partial)
+        first(PATH, operation(active, "partial_purchase", **{
+            key: partial["operation"][key] for key in ("product_id", "expected_sources", "amounts")
+        }), status=409)
+        require(end["cart"][0] == active["cart"][0] and end["open_entries"][0]["entry_id"] == general["entry_id"],
+                "Der bisherige Wagen oder der Quellposten wurde nicht korrekt übernommen.")
+    else:
+        end = active
+
+    require(first(PATH) == second(PATH) == end and end["trip"]["id"] == trip["id"] and end["trip"]["revision"] == 3,
+            "Beide Konten müssen denselben Endstand sehen.")
+    entries = end["open_entries"]
+    cart = end["cart"]
+    require(len(entries) == 1 and entries[0]["list_scope"] == "general" and entries[0]["quantity"] == "0.9"
+            and sorted((item["list_scope"], item["quantity"], item["status"]) for item in cart) == [
+                ("general", "1", "checked"), ("general", "1.2", "checked"), ("store", "1", "checked"),
+            ], "Restmenge oder Wagen nach dem Teilkauf stimmen nicht.")
+    print("Teilkauf bestätigt. 0,9 Stück bleiben in der allgemeinen Liste. Beide Konten sehen drei Wagenpositionen.")
+
+
+if __name__ == "__main__":
+    try:
+        run()
+    except (ValueError, KeyError, TypeError, IndexError, urllib.error.URLError, TimeoutError) as error:
+        print(str(error) if type(error) is ValueError else f"Test abgebrochen: {type(error).__name__}", file=sys.stderr)
+        sys.exit(1)

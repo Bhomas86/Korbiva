@@ -8,5 +8,7 @@ return [
         ['name' => 'shopping#setTestQuantity', 'url' => '/api/v1/write-test/quantity', 'verb' => 'POST'],
         ['name' => 'shopping#batchTest', 'url' => '/api/v1/write-test/batch', 'verb' => 'GET'],
         ['name' => 'shopping#applyTestBatch', 'url' => '/api/v1/write-test/batch', 'verb' => 'POST'],
+        ['name' => 'shopping#shoppingTest', 'url' => '/api/v1/shopping-test', 'verb' => 'GET'],
+        ['name' => 'shopping#applyShoppingTest', 'url' => '/api/v1/shopping-test', 'verb' => 'POST'],
     ],
 ];

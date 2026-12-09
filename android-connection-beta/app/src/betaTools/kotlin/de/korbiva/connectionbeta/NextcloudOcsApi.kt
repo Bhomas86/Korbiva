@@ -4,7 +4,10 @@ import com.google.gson.JsonArray
 import com.google.gson.JsonObject
 import java.util.Base64
 
-internal class NextcloudOcsApi(secret: LoginSecret, app: String, private val wire: Wire) {
+internal class NextcloudOcsApi(
+    secret: LoginSecret, app: String, private val wire: Wire, sample: String? = null
+) {
+    private val query = "format=json" + (sample?.let { "&sample=${Addresses.segment(it)}" } ?: "")
     private val endpoint = Addresses.base(secret.base) + "/ocs/v2.php/apps/$app/api/v1"
     private val headers = mapOf(
         "Authorization" to "Basic " + Base64.getEncoder()
@@ -17,7 +20,7 @@ internal class NextcloudOcsApi(secret: LoginSecret, app: String, private val wir
 
     fun exchange(path: String, body: String?, expectedErrors: Set<Int> = emptySet()): Pair<Int, JsonObject> {
         val requestHeaders = if (body == null) headers else headers + ("Content-Type" to "application/json")
-        val reply = wire.request(if (body == null) "GET" else "POST", "$endpoint/$path?format=json", requestHeaders, body)
+        val reply = wire.request(if (body == null) "GET" else "POST", "$endpoint/$path?$query", requestHeaders, body)
         if (reply.status != 200 && reply.status !in expectedErrors) throw HttpFailure(reply.status, reply.retryAfterMillis)
         val ocs = StrictJson.parse(reply.body, 131_072).ocsObject("ocs")
         val meta = ocs.ocsObject("meta")
