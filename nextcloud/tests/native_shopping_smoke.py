@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
 """Check restore and partial purchase in the synthetic native shopping test."""
 import argparse
+from concurrent.futures import ThreadPoolExecutor
 import sys
+from threading import Barrier
 import urllib.error
 import urllib.parse
 import uuid
@@ -30,6 +32,44 @@ def confirmed(request, command):
             "Die Auftragsbestätigung stimmt nicht.")
     require(request(PATH, command) == response, "Die Wiederholung lieferte eine andere Bestätigung.")
     return response["snapshot"]
+
+
+def check_start(first, second, before):
+    require(before["sample"] == "start" and len(before["open_entries"]) == 2 and not before["cart"],
+            "Der separate Einkaufsstart-Testbestand fehlt.")
+    previous = before["trip"]
+    require((previous is None and before["trip_count"] == 0)
+            or (previous is not None and before["trip_count"] == 1
+                and previous["state"] == "active" and previous["revision"] == 1),
+            "Der Starttest hat einen unerwarteten Ausgangsstand.")
+    store = before["store"]["id"]
+    commands = [{"operation": {
+        "id": uuid.uuid4().hex, "action": "start", "trip_id": uuid.uuid4().hex, "store_id": store,
+    }} for _ in range(2)]
+    ready = Barrier(2, timeout=5)
+
+    def submit(request, command):
+        ready.wait()
+        return confirmed(request, command)
+
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        futures = [pool.submit(submit, request, command) for request, command in zip((first, second), commands)]
+        result, other = (future.result() for future in futures)
+
+    require(result == other and result["trip_count"] == 1 and result["trip"]["store_id"] == store
+            and result["trip"]["state"] == "active" and result["trip"]["revision"] == 1
+            and result["open_entries"] == before["open_entries"] and not result["cart"],
+            "Die Startanfragen lieferten verschiedene Sitzungen oder veränderten die Liste.")
+    if previous is None:
+        require(result["trip"]["id"] in {command["operation"]["trip_id"] for command in commands},
+                "Keine der vorgeschlagenen Sitzungs-IDs wurde übernommen.")
+    else:
+        require(result["trip"] == previous, "Der erneute Start hat die aktive Sitzung ersetzt.")
+    second(PATH, commands[0], status=409)
+    current = first(PATH)
+    require(current["sample"] == "start" and second(PATH) == current
+            and all(current[key] == result[key] for key in result), "Die Konten sehen verschiedene bestätigte Daten.")
+    print("Zwei Startanfragen bestätigt. Beide Konten sehen dieselbe aktive Sitzung, genau einen Einkauf und zwei offene Posten.")
 
 
 def finish(first, second, start):
@@ -105,6 +145,7 @@ def run(argv=None):
     parser.add_argument("--user-a", help="Nextcloud-Benutzername für Konto A")
     parser.add_argument("--user-b", help="Nextcloud-Benutzername für Konto B")
     mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--start", action="store_true", help="Zwei parallele Starts im eigenen Testbestand prüfen")
     mode.add_argument("--finish", action="store_true", help="Den Testeinkauf nach dem Teilkauf abschließen")
     mode.add_argument("--return-partial", action="store_true", help="Den archivierten Testeinkauf öffnen und 0,4 Stück zurücklegen")
     args = parser.parse_args(argv)
@@ -112,11 +153,15 @@ def run(argv=None):
     if parsed.scheme != "https" or not parsed.hostname or parsed.username or parsed.password or parsed.query or parsed.fragment:
         parser.error("HTTPS-Basisadresse ohne Zugangsdaten, Query oder Fragment erforderlich.")
     base = args.url.rstrip("/")
-    name_a, first = client(base, "Konto A", "korbiva", username=args.user_a)
-    name_b, second = client(base, "Konto B", "korbiva", username=args.user_b)
+    options = {"sample": "start"} if args.start else {}
+    name_a, first = client(base, "Konto A", "korbiva", username=args.user_a, **options)
+    name_b, second = client(base, "Konto B", "korbiva", username=args.user_b, **options)
     require(name_a != name_b, "Zwei unterschiedliche Nextcloud-Konten verwenden.")
     start = first(PATH)
     require(start == second(PATH), "Die Konten sehen verschiedene Einkaufsstände.")
+    if args.start:
+        check_start(first, second, start)
+        return
     if args.finish:
         finish(first, second, start)
         return

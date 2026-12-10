@@ -17,7 +17,7 @@ class NoRedirect(urllib.request.HTTPRedirectHandler):
         return None
 
 
-def client(base, label, app="korbiva_pilot", *, username=None):
+def client(base, label, app="korbiva_pilot", *, username=None, sample=None):
     name = (input(f"Nextcloud-Benutzername ({label}): ") if username is None else username).strip()
     if not name or ':' in name or not name.isprintable():
         raise ValueError(f"{label}: gültige Zugangsdaten erforderlich")
@@ -27,6 +27,10 @@ def client(base, label, app="korbiva_pilot", *, username=None):
     token = base64.b64encode(f"{name}:{password}".encode()).decode()
     opener = urllib.request.build_opener(NoRedirect())
     prefix = f"{base}/ocs/v2.php/apps/{app}/api/v1"
+    parameters = {"format": "json"}
+    if sample is not None:
+        parameters["sample"] = sample
+    query = urllib.parse.urlencode(parameters)
 
     def request(endpoint, body=None, *, status=200):
         expected = (status,) if isinstance(status, int) else status
@@ -35,7 +39,7 @@ def client(base, label, app="korbiva_pilot", *, username=None):
         if body is not None:
             data = json.dumps(body).encode()
             headers["Content-Type"] = "application/json"
-        request = urllib.request.Request(f"{prefix}/{endpoint}?format=json", data=data, headers=headers)
+        request = urllib.request.Request(f"{prefix}/{endpoint}?{query}", data=data, headers=headers)
         try:
             with opener.open(request, timeout=15) as result:
                 if result.status not in expected:

@@ -628,3 +628,28 @@ Für den gemeinsamen Handytest mit Beta 21 und Nextcloud-App 0.6.1 den
 Android-Testeinkauf aus Beta 20 öffnen. Nach dem Teilkauf **0,4 Stk zurücklegen**
 antippen und die beiden Mengen prüfen. Wird anschließend abgeschlossen,
 stehen drei Positionen im Archiv und 1,3 Stück auf der allgemeinen Liste.
+
+### Gemeinsamen Einkauf starten
+
+Nextcloud-App 0.7.0 ergänzt einen separaten Starttest mit zwei offenen
+Posten. Nach dem Update bereitet `korbiva:prepare-shopping-test --start`
+den Bestand einmalig vor. Beide Konten verwenden die vorhandene
+Schreibtestgruppe. Der Testbestand ist unter `shopping-test?format=json&sample=start`
+erreichbar. Der Startauftrag enthält `id`, `action: "start"`, `store_id`
+und eine vorgeschlagene `trip_id`.
+
+Die erste erfolgreiche Anfrage legt eine aktive Sitzung an. Bei einer
+konkurrierenden Anfrage prüft der Server den aktuellen Stand erneut und
+bestätigt dieselbe Sitzung. Beide Antworten enthalten die tatsächliche
+Sitzungs-ID. Eine identische Wiederholung liefert dieselbe Bestätigung.
+Die offenen Posten bleiben auf ihren Listen und der Wagen ist leer.
+
+```bash
+python3 nextcloud/tests/native_shopping_smoke.py "https://nextcloud.example" \
+  --user-a konto-a --user-b konto-b --start
+```
+
+Der Prüfer sendet zwei Startaufträge mit unterschiedlichen vorgeschlagenen
+Sitzungs-IDs parallel. Er erwartet genau eine aktive Sitzung und denselben
+Stand für beide Konten. Bei einem erneuten Lauf prüft er, ob die bereits
+aktive Sitzung gemeinsam übernommen wird.
