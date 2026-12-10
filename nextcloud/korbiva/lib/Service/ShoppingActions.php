@@ -72,6 +72,15 @@ final class ShoppingActions {
         return $records;
     }
 
+    public static function checkGroup(
+        array $records, string $tripId, int $revision, string $productId,
+        array $expectedSources, int $checkOrder, DateTimeImmutable $checkedAt
+    ): array {
+        $entries = array_intersect_key($records['entries'], $expectedSources);
+        $amounts = array_column($entries, 'quantity', 'entry_id');
+        return self::buyPartial($records, $tripId, $revision, $productId, $expectedSources, $amounts, $checkOrder, $checkedAt);
+    }
+
     /** Source amounts are already allocated in each source's original unit. */
     public static function buyPartial(
         array $records, string $tripId, int $revision, string $productId,

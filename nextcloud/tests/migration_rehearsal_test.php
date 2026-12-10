@@ -564,4 +564,37 @@ namespace {
     $emptyStart = ShoppingRehearsal::apply($empty, 'writer-a', array_replace($opA, ['store_id' => $empty['start_store_id']]));
     check($emptyStart['result']['code'] === 'EMPTY_TRIP' && $emptyStart['state']['records']['trips'] === []);
     echo "Paralleler Einkaufsstart, gemeinsame Sitzung und getrennte Testbestände: OK\n";
+
+    $sources = $activeStart['open_entries'];
+    $checkA = ShoppingRehearsal::validate([
+        'id' => str_repeat('d', 32), 'trip_id' => $activeStart['trip']['id'], 'action' => 'check_group',
+        'expected_revision' => $activeStart['trip']['revision'], 'product_id' => $sources[0]['product_id'],
+        'expected_sources' => array_column($sources, 'revision', 'entry_id'),
+    ]);
+    $incomplete = array_replace($checkA, ['id' => str_repeat('e', 32), 'expected_sources' => [$sources[0]['entry_id'] => 1]]);
+    check($shopping->apply('writer-b', $incomplete, 'start')['code'] === 'GROUP_CHANGED' && $shopping->snapshot('start') === $activeStart);
+    $checkB = array_replace($checkA, ['id' => str_repeat('f', 32)]);
+    $firstCheck = null;
+    $database->beforeQuantityUpdate = static function () use ($shopping, $checkA, &$firstCheck): void {
+        $firstCheck = $shopping->apply('writer-a', $checkA, 'start');
+    };
+    $secondCheck = $shopping->apply('writer-b', $checkB, 'start');
+    $checked = $shopping->snapshot('start');
+    check($firstCheck['status'] === 'confirmed' && $firstCheck['snapshot'] === $checked
+        && $secondCheck['code'] === 'VERSION_CONFLICT');
+    check($checked['trip']['id'] === $activeStart['trip']['id'] && $checked['trip']['revision'] === 2
+        && $checked['open_entries'] === [] && count($checked['cart']) === 2);
+    $checkedSources = array_column($checked['cart'], null, 'source_entry_id');
+    check(count($checkedSources) === 2 && count(array_unique(array_column($checked['cart'], 'check_order'))) === 1);
+    foreach ($sources as $source) {
+        $purchase = $checkedSources[$source['entry_id']];
+        check($purchase['status'] === 'checked' && $purchase['quantity'] === $source['quantity']
+            && $purchase['list_scope'] === $source['list_scope'] && $purchase['store_id'] === $source['store_id']
+            && $purchase['unit_snapshot']['id'] === $source['unit_id']);
+    }
+    $savedCheck = $database->rows;
+    check($shopping->apply('writer-a', $checkA, 'start') === $firstCheck
+        && $shopping->apply('writer-b', $checkB, 'start') === $secondCheck && $database->rows === $savedCheck);
+    check($shopping->snapshot('android-start') === $mobileStart);
+    echo "Paralleles Abhaken mit genau zwei ursprungsgetreuen Wagenpositionen: OK\n";
 }

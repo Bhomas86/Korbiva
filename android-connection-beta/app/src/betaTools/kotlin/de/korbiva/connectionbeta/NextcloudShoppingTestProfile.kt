@@ -27,6 +27,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runInterruptible
 import java.util.concurrent.atomic.AtomicBoolean
@@ -66,6 +67,7 @@ private fun ShoppingTest(session: SavedSession, mode: ShoppingTestMode, close: (
     var pending by remember { mutableStateOf<ShoppingTestCommand?>(null) }
     var snapshot by remember { mutableStateOf<ShoppingTestSnapshot?>(null) }
     var status by remember { mutableStateOf<String?>(null) }
+    var stagedCheck by remember { mutableStateOf<ShoppingTestCommand?>(null) }
 
     fun closeTest() {
         foreground.set(false)
@@ -136,6 +138,13 @@ private fun ShoppingTest(session: SavedSession, mode: ShoppingTestMode, close: (
         }
     }
     LaunchedEffect(Unit) { request() }
+    LaunchedEffect(stagedCheck) {
+        val command = stagedCheck ?: return@LaunchedEffect
+        delay(2_000)
+        if (stagedCheck != command) return@LaunchedEffect
+        stagedCheck = null
+        request(command, reserve = true)
+    }
 
     TextButton(onClick = ::closeTest) { Text("Einkaufstest schließen") }
     status?.let { Text(it) }
@@ -161,10 +170,18 @@ private fun ShoppingTest(session: SavedSession, mode: ShoppingTestMode, close: (
             val list = if (entry.scope == "general") "Allgemeine Liste" else "Geschäftsliste"
             Text("$list · ${entry.quantity.replace('.', ',')} $unit offen")
         }
-        if (pending == null) {
+        if (stagedCheck != null) {
+            Text("Testartikel abgehakt · wird gleich gesendet")
+            TextButton(onClick = { stagedCheck = null }) { Text("Rückgängig") }
+        } else if (pending == null) {
             if (mode == ShoppingTestMode.START) {
                 Button(onClick = { request(ShoppingTestCommand.start(current), reserve = true) }, enabled = !busy) {
                     Text(if (current.active) "Aktiven Einkauf übernehmen" else "Testeinkauf starten")
+                }
+                if (current.checkSources() != null) {
+                    Button(onClick = { stagedCheck = ShoppingTestCommand.checkGroup(current) }, enabled = !busy) {
+                        Text("Testartikel abhaken")
+                    }
                 }
             } else if (!current.active) {
                 Button(onClick = { request(ShoppingTestCommand.restore(current), reserve = true) }, enabled = !busy) {
@@ -190,5 +207,5 @@ private fun ShoppingTest(session: SavedSession, mode: ShoppingTestMode, close: (
     pending?.let {
         Button(onClick = { request(it) }, enabled = !busy) { Text("Auftrag erneut senden") }
     }
-    TextButton(onClick = { request() }, enabled = !busy) { Text("Neu laden") }
+    TextButton(onClick = { request() }, enabled = !busy && stagedCheck == null) { Text("Neu laden") }
 }

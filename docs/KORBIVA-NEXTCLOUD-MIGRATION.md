@@ -670,3 +670,26 @@ offenen Posten. **Aktiven Einkauf übernehmen** bestätigt dieselbe
 aktuelle Sitzungs-ID. Eine unterbrochene Antwort kann mit demselben
 Auftrag erneut abgefragt werden. Die Handyprüfung wird für die gemeinsame
 APK des Arbeitspakets gesammelt.
+
+### Testartikel aus der gestarteten Sitzung abhaken
+
+Nextcloud-App 0.8.0 ergänzt `action: "check_group"` für die bereits aktive
+Testsitzung. Der Auftrag enthält deren Revision, `product_id` und
+`expected_sources` mit den Revisionen aller offenen Quellposten dieses
+Artikels. Der Server übernimmt ihre vollständigen Mengen mit Herkunft und
+Einheit in den Wagen. Zwei gleichzeitige Haken ergeben eine Bestätigung und
+einen Revisionskonflikt. Eine identische Wiederholung liefert dieselbe Bestätigung.
+
+```bash
+python3 nextcloud/tests/native_shopping_smoke.py "https://nextcloud.example" \
+  --user-a konto-a --user-b konto-b --check
+```
+
+Der Prüfer setzt beim bestätigten gemeinsamen Terminal-Start an. Danach
+sehen beide Konten zwei Wagenpositionen und keine offenen Posten. Ein
+erneuter Aufruf prüft den bereits gespeicherten Stand.
+
+In der gemeinsamen Handyprüfung zuerst **Testeinkauf starten** und dann
+**Testartikel abhaken** antippen. Innerhalb von zwei Sekunden ist
+**Rückgängig** verfügbar. Nach einem bestätigten Haken enthält der Wagen
+zwei Positionen und die Liste ist leer.

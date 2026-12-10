@@ -22,6 +22,9 @@ internal data class ShoppingTestSnapshot(
     val tripId: String?, val revision: Long, val active: Boolean, val entries: List<ShoppingTestEntry>,
     val cart: List<ShoppingTestPurchase>, val storeId: String? = null, val storeName: String? = null
 ) {
+    fun checkSources(): List<ShoppingTestEntry>? =
+        entries.takeIf { active && it.isNotEmpty() && it.map(ShoppingTestEntry::productId).distinct().size == 1 }
+
     fun partialSources(): Pair<ShoppingTestEntry, ShoppingTestEntry>? {
         if (!active || entries.size != 2) return null
         val general = entries.singleOrNull { it.scope == "general" && it.quantity == "2.1" } ?: return null
@@ -51,6 +54,16 @@ internal data class ShoppingTestCommand(
                 addProperty("action", "start")
             }
             return fromOperation(operation)
+        }
+
+        fun checkGroup(snapshot: ShoppingTestSnapshot): ShoppingTestCommand {
+            val entries = checkNotNull(snapshot.checkSources())
+            return create(snapshot, "check_group") {
+                addProperty("product_id", entries.first().productId)
+                add("expected_sources", JsonObject().apply {
+                    entries.forEach { addProperty(it.id, it.revision) }
+                })
+            }
         }
 
         fun restore(snapshot: ShoppingTestSnapshot): ShoppingTestCommand {
@@ -120,7 +133,7 @@ internal data class ShoppingTestCommand(
             if (action == "start") {
                 return ShoppingTestCommand(body, id, trip, 0, action, operation.id("store_id"))
             }
-            if (action !in setOf("restore", "partial_purchase", "finish", "return_partial")) StrictJson.bad()
+            if (action !in setOf("restore", "partial_purchase", "finish", "return_partial", "check_group")) StrictJson.bad()
             return ShoppingTestCommand(body, id, trip, operation.revision("expected_revision"), action)
         }
     }
@@ -134,7 +147,7 @@ internal class NextcloudShoppingTestApi(secret: LoginSecret, wire: Wire, private
     fun snapshot(): ShoppingTestSnapshot = api.call(SHOPPING_TEST).checkedSample().shoppingSnapshot()
 
     fun send(command: ShoppingTestCommand): ShoppingTestReceipt {
-        check((mode == ShoppingTestMode.START) == (command.action == "start"))
+        check((mode == ShoppingTestMode.START) == (command.action == "start" || command.action == "check_group"))
         val (http, data) = api.exchange(SHOPPING_TEST, command.body, setOf(409))
         if (data.checkedSample().id("id") != command.id) StrictJson.bad()
         return when {
@@ -145,6 +158,12 @@ internal class NextcloudShoppingTestApi(secret: LoginSecret, wire: Wire, private
                     if (current.tripId == null || !current.active || current.storeId != command.storeId) StrictJson.bad()
                 } else if (current.tripId != command.trip || current.revision != command.revision + 1 ||
                     current.active != (command.action != "finish")) StrictJson.bad()
+                if (command.action == "check_group") {
+                    val sources = StrictJson.parse(command.body, ShoppingTestCommand.MAX_BYTES)
+                        .ocsObject("operation").ocsObject("expected_sources").keySet()
+                    if (current.entries.any { it.id in sources } ||
+                        !current.cart.map(ShoppingTestPurchase::sourceEntryId).containsAll(sources)) StrictJson.bad()
+                }
                 ShoppingTestReceipt(current, null)
             }
             else -> StrictJson.bad()

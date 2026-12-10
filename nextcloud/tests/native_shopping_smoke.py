@@ -34,6 +34,18 @@ def confirmed(request, command):
     return response["snapshot"]
 
 
+def parallel_requests(first, second, commands, send):
+    ready = Barrier(2, timeout=5)
+
+    def submit(request, command):
+        ready.wait()
+        return send(request, command)
+
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        futures = [pool.submit(submit, request, command) for request, command in zip((first, second), commands)]
+        return [future.result() for future in futures]
+
+
 def check_start(first, second, before):
     require(before["sample"] == "start" and len(before["open_entries"]) == 2 and not before["cart"],
             "Der separate Einkaufsstart-Testbestand fehlt.")
@@ -46,15 +58,7 @@ def check_start(first, second, before):
     commands = [{"operation": {
         "id": uuid.uuid4().hex, "action": "start", "trip_id": uuid.uuid4().hex, "store_id": store,
     }} for _ in range(2)]
-    ready = Barrier(2, timeout=5)
-
-    def submit(request, command):
-        ready.wait()
-        return confirmed(request, command)
-
-    with ThreadPoolExecutor(max_workers=2) as pool:
-        futures = [pool.submit(submit, request, command) for request, command in zip((first, second), commands)]
-        result, other = (future.result() for future in futures)
+    result, other = parallel_requests(first, second, commands, confirmed)
 
     require(result == other and result["trip_count"] == 1 and result["trip"]["store_id"] == store
             and result["trip"]["state"] == "active" and result["trip"]["revision"] == 1
@@ -70,6 +74,52 @@ def check_start(first, second, before):
     require(current["sample"] == "start" and second(PATH) == current
             and all(current[key] == result[key] for key in result), "Die Konten sehen verschiedene bestätigte Daten.")
     print("Zwei Startanfragen bestätigt. Beide Konten sehen dieselbe aktive Sitzung, genau einen Einkauf und zwei offene Posten.")
+
+
+def check_group(first, second, before):
+    trip = before["trip"]
+    require(before["sample"] == "start" and trip is not None and trip["state"] == "active"
+            and before["trip_count"] == 1 and trip["revision"] in (1, 2),
+            "Der Abhaktest setzt den gemeinsam gestarteten Testeinkauf voraus.")
+    if trip["revision"] == 1:
+        sources = before["open_entries"]
+        require(len(sources) == 2 and not before["cart"] and sources[0]["product_id"] == sources[1]["product_id"],
+                "Der Testeinkauf muss zwei offene Quellposten für denselben Artikel enthalten.")
+        commands = [operation(before, "check_group", product_id=sources[0]["product_id"],
+                              expected_sources={entry["entry_id"]: entry["revision"] for entry in sources}) for _ in range(2)]
+        replies = parallel_requests(first, second, commands,
+                                    lambda request, command: request(PATH, command, status=(200, 409)))
+        winners = [index for index, result in enumerate(replies) if result is not None]
+        require(len(winners) == 1, "Erwartet wurden genau eine Bestätigung und ein Konflikt mit HTTP 409.")
+        winner = winners[0]
+        accounts = (first, second)
+        receipt = replies[winner]
+        require(receipt["id"] == commands[winner]["operation"]["id"] and receipt["status"] == "confirmed",
+                "Die Bestätigung gehört nicht zum gesendeten Haken.")
+        require(accounts[winner](PATH, commands[winner]) == receipt,
+                "Die identische Wiederholung lieferte einen anderen Wagen.")
+        end = receipt["snapshot"]
+        accounts[1 - winner](PATH, commands[1 - winner], status=409)
+        expected = {entry["entry_id"]: (entry["list_scope"], entry["store_id"], entry["unit_id"], entry["quantity"])
+                    for entry in sources}
+        actual = {item["source_entry_id"]: (item["list_scope"], item["store_id"], item["unit_snapshot"]["id"], item["quantity"])
+                  for item in end["cart"]}
+        require(actual == expected, "Die Wagenpositionen stimmen nicht mit den Quellposten überein.")
+        print("Zwei parallele Haken geprüft. Eine Bestätigung und ein Revisionskonflikt.")
+    else:
+        end = before
+    current = first(PATH)
+    cart = end["cart"]
+    require(current["sample"] == "start" and second(PATH) == current
+            and all(current[key] == end[key] for key in end)
+            and current["trip"]["id"] == trip["id"] and current["trip"]["revision"] == 2
+            and not current["open_entries"] and len(cart) == 2
+            and len({item["source_entry_id"] for item in cart}) == 2
+            and len({item["check_order"] for item in cart}) == 1
+            and sorted((item["list_scope"], item["quantity"], item["status"]) for item in cart)
+                == [("general", "2.1", "checked"), ("store", "1", "checked")],
+            "Die Konten sehen verschiedene Daten oder der Wagen enthält doppelte Kaufpositionen.")
+    print("Beide Konten sehen zwei Wagenpositionen mit derselben Herkunft und keine offenen Posten.")
 
 
 def finish(first, second, start):
@@ -146,6 +196,7 @@ def run(argv=None):
     parser.add_argument("--user-b", help="Nextcloud-Benutzername für Konto B")
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--start", action="store_true", help="Zwei parallele Starts im eigenen Testbestand prüfen")
+    mode.add_argument("--check", action="store_true", help="Zwei parallele Haken nach dem bestätigten Start prüfen")
     mode.add_argument("--finish", action="store_true", help="Den Testeinkauf nach dem Teilkauf abschließen")
     mode.add_argument("--return-partial", action="store_true", help="Den archivierten Testeinkauf öffnen und 0,4 Stück zurücklegen")
     args = parser.parse_args(argv)
@@ -153,7 +204,7 @@ def run(argv=None):
     if parsed.scheme != "https" or not parsed.hostname or parsed.username or parsed.password or parsed.query or parsed.fragment:
         parser.error("HTTPS-Basisadresse ohne Zugangsdaten, Query oder Fragment erforderlich.")
     base = args.url.rstrip("/")
-    options = {"sample": "start"} if args.start else {}
+    options = {"sample": "start"} if args.start or args.check else {}
     name_a, first = client(base, "Konto A", "korbiva", username=args.user_a, **options)
     name_b, second = client(base, "Konto B", "korbiva", username=args.user_b, **options)
     require(name_a != name_b, "Zwei unterschiedliche Nextcloud-Konten verwenden.")
@@ -161,6 +212,9 @@ def run(argv=None):
     require(start == second(PATH), "Die Konten sehen verschiedene Einkaufsstände.")
     if args.start:
         check_start(first, second, start)
+        return
+    if args.check:
+        check_group(first, second, start)
         return
     if args.finish:
         finish(first, second, start)

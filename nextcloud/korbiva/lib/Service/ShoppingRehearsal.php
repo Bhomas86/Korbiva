@@ -109,6 +109,12 @@ final class ShoppingRehearsal {
                 'quantity' => $body['quantity'],
             ];
         }
+        if ($action === 'check_group' && count($body) === 6 && self::id($body['product_id'] ?? null)) {
+            return $operation + [
+                'product_id' => $body['product_id'],
+                'expected_sources' => self::revisions($body['expected_sources'] ?? null, 1, 2),
+            ];
+        }
         if ($action !== 'partial_purchase' || count($body) !== 7 || !self::id($body['product_id'] ?? null)) {
             throw new InvalidArgumentException('INVALID_OPERATION');
         }
@@ -156,6 +162,10 @@ final class ShoppingRehearsal {
                         $op['expected_sources'], $op['expected_purchases'], new DateTimeImmutable()),
                     'return_partial' => ShoppingActions::returnPartial($records, $op['trip_id'], $op['expected_revision'],
                         $op['purchase_id'], $op['expected_purchase_revision'], $op['expected_sources'], $op['quantity']),
+                    'check_group' => ShoppingActions::checkGroup(
+                        $records, $op['trip_id'], $op['expected_revision'], $op['product_id'],
+                        $op['expected_sources'], count($records['purchased_entries']) + 1, new DateTimeImmutable()
+                    ),
                     'partial_purchase' => ShoppingActions::buyPartial(
                         $records, $op['trip_id'], $op['expected_revision'], $op['product_id'],
                         $op['expected_sources'], $op['amounts'], count($records['purchased_entries']) + 1,
