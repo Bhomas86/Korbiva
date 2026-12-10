@@ -577,3 +577,54 @@ Terminaltest arbeitet weiterhin mit dem Standardbestand.
 Bei einer unklaren Antwort speichert die App den Auftrag für dasselbe
 Konto und denselben Server. **Auftrag erneut senden** wiederholt ihn
 mit denselben Anfragedaten.
+
+### Testeinkauf abschließen
+
+Nach dem bestätigten Teilkauf kann Korbiva 0.6.0 den vorhandenen
+Testeinkauf abschließen. Ein Auftrag mit `action: "finish"` enthält
+die Sitzungsrevision, `expected_sources` mit allen offenen Quellrevisionen
+und `expected_purchases` mit allen Wagenrevisionen. Der Abschluss
+archiviert die gekauften Positionen unter derselben Sitzungs-ID. Die
+offenen Quellposten werden mit ihren bisherigen Mengen und Revisionen
+weitergeführt. Eine identische Wiederholung liefert dieselbe Bestätigung.
+
+```bash
+python3 nextcloud/tests/native_shopping_smoke.py "https://nextcloud.example" \
+  --user-a konto-a --user-b konto-b --finish
+```
+
+Für die gemeinsame Handyprüfung am Ende des Arbeitspakets öffnet
+**Testeinkauf abschließen** im aktiven Android-Testeinkauf den Abschluss.
+Danach sind **Archiv · 3 Positionen** und **0,9 Stk offen** zu sehen.
+Die Probe verwendet den bereits für Beta 20 vorbereiteten Bestand.
+
+Der Betreiber bestätigte den Abschluss auf seiner Nextcloud mit drei
+archivierten Positionen und 0,9 Stück auf der allgemeinen Liste.
+Beide Konten sahen denselben Stand.
+
+### Teilmenge aus dem Wagen zurücklegen
+
+Nextcloud-App 0.6.1 ergänzt im Testbestand `action: "return_partial"`.
+Der Auftrag bindet Sitzungsrevision, Kaufposition und Kaufrevision,
+alle offenen Quellrevisionen dieses Produkts und die Rückgabemenge.
+Die Teilmenge geht in die ursprüngliche Liste und Einheit zurück.
+Bei einem vollständig gekauften Quellposten ohne passenden offenen
+Posten wird eine neue Position in derselben Liste angelegt.
+
+```bash
+python3 nextcloud/tests/native_shopping_smoke.py "https://nextcloud.example" \
+  --user-a konto-a --user-b konto-b --return-partial
+```
+
+Der Terminaltest öffnet den abgeschlossenen Testeinkauf erneut. Er legt
+0,4 Stück aus der Wagenposition mit 1,2 Stück zurück. Beide Konten
+sehen danach 1,3 Stück in der allgemeinen Liste und 0,8 Stück in der
+betroffenen Wagenposition. Der Prüfer kontrolliert eine identische
+Wiederholung und einen Auftrag mit veralteter Revision.
+
+Der Betreiber bestätigte diesen Endstand auf seiner Nextcloud mit 0.6.1.
+
+Für den gemeinsamen Handytest mit Beta 21 und Nextcloud-App 0.6.1 den
+Android-Testeinkauf aus Beta 20 öffnen. Nach dem Teilkauf **0,4 Stk zurücklegen**
+antippen und die beiden Mengen prüfen. Wird anschließend abgeschlossen,
+stehen drei Positionen im Archiv und 1,3 Stück auf der allgemeinen Liste.

@@ -21,14 +21,15 @@ class NextcloudShoppingTestApiTest {
     }
 
     private fun snapshot(revision: Int): String {
-        val state = if (revision == 1) "closed" else "active"
-        val status = if (revision == 1) "archived" else "checked"
-        val amount = if (revision == 3) "0.9" else "2.1"
-        val extra = if (revision == 3) "" else """,
+        val closed = revision == 1 || revision == 4
+        val state = if (closed) "closed" else "active"
+        val status = if (closed) "archived" else "checked"
+        val amount = if (revision >= 3) "0.9" else "2.1"
+        val extra = if (revision >= 3) "" else """,
             {"entry_id":"$store","product_id":"$product","revision":1,"list_scope":"store","quantity":"1"}"""
         return """{"trip":{"id":"$trip","revision":$revision,"state":"$state"},
             "open_entries":[{"entry_id":"$general","product_id":"$product","revision":1,"list_scope":"general","quantity":"$amount"}$extra],
-            "cart":[{"id":"${"e".repeat(32)}","trip_id":"$trip","status":"$status","quantity":"1",
+            "cart":[{"id":"${"e".repeat(32)}","trip_id":"$trip","source_entry_id":"$general","status":"$status","quantity":"1","revision":$revision,
                 "product_name_fallback":"Testartikel","unit_snapshot":{"symbol":"Stk"}}]}"""
     }
 
@@ -85,5 +86,46 @@ class NextcloudShoppingTestApiTest {
             Reply(200, """{"ocs":{"meta":{"status":"ok"},"data":${snapshot(1)}}}""")
         })
         assertThrows(ProtocolFormatFailure::class.java) { api.snapshot() }
+    }
+
+    @Test fun finishBindsOpenSourcesAndPurchasesAndRequiresAClosedReceipt() {
+        val api = NextcloudShoppingTestApi(secret, Wire { _, _, _, _ -> response(snapshot(3)) })
+        val active = api.snapshot()
+        val command = ShoppingTestCommand.finish(active)
+        val archived = NextcloudShoppingTestApi(secret, Wire { method, _, _, body ->
+            assertEquals("POST", method)
+            val sent = StrictJson.parse(body!!).ocsObject("operation")
+            assertEquals("finish", sent.text("action"))
+            assertEquals(1L, sent.ocsObject("expected_sources").number(general))
+            assertEquals(3L, sent.ocsObject("expected_purchases").number(active.cart.single().id))
+            response("""{"id":"${command.id}","status":"confirmed","snapshot":${snapshot(4)}}""")
+        }).send(command).snapshot!!
+        assertFalse(archived.active)
+        assertEquals(active.entries, archived.entries)
+        assertEquals(active.cart.single().id, archived.cart.single().id)
+        val stillActive = NextcloudShoppingTestApi(secret, Wire { _, _, _, _ ->
+            val invalid = snapshot(4).replace("closed", "active").replace("archived", "checked")
+            response("""{"id":"${command.id}","status":"confirmed","snapshot":$invalid}""")
+        })
+        assertThrows(ProtocolFormatFailure::class.java) { stillActive.send(command) }
+    }
+
+    @Test fun returningAPartialQuantityUsesTheOriginalSourceAndThePurchaseRevision() {
+        val active = snapshot(3).replace(""""quantity":"1"""", """"quantity":"1.2"""")
+        val api = NextcloudShoppingTestApi(secret, Wire { method, _, _, body ->
+            if (method == "GET") return@Wire response(active)
+            val sent = StrictJson.parse(body!!).ocsObject("operation")
+            assertEquals("return_partial", sent.text("action"))
+            assertEquals("e".repeat(32), sent.text("purchase_id"))
+            assertEquals(3L, sent.number("expected_purchase_revision"))
+            assertEquals(1L, sent.ocsObject("expected_sources").number(general))
+            assertEquals("0.4", sent.text("quantity"))
+            val after = active.replace("0.9", "1.3").replace("1.2", "0.8").replace(""""revision":3""", """"revision":4""")
+            response("""{"id":"${sent.text("id")}","status":"confirmed","snapshot":$after}""")
+        })
+        val confirmed = api.send(ShoppingTestCommand.returnPartial(api.snapshot())).snapshot!!
+        assertEquals("1.3", confirmed.entries.single().quantity)
+        assertEquals("0.8", confirmed.cart.single().quantity)
+        assertNull(confirmed.returnCandidate())
     }
 }
