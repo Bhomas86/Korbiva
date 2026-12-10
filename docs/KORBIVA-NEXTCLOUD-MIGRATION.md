@@ -689,7 +689,12 @@ Der Prüfer setzt beim bestätigten gemeinsamen Terminal-Start an. Danach
 sehen beide Konten zwei Wagenpositionen und keine offenen Posten. Ein
 erneuter Aufruf prüft den bereits gespeicherten Stand.
 
-In der gemeinsamen Handyprüfung zuerst **Testeinkauf starten** und dann
+Der Betreiber bestätigte am 10.12.2026 auf seiner Nextcloud eine Bestätigung,
+einen Revisionskonflikt und denselben Endstand für beide Konten mit zwei
+Wagenpositionen und leerer Liste.
+
+In der gemeinsamen Handyprüfung mit Beta 22 und Nextcloud-App 0.8.0
+zuerst **Testeinkauf starten** und dann
 **Testartikel abhaken** antippen. Innerhalb von zwei Sekunden ist
 **Rückgängig** verfügbar. Nach einem bestätigten Haken enthält der Wagen
 zwei Positionen und die Liste ist leer.
