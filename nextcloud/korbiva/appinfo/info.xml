@@ -4,7 +4,7 @@
     <name>Korbiva</name>
     <summary>Gemeinsamer Einkaufsbestand</summary>
     <description>Nativer Korbiva-Datenbestand mit geschützter Leseübersicht und lokaler Datenübernahme.</description>
-    <version>0.7.0</version>
+    <version>0.7.1</version>
     <licence>agpl</licence>
     <author>Korbiva</author>
     <namespace>Korbiva</namespace>

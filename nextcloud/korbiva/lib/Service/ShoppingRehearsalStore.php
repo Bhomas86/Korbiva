@@ -7,13 +7,13 @@ use OCP\IDBConnection;
 
 final class ShoppingRehearsalStore {
     public const TABLE = 'korbiva_shopping_test';
-    public const SAMPLE_IDS = ['terminal' => 1, 'android' => 2, 'start' => 3];
+    public const SAMPLE_IDS = ['terminal' => 1, 'android' => 2, 'start' => 3, 'android-start' => 4];
 
     public function __construct(private IDBConnection $database) {
     }
 
     public function prepare(string $sample = 'terminal'): bool {
-        return $this->storage($sample)->prepare(ShoppingRehearsal::seed($sample === 'start'));
+        return $this->storage($sample)->prepare(ShoppingRehearsal::seed(in_array($sample, ['start', 'android-start'], true)));
     }
 
     public function snapshot(string $sample = 'terminal'): ?array {

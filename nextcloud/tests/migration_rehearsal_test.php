@@ -554,6 +554,10 @@ namespace {
     $wrongStore = array_replace($opB, ['id' => str_repeat('c', 32), 'store_id' => str_repeat('3c', 16)]);
     check($shopping->apply('writer-b', $wrongStore, 'start')['code'] === 'ENTITY_NOT_FOUND');
     check($shopping->snapshot() === $afterStoreReturn && $shopping->snapshot('android') === $beforeAndroid);
+    check($shopping->prepare('android-start') && !$shopping->prepare('android-start'));
+    $mobileStart = $shopping->snapshot('android-start');
+    check($mobileStart['trip'] === null && $mobileStart['trip_count'] === 0
+        && $mobileStart['store']['id'] !== $beforeStart['store']['id'] && $shopping->snapshot('start') === $activeStart);
 
     $empty = ShoppingRehearsal::seed(true);
     $empty['records']['entries'] = [];

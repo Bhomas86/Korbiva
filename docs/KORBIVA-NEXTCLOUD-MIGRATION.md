@@ -653,3 +653,20 @@ Der Prüfer sendet zwei Startaufträge mit unterschiedlichen vorgeschlagenen
 Sitzungs-IDs parallel. Er erwartet genau eine aktive Sitzung und denselben
 Stand für beide Konten. Bei einem erneuten Lauf prüft er, ob die bereits
 aktive Sitzung gemeinsam übernommen wird.
+
+Der Betreiber bestätigte am 10.12.2026 auf seiner Nextcloud zwei
+erfolgreiche Aufträge, eine gemeinsame aktive Sitzung und zwei offene
+Posten.
+
+### Einkaufsstart auf Android
+
+Nextcloud-App 0.7.1 verwendet für die Handyprüfung einen eigenen
+Startbestand. `korbiva:prepare-shopping-test --android-start` legt ihn
+einmalig an. Unter **Beta · Nativer Einkaufstest** öffnet
+**Einkaufsstart testen** die neuen Testposten.
+
+**Testeinkauf starten** öffnet die Sitzung mit leerem Wagen und zwei
+offenen Posten. **Aktiven Einkauf übernehmen** bestätigt dieselbe
+aktuelle Sitzungs-ID. Eine unterbrochene Antwort kann mit demselben
+Auftrag erneut abgefragt werden. Die Handyprüfung wird für die gemeinsame
+APK des Arbeitspakets gesammelt.
