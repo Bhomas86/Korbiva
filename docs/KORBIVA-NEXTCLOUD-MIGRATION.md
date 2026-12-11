@@ -5,6 +5,18 @@ mit einem Handy und einem zweiten Konto im Terminal bestätigt.
 Acht Änderungen wurden in einem Auftrag in 236 ms bestätigt. Den
 sichtbaren Abgleich auf dem zweiten Handy hat der Betreiber zurückgestellt.
 
+## Erster Produktivstart
+
+Der Betreiber hat am 11.12.2026 bestätigt, dass die bisherigen Bestände
+ausschließlich Testumgebungen waren. Der erste Produktivstart verwendet
+einen frisch angelegten nativen Bestand. Testlisten, Einkäufe, Historie,
+Gerätebindungen und offene Testaufträge werden nicht übernommen.
+
+Für den Produktivstart sind der leere Anfangsbestand, die aktuellen
+Kontofreigaben sowie Schreiben und Synchronisierung über die normalen
+App-Ansichten zu prüfen. Die folgenden Importproben bleiben als Nachweise
+für die Datenabbildung dokumentiert.
+
 ## Zuerst den Quellbestand ermitteln
 
 Der verwaltete AP15-Dienst verwendet eine lokale SQLite-Datenbank. Sie enthält
@@ -51,10 +63,6 @@ für diese Bestandsaufnahme in ihrem aktuellen Betriebszustand bleiben.
    Nextcloud proben. Quell- und Zielzahlen und ausgewählte Vorgänge wie
    Wiederherstellung und Teilkäufe vergleichen. Historische Kontobindungen
    geben im Ziel keine neuen Gruppenrechte.
-4. Vor der endgültigen Umstellung ausstehende Android- und DAV-Aufträge
-   separat abgleichen. Auch ein sauberer SQLite-Bericht sagt darüber
-   nichts aus. Die bisherige Datenbank und bestätigte Abrufansicht als
-   Rückfallstand erhalten.
 
 Fünf lokale Tests prüfen den vollständigen Altbestand einschließlich mehr
 als drei abgeschlossener Einkäufe, unbekannte Objekte, unterbrochene
@@ -205,8 +213,6 @@ prüfen. Die anschließenden Funktionstests decken einen Teilkauf mit
 offener Restmenge in der ursprünglichen Liste und die Wiederherstellung
 eines abgeschlossenen Einkaufs ab. Beim Wiederherstellen bleibt dieselbe
 Sitzungs-ID erhalten und die gekauften Positionen bleiben im Einkaufswagen.
-Vor einer Umstellung sind ausstehende Handy- und DAV-Aufträge separat
-abzugleichen.
 
 ## Nativen Testbestand importieren
 
@@ -266,8 +272,8 @@ und die Wiederherstellung im Arbeitsspeicher meldeten jeweils `passed`.
 Ein neuer OCC-Aufruf ohne `--write` verifizierte alle 2795 Datensätze und
 meldete `records_written: 0`. Teilkauf und Wiederherstellung waren erneut
 erfolgreich. Damit ist der native Import des S10-Testbestands bestätigt.
-Die Anbindung der Android-App an eine authentifizierte native API und der
-Abgleich ausstehender Handy- und DAV-Aufträge folgen separat.
+Die nachfolgenden Abschnitte halten die Anbindung an die authentifizierte
+native API fest.
 
 ## Native Leseübersicht
 
