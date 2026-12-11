@@ -11,6 +11,39 @@ class NextcloudListApiTest {
     private val secret = LoginSecret("https://example.invalid", "", "sample-account", "token")
     private val dataset = "a".repeat(64)
 
+    @Test fun browserLoginCompletesWithoutSyncFolderInNativeMode() {
+        val replies = listOf(
+            Reply(200, """{"poll":{"token":"poll-token","endpoint":"https://example.invalid/login/v2/poll"},"login":"https://example.invalid/login/v2/flow"}"""),
+            Reply(404, ""),
+            Reply(200, """{"server":"https://example.invalid","loginName":"sample-account","appPassword":"token"}"""),
+        ).iterator()
+        val requests = mutableListOf<Pair<String, String?>>()
+        val client = NextcloudClient(Wire { method, url, _, body ->
+            assertEquals("POST", method)
+            requests += url to body
+            replies.next()
+        })
+
+        val pending = client.begin(secret.base, "", native = true)
+        assertEquals("https://example.invalid/login/v2/flow", pending.browser)
+        assertEquals("", pending.folder)
+        assertNull(client.poll(pending))
+        val authorized = requireNotNull(client.poll(pending))
+        assertEquals(secret, authorized)
+        assertTrue(authorized.isNative)
+        assertEquals(listOf(
+            "https://example.invalid/index.php/login/v2" to "",
+            "https://example.invalid/login/v2/poll" to "token=poll-token",
+            "https://example.invalid/login/v2/poll" to "token=poll-token",
+        ), requests)
+    }
+
+    @Test fun loginWithSyncFolderStillRequiresAValidFolder() {
+        val client = NextcloudClient(Wire { _, _, _, _ -> error("Folder must be validated before the request") })
+        assertThrows(TestFailure::class.java) { client.begin(secret.base, "") }
+        assertThrows(TestFailure::class.java) { client.begin(secret.base, "../invalid") }
+    }
+
     @Test fun listUsesNativeEndpointWithoutSyncFolder() {
         val api = NextcloudListApi(secret, Wire { method, url, headers, body ->
             assertEquals("GET", method)

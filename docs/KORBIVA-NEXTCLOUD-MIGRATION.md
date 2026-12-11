@@ -26,7 +26,7 @@ Produktivstart. Sein Artikel zählt zum Testbestand.
 1. In Nextcloud Korbiva 0.10.0 aktivieren. In **Administration → Korbiva**
    die Zugriffsgruppe prüfen und **Leere Liste einrichten** wählen. Die
    Einrichtung kann wiederholt werden und behält schon gespeicherte Artikel.
-2. In Android Beta 23 mit der Nextcloud-Adresse anmelden. Der native Einstieg
+2. In Android Beta 24 mit der Nextcloud-Adresse anmelden. Der native Einstieg
    benötigt keinen Syncordner. Geräte mit einer gespeicherten
    Syncordner-Anmeldung wechseln über **Profil → Dieses Gerät abmelden /
    Konto wechseln**.
