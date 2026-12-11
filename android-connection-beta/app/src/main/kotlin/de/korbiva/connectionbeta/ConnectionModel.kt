@@ -223,7 +223,13 @@ class ConnectionModel internal constructor(application: Application, private val
             session = store.load()
             if (session != null) {
                 val saved = session!!
-                message = if (saved.secret.isNative) "Verbindung zur Einkaufsliste wird geprüft."
+                if (saved.secret.isNative) {
+                    nativeList = saved.nativeListJson?.let { raw ->
+                        runCatching { NextcloudListApi.cached(raw) }.getOrNull()
+                    }
+                }
+                message = if (nativeList != null) "Gespeicherter Stand · nur ansehen"
+                    else if (saved.secret.isNative) "Verbindung zur Einkaufsliste wird geprüft."
                     else "Gespeicherter Stand – Verbindung wird im Vordergrund geprüft."
                 saved.snapshot?.takeIf { it.isModelOne }?.let { snapshot ->
                     val ns = syncNamespace(saved.secret, saved.account.uid, snapshot.dataset!!)
@@ -457,11 +463,16 @@ class ConnectionModel internal constructor(application: Application, private val
                 else -> "Der Auftrag passt nicht mehr zum aktuellen Stand. Bitte erneut eingeben."
             }
         }
-        val list = network { api.read() }
+        val (list, json) = network { api.readConfirmed() }
         val previous = nativeList
         if (previous?.dataset == list.dataset && (list.version < previous.version ||
                 list.version == previous.version && list != previous) ||
             receipt?.version != null && list.version < receipt.version) StrictJson.bad()
+        if (previous != list) {
+            val current = saved.copy(nativeListJson = json)
+            store.save(current)
+            session = current
+        }
         nativeList = list
         online = true
         enrollmentProgress = null
@@ -523,18 +534,20 @@ class ConnectionModel internal constructor(application: Application, private val
             }
             e is HttpFailure && e.status == 403 -> {
                 namespace?.let { ns -> scope.launch { syncStore.dropCache(ns) } }
-                val s = session?.copy(snapshot = null, etag = null, checked = null)
+                val s = session?.copy(snapshot = null, etag = null, checked = null, nativeListJson = null)
                 if (s != null) { store.save(s); session = s }
                 message = "Zugriff verweigert (HTTP 403). Der lokale Daten-Cache wurde entfernt. Bitte Freigabe prüfen."
             }
-            e is HttpFailure && e.status == 404 && session?.secret?.isNative == true ->
-                message = "Die Korbiva-App ist auf dieser Nextcloud nicht erreichbar."
+            e is HttpFailure && e.status == 404 && session?.secret?.isNative == true -> {
+                session?.copy(nativeListJson = null)?.let { store.save(it); session = it }
+                message = "Die native Einkaufsliste ist nicht erreichbar. Bitte prüfe die Korbiva-Version in Nextcloud."
+            }
             e is HttpFailure && e.status == 503 && session?.secret?.isNative == true ->
                 message = "Die native Einkaufsliste ist gerade nicht verfügbar. Bitte Einrichtung in Nextcloud prüfen."
             e is HttpFailure && e.status == 404 -> {
                 namespace?.let { ns -> scope.launch { syncStore.dropCache(ns) } }
                 // A previously readable DAV resource may now be hidden by ACLs.
-                val s = session?.copy(snapshot = null, etag = null, checked = null)
+                val s = session?.copy(snapshot = null, etag = null, checked = null, nativeListJson = null)
                 if (s != null) { store.save(s); session = s }
                 message = "Datenpfad nicht erreichbar (HTTP 404). Syncordner oder Freigabe prüfen; zum Ändern bitte abmelden."
             }

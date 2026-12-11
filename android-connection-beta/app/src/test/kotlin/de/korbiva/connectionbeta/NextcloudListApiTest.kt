@@ -108,4 +108,17 @@ class NextcloudListApiTest {
         assertTrue(searchProductsByName(products, "Birne") { it.name }.isEmpty())
     }
 
+    @Test fun cachedListRestoresStoreLogoMetadataWithoutAServerRequest() {
+        val id = "b".repeat(32)
+        val digest = "c".repeat(64)
+        val raw = """{"dataset":"$dataset","version":2,"items":[],"products":[],"units":[],"stores":[{"id":"$id","name":"Markt","revision":2,"logo":{"sha256":"$digest","bytes":123}}]}"""
+        val api = NextcloudListApi(secret, Wire { _, _, _, _ ->
+            Reply(200, """{"ocs":{"meta":{"status":"ok"},"data":$raw}}""")
+        })
+        val (online, saved) = api.readConfirmed()
+        val offline = NextcloudListApi.cached(saved)
+        assertEquals(online, offline)
+        assertEquals(NativeLogo(digest, 123), offline.stores.single().logo)
+    }
+
 }

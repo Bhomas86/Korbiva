@@ -71,8 +71,9 @@ allgemeinen Liste gespeicherten Artikel bleiben sichtbar.
   Geschäftsname. [Früherer Logo-Pfadfehler](tests/AP14-LOGO-DAV-PFAD.md)
 - **Gerätenachtest für Logos** mit Aldi Süd und Lidl durchführen. Kurzadresse,
   Website mit Weiterleitung und Datei wählen prüfen. Anschließend speichern,
-  mit dem zweiten Konto laden, das Logo ersetzen und die Anzeige bei
-  Verbindungsabbruch prüfen. Die Anzeige soll bei einem Fehler auf das Kürzel
+  mit dem zweiten Konto laden und das Logo ersetzen. Danach die App mit
+  getrennter Verbindung neu öffnen. Der verschlüsselt gespeicherte Listenstand
+  und das bereits geladene Logo sollten lesbar bleiben. Die Anzeige soll bei einem Fehler auf das Kürzel
   zurückfallen. Dynamische Websites müssen auf dem Gerät nachgetestet werden.
 - **Gerätenachtest für Listen** mit geöffneter Zifferntastatur ausführen.
   Hinzufügen muss erreichbar bleiben. Tastatur-OK schließt die Tastatur,
