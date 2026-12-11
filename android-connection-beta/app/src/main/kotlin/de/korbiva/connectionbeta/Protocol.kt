@@ -129,12 +129,12 @@ data class Snapshot(val raw: String, val json: JsonObject, val version: Long, va
 object Contract {
     private val hex = Regex("[0-9a-f]{32}")
     private val arrays = listOf("stores", "products", "units", "entries", "trips", "purchased_entries", "history", "presence")
-    fun login(base: String, folder: String, raw: String): PendingLogin {
+    fun login(base: String, folder: String?, raw: String): PendingLogin {
         val j = StrictJson.parse(raw)
         val poll = j.getAsJsonObject("poll") ?: StrictJson.bad()
         val token = StrictJson.text(poll, "token")
         if (token.isBlank() || token.length > 4096) StrictJson.bad()
-        return PendingLogin(base, Addresses.folder(folder), Addresses.sameServer(base, StrictJson.text(poll, "endpoint")), token,
+        return PendingLogin(base, folder?.let(Addresses::folder).orEmpty(), Addresses.sameServer(base, StrictJson.text(poll, "endpoint")), token,
             Addresses.sameServer(base, StrictJson.text(j, "login")))
     }
     fun secret(pending: PendingLogin, raw: String): LoginSecret {

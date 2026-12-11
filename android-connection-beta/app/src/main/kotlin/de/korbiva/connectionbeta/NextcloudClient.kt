@@ -78,7 +78,7 @@ class NextcloudClient(wire: Wire, resources: ResourceStore = MemoryResourceStore
         Base64.getEncoder().encodeToString((s.login + ":" + s.password).toByteArray(Charsets.UTF_8)))
     fun begin(server: String, folder: String, native: Boolean = false): PendingLogin {
         val base = Addresses.base(server)
-        val relative = if (native) "" else Addresses.folder(folder)
+        val relative = if (native) null else Addresses.folder(folder)
         val r = wire.request("POST", "$base/index.php/login/v2", jsonHeaders, "")
         if (r.status != 200) throw HttpFailure(r.status, r.retryAfterMillis)
         return Contract.login(base, relative, r.body)
