@@ -389,8 +389,11 @@ class ConnectionModel internal constructor(application: Application, private val
                         enrollmentProgress = null
                         refreshHistory(next)
                         diagnosticSuccess = next.checked
-                        message = if (pendingCount > 0) "Änderung übertragen oder noch ungeklärt – fachliche Bestätigung steht aus." else if (snapshot.isModelOne) "Verbindung bestätigt" else
-                            "Verbindung bestätigt · Legacy-Bestand ohne Fachmodell 1. Nur Verbindungsmetadaten verfügbar."
+                        message = when {
+                            pendingCount > 0 -> "Änderung übertragen oder noch ungeklärt – fachliche Bestätigung steht aus."
+                            snapshot.isModelOne -> "Verbindung bestätigt"
+                            else -> "Verbindung bestätigt · Legacy-Bestand ohne Fachmodell 1. Nur Verbindungsmetadaten verfügbar."
+                        }
                         updatePresence(next)
                         if (pendingWork.totalCount > 0) pause = 1_000L
                         namespace?.let { ns ->
