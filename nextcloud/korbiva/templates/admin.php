@@ -28,7 +28,7 @@ declare(strict_types=1);
         <?php if (!$_['managed']): ?>
             <p class="warning">Diese Gruppe kann hier nicht verwaltet werden. Prüfe die konfigurierte Gruppe in Nextcloud.</p>
         <?php else: ?>
-            <p class="settings-hint">Die Gruppenzugehörigkeit steuert den Zugriff auf den nativen Bestand. Änderungen wirken auch auf andere Freigaben, die dieselbe Nextcloud-Gruppe verwenden.</p>
+            <p class="settings-hint">Gruppenmitglieder können die native Liste lesen und bearbeiten. Änderungen an der Gruppe wirken auch auf andere Freigaben, die sie verwenden.</p>
             <?php if ($_['canAdd']): ?>
                 <?php script('korbiva', 'admin-user-search'); ?>
                 <form action="<?php p($_['membershipUrl']); ?>" method="post">
@@ -73,5 +73,20 @@ declare(strict_types=1);
                 </ul>
             <?php endif; ?>
         <?php endif; ?>
+    <?php endif; ?>
+</div>
+
+<div class="section">
+    <h2>Native Einkaufsliste</h2>
+    <?php if ($_['listReady']): ?>
+        <p>Die native Liste ist eingerichtet.</p>
+    <?php elseif ($_['managed']): ?>
+        <p>Die freigegebene Gruppe startet mit einer leeren allgemeinen Liste.</p>
+        <form action="<?php p($_['prepareUrl']); ?>" method="post">
+            <input type="hidden" name="requesttoken" value="<?php p($_['requesttoken']); ?>">
+            <button type="submit" class="primary">Leere Liste einrichten</button>
+        </form>
+    <?php else: ?>
+        <p>Richte zuerst eine Gruppe für den Korbiva-Zugriff ein.</p>
     <?php endif; ?>
 </div>

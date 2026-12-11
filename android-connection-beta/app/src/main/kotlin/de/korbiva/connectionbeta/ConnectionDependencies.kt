@@ -13,13 +13,15 @@ internal class ConnectionDependencies(
     val undoWait: suspend (Long) -> Unit = { delay(it) },
     val nanoTime: () -> Long = System::nanoTime,
     val close: () -> Unit = {},
-    val resources: ResourceStore = MemoryResourceStore()
+    val resources: ResourceStore = MemoryResourceStore(),
+    val nativeWire: (() -> Boolean) -> Wire = wire
 ) {
     companion object {
         fun production(application: Application): ConnectionDependencies {
             val db = SyncDatabase.open(application)
             return ConnectionDependencies(EncryptedStore(application), RoomSyncStore(db), close = { db.close() },
-                resources = FileResourceStore(java.io.File(application.noBackupFilesDir, "snapshot-resources")).resilient())
+                resources = FileResourceStore(java.io.File(application.noBackupFilesDir, "snapshot-resources")).resilient(),
+                nativeWire = { HttpsWire(it, setOf(409)) })
         }
     }
 }

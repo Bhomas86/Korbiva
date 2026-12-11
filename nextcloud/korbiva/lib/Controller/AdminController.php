@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace OCA\Korbiva\Controller;
 
 use OCA\Korbiva\Service\KorbivaAccess;
+use OCA\Korbiva\Service\NativeDatasetStore;
 use OCA\Korbiva\Settings\AdminSection;
 use OCP\AppFramework\Controller;
 use OCP\AppFramework\Http\JSONResponse;
@@ -15,6 +16,7 @@ final class AdminController extends Controller {
     public function __construct(
         IRequest $request,
         private KorbivaAccess $access,
+        private NativeDatasetStore $store,
         private IURLGenerator $urls,
     ) {
         parent::__construct(KorbivaAccess::APP_ID, $request);
@@ -22,6 +24,14 @@ final class AdminController extends Controller {
 
     public function createGroup(): RedirectResponse {
         return $this->back($this->access->createGroup());
+    }
+
+    public function prepareList(): RedirectResponse {
+        if ($this->access->managedGroup() === null) {
+            return $this->back('group_unavailable');
+        }
+        $this->store->prepareList();
+        return $this->back('list_prepared');
     }
 
     public function findUsers(mixed $groupId = null, mixed $query = null): JSONResponse {

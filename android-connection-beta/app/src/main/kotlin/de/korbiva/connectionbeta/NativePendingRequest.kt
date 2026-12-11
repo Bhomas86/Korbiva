@@ -4,7 +4,7 @@ import java.io.File
 import java.nio.file.Files
 import java.nio.file.StandardCopyOption
 
-/** One pending request per test, server and account. Stores no credentials. */
+/** One pending request per operation category, server and account. Stores no credentials. */
 internal class NativePendingRequest(
     directory: File, base: String, uid: String, private val prefix: String, private val maxBytes: Int
 ) {

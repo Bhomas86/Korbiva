@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace OCA\Korbiva\Settings;
 
 use OCA\Korbiva\Service\KorbivaAccess;
+use OCA\Korbiva\Service\NativeDatasetStore;
 use OCP\App\IAppManager;
 use OCP\AppFramework\Http\TemplateResponse;
 use OCP\IAppConfig;
@@ -27,10 +28,12 @@ final class AdminSettings implements ISettings {
         'membership_unconfirmed' => 'Nextcloud konnte die Änderung der Gruppenmitgliedschaft nicht bestätigen.',
         'granted' => 'Das Konto wurde zur Gruppe hinzugefügt.',
         'revoked' => 'Das Konto wurde aus der Gruppe entfernt.',
+        'list_prepared' => 'Die native Liste ist eingerichtet.',
     ];
 
     public function __construct(
         private KorbivaAccess $access,
+        private NativeDatasetStore $store,
         private IAppManager $apps,
         private IAppConfig $config,
         private IRequest $request,
@@ -63,10 +66,12 @@ final class AdminSettings implements ISettings {
             'canAdd' => $group?->canAddUser() ?? false,
             'canRemove' => $group?->canRemoveUser() ?? false,
             'notice' => $notice,
-            'success' => in_array($result, ['group_created', 'granted', 'revoked', 'already_granted', 'already_revoked'], true),
+            'success' => in_array($result, ['group_created', 'granted', 'revoked', 'already_granted', 'already_revoked', 'list_prepared'], true),
             'setupUrl' => $this->urls->linkToRoute('korbiva.admin.createGroup'),
             'membershipUrl' => $this->urls->linkToRoute('korbiva.admin.setMembership'),
             'searchUrl' => $this->urls->linkToRoute('korbiva.admin.findUsers'),
+            'listReady' => $this->store->listPrepared(),
+            'prepareUrl' => $this->urls->linkToRoute('korbiva.admin.prepareList'),
         ], TemplateResponse::RENDER_AS_BLANK);
     }
 

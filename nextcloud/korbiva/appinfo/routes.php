@@ -6,8 +6,11 @@ return [
         ['name' => 'admin#createGroup', 'url' => '/admin/group', 'verb' => 'POST'],
         ['name' => 'admin#findUsers', 'url' => '/admin/users', 'verb' => 'GET'],
         ['name' => 'admin#setMembership', 'url' => '/admin/membership', 'verb' => 'POST'],
+        ['name' => 'admin#prepareList', 'url' => '/admin/list', 'verb' => 'POST'],
     ],
     'ocs' => [
+        ['name' => 'shopping#generalList', 'url' => '/api/v1/list', 'verb' => 'GET'],
+        ['name' => 'shopping#addListItem', 'url' => '/api/v1/list/items', 'verb' => 'POST'],
         ['name' => 'shopping#overview', 'url' => '/api/v1/overview', 'verb' => 'GET'],
         ['name' => 'shopping#writeTest', 'url' => '/api/v1/write-test', 'verb' => 'GET'],
         ['name' => 'shopping#setTestQuantity', 'url' => '/api/v1/write-test/quantity', 'verb' => 'POST'],

@@ -48,8 +48,8 @@ namespace {
             return new Query($this);
         }
         public function insertIgnoreConflict(string $table, array $values): int {
-            check(in_array($table, ['korbiva_quantity_test', 'korbiva_shopping_test'], true));
-            $key = $table . '/' . $values['id'];
+            check(in_array($table, ['korbiva_dataset', 'korbiva_quantity_test', 'korbiva_shopping_test'], true));
+            $key = ($table === 'korbiva_dataset' ? 'native-dataset' : $table) . '/' . $values['id'];
             if (isset($this->rows[$key])) {
                 return 0;
             }
@@ -121,13 +121,13 @@ namespace {
             return $this;
         }
         public function executeStatement(): int {
-            if (in_array($this->table, ['korbiva_quantity_test', 'korbiva_shopping_test'], true)) {
+            if ($this->updates !== []) {
                 $interleave = $this->database->beforeQuantityUpdate;
                 $this->database->beforeQuantityUpdate = null;
                 if ($interleave !== null) {
                     $interleave();
                 }
-                $key = $this->table . '/' . $this->filters[0][1];
+                $key = ($this->table === 'korbiva_dataset' ? 'native-dataset' : $this->table) . '/' . $this->filters[0][1];
                 $row = $this->database->rows[$key];
                 foreach ($this->filters as [$column, $value]) {
                     if ($row[$column] !== $value) {
@@ -597,4 +597,25 @@ namespace {
         && $shopping->apply('writer-b', $checkB, 'start') === $secondCheck && $database->rows === $savedCheck);
     check($shopping->snapshot('android-start') === $mobileStart);
     echo "Paralleles Abhaken mit genau zwei ursprungsgetreuen Wagenpositionen: OK\n";
+
+    $live = new NativeDatasetStore($database);
+    check(!$live->listPrepared() && $live->generalList() === null);
+    $live->prepareList();
+    $emptyList = $live->generalList();
+    check($live->listPrepared() && $emptyList['version'] === 0 && $emptyList['items'] === []);
+    $dataset = $emptyList['dataset'];
+    $firstId = str_repeat('1', 32);
+    $receipt = $live->addToGeneralList('writer-a', $dataset, $firstId, 'Äpfel');
+    check($receipt === ['status' => 'confirmed', 'id' => $firstId, 'version' => 1]);
+    $live->prepareList();
+    check($live->addToGeneralList('writer-a', $dataset, $firstId, 'Äpfel') === $receipt);
+    check($live->addToGeneralList('writer-a', $dataset, $firstId, 'Birnen')['status'] === 'operation_conflict');
+    check($live->addToGeneralList('writer-b', $dataset, $firstId, 'Äpfel')['status'] === 'operation_conflict');
+    check($live->addToGeneralList('writer-a', str_repeat('0', 64), $firstId, 'Äpfel')['status'] === 'dataset_changed');
+    check($live->generalList() === ['dataset' => $dataset, 'version' => 1, 'items' => [['id' => $firstId, 'name' => 'Äpfel']]]);
+    $secondId = str_repeat('2', 32);
+    check($live->addToGeneralList('writer-b', $dataset, $secondId, 'Brot')['version'] === 2);
+    check($live->generalList()['version'] === 2 && count($live->generalList()['items']) === 2);
+    check($live->overview() === $overview);
+    echo "Leere native Liste, zwei Konten, idempotente Aufträge und getrennte Importprobe: OK\n";
 }

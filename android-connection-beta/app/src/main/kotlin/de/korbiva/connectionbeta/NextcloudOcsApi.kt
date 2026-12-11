@@ -5,7 +5,8 @@ import com.google.gson.JsonObject
 import java.util.Base64
 
 internal class NextcloudOcsApi(
-    secret: LoginSecret, app: String, private val wire: Wire, sample: String? = null
+    secret: LoginSecret, app: String, private val wire: Wire, sample: String? = null,
+    private val maxResponseBytes: Int = 131_072
 ) {
     private val query = "format=json" + (sample?.let { "&sample=${Addresses.segment(it)}" } ?: "")
     private val endpoint = Addresses.base(secret.base) + "/ocs/v2.php/apps/$app/api/v1"
@@ -22,7 +23,7 @@ internal class NextcloudOcsApi(
         val requestHeaders = if (body == null) headers else headers + ("Content-Type" to "application/json")
         val reply = wire.request(if (body == null) "GET" else "POST", "$endpoint/$path?$query", requestHeaders, body)
         if (reply.status != 200 && reply.status !in expectedErrors) throw HttpFailure(reply.status, reply.retryAfterMillis)
-        val ocs = StrictJson.parse(reply.body, 131_072).ocsObject("ocs")
+        val ocs = StrictJson.parse(reply.body, maxResponseBytes).ocsObject("ocs")
         val meta = ocs.ocsObject("meta")
         val expectedStatus = if (reply.status == 200) "ok" else "failure"
         if (meta.text("status") != expectedStatus) StrictJson.bad()

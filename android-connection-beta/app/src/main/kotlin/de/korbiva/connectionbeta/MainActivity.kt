@@ -38,6 +38,7 @@ class MainActivity : ComponentActivity() {
 @Composable private fun BetaApp(model: ConnectionModel, openBrowser: (String) -> Unit) {
     var server by rememberSaveable { mutableStateOf("") }
     var folder by rememberSaveable { mutableStateOf("") }
+    var nativeLogin by rememberSaveable { mutableStateOf(true) }
     val context = LocalContext.current
     val appearance = remember { context.getSharedPreferences("appearance", android.content.Context.MODE_PRIVATE) }
     var theme by rememberSaveable { mutableStateOf(appearance.getString("theme", "System") ?: "System") }
@@ -49,7 +50,9 @@ class MainActivity : ComponentActivity() {
         else lightColorScheme(primary = Color(0xFF176343), background = Color(0xFFF7FAF5), secondaryContainer = Color(0xFFDFF1E5))
     MaterialTheme(colorScheme = colors) {
         Surface(Modifier.fillMaxSize(), color = colors.background, contentColor = colors.onBackground) {
-        if (shopping && model.session?.snapshot?.isModelOne == true) {
+        if (shopping && model.session?.secret?.isNative == true) {
+            NativeListScreen(model) { shopping = false }
+        } else if (shopping && model.session?.snapshot?.isModelOne == true) {
             ShoppingScreen(model, dark) { shopping = false }
         } else {
             Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing).imePadding()) {
@@ -62,7 +65,7 @@ class MainActivity : ComponentActivity() {
                 Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
                     Text("Mit deiner Nextcloud verbinden", style = MaterialTheme.typography.headlineSmall)
                     Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer)) {
-                        Text("Gemeinsame Einkaufslisten. Änderungen werden erst nach Bestätigung des Workers gespeichert.", Modifier.padding(16.dp))
+                        Text("Gemeinsame Einkaufslisten in Nextcloud", Modifier.padding(16.dp))
                     }
                     val s = model.session
                     if (s == null) {
@@ -70,11 +73,17 @@ class MainActivity : ComponentActivity() {
                             OutlinedTextField(server, { server = it }, label = { Text("Nextcloud-Adresse (HTTPS)") },
                                 placeholder = { Text("https://cloud.beispiel.de") }, modifier = Modifier.fillMaxWidth(), singleLine = true,
                                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri), enabled = !model.busy)
-                            OutlinedTextField(folder, { folder = it }, label = { Text("Gemeinsamer Ordner") },
+                            if (!nativeLogin) OutlinedTextField(folder, { folder = it }, label = { Text("Gemeinsamer Ordner") },
                                 supportingText = { Text("Name des Korbiva-Ordners. Die Einrichtung erfolgt nach der Anmeldung automatisch.") },
                                 modifier = Modifier.fillMaxWidth(), singleLine = true, enabled = !model.busy)
-                            Button({ model.begin(server, folder, openBrowser) }, Modifier.fillMaxWidth().heightIn(min = 56.dp),
-                                enabled = !model.busy && server.isNotBlank() && folder.isNotBlank()) { Text("Mit Nextcloud anmelden") }
+                            Button(
+                                { shopping = true; model.begin(server, folder, nativeLogin, openBrowser) },
+                                Modifier.fillMaxWidth().heightIn(min = 56.dp),
+                                enabled = !model.busy && server.isNotBlank() && (nativeLogin || folder.isNotBlank())
+                            ) { Text("Mit Nextcloud anmelden") }
+                            TextButton({ nativeLogin = !nativeLogin }, enabled = !model.busy) {
+                                Text(if (nativeLogin) "Mit Syncordner anmelden" else "Mit nativer Korbiva-App anmelden")
+                            }
                             Text("Die Anmeldung erfolgt im Browser. Diese App fragt kein Benutzerpasswort ab.")
                         } else {
                             Text("Anmeldung im Browser bestätigen, dann zu Korbiva zurückkehren.")
@@ -82,37 +91,39 @@ class MainActivity : ComponentActivity() {
                             TextButton({ model.cancelLogin() }) { Text("Anmeldung abbrechen") }
                         }
                     } else {
-                        if (s.snapshot?.isModelOne == true) Button({ shopping = true }, Modifier.fillMaxWidth()) { Text("Listen öffnen") }
+                        if (s.secret.isNative || s.snapshot?.isModelOne == true) Button({ shopping = true }, Modifier.fillMaxWidth()) { Text("Listen öffnen") }
                         Text(s.account.displayName, style = MaterialTheme.typography.titleLarge)
                         Text("Konto: ${s.account.uid}")
                         Text("Server: ${s.secret.base}", style = MaterialTheme.typography.bodySmall)
-                        Text("Syncordner: ${s.secret.folder}", style = MaterialTheme.typography.bodySmall)
-                        Text("Gerätekennung zur Freischaltung: ${s.device}", style = MaterialTheme.typography.bodySmall)
-                        if (s.snapshot?.deviceApproved(s.device, s.account.uid) != true) Text("Die Geräteanmeldung wird durch den Worker geprüft. Bis zur Bestätigung bleiben die Listen schreibgeschützt.")
-                        val snap = s.snapshot
-                        if (snap != null) {
-                            Card {
-                                Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    Text(if (model.online) "Bestätigter Serverstand" else "Gespeicherter Stand · möglicherweise veraltet", fontWeight = FontWeight.Bold)
-                                    Text("Version ${snap.version}")
-                                    Text("Letzte Prüfung: ${s.checked ?: "–"}", style = MaterialTheme.typography.bodySmall)
-                                    if (snap.isModelOne) {
-                                        Text("Dataset: ${snap.dataset}", style = MaterialTheme.typography.bodySmall)
-                                        val d = snap.data
-                                        Text("${d.getAsJsonArray("stores").size()} Geschäfte · ${d.getAsJsonArray("products").size()} Produkte")
-                                        Text("${d.getAsJsonArray("entries").count { it.isJsonObject && it.asJsonObject.get("removed") == com.google.gson.JsonPrimitive(false) }} offene Posten")
-                                        Text("Geschäfte: " + d.getAsJsonArray("stores").take(30).mapNotNull {
-                                            it.takeIf { x -> x.isJsonObject }?.asJsonObject?.get("name")?.takeIf { x -> x.isJsonPrimitive && x.asJsonPrimitive.isString }?.asString
-                                        }.joinToString(", "))
-                                    } else Text("Legacy-Modell · keine fachliche Einkaufsansicht freigegeben")
-                                    Text("Snapshot SHA-256 (zum Vergleich beider Handys):\n${snap.digest}", style = MaterialTheme.typography.bodySmall)
+                        if (!s.secret.isNative) {
+                            Text("Syncordner: ${s.secret.folder}", style = MaterialTheme.typography.bodySmall)
+                            Text("Gerätekennung zur Freischaltung: ${s.device}", style = MaterialTheme.typography.bodySmall)
+                            if (s.snapshot?.deviceApproved(s.device, s.account.uid) != true) Text("Die Geräteanmeldung wird durch den Worker geprüft. Bis zur Bestätigung bleiben die Listen schreibgeschützt.")
+                            val snap = s.snapshot
+                            if (snap != null) {
+                                Card {
+                                    Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                        Text(if (model.online) "Bestätigter Serverstand" else "Gespeicherter Stand · möglicherweise veraltet", fontWeight = FontWeight.Bold)
+                                        Text("Version ${snap.version}")
+                                        Text("Letzte Prüfung: ${s.checked ?: "–"}", style = MaterialTheme.typography.bodySmall)
+                                        if (snap.isModelOne) {
+                                            Text("Dataset: ${snap.dataset}", style = MaterialTheme.typography.bodySmall)
+                                            val d = snap.data
+                                            Text("${d.getAsJsonArray("stores").size()} Geschäfte · ${d.getAsJsonArray("products").size()} Produkte")
+                                            Text("${d.getAsJsonArray("entries").count { it.isJsonObject && it.asJsonObject.get("removed") == com.google.gson.JsonPrimitive(false) }} offene Posten")
+                                            Text("Geschäfte: " + d.getAsJsonArray("stores").take(30).mapNotNull {
+                                                it.takeIf { x -> x.isJsonObject }?.asJsonObject?.get("name")?.takeIf { x -> x.isJsonPrimitive && x.asJsonPrimitive.isString }?.asString
+                                            }.joinToString(", "))
+                                        } else Text("Legacy-Modell · keine fachliche Einkaufsansicht freigegeben")
+                                        Text("Snapshot SHA-256 (zum Vergleich beider Handys):\n${snap.digest}", style = MaterialTheme.typography.bodySmall)
+                                    }
                                 }
                             }
                         }
                         Button({ model.refresh() }, Modifier.fillMaxWidth().heightIn(min = 56.dp), enabled = !model.busy) { Text("Verbindung erneut prüfen") }
                         OutlinedButton({ confirmLogout = true }, Modifier.fillMaxWidth().heightIn(min = 56.dp)) { Text("Dieses Gerät abmelden / Konto wechseln") }
                     }
-                    if (model.session != null) Card {
+                    if (model.session?.secret?.isNative == false) Card {
                         Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             Text("Wartung",fontWeight=FontWeight.Bold)
                             androidx.compose.foundation.text.selection.SelectionContainer {
@@ -144,7 +155,7 @@ class MainActivity : ComponentActivity() {
                         }
                     }
                     HorizontalDivider()
-                    BetaToolsProfile(model.session, { model.stop() }, { model.start() })
+                    BetaToolsProfile(model.session?.takeUnless { it.secret.isNative }, { model.stop() }, { model.start() })
                     Text("Darstellung", fontWeight = FontWeight.Bold)
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         for (choice in listOf("System", "Hell", "Dunkel")) FilterChip(selected = theme == choice, onClick = { theme = choice }, label = { Text(choice) })

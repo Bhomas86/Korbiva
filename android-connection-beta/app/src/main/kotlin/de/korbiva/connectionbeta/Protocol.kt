@@ -114,6 +114,7 @@ data class PendingLogin(val base: String, val folder: String, val endpoint: Stri
     override fun toString() = "PendingLogin(redacted)"
 }
 data class LoginSecret(val base: String, val folder: String, val login: String, val password: String) {
+    val isNative get() = folder.isEmpty()
     override fun toString() = "LoginSecret(redacted)"
 }
 data class Account(val uid: String, val displayName: String)

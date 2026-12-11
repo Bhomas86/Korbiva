@@ -17,6 +17,34 @@ Kontofreigaben sowie Schreiben und Synchronisierung über die normalen
 App-Ansichten zu prüfen. Die folgenden Importproben bleiben als Nachweise
 für die Datenabbildung dokumentiert.
 
+### Erster Ablauf mit leerer allgemeiner Liste
+
+Für diese Prüfung auf der bestehenden Nextcloud die bisherige native
+Testgruppe verwenden. Der Test bestätigt den Ablauf für den späteren
+Produktivstart. Sein Artikel zählt zum Testbestand.
+
+1. In Nextcloud Korbiva 0.10.0 aktivieren. In **Administration → Korbiva**
+   die Zugriffsgruppe prüfen und **Leere Liste einrichten** wählen. Die
+   Einrichtung kann wiederholt werden und behält schon gespeicherte Artikel.
+2. In Android Beta 23 mit der Nextcloud-Adresse anmelden. Der native Einstieg
+   benötigt keinen Syncordner. Geräte mit einer gespeicherten
+   Syncordner-Anmeldung wechseln über **Profil → Dieses Gerät abmelden /
+   Konto wechseln**.
+3. Die **Allgemeine Liste** muss zunächst leer sein. Einen neuen Artikel
+   eingeben und auf **Hinzufügen** tippen. Prüfen, dass der Artikel nach
+   Serverbestätigung einmal angezeigt wird.
+4. Mit einem zweiten freigegebenen Konto denselben Artikel lesen. Für die
+   Terminalprüfung dient `GET /ocs/v2.php/apps/korbiva/api/v1/list?format=json`
+   mit dem Nextcloud-App-Passwort des zweiten Kontos.
+
+Der erste Ablauf unterstützt Artikelnamen auf der allgemeinen Liste. Mengen,
+Geschäftslisten und Einkaufsaktionen in der normalen nativen Ansicht folgen
+in späteren Paketen. Die Tests unter `overview` und `shopping-test` verwenden
+weiterhin die dafür vorgesehenen Testdaten. Die native allgemeine Liste
+verwendet `list` zum Lesen und `list/items` zum Hinzufügen. Bei
+Verbindungsabbruch kann ein bereits reservierter Auftrag mit derselben ID
+erneut gesendet werden. Die Liste wird im Vordergrund regelmäßig abgerufen.
+
 ## Zuerst den Quellbestand ermitteln
 
 Der verwaltete AP15-Dienst verwendet eine lokale SQLite-Datenbank. Sie enthält
@@ -292,6 +320,11 @@ Ab 0.9.1 zeigt das Feld nach zwei Zeichen passende aktive Konten an. Die Suche
 verwendet Benutzername und Anzeigename und überspringt vorhandene Mitglieder.
 Bei einer gemeinsam genutzten Gruppe wirken Änderungen auch auf deren
 weitere Nextcloud-Freigaben. Schreibtests haben ihre eigene Testgruppe.
+
+Am 11.12.2026 auf Nextcloud 35.0.3 bestätigt: Die Benutzerverwaltung
+zeigt Vorschläge ab zwei Zeichen. Nach dem Hinzufügen erhielt das
+zweite Konto HTTP 200 für den nativen Bestand. Nach dem Entfernen
+erhielt dasselbe Konto HTTP 403.
 
 Korbiva 0.2.0 bietet `GET /ocs/v2.php/apps/korbiva/api/v1/overview?format=json`.
 Der Endpunkt benötigt eine aktive Nextcloud-Anmeldung und die Mitgliedschaft

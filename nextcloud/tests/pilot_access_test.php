@@ -117,6 +117,7 @@ namespace {
     $controller = new PilotController($request, $session, $groups, $config, $store);
     $native = new ShoppingController($request, $session, $groups, $config, new NativeDatasetStore($database), new QuantityTestStore($database), new ShoppingRehearsalStore($database));
     $checks = [$controller->version(), $controller->snapshot(), $controller->batch([]), $native->overview(),
+        $native->generalList(), $native->addListItem(),
         $native->writeTest(), $native->setTestQuantity([]), $native->batchTest(), $native->applyTestBatch([]),
         $native->shoppingTest(), $native->applyShoppingTest([]), $native->shoppingTest('android'), $native->applyShoppingTest([], 'android'),
         $native->shoppingTest('start'), $native->applyShoppingTest([], 'start')];
@@ -159,6 +160,8 @@ namespace {
         throw new RuntimeException('Only JSON mutation inputs are accepted');
     }
     $groups->group->member = false;
+    $checks[] = $native->generalList();
+    $checks[] = $native->addListItem();
     $checks[] = $native->overview();
     $checks[] = $native->writeTest();
     $checks[] = $native->setTestQuantity([]);
