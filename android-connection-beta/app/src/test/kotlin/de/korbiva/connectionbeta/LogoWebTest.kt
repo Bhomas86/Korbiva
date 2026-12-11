@@ -15,5 +15,6 @@ class LogoWebTest {
             assertThrows(uri,TestFailure::class.java) { LogoWeb.address(uri) }
         assertEquals("https://example.org/path",LogoWeb.address("https://example.org/path").toASCIIString())
         assertEquals("https://www.example.org",LogoWeb.address("www.example.org").toASCIIString())
+        assertEquals("https://example.org",LogoWeb.address("example.org").toASCIIString())
     }
 }

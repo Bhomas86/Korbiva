@@ -223,7 +223,13 @@ class ConnectionModel internal constructor(application: Application, private val
             session = store.load()
             if (session != null) {
                 val saved = session!!
-                message = if (saved.secret.isNative) "Verbindung zur Einkaufsliste wird geprüft."
+                if (saved.secret.isNative) {
+                    nativeList = saved.nativeListJson?.let { raw ->
+                        runCatching { NextcloudListApi.cached(raw) }.getOrNull()
+                    }
+                }
+                message = if (nativeList != null) "Gespeicherter Stand · nur ansehen"
+                    else if (saved.secret.isNative) "Verbindung zur Einkaufsliste wird geprüft."
                     else "Gespeicherter Stand – Verbindung wird im Vordergrund geprüft."
                 saved.snapshot?.takeIf { it.isModelOne }?.let { snapshot ->
                     val ns = syncNamespace(saved.secret, saved.account.uid, snapshot.dataset!!)
@@ -383,8 +389,11 @@ class ConnectionModel internal constructor(application: Application, private val
                         enrollmentProgress = null
                         refreshHistory(next)
                         diagnosticSuccess = next.checked
-                        message = if (pendingCount > 0) "Änderung übertragen oder noch ungeklärt – fachliche Bestätigung steht aus." else if (snapshot.isModelOne) "Verbindung bestätigt" else
-                            "Verbindung bestätigt · Legacy-Bestand ohne Fachmodell 1. Nur Verbindungsmetadaten verfügbar."
+                        message = when {
+                            pendingCount > 0 -> "Änderung übertragen oder noch ungeklärt – fachliche Bestätigung steht aus."
+                            snapshot.isModelOne -> "Verbindung bestätigt"
+                            else -> "Verbindung bestätigt · Legacy-Bestand ohne Fachmodell 1. Nur Verbindungsmetadaten verfügbar."
+                        }
                         updatePresence(next)
                         if (pendingWork.totalCount > 0) pause = 1_000L
                         namespace?.let { ns ->
@@ -411,8 +420,28 @@ class ConnectionModel internal constructor(application: Application, private val
         }
     }
     private fun nativeOutbox(s: SavedSession) = NativePendingRequest(
-        getApplication<Application>().noBackupFilesDir, s.secret.base, s.account.uid, "native-list-", 2048
+        getApplication<Application>().noBackupFilesDir, s.secret.base, s.account.uid, "native-list-", NextcloudListApi.MAX_REQUEST_BYTES
     )
+
+    internal suspend fun loadNativeLogo(store: NativeCatalogItem): ByteArray? {
+        val saved = session?.takeIf { it.secret.isNative } ?: return null
+        val dataset = nativeList?.dataset ?: return null
+        val logo = store.logo ?: return null
+        val key = sha256(listOf("native-logo", saved.secret.base, saved.account.uid, dataset, logo.sha256).joinToString("\u0000"))
+        val connected = online
+        val context = currentCoroutineContext()
+        return logoReads.withPermit {
+            withContext(dependencies.io) {
+                dependencies.resources.get(key)?.let(logo::decode)?.let { return@withContext it }
+                if (!connected || !foreground) return@withContext null
+                val api = NextcloudListApi(saved.secret, dependencies.nativeWire { foreground && context.isActive })
+                val encoded = api.logo(store.id, logo)
+                val verified = logo.decode(encoded) ?: return@withContext null
+                dependencies.resources.put(key, encoded)
+                verified
+            }
+        }
+    }
 
     private suspend fun syncNativeList(saved: SavedSession) {
         diagnosticPhase = "Native Einkaufsliste abgleichen"
@@ -429,14 +458,24 @@ class ConnectionModel internal constructor(application: Application, private val
             nativeNotice = when (receipt.status) {
                 "confirmed" -> null
                 "list_full" -> "Die Liste ist voll. Der Artikel wurde nicht gespeichert."
+                "catalog_full" -> "Für weitere Stammdaten ist kein Platz."
+                "already_exists" -> "Dieser Eintrag ist bereits vorhanden."
+                "store_changed" -> "Das Geschäft wurde inzwischen geändert. Bitte öffne das Logo erneut."
+                "entry_changed" -> "Die Menge wurde inzwischen geändert. Bitte prüfe den aktuellen Stand."
+                "unknown_store", "unknown_unit" -> "Geschäft oder Einheit ist nicht mehr verfügbar."
                 else -> "Der Auftrag passt nicht mehr zum aktuellen Stand. Bitte erneut eingeben."
             }
         }
-        val list = network { api.read() }
+        val (list, json) = network { api.readConfirmed() }
         val previous = nativeList
         if (previous?.dataset == list.dataset && (list.version < previous.version ||
                 list.version == previous.version && list != previous) ||
             receipt?.version != null && list.version < receipt.version) StrictJson.bad()
+        if (previous != list) {
+            val current = saved.copy(nativeListJson = json)
+            store.save(current)
+            session = current
+        }
         nativeList = list
         online = true
         enrollmentProgress = null
@@ -451,12 +490,11 @@ class ConnectionModel internal constructor(application: Application, private val
         throw TestFailure("Die Kontoidentität hat sich geändert. Lokale Daten wurden entfernt. Bitte neu anmelden.")
     }
 
-    internal fun addNativeItem(input: String): Boolean {
+    internal fun submitNativeOperation(operation: JsonObject): Boolean {
         val saved = session?.takeIf { it.secret.isNative } ?: return false
         val list = nativeList ?: return false
-        val name = input.trim()
-        if (!foreground || !online || busy || nativePending || !NextcloudListApi.validName(name)) return false
-        val body = NextcloudListApi.addition(list.dataset, name)
+        if (!foreground || !online || busy || nativePending) return false
+        val body = NextcloudListApi.command(list.dataset, operation)
         nativeNotice = null
         nativePending = true
         scope.launch {
@@ -467,7 +505,7 @@ class ConnectionModel internal constructor(application: Application, private val
                 throw e
             } catch (_: Exception) {
                 nativePending = false
-                nativeNotice = "Der Artikel konnte auf diesem Gerät nicht vorgemerkt werden."
+                nativeNotice = "Die Änderung konnte auf diesem Gerät nicht vorgemerkt werden."
             }
         }
         return true
@@ -499,18 +537,20 @@ class ConnectionModel internal constructor(application: Application, private val
             }
             e is HttpFailure && e.status == 403 -> {
                 namespace?.let { ns -> scope.launch { syncStore.dropCache(ns) } }
-                val s = session?.copy(snapshot = null, etag = null, checked = null)
+                val s = session?.copy(snapshot = null, etag = null, checked = null, nativeListJson = null)
                 if (s != null) { store.save(s); session = s }
                 message = "Zugriff verweigert (HTTP 403). Der lokale Daten-Cache wurde entfernt. Bitte Freigabe prüfen."
             }
-            e is HttpFailure && e.status == 404 && session?.secret?.isNative == true ->
-                message = "Die Korbiva-App ist auf dieser Nextcloud nicht erreichbar."
+            e is HttpFailure && e.status == 404 && session?.secret?.isNative == true -> {
+                session?.copy(nativeListJson = null)?.let { store.save(it); session = it }
+                message = "Die native Einkaufsliste ist nicht erreichbar. Bitte prüfe die Korbiva-Version in Nextcloud."
+            }
             e is HttpFailure && e.status == 503 && session?.secret?.isNative == true ->
                 message = "Die native Einkaufsliste ist gerade nicht verfügbar. Bitte Einrichtung in Nextcloud prüfen."
             e is HttpFailure && e.status == 404 -> {
                 namespace?.let { ns -> scope.launch { syncStore.dropCache(ns) } }
                 // A previously readable DAV resource may now be hidden by ACLs.
-                val s = session?.copy(snapshot = null, etag = null, checked = null)
+                val s = session?.copy(snapshot = null, etag = null, checked = null, nativeListJson = null)
                 if (s != null) { store.save(s); session = s }
                 message = "Datenpfad nicht erreichbar (HTTP 404). Syncordner oder Freigabe prüfen; zum Ändern bitte abmelden."
             }

@@ -2,58 +2,137 @@ package de.korbiva.connectionbeta
 
 import com.google.gson.JsonObject
 import java.util.UUID
+import java.util.Base64
+import java.security.MessageDigest
 
-internal data class NativeListItem(val id: String, val name: String)
-internal data class NativeList(val dataset: String, val version: Long, val items: List<NativeListItem>)
+internal data class NativeLogo(val sha256: String, val bytes: Int) {
+    fun decode(encoded: String): ByteArray? {
+        if (encoded.length > 10924) return null
+        val raw = try { Base64.getDecoder().decode(encoded) } catch (_: IllegalArgumentException) { return null }
+        if (raw.size != bytes) return null
+        val digest = MessageDigest.getInstance("SHA-256").digest(raw).joinToString("") { "%02x".format(it) }
+        return raw.takeIf { digest == sha256 }
+    }
+}
+
+internal data class NativeCatalogItem(
+    val id: String, val name: String, val symbol: String? = null, val revision: Long = 1,
+    val website: String? = null, val logo: NativeLogo? = null
+)
+internal data class NativeListItem(
+    val id: String, val name: String, val storeId: String?, val quantity: String?, val unitId: String?, val revision: Long
+)
+internal data class NativeList(
+    val dataset: String, val version: Long, val items: List<NativeListItem>,
+    val stores: List<NativeCatalogItem> = emptyList(),
+    val products: List<NativeCatalogItem> = emptyList(),
+    val units: List<NativeCatalogItem> = emptyList(),
+)
 internal data class NativeListReceipt(val status: String, val version: Long?)
 
 internal class NextcloudListApi(secret: LoginSecret, wire: Wire) {
-    private val api = NextcloudOcsApi(secret, "korbiva", wire, maxResponseBytes = 1_048_576)
+    private val api = NextcloudOcsApi(secret, "korbiva", wire, maxResponseBytes = MAX_RESPONSE_BYTES)
 
-    fun read(): NativeList {
-        val data = api.call("list")
-        val dataset = data.text("dataset").also { if (!it.matches(datasetPattern)) StrictJson.bad() }
-        val version = data.number("version")
-        val rows = data.ocsArray("items")
-        if (rows.size() > 500) StrictJson.bad()
-        val items = rows.map {
-            if (!it.isJsonObject) StrictJson.bad()
-            val item = it.asJsonObject
-            val id = item.text("id")
-            val name = item.text("name")
-            if (!id.matches(idPattern) || !validName(name)) StrictJson.bad()
-            NativeListItem(id, name)
-        }
-        if (items.map { it.id }.toSet().size != items.size) StrictJson.bad()
-        return NativeList(dataset, version, items)
+    fun read(): NativeList = readConfirmed().first
+
+    fun readConfirmed(): Pair<NativeList, String> {
+        val data = api.call("list/planning")
+        return decodeList(data) to data.toString()
     }
 
     fun add(body: String): NativeListReceipt {
-        val id = StrictJson.parse(body, 2048).text("id")
-        if (!id.matches(idPattern)) StrictJson.bad()
-        val (http, data) = api.exchange("list/items", body, setOf(409))
+        val request = StrictJson.parse(body, MAX_REQUEST_BYTES)
+        val id = request.text("id").also { if (!it.matches(idPattern)) StrictJson.bad() }
+        val route = if (request.has("operation")) "list/planning" else "list/items"
+        val (http, data) = api.exchange(route, body, setOf(409))
         if (data.text("id") != id) StrictJson.bad()
         val status = data.text("status")
         return when {
             http == 200 && status == "confirmed" -> NativeListReceipt(status, data.number("version"))
-            http == 409 && status in setOf("dataset_changed", "operation_conflict", "list_full") -> NativeListReceipt(status, null)
+            http == 409 && status in setOf("dataset_changed", "operation_conflict", "list_full", "entry_changed", "unknown_store", "unknown_unit", "already_exists", "catalog_full", "store_changed") -> NativeListReceipt(status, null)
             else -> StrictJson.bad()
         }
     }
 
+    fun logo(storeId: String, expected: NativeLogo): String {
+        if (!storeId.matches(idPattern) || !expected.sha256.matches(datasetPattern)) StrictJson.bad()
+        val data = api.call("list/logos/$storeId/${expected.sha256}")
+        val encoded = data.text("png_base64")
+        if (data.text("sha256") != expected.sha256 || data.number("bytes") != expected.bytes.toLong() ||
+            expected.decode(encoded) == null) StrictJson.bad()
+        return encoded
+    }
+
     companion object {
+        private const val MAX_RESPONSE_BYTES = 3_145_728
+        fun cached(raw: String): NativeList = decodeList(StrictJson.parse(raw, MAX_RESPONSE_BYTES))
+
+        private fun decodeList(data: JsonObject): NativeList {
+            val dataset = data.text("dataset").also { if (!it.matches(datasetPattern)) StrictJson.bad() }
+            val version = data.number("version")
+            val stores = catalog(data, "stores", 100)
+            val products = catalog(data, "products", 500)
+            val units = catalog(data, "units", 100)
+            val storeIds = stores.map { it.id }.toSet()
+            val unitIds = units.map { it.id }.toSet()
+            val rows = data.ocsArray("items")
+            if (rows.size() > 500) StrictJson.bad()
+            val items = rows.map {
+                if (!it.isJsonObject) StrictJson.bad()
+                val item = it.asJsonObject
+                val store = item.optionalText("store_id")
+                val unit = item.optionalText("unit_id")
+                val quantity = item.optionalText("quantity")
+                val revision = item.number("revision")
+                if (store != null && store !in storeIds || unit != null && unit !in unitIds || revision < 1 ||
+                    quantity != null && quantityInput(quantity) != quantity) StrictJson.bad()
+                NativeListItem(item.entityId(), item.label(), store, quantity, unit, revision)
+            }
+            if (items.map { it.id }.toSet().size != items.size) StrictJson.bad()
+            return NativeList(dataset, version, items, stores, products, units)
+        }
+
+        private fun catalog(data: JsonObject, key: String, limit: Int): List<NativeCatalogItem> {
+            val rows = data.ocsArray(key)
+            if (rows.size() > limit) StrictJson.bad()
+            val result = rows.map {
+                if (!it.isJsonObject) StrictJson.bad()
+                val item = it.asJsonObject
+                val symbol = if (key == "units") item.text("symbol") else null
+                if (symbol != null && (!validName(symbol) || symbol.codePointCount(0, symbol.length) > 16)) StrictJson.bad()
+                val revision = if (key == "stores") item.number("revision") else 1L
+                val website = item.get("website")?.takeUnless { it.isJsonNull }?.let { item.text("website") }
+                val logo = item.get("logo")?.takeUnless { it.isJsonNull }?.let {
+                    val reference = item.ocsObject("logo")
+                    val hash = reference.text("sha256")
+                    val bytes = reference.number("bytes")
+                    if (!hash.matches(datasetPattern) || bytes !in 1..8192) StrictJson.bad()
+                    NativeLogo(hash, bytes.toInt())
+                }
+                if (revision < 1 || website != null && website.length > 512) StrictJson.bad()
+                NativeCatalogItem(item.entityId(), item.label(), symbol, revision, website, logo)
+            }
+            if (result.map { it.id }.toSet().size != result.size) StrictJson.bad()
+            return result
+        }
+
+        private fun JsonObject.entityId() = text("id").also { if (!it.matches(idPattern)) StrictJson.bad() }
+        private fun JsonObject.label() = text("name").also { if (!validName(it)) StrictJson.bad() }
+        private fun JsonObject.optionalText(key: String) = if (get(key)?.isJsonNull == true) null else text(key)
+
+        const val MAX_REQUEST_BYTES = 12_288
         private val datasetPattern = Regex("[0-9a-f]{64}")
         private val idPattern = Regex("[0-9a-f]{32}")
 
         fun validName(name: String): Boolean =
             name.isNotBlank() && name == name.trim() && name.codePointCount(0, name.length) <= 120 && name.none(Char::isISOControl)
 
-        fun addition(dataset: String, name: String): String {
-            require(dataset.matches(datasetPattern) && validName(name))
+        fun command(dataset: String, operation: JsonObject): String {
+            require(dataset.matches(datasetPattern))
             return JsonObject().apply {
                 addProperty("dataset", dataset)
                 addProperty("id", UUID.randomUUID().toString().replace("-", ""))
-                addProperty("name", name)
+                add("operation", operation)
             }.toString()
         }
     }

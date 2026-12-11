@@ -20,6 +20,7 @@ namespace OCP\DB\QueryBuilder {
 
 namespace {
     use OCA\Korbiva\Service\NativeDatasetStore;
+    use OCA\Korbiva\Service\NativePlanning;
     use OCA\Korbiva\Service\QuantityTest;
     use OCA\Korbiva\Service\QuantityTestStore;
     use OCA\Korbiva\Service\ShoppingActions;
@@ -34,7 +35,7 @@ namespace {
         require __DIR__ . '/../korbiva_transfer/lib/Service/' . $name . '.php';
     }
 
-    foreach (['ShoppingDataset', 'NativeDatasetStore', 'ShoppingActions', 'ShoppingChecks', 'ShoppingOverview', 'QuantityTest', 'RehearsalStateStore', 'QuantityTestStore', 'ShoppingRehearsal', 'ShoppingRehearsalStore'] as $name) {
+    foreach (['ShoppingDataset', 'NativeDatasetStore', 'NativePlanning', 'NativeStoreLogo', 'ShoppingActions', 'ShoppingChecks', 'ShoppingOverview', 'QuantityTest', 'RehearsalStateStore', 'QuantityTestStore', 'ShoppingRehearsal', 'ShoppingRehearsalStore'] as $name) {
         require __DIR__ . '/../korbiva/lib/Service/' . $name . '.php';
     }
 
@@ -128,6 +129,9 @@ namespace {
                     $interleave();
                 }
                 $key = ($this->table === 'korbiva_dataset' ? 'native-dataset' : $this->table) . '/' . $this->filters[0][1];
+                if ($this->table === 'korbiva_records') {
+                    $key = 'native-record/' . implode('/', array_column($this->filters, 1));
+                }
                 $row = $this->database->rows[$key];
                 foreach ($this->filters as [$column, $value]) {
                     if ($row[$column] !== $value) {
@@ -618,4 +622,59 @@ namespace {
     check($live->generalList()['version'] === 2 && count($live->generalList()['items']) === 2);
     check($live->overview() === $overview);
     echo "Leere native Liste, zwei Konten, idempotente Aufträge und getrennte Importprobe: OK\n";
+    $apply = static fn (string $owner, string $key, array $op): array =>
+        $live->applyPlanning($owner, $dataset, str_repeat($key, 32), NativePlanning::validate($op));
+    $createStore = ['type' => 'store.create', 'name' => 'Testmarkt'];
+    $storeId = NativePlanning::key('stores', 'Testmarkt');
+    check($apply('writer-a', '3', $createStore)['version'] === 3);
+    check($apply('writer-a', '3', $createStore)['version'] === 3);
+    check($apply('writer-a', '4', ['type' => 'product.create', 'name' => 'Mehl'])['version'] === 4);
+    check($apply('writer-b', '5', ['type' => 'unit.create', 'name' => 'Packung', 'symbol' => 'Pck'])['version'] === 5);
+    $kg = NativePlanning::key('unit', 'kg');
+    $item = ['type' => 'entry.add', 'name' => 'Mehl', 'store_id' => $storeId, 'quantity' => '0.5', 'unit_id' => $kg];
+    check($apply('writer-b', '6', $item)['version'] === 6);
+    $planning = $live->generalList(true);
+    $byId = array_column($planning['items'], null, 'id');
+    $marketEntry = str_repeat('6', 32);
+    check($byId[$marketEntry]['quantity'] === '0.5' && $byId[$marketEntry]['store_id'] === $storeId
+        && $byId[$marketEntry]['unit_id'] === $kg && $byId[$marketEntry]['revision'] === 1);
+    check($byId[$firstId]['quantity'] === null && count($live->generalList()['items']) === 2);
+    check(count($planning['products']) === 3 && count($planning['stores']) === 1 && count($planning['units']) === 6);
+    $edit = ['type' => 'entry.quantity.set', 'entry_id' => $marketEntry, 'expected_revision' => 1, 'quantity' => '0.75', 'unit_id' => $kg];
+    check($apply('writer-a', '7', $edit)['version'] === 7);
+    check($apply('writer-b', '8', $edit)['status'] === 'entry_changed');
+    check($apply('writer-b', '9', array_replace($item, ['store_id' => str_repeat('f', 32)]))['status'] === 'unknown_store');
+    $byId = array_column($live->generalList(true)['items'], null, 'id');
+    check($byId[$marketEntry]['quantity'] === '0.75' && $byId[$marketEntry]['revision'] === 2);
+    echo "Native Stammdaten, Marktzuordnung, Dezimalmenge und Revisionsschutz: OK\n";
+
+    $chunk = static fn (string $type, string $data): string =>
+        pack('N', strlen($data)) . $type . $data . hash('crc32b', $type . $data, true);
+    $makeLogo = static fn (string $pixel): string =>
+        "\x89PNG\r\n\x1a\n" . $chunk('IHDR', pack('NNCCCCC', 1, 1, 8, 6, 0, 0, 0))
+        . $chunk('IDAT', gzcompress("\0" . $pixel)) . $chunk('IEND', '');
+    $png = $makeLogo("\xff\0\0\xff");
+    $logo = ['type' => 'store.logo.set', 'store_id' => $storeId, 'expected_revision' => 1,
+        'website' => 'https://example.invalid/', 'png_base64' => base64_encode($png)];
+    $firstLogo = hash('sha256', $png);
+    check($apply('writer-a', 'a', $logo)['version'] === 8);
+    check($apply('writer-a', 'a', $logo)['version'] === 8);
+    check($apply('writer-b', 'b', $logo)['status'] === 'store_changed');
+    check($live->storeLogo($storeId, $firstLogo)['png_base64'] === base64_encode($png));
+    check($live->generalList(true)['stores'][0]['logo'] === ['sha256' => $firstLogo, 'bytes' => strlen($png)]);
+    $replacement = $makeLogo("\0\xff\0\xff");
+    check($apply('writer-b', 'c', array_replace($logo, ['expected_revision' => 2, 'png_base64' => base64_encode($replacement)]))['version'] === 9);
+    check($live->storeLogo($storeId, $firstLogo) === null);
+    check($live->storeLogo($storeId, hash('sha256', $replacement))['png_base64'] === base64_encode($replacement));
+    check($apply('writer-a', 'd', array_replace($logo, ['expected_revision' => 3, 'png_base64' => null]))['version'] === 10);
+    check($live->generalList(true)['stores'][0]['logo'] === null);
+    foreach (['<svg/>', substr_replace($png, 'X', 26, 1), $png . 'extra'] as $badLogo) {
+        try {
+            NativePlanning::validate(array_replace($logo, ['png_base64' => base64_encode($badLogo)]));
+            throw new RuntimeException('Invalid logo accepted');
+        } catch (InvalidArgumentException $expected) {
+        }
+    }
+    echo "Native Logos: Speicherung, Revisionsschutz, Bildwechsel und ungültige Formate geprüft.\n";
+
 }

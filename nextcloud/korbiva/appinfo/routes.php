@@ -11,6 +11,9 @@ return [
     'ocs' => [
         ['name' => 'shopping#generalList', 'url' => '/api/v1/list', 'verb' => 'GET'],
         ['name' => 'shopping#addListItem', 'url' => '/api/v1/list/items', 'verb' => 'POST'],
+        ['name' => 'shopping#planning', 'url' => '/api/v1/list/planning', 'verb' => 'GET'],
+        ['name' => 'shopping#applyPlanning', 'url' => '/api/v1/list/planning', 'verb' => 'POST'],
+        ['name' => 'shopping#storeLogo', 'url' => '/api/v1/list/logos/{storeId}/{digest}', 'verb' => 'GET'],
         ['name' => 'shopping#overview', 'url' => '/api/v1/overview', 'verb' => 'GET'],
         ['name' => 'shopping#writeTest', 'url' => '/api/v1/write-test', 'verb' => 'GET'],
         ['name' => 'shopping#setTestQuantity', 'url' => '/api/v1/write-test/quantity', 'verb' => 'POST'],

@@ -6,6 +6,7 @@ namespace OCA\Korbiva\Controller;
 use InvalidArgumentException;
 use OCA\Korbiva\Service\KorbivaAccess;
 use OCA\Korbiva\Service\NativeDatasetStore;
+use OCA\Korbiva\Service\NativePlanning;
 use OCA\Korbiva\Service\QuantityTest;
 use OCA\Korbiva\Service\QuantityTestStore;
 use OCA\Korbiva\Service\ShoppingRehearsal;
@@ -37,10 +38,30 @@ final class ShoppingController extends OCSController {
 
     #[NoAdminRequired]
     public function generalList(): DataResponse {
+        return $this->readList(false);
+    }
+
+    #[NoAdminRequired]
+    public function planning(): DataResponse {
+        return $this->readList(true);
+    }
+
+    #[NoAdminRequired]
+    public function storeLogo(string $storeId, string $digest): DataResponse {
         if ($this->member(KorbivaAccess::GROUP_KEY) === null) {
             return $this->denied();
         }
-        $list = $this->store->generalList();
+        $logo = $this->validListRequest($digest, $storeId) ? $this->store->storeLogo($storeId, $digest) : null;
+        return $logo === null
+            ? $this->reply(['error' => 'logo_not_found'], Http::STATUS_NOT_FOUND)
+            : $this->reply($logo, Http::STATUS_OK);
+    }
+
+    private function readList(bool $planning): DataResponse {
+        if ($this->member(KorbivaAccess::GROUP_KEY) === null) {
+            return $this->denied();
+        }
+        $list = $this->store->generalList($planning);
         return $list === null
             ? $this->reply(['error' => 'list_unavailable'], Http::STATUS_SERVICE_UNAVAILABLE)
             : $this->reply($list, Http::STATUS_OK);
@@ -55,16 +76,42 @@ final class ShoppingController extends OCSController {
         if (!$this->hasJsonBody()) {
             return $this->reply(['error' => 'json_required'], Http::STATUS_UNSUPPORTED_MEDIA_TYPE);
         }
-        if (!is_string($dataset) || preg_match('/\A[0-9a-f]{64}\z/', $dataset) !== 1
-            || !is_string($id) || preg_match('/\A[0-9a-f]{32}\z/', $id) !== 1
-            || !is_string($name) || preg_match('/\A[^\p{Cc}]{1,120}\z/u', $name) !== 1
-            || preg_match('/\S/u', $name) !== 1 || trim($name) !== $name) {
+        if (!$this->validListRequest($dataset, $id) || !NativePlanning::validName($name)) {
             return $this->reply(['error' => 'invalid_list_item'], Http::STATUS_BAD_REQUEST);
         }
-        $receipt = $this->store->addToGeneralList($owner, $dataset, $id, $name);
+        return $this->listReceipt($this->store->addToGeneralList($owner, $dataset, $id, $name));
+    }
+
+    #[NoAdminRequired]
+    public function applyPlanning(mixed $dataset = null, mixed $id = null, mixed $operation = null): DataResponse {
+        $owner = $this->member(KorbivaAccess::GROUP_KEY);
+        if ($owner === null) {
+            return $this->denied();
+        }
+        if (!$this->hasJsonBody()) {
+            return $this->reply(['error' => 'json_required'], Http::STATUS_UNSUPPORTED_MEDIA_TYPE);
+        }
+        if (!$this->validListRequest($dataset, $id)) {
+            return $this->reply(['error' => 'invalid_list_item'], Http::STATUS_BAD_REQUEST);
+        }
+        try {
+            $operation = NativePlanning::validate($operation);
+        } catch (InvalidArgumentException) {
+            return $this->reply(['error' => 'invalid_list_item'], Http::STATUS_BAD_REQUEST);
+        }
+        return $this->listReceipt($this->store->applyPlanning($owner, $dataset, $id, $operation));
+    }
+
+    private function validListRequest(mixed $dataset, mixed $id): bool {
+        return is_string($dataset) && preg_match('/\A[0-9a-f]{64}\z/', $dataset) === 1
+            && is_string($id) && preg_match('/\A[0-9a-f]{32}\z/', $id) === 1;
+    }
+
+    private function listReceipt(?array $receipt): DataResponse {
         return match ($receipt['status'] ?? null) {
             'confirmed' => $this->reply($receipt, Http::STATUS_OK),
-            'dataset_changed', 'operation_conflict', 'list_full' => $this->reply($receipt, Http::STATUS_CONFLICT),
+            'dataset_changed', 'operation_conflict', 'list_full', 'entry_changed', 'unknown_unit',
+            'unknown_store', 'already_exists', 'catalog_full', 'store_changed' => $this->reply($receipt, Http::STATUS_CONFLICT),
             default => $this->reply(['error' => 'list_retry'], Http::STATUS_SERVICE_UNAVAILABLE),
         };
     }

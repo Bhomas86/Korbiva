@@ -37,13 +37,54 @@ Produktivstart. Sein Artikel zählt zum Testbestand.
    Terminalprüfung dient `GET /ocs/v2.php/apps/korbiva/api/v1/list?format=json`
    mit dem Nextcloud-App-Passwort des zweiten Kontos.
 
-Der erste Ablauf unterstützt Artikelnamen auf der allgemeinen Liste. Mengen,
-Geschäftslisten und Einkaufsaktionen in der normalen nativen Ansicht folgen
-in späteren Paketen. Die Tests unter `overview` und `shopping-test` verwenden
-weiterhin die dafür vorgesehenen Testdaten. Die native allgemeine Liste
-verwendet `list` zum Lesen und `list/items` zum Hinzufügen. Bei
-Verbindungsabbruch kann ein bereits reservierter Auftrag mit derselben ID
-erneut gesendet werden. Die Liste wird im Vordergrund regelmäßig abgerufen.
+Der erste Ablauf unterstützt Artikelnamen auf der allgemeinen Liste.
+Die Tests unter `overview` und `shopping-test` verwenden weiterhin die dafür
+vorgesehenen Testdaten. Ältere Betas verwenden `list` zum Lesen der allgemeinen
+Liste und `list/items` zum Hinzufügen. Bei Verbindungsabbruch kann ein bereits
+reservierter Auftrag mit derselben ID erneut gesendet werden.
+
+### Listenübersicht und Verwaltung
+
+Ab Nextcloud-App 0.11.0 und Android Beta 25 öffnet die native Anmeldung die
+Listenübersicht. **Verwalten** zeigt die gemeinsam gespeicherten Artikel,
+Geschäfte und Einheiten. Neue Geschäfte können auch direkt in der
+Listenübersicht angelegt werden. Eine Geschäftsliste zeigt ihre eigenen
+Posten. In jeder Liste lassen sich beim Hinzufügen eine optionale Menge und
+Einheit angeben und später an der Zeile bearbeiten.
+
+Für den Gerätetest ein Testgeschäft und einen Artikel in **Verwalten**
+anlegen. Dann den Artikel mit `0,5 kg` in die Geschäftsliste aufnehmen
+und die Menge aus einem zweiten freigegebenen Konto prüfen. Ein erneuter
+Abruf von `GET /ocs/v2.php/apps/korbiva/api/v1/list/planning?format=json`
+zeigt dazu `items`, `stores`, `products` und `units`. Die schon in der
+allgemeinen Liste gespeicherten Artikel bleiben sichtbar.
+
+### Geschäftslogos und Prüffälle aus AP14
+
+- **Verwalten → Geschäfte → Logo** bietet eine gezielte Suche ab öffentlicher
+  HTTPS-Adresse. Falls die Website kein geeignetes Bild liefert, kann eine
+  quadratische Bilddatei gewählt werden. Speichern übernimmt das geprüfte
+  PNG in die Nextcloud-Datenbank. Die Anzeige lädt es authentifiziert anhand
+  von Geschäft und Prüfsumme. Die alte DAV-Pfadgrenze ist damit für diesen
+  Ablauf gegenstandslos. Der Markt behält sein Kürzel, solange kein Bild
+  angezeigt werden kann. In der Vorbereitung erscheint stattdessen der
+  Geschäftsname. [Früherer Logo-Pfadfehler](tests/AP14-LOGO-DAV-PFAD.md)
+- **Gerätenachtest für Logos** mit Aldi Süd und Lidl durchführen. Kurzadresse,
+  Website mit Weiterleitung und Datei wählen prüfen. Anschließend speichern,
+  mit dem zweiten Konto laden und das Logo ersetzen. Danach die App mit
+  getrennter Verbindung neu öffnen. Der verschlüsselt gespeicherte Listenstand
+  und das bereits geladene Logo sollten lesbar bleiben. Die Anzeige soll bei einem Fehler auf das Kürzel
+  zurückfallen. Dynamische Websites müssen auf dem Gerät nachgetestet werden.
+- **Gerätenachtest für Listen** mit geöffneter Zifferntastatur ausführen.
+  Hinzufügen muss erreichbar bleiben. Tastatur-OK schließt die Tastatur,
+  ungültige Mengen bleiben zur Korrektur stehen. Zurück führt aus der Markt-
+  oder allgemeinen Liste in die Übersicht. Als Suchfall nach `Apfel` suchen
+  und `Äpfel` als Vorschlag prüfen.
+- **Bei der Anbindung der übrigen Ansichten** bleiben die früheren Fehlerfälle
+  Prüfkriterien: bestehende Produkteinheiten mit g/kg und ml/l sowie Abwahl
+  unbenutzter Einheiten, Einkauf abschließen während noch eigene Haken auf
+  Bestätigung warten und Wiederherstellung aus dem Verlauf mit klarer Sperre
+  für ältere Einkäufe. [AP14-Korrekturrunde](AP14-KORREKTURRUNDE.md)
 
 ## Zuerst den Quellbestand ermitteln
 

@@ -94,8 +94,8 @@ object StoreLogos {
             if (attrs["rel"]?.lowercase()?.split(Regex("\\s+"))?.any { it in setOf("icon", "apple-touch-icon", "apple-touch-icon-precomposed") } != true) null
             else attrs["href"]?.let { attempt { LogoWeb.address(root.resolve(it.replace("&amp;", "&")).toASCIIString()).toASCIIString() } }
         }.take(7).toList() + listOf("/favicon.ico", "/apple-touch-icon.png", "/favicon.png").map { root.resolve(it).toASCIIString() }
-        return urls.distinct().mapNotNull { url -> attempt { Candidate(url, normalize(fetch(url, 256*1024))) } }
-            .distinctBy { sha256(Base64.encodeToString(it.png, Base64.NO_WRAP)) }.take(4)
+        return urls.asSequence().distinct().mapNotNull { url -> attempt { Candidate(url, normalize(fetch(url, 256*1024))) } }
+            .distinctBy { sha256(Base64.encodeToString(it.png, Base64.NO_WRAP)) }.take(4).toList()
     }
     private fun <T> attempt(block: () -> T): T? = try { block() }
         catch (e: java.util.concurrent.CancellationException) { throw e }
