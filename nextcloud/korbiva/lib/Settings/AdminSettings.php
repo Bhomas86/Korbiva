@@ -66,6 +66,7 @@ final class AdminSettings implements ISettings {
             'success' => in_array($result, ['group_created', 'granted', 'revoked', 'already_granted', 'already_revoked'], true),
             'setupUrl' => $this->urls->linkToRoute('korbiva.admin.createGroup'),
             'membershipUrl' => $this->urls->linkToRoute('korbiva.admin.setMembership'),
+            'searchUrl' => $this->urls->linkToRoute('korbiva.admin.findUsers'),
         ], TemplateResponse::RENDER_AS_BLANK);
     }
 

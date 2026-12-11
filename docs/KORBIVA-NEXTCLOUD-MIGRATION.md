@@ -288,6 +288,8 @@ bereits konfigurierte Gruppe wird weiterverwendet. Der Administrator
 kann vorhandene Nextcloud-Konten mit ihrem Benutzernamen hinzufügen
 und sie in der Mitgliederliste entfernen. Der Entzug sperrt neue
 Abrufe des nativen Bestands. Einkaufsdaten und Historie bleiben erhalten.
+Ab 0.9.1 zeigt das Feld nach zwei Zeichen passende aktive Konten an. Die Suche
+verwendet Benutzername und Anzeigename und überspringt vorhandene Mitglieder.
 Bei einer gemeinsam genutzten Gruppe wirken Änderungen auch auf deren
 weitere Nextcloud-Freigaben. Schreibtests haben ihre eigene Testgruppe.
 

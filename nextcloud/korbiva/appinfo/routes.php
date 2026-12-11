@@ -4,6 +4,7 @@ declare(strict_types=1);
 return [
     'routes' => [
         ['name' => 'admin#createGroup', 'url' => '/admin/group', 'verb' => 'POST'],
+        ['name' => 'admin#findUsers', 'url' => '/admin/users', 'verb' => 'GET'],
         ['name' => 'admin#setMembership', 'url' => '/admin/membership', 'verb' => 'POST'],
     ],
     'ocs' => [

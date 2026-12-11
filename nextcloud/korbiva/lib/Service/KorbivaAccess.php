@@ -47,6 +47,34 @@ final class KorbivaAccess {
         return $groupId === '' || $groupId === 'admin' ? null : $this->groups->get($groupId);
     }
 
+    /** @return list<array{uid: string, name: string}> */
+    public function findUsers(string $groupId, string $query): array {
+        if (preg_match('/\A.{2,128}\z/u', $query) !== 1) {
+            return [];
+        }
+        $group = $this->managedGroup();
+        if ($group === null || $group->getGID() !== $groupId || !$group->canAddUser()) {
+            return [];
+        }
+
+        $pattern = '/' . preg_quote($query, '/') . '/iu';
+        $matches = [];
+        foreach ($this->users->searchDisplayName($query, 30) as $user) {
+            if ($user->isEnabled() && !$group->inGroup($user)) {
+                $uid = $user->getUID();
+                $name = $user->getDisplayName();
+                if (preg_match($pattern, $uid) !== 1 && preg_match($pattern, $name) !== 1) {
+                    continue;
+                }
+                $matches[$uid] = ['uid' => $uid, 'name' => $name];
+                if (count($matches) === 8) {
+                    break;
+                }
+            }
+        }
+        return array_values($matches);
+    }
+
     public function setMembership(string $groupId, string $uid, bool $grant): string {
         $group = $this->managedGroup();
         if ($group === null || $group->getGID() !== $groupId) {

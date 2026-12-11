@@ -6,13 +6,17 @@ namespace OCP {
     interface IUserSession { public function getUser(): ?User; }
     interface IGroupManager { public function get(string $id): ?IGroup; }
     interface IAppConfig { public function getValueString(string $app, string $key): string; }
-    interface IUserManager { public function get(string $uid): ?User; }
+    interface IUserManager {
+        public function get(string $uid): ?User;
+        public function searchDisplayName(string $pattern, int $limit): array;
+    }
     interface IDBConnection { public function getQueryBuilder(): mixed; }
 
     final class User {
         public bool $enabled = true;
         public function isEnabled(): bool { return $this->enabled; }
         public function getUID(): string { return 'account-a'; }
+        public function getDisplayName(): string { return 'Sample Name'; }
     }
     final class IGroup {
         public function __construct(private string $id = 'test') {}
@@ -175,6 +179,7 @@ namespace {
     $users = new class($session->user) implements OCP\IUserManager {
         public function __construct(private User $user) {}
         public function get(string $uid): ?User { return $uid === $this->user->getUID() ? $this->user : null; }
+        public function searchDisplayName(string $pattern, int $limit): array { return [$this->user]; }
     };
     $access = new KorbivaAccess($config, $groups, $users);
     if ($access->createGroup() !== 'group_already_configured'
@@ -204,4 +209,23 @@ namespace {
         throw new RuntimeException('Membership must control access to the native overview independently of write tests');
     }
     echo "Einrichtung, Hinzufügen und Entzug für die native Zugriffsgruppe: OK\n";
+
+    $account = [['uid' => 'account-a', 'name' => 'Sample Name']];
+    if ($access->findUsers($config->nativeGroup, 'sa') !== $account
+        || $access->findUsers($config->nativeGroup, 'AC') !== $account
+        || $access->findUsers($config->nativeGroup, 'a') !== []
+        || $access->findUsers($config->nativeGroup, 'nomatch') !== []
+        || $access->findUsers('outdated-group', 'sa') !== []) {
+        throw new RuntimeException('Suggestions must match a name in the configured group context');
+    }
+    $session->user->enabled = false;
+    if ($access->findUsers($config->nativeGroup, 'sa') !== []) {
+        throw new RuntimeException('Disabled accounts must not be suggested');
+    }
+    $session->user->enabled = true;
+    $access->setMembership($config->nativeGroup, 'account-a', true);
+    if ($access->findUsers($config->nativeGroup, 'sa') !== []) {
+        throw new RuntimeException('Existing members must not be suggested');
+    }
+    echo "Benutzervorschläge berücksichtigen Name, Kontostatus und Gruppenzugehörigkeit: OK\n";
 }

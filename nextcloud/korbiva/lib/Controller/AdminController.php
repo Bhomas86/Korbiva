@@ -6,6 +6,7 @@ namespace OCA\Korbiva\Controller;
 use OCA\Korbiva\Service\KorbivaAccess;
 use OCA\Korbiva\Settings\AdminSection;
 use OCP\AppFramework\Controller;
+use OCP\AppFramework\Http\JSONResponse;
 use OCP\AppFramework\Http\RedirectResponse;
 use OCP\IRequest;
 use OCP\IURLGenerator;
@@ -21,6 +22,11 @@ final class AdminController extends Controller {
 
     public function createGroup(): RedirectResponse {
         return $this->back($this->access->createGroup());
+    }
+
+    public function findUsers(mixed $groupId = null, mixed $query = null): JSONResponse {
+        $users = is_string($groupId) && is_string($query) ? $this->access->findUsers($groupId, trim($query)) : [];
+        return new JSONResponse(['users' => $users], 200, ['Cache-Control' => 'private, no-store']);
     }
 
     public function setMembership(mixed $groupId = null, mixed $uid = null, mixed $change = null): RedirectResponse {

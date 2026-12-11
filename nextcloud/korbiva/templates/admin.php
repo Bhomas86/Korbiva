@@ -30,13 +30,18 @@ declare(strict_types=1);
         <?php else: ?>
             <p class="settings-hint">Die Gruppenzugehörigkeit steuert den Zugriff auf den nativen Bestand. Änderungen wirken auch auf andere Freigaben, die dieselbe Nextcloud-Gruppe verwenden.</p>
             <?php if ($_['canAdd']): ?>
+                <?php script('korbiva', 'admin-user-search'); ?>
                 <form action="<?php p($_['membershipUrl']); ?>" method="post">
                     <input type="hidden" name="requesttoken" value="<?php p($_['requesttoken']); ?>">
                     <input type="hidden" name="groupId" value="<?php p($_['groupId']); ?>">
                     <input type="hidden" name="change" value="grant">
                     <label for="korbiva-uid">Nextcloud-Benutzername</label>
-                    <input type="text" name="uid" id="korbiva-uid" required autocomplete="off">
+                    <input type="text" name="uid" id="korbiva-uid" required autocomplete="off"
+                           aria-controls="korbiva-user-suggestions"
+                           data-search-url="<?php p($_['searchUrl']); ?>">
                     <button type="submit" class="primary">Hinzufügen</button>
+                    <ul id="korbiva-user-suggestions" aria-label="Passende Nextcloud-Konten" hidden></ul>
+                    <p id="korbiva-user-search-status" class="settings-hint" role="status"></p>
                 </form>
             <?php endif; ?>
             <h3>Gruppenmitglieder</h3>
