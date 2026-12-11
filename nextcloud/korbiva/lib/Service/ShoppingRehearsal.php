@@ -11,7 +11,7 @@ use OverflowException;
 final class ShoppingRehearsal {
     private const MAX_RECEIPTS = 128;
 
-    public static function seed(): array {
+    public static function seed(bool $forStart = false): array {
         [$trip, $store, $product, $unit, $general, $specific, $previous, $purchase] =
             array_map(static fn (): string => bin2hex(random_bytes(16)), range(1, 8));
         $unitSnapshot = ['id' => $unit, 'name' => 'Stück', 'symbol' => 'Stk'];
@@ -20,7 +20,7 @@ final class ShoppingRehearsal {
             'list_scope' => $scope, 'store_id' => $storeId, 'quantity' => $quantity,
             'removed' => $quantity === null, 'revision' => 1,
         ];
-        return [
+        $state = [
             'trip_id' => $trip,
             'receipts' => [],
             'records' => [
@@ -47,23 +47,44 @@ final class ShoppingRehearsal {
                 ]],
             ],
         ];
+        if ($forStart) {
+            $state['start_store_id'] = $store;
+            $state['trip_id'] = null;
+            unset($state['records']['entries'][$previous]);
+            foreach (['entry_lifecycle', 'trips', 'purchased_entries'] as $kind) {
+                $state['records'][$kind] = [];
+            }
+        }
+        return $state;
     }
 
     public static function snapshot(array $state): array {
         $records = $state['records'];
-        return [
-            'trip' => $records['trips'][$state['trip_id']],
+        $tripId = $state['trip_id'];
+        $snapshot = [
+            'trip' => $tripId === null ? null : $records['trips'][$tripId],
             'open_entries' => array_values(array_filter($records['entries'], static fn (array $entry): bool => !$entry['removed'])),
-            'cart' => array_values($records['purchased_entries']),
+            'cart' => array_values(array_filter($records['purchased_entries'],
+                static fn (array $purchase): bool => $purchase['trip_id'] === $tripId)),
         ];
+        if (isset($state['start_store_id'])) {
+            $snapshot['store'] = $records['stores'][$state['start_store_id']];
+            $snapshot['trip_count'] = count($records['trips']);
+        }
+        return $snapshot;
     }
 
     public static function validate(mixed $body): array {
-        if (!is_array($body) || !self::id($body['id'] ?? null) || !self::id($body['trip_id'] ?? null)
-            || !is_int($body['expected_revision'] ?? null) || $body['expected_revision'] < 1) {
+        if (!is_array($body) || !self::id($body['id'] ?? null) || !self::id($body['trip_id'] ?? null)) {
             throw new InvalidArgumentException('INVALID_OPERATION');
         }
         $action = $body['action'] ?? null;
+        if ($action === 'start' && count($body) === 4 && self::id($body['store_id'] ?? null)) {
+            return ['id' => $body['id'], 'action' => $action, 'trip_id' => $body['trip_id'], 'store_id' => $body['store_id']];
+        }
+        if (!is_int($body['expected_revision'] ?? null) || $body['expected_revision'] < 1) {
+            throw new InvalidArgumentException('INVALID_OPERATION');
+        }
         $operation = [
             'id' => $body['id'],
             'action' => $action,
@@ -86,6 +107,12 @@ final class ShoppingRehearsal {
                 'purchase_id' => $body['purchase_id'], 'expected_purchase_revision' => $body['expected_purchase_revision'],
                 'expected_sources' => self::revisions($body['expected_sources'] ?? null, 0, 2),
                 'quantity' => $body['quantity'],
+            ];
+        }
+        if ($action === 'check_group' && count($body) === 6 && self::id($body['product_id'] ?? null)) {
+            return $operation + [
+                'product_id' => $body['product_id'],
+                'expected_sources' => self::revisions($body['expected_sources'] ?? null, 1, 2),
             ];
         }
         if ($action !== 'partial_purchase' || count($body) !== 7 || !self::id($body['product_id'] ?? null)) {
@@ -120,18 +147,32 @@ final class ShoppingRehearsal {
         $result = ['id' => $op['id'], 'status' => 'confirmed'];
         try {
             $records = $state['records'];
-            $state['records'] = match ($op['action']) {
-                'restore' => ShoppingActions::restore($records, $op['trip_id'], $op['expected_revision']),
-                'finish' => ShoppingActions::finish($records, $op['trip_id'], $op['expected_revision'],
-                    $op['expected_sources'], $op['expected_purchases'], new DateTimeImmutable()),
-                'return_partial' => ShoppingActions::returnPartial($records, $op['trip_id'], $op['expected_revision'],
-                    $op['purchase_id'], $op['expected_purchase_revision'], $op['expected_sources'], $op['quantity']),
-                'partial_purchase' => ShoppingActions::buyPartial(
-                    $records, $op['trip_id'], $op['expected_revision'], $op['product_id'],
-                    $op['expected_sources'], $op['amounts'], count($records['purchased_entries']) + 1,
-                    new DateTimeImmutable()
-                ),
-            };
+            if ($op['action'] === 'start') {
+                if (($state['start_store_id'] ?? null) !== $op['store_id']) {
+                    throw new DomainException('ENTITY_NOT_FOUND');
+                }
+                $state = array_replace($state, ShoppingActions::start($records, $op['store_id'], $op['trip_id'], new DateTimeImmutable()));
+            } else {
+                if ($op['trip_id'] !== $state['trip_id']) {
+                    throw new DomainException('ENTITY_NOT_FOUND');
+                }
+                $state['records'] = match ($op['action']) {
+                    'restore' => ShoppingActions::restore($records, $op['trip_id'], $op['expected_revision']),
+                    'finish' => ShoppingActions::finish($records, $op['trip_id'], $op['expected_revision'],
+                        $op['expected_sources'], $op['expected_purchases'], new DateTimeImmutable()),
+                    'return_partial' => ShoppingActions::returnPartial($records, $op['trip_id'], $op['expected_revision'],
+                        $op['purchase_id'], $op['expected_purchase_revision'], $op['expected_sources'], $op['quantity']),
+                    'check_group' => ShoppingActions::checkGroup(
+                        $records, $op['trip_id'], $op['expected_revision'], $op['product_id'],
+                        $op['expected_sources'], count($records['purchased_entries']) + 1, new DateTimeImmutable()
+                    ),
+                    'partial_purchase' => ShoppingActions::buyPartial(
+                        $records, $op['trip_id'], $op['expected_revision'], $op['product_id'],
+                        $op['expected_sources'], $op['amounts'], count($records['purchased_entries']) + 1,
+                        new DateTimeImmutable()
+                    ),
+                };
+            }
             $result['snapshot'] = self::snapshot($state);
         } catch (DomainException $error) {
             $result['status'] = 'rejected';

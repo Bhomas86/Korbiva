@@ -14,9 +14,9 @@ class NextcloudShoppingTestApiTest {
     private val general = "c".repeat(32)
     private val store = "d".repeat(32)
 
-    private fun response(data: String, http: Int = 200): Reply {
+    private fun response(data: String, http: Int = 200, sample: String = "android"): Reply {
         val status = if (http == 200) "ok" else "failure"
-        val android = StrictJson.parse(data).apply { addProperty("sample", "android") }
+        val android = StrictJson.parse(data).apply { addProperty("sample", sample) }
         return Reply(http, """{"ocs":{"meta":{"status":"$status","statuscode":$http},"data":$android}}""")
     }
 
@@ -86,6 +86,63 @@ class NextcloudShoppingTestApiTest {
             Reply(200, """{"ocs":{"meta":{"status":"ok"},"data":${snapshot(1)}}}""")
         })
         assertThrows(ProtocolFormatFailure::class.java) { api.snapshot() }
+    }
+
+    @Test fun aStartReceiptCanConfirmTheOtherAccountsCanonicalSession() {
+        val shop = "f".repeat(32)
+        val blank = """"store":{"id":"$shop","name":"Testgeschäft"},"open_entries":[],"cart":[]"""
+        val api = NextcloudShoppingTestApi(secret, Wire { method, url, _, body ->
+            assertTrue(url.endsWith("/shopping-test?format=json&sample=android-start"))
+            if (method == "GET") return@Wire response("""{"trip":null,$blank}""", sample = "android-start")
+            val sent = StrictJson.parse(body!!).ocsObject("operation")
+            assertEquals("start", sent.text("action"))
+            assertEquals(shop, sent.text("store_id"))
+            assertFalse(sent.has("expected_revision"))
+            val canonical = if (sent.text("trip_id") == trip) product else trip
+            val current = """{"trip":{"id":"$canonical","store_id":"$shop","revision":1,"state":"active"},$blank}"""
+            response("""{"id":"${sent.text("id")}","status":"confirmed","snapshot":$current}""", sample = "android-start")
+        }, ShoppingTestMode.START)
+        val initial = api.snapshot()
+        assertNull(initial.tripId)
+        assertEquals("Testgeschäft", initial.storeName)
+        val command = ShoppingTestCommand.start(initial)
+        val current = api.send(command).snapshot!!
+        assertNotEquals(command.trip, current.tripId)
+        assertEquals(shop, current.storeId)
+        assertTrue(current.active)
+        assertTrue(current.cart.isEmpty())
+    }
+
+    @Test fun aGroupedCheckRequiresAConfirmedSourceInTheConfirmedCartForEachOpenPost() {
+        val shop = "f".repeat(32)
+        val shopJson = """"store":{"id":"$shop","name":"Testgeschäft"}"""
+        val tripJson = """"trip":{"id":"$trip","store_id":"$shop","revision":1,"state":"active"}"""
+        val before = StrictJson.parse(snapshot(2)).ocsArray("open_entries")
+        val open = """{$shopJson,$tripJson,"open_entries":$before,"cart":[]}"""
+        val checked = tripJson.replace(""""revision":1""", """"revision":2""")
+        fun purchase(id: String, source: String, quantity: String) =
+            """{"id":"$id","trip_id":"$trip","source_entry_id":"$source","status":"checked",
+                "quantity":"$quantity","revision":1,"product_name_fallback":"Testartikel","unit_snapshot":{"symbol":"Stk"}}"""
+        val generalPurchase = purchase("e".repeat(32), general, "2.1")
+        val storePurchase = purchase("1".repeat(32), store, "1")
+        var omitStore = true
+        val api = NextcloudShoppingTestApi(secret, Wire { method, _, _, body ->
+            if (method == "GET") return@Wire response(open, sample = "android-start")
+            val sent = StrictJson.parse(body!!).ocsObject("operation")
+            assertEquals("check_group", sent.text("action"))
+            assertEquals(product, sent.text("product_id"))
+            assertEquals(setOf(general, store), sent.ocsObject("expected_sources").keySet())
+            assertFalse(sent.has("amounts"))
+            val cart = if (omitStore) generalPurchase else "$generalPurchase,$storePurchase"
+            val result = """{$shopJson,$checked,"open_entries":[],"cart":[$cart]}"""
+            response("""{"id":"${sent.text("id")}","status":"confirmed","snapshot":$result}""", sample = "android-start")
+        }, ShoppingTestMode.START)
+        val command = ShoppingTestCommand.checkGroup(api.snapshot())
+        assertThrows(ProtocolFormatFailure::class.java) { api.send(command) }
+        omitStore = false
+        val end = api.send(command).snapshot!!
+        assertTrue(end.entries.isEmpty())
+        assertEquals(listOf(general, store), end.cart.map(ShoppingTestPurchase::sourceEntryId))
     }
 
     @Test fun finishBindsOpenSourcesAndPurchasesAndRequiresAClosedReceipt() {

@@ -7,6 +7,30 @@ use DateTimeImmutable;
 use DomainException;
 
 final class ShoppingActions {
+    public static function start(array $records, string $storeId, string $requestedId, DateTimeImmutable $startedAt): array {
+        $store = $records['stores'][$storeId] ?? throw new DomainException('ENTITY_NOT_FOUND');
+        foreach ($records['trips'] as $trip) {
+            if ($trip['store_id'] === $storeId && $trip['state'] === 'active') {
+                return ['records' => $records, 'trip_id' => $trip['id']];
+            }
+        }
+        if (isset($records['trips'][$requestedId])) {
+            throw new DomainException('ENTITY_EXISTS');
+        }
+        if (self::openForStore($records, $storeId) === []) {
+            throw new DomainException('EMPTY_TRIP');
+        }
+        $records['trips'][$requestedId] = [
+            'id' => $requestedId, 'store_id' => $storeId, 'store_name_fallback' => $store['name'],
+            'state' => 'active', 'revision' => 1, 'is_final' => false,
+            'creation_ordinal' => max([0, ...array_column($records['trips'], 'creation_ordinal')]) + 1,
+            'started_at' => $startedAt->format(DATE_ATOM),
+            'first_finished_at' => null, 'finished_at' => null,
+            'first_completion_ordinal' => null, 'completion_revision' => 0,
+        ];
+        return ['records' => $records, 'trip_id' => $requestedId];
+    }
+
     public static function restore(array $records, string $tripId, int $revision): array {
         $trip = self::trip($records, $tripId, $revision);
         if ($trip['state'] !== 'closed') {
@@ -46,6 +70,15 @@ final class ShoppingActions {
         }
         unset($purchase);
         return $records;
+    }
+
+    public static function checkGroup(
+        array $records, string $tripId, int $revision, string $productId,
+        array $expectedSources, int $checkOrder, DateTimeImmutable $checkedAt
+    ): array {
+        $entries = array_intersect_key($records['entries'], $expectedSources);
+        $amounts = array_column($entries, 'quantity', 'entry_id');
+        return self::buyPartial($records, $tripId, $revision, $productId, $expectedSources, $amounts, $checkOrder, $checkedAt);
     }
 
     /** Source amounts are already allocated in each source's original unit. */

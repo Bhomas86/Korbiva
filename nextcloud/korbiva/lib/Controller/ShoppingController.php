@@ -126,12 +126,12 @@ final class ShoppingController extends OCSController {
         if ($this->member('write_test_group_id') === null) {
             return $this->denied();
         }
-        if (!in_array($sample, ['terminal', 'android'], true)) {
+        if (!is_string($sample) || !isset(ShoppingRehearsalStore::SAMPLE_IDS[$sample])) {
             return $this->reply(['error' => 'INVALID_SAMPLE'], Http::STATUS_BAD_REQUEST);
         }
-        $snapshot = $this->shoppingTest->snapshot($sample === 'android');
-        if ($snapshot !== null && $sample === 'android') {
-            $snapshot['sample'] = 'android';
+        $snapshot = $this->shoppingTest->snapshot($sample);
+        if ($snapshot !== null && $sample !== 'terminal') {
+            $snapshot['sample'] = $sample;
         }
         return $snapshot === null
             ? $this->reply(['error' => 'shopping_test_unavailable'], Http::STATUS_SERVICE_UNAVAILABLE)
@@ -147,7 +147,7 @@ final class ShoppingController extends OCSController {
         if (!$this->hasJsonBody()) {
             return $this->reply(['error' => 'json_required'], Http::STATUS_UNSUPPORTED_MEDIA_TYPE);
         }
-        if (!in_array($sample, ['terminal', 'android'], true)) {
+        if (!is_string($sample) || !isset(ShoppingRehearsalStore::SAMPLE_IDS[$sample])) {
             return $this->reply(['error' => 'INVALID_SAMPLE'], Http::STATUS_BAD_REQUEST);
         }
         try {
@@ -156,15 +156,15 @@ final class ShoppingController extends OCSController {
             return $this->reply(['error' => $error->getMessage()], Http::STATUS_BAD_REQUEST);
         }
         try {
-            $result = $this->shoppingTest->apply($owner, $operation, $sample === 'android');
+            $result = $this->shoppingTest->apply($owner, $operation, $sample);
         } catch (OverflowException) {
             return $this->reply(['error' => 'shopping_test_capacity_reached'], 507);
         }
         if ($result === null) {
             return $this->reply(['error' => 'shopping_test_unavailable_or_retry'], Http::STATUS_SERVICE_UNAVAILABLE);
         }
-        if ($sample === 'android') {
-            $result['sample'] = 'android';
+        if ($sample !== 'terminal') {
+            $result['sample'] = $sample;
         }
         return $this->reply($result, $result['status'] === 'confirmed' ? Http::STATUS_OK : Http::STATUS_CONFLICT);
     }

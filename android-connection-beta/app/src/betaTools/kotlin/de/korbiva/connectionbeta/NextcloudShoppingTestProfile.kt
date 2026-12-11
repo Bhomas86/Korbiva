@@ -27,6 +27,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runInterruptible
 import java.util.concurrent.atomic.AtomicBoolean
@@ -35,32 +36,38 @@ import java.util.concurrent.atomic.AtomicBoolean
 internal fun NextcloudShoppingTestProfile(session: SavedSession?) {
     if (session == null) return
     key(session.secret, session.account.uid) {
-        var open by remember { mutableStateOf(false) }
+        var mode by remember { mutableStateOf<ShoppingTestMode?>(null) }
         Card {
             Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("Beta · Nativer Einkaufstest", style = MaterialTheme.typography.titleMedium)
-                if (open) ShoppingTest(session) { open = false }
-                else TextButton(onClick = { open = true }) { Text("Einkaufstest öffnen") }
+                val current = mode
+                if (current != null) {
+                    key(current) { ShoppingTest(session, current) { mode = null } }
+                } else {
+                    TextButton(onClick = { mode = ShoppingTestMode.SHOPPING }) { Text("Einkaufstest öffnen") }
+                    TextButton(onClick = { mode = ShoppingTestMode.START }) { Text("Einkaufsstart testen") }
+                }
             }
         }
     }
 }
 
 @Composable
-private fun ShoppingTest(session: SavedSession, close: () -> Unit) {
+private fun ShoppingTest(session: SavedSession, mode: ShoppingTestMode, close: () -> Unit) {
     val directory = LocalContext.current.noBackupFilesDir
     val owner = LocalLifecycleOwner.current
     val scope = rememberCoroutineScope()
     val foreground = remember(owner) { AtomicBoolean(owner.lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) }
-    val api = remember(foreground) { NextcloudShoppingTestApi(session.secret, HttpsWire(foreground::get, setOf(409))) }
+    val api = remember(foreground) { NextcloudShoppingTestApi(session.secret, HttpsWire(foreground::get, setOf(409)), mode) }
     val outbox = remember(directory) {
-        NativePendingRequest(directory, session.secret.base, session.account.uid, "native-shopping-test-", ShoppingTestCommand.MAX_BYTES)
+        NativePendingRequest(directory, session.secret.base, session.account.uid, mode.pendingPrefix, ShoppingTestCommand.MAX_BYTES)
     }
     var job by remember { mutableStateOf<Job?>(null) }
     var busy by remember { mutableStateOf(false) }
     var pending by remember { mutableStateOf<ShoppingTestCommand?>(null) }
     var snapshot by remember { mutableStateOf<ShoppingTestSnapshot?>(null) }
     var status by remember { mutableStateOf<String?>(null) }
+    var stagedCheck by remember { mutableStateOf<ShoppingTestCommand?>(null) }
 
     fun closeTest() {
         foreground.set(false)
@@ -131,25 +138,52 @@ private fun ShoppingTest(session: SavedSession, close: () -> Unit) {
         }
     }
     LaunchedEffect(Unit) { request() }
+    LaunchedEffect(stagedCheck) {
+        val command = stagedCheck ?: return@LaunchedEffect
+        delay(2_000)
+        if (stagedCheck != command) return@LaunchedEffect
+        stagedCheck = null
+        request(command, reserve = true)
+    }
 
     TextButton(onClick = ::closeTest) { Text("Einkaufstest schließen") }
     status?.let { Text(it) }
     snapshot?.let { current ->
-        val state = if (current.active) "Offener Testeinkauf" else "Abgeschlossener Testeinkauf"
-        Text("$state · Revision ${current.revision}")
-        val section = if (current.active) "Einkaufswagen" else "Archiv"
+        if (mode == ShoppingTestMode.START) {
+            current.storeName?.let { Text(it) }
+            current.tripId?.let { Text("Sitzungs-ID $it", style = MaterialTheme.typography.bodySmall) }
+        }
+        if (current.tripId == null) {
+            Text("Einkauf noch nicht gestartet")
+        } else {
+            val state = if (current.active) "Offener Testeinkauf" else "Abgeschlossener Testeinkauf"
+            Text("$state · Revision ${current.revision}")
+        }
+        val section = if (current.active || current.tripId == null) "Einkaufswagen" else "Archiv"
         val positions = if (current.cart.size == 1) "Position" else "Positionen"
         Text("$section · ${current.cart.size} $positions")
         for (item in current.cart) {
             Text("${item.name} · ${item.quantity.replace('.', ',')} ${item.unit}")
         }
-        val unit = current.cart.first().unit
+        val unit = current.cart.firstOrNull()?.unit ?: "Stk"
         for (entry in current.entries) {
             val list = if (entry.scope == "general") "Allgemeine Liste" else "Geschäftsliste"
             Text("$list · ${entry.quantity.replace('.', ',')} $unit offen")
         }
-        if (pending == null) {
-            if (!current.active) {
+        if (stagedCheck != null) {
+            Text("Testartikel abgehakt · wird gleich gesendet")
+            TextButton(onClick = { stagedCheck = null }) { Text("Rückgängig") }
+        } else if (pending == null) {
+            if (mode == ShoppingTestMode.START) {
+                Button(onClick = { request(ShoppingTestCommand.start(current), reserve = true) }, enabled = !busy) {
+                    Text(if (current.active) "Aktiven Einkauf übernehmen" else "Testeinkauf starten")
+                }
+                if (current.checkSources() != null) {
+                    Button(onClick = { stagedCheck = ShoppingTestCommand.checkGroup(current) }, enabled = !busy) {
+                        Text("Testartikel abhaken")
+                    }
+                }
+            } else if (!current.active) {
                 Button(onClick = { request(ShoppingTestCommand.restore(current), reserve = true) }, enabled = !busy) {
                     Text("Einkauf wiederherstellen")
                 }
@@ -173,5 +207,5 @@ private fun ShoppingTest(session: SavedSession, close: () -> Unit) {
     pending?.let {
         Button(onClick = { request(it) }, enabled = !busy) { Text("Auftrag erneut senden") }
     }
-    TextButton(onClick = { request() }, enabled = !busy) { Text("Neu laden") }
+    TextButton(onClick = { request() }, enabled = !busy && stagedCheck == null) { Text("Neu laden") }
 }

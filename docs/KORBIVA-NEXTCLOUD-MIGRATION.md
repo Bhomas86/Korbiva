@@ -628,3 +628,73 @@ Für den gemeinsamen Handytest mit Beta 21 und Nextcloud-App 0.6.1 den
 Android-Testeinkauf aus Beta 20 öffnen. Nach dem Teilkauf **0,4 Stk zurücklegen**
 antippen und die beiden Mengen prüfen. Wird anschließend abgeschlossen,
 stehen drei Positionen im Archiv und 1,3 Stück auf der allgemeinen Liste.
+
+### Gemeinsamen Einkauf starten
+
+Nextcloud-App 0.7.0 ergänzt einen separaten Starttest mit zwei offenen
+Posten. Nach dem Update bereitet `korbiva:prepare-shopping-test --start`
+den Bestand einmalig vor. Beide Konten verwenden die vorhandene
+Schreibtestgruppe. Der Testbestand ist unter `shopping-test?format=json&sample=start`
+erreichbar. Der Startauftrag enthält `id`, `action: "start"`, `store_id`
+und eine vorgeschlagene `trip_id`.
+
+Die erste erfolgreiche Anfrage legt eine aktive Sitzung an. Bei einer
+konkurrierenden Anfrage prüft der Server den aktuellen Stand erneut und
+bestätigt dieselbe Sitzung. Beide Antworten enthalten die tatsächliche
+Sitzungs-ID. Eine identische Wiederholung liefert dieselbe Bestätigung.
+Die offenen Posten bleiben auf ihren Listen und der Wagen ist leer.
+
+```bash
+python3 nextcloud/tests/native_shopping_smoke.py "https://nextcloud.example" \
+  --user-a konto-a --user-b konto-b --start
+```
+
+Der Prüfer sendet zwei Startaufträge mit unterschiedlichen vorgeschlagenen
+Sitzungs-IDs parallel. Er erwartet genau eine aktive Sitzung und denselben
+Stand für beide Konten. Bei einem erneuten Lauf prüft er, ob die bereits
+aktive Sitzung gemeinsam übernommen wird.
+
+Der Betreiber bestätigte am 10.12.2026 auf seiner Nextcloud zwei
+erfolgreiche Aufträge, eine gemeinsame aktive Sitzung und zwei offene
+Posten.
+
+### Einkaufsstart auf Android
+
+Nextcloud-App 0.7.1 verwendet für die Handyprüfung einen eigenen
+Startbestand. `korbiva:prepare-shopping-test --android-start` legt ihn
+einmalig an. Unter **Beta · Nativer Einkaufstest** öffnet
+**Einkaufsstart testen** die neuen Testposten.
+
+**Testeinkauf starten** öffnet die Sitzung mit leerem Wagen und zwei
+offenen Posten. **Aktiven Einkauf übernehmen** bestätigt dieselbe
+aktuelle Sitzungs-ID. Eine unterbrochene Antwort kann mit demselben
+Auftrag erneut abgefragt werden. Die Handyprüfung wird für die gemeinsame
+APK des Arbeitspakets gesammelt.
+
+### Testartikel aus der gestarteten Sitzung abhaken
+
+Nextcloud-App 0.8.0 ergänzt `action: "check_group"` für die bereits aktive
+Testsitzung. Der Auftrag enthält deren Revision, `product_id` und
+`expected_sources` mit den Revisionen aller offenen Quellposten dieses
+Artikels. Der Server übernimmt ihre vollständigen Mengen mit Herkunft und
+Einheit in den Wagen. Zwei gleichzeitige Haken ergeben eine Bestätigung und
+einen Revisionskonflikt. Eine identische Wiederholung liefert dieselbe Bestätigung.
+
+```bash
+python3 nextcloud/tests/native_shopping_smoke.py "https://nextcloud.example" \
+  --user-a konto-a --user-b konto-b --check
+```
+
+Der Prüfer setzt beim bestätigten gemeinsamen Terminal-Start an. Danach
+sehen beide Konten zwei Wagenpositionen und keine offenen Posten. Ein
+erneuter Aufruf prüft den bereits gespeicherten Stand.
+
+Der Betreiber bestätigte am 10.12.2026 auf seiner Nextcloud eine Bestätigung,
+einen Revisionskonflikt und denselben Endstand für beide Konten mit zwei
+Wagenpositionen und leerer Liste.
+
+In der gemeinsamen Handyprüfung mit Beta 22 und Nextcloud-App 0.8.0
+zuerst **Testeinkauf starten** und dann
+**Testartikel abhaken** antippen. Innerhalb von zwei Sekunden ist
+**Rückgängig** verfügbar. Nach einem bestätigten Haken enthält der Wagen
+zwei Positionen und die Liste ist leer.

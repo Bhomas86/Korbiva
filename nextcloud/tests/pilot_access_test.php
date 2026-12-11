@@ -90,7 +90,8 @@ namespace {
     $native = new ShoppingController($request, $session, $groups, $config, new NativeDatasetStore($database), new QuantityTestStore($database), new ShoppingRehearsalStore($database));
     $checks = [$controller->version(), $controller->snapshot(), $controller->batch([]), $native->overview(),
         $native->writeTest(), $native->setTestQuantity([]), $native->batchTest(), $native->applyTestBatch([]),
-        $native->shoppingTest(), $native->applyShoppingTest([]), $native->shoppingTest('android'), $native->applyShoppingTest([], 'android')];
+        $native->shoppingTest(), $native->applyShoppingTest([]), $native->shoppingTest('android'), $native->applyShoppingTest([], 'android'),
+        $native->shoppingTest('start'), $native->applyShoppingTest([], 'start')];
     $session->user = new User();
     $checks[] = $controller->snapshot();
     $config->id = 'test';
