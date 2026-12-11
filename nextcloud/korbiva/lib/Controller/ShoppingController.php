@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace OCA\Korbiva\Controller;
 
 use InvalidArgumentException;
+use OCA\Korbiva\Service\KorbivaAccess;
 use OCA\Korbiva\Service\NativeDatasetStore;
 use OCA\Korbiva\Service\QuantityTest;
 use OCA\Korbiva\Service\QuantityTestStore;
@@ -35,8 +36,42 @@ final class ShoppingController extends OCSController {
     }
 
     #[NoAdminRequired]
+    public function generalList(): DataResponse {
+        if ($this->member(KorbivaAccess::GROUP_KEY) === null) {
+            return $this->denied();
+        }
+        $list = $this->store->generalList();
+        return $list === null
+            ? $this->reply(['error' => 'list_unavailable'], Http::STATUS_SERVICE_UNAVAILABLE)
+            : $this->reply($list, Http::STATUS_OK);
+    }
+
+    #[NoAdminRequired]
+    public function addListItem(mixed $dataset = null, mixed $id = null, mixed $name = null): DataResponse {
+        $owner = $this->member(KorbivaAccess::GROUP_KEY);
+        if ($owner === null) {
+            return $this->denied();
+        }
+        if (!$this->hasJsonBody()) {
+            return $this->reply(['error' => 'json_required'], Http::STATUS_UNSUPPORTED_MEDIA_TYPE);
+        }
+        if (!is_string($dataset) || preg_match('/\A[0-9a-f]{64}\z/', $dataset) !== 1
+            || !is_string($id) || preg_match('/\A[0-9a-f]{32}\z/', $id) !== 1
+            || !is_string($name) || preg_match('/\A[^\p{Cc}]{1,120}\z/u', $name) !== 1
+            || preg_match('/\S/u', $name) !== 1 || trim($name) !== $name) {
+            return $this->reply(['error' => 'invalid_list_item'], Http::STATUS_BAD_REQUEST);
+        }
+        $receipt = $this->store->addToGeneralList($owner, $dataset, $id, $name);
+        return match ($receipt['status'] ?? null) {
+            'confirmed' => $this->reply($receipt, Http::STATUS_OK),
+            'dataset_changed', 'operation_conflict', 'list_full' => $this->reply($receipt, Http::STATUS_CONFLICT),
+            default => $this->reply(['error' => 'list_retry'], Http::STATUS_SERVICE_UNAVAILABLE),
+        };
+    }
+
+    #[NoAdminRequired]
     public function overview(): DataResponse {
-        if ($this->member('read_group_id') === null) {
+        if ($this->member(KorbivaAccess::GROUP_KEY) === null) {
             return $this->denied();
         }
         $overview = $this->store->overview();

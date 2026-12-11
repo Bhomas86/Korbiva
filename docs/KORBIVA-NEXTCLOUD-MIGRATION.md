@@ -5,6 +5,46 @@ mit einem Handy und einem zweiten Konto im Terminal bestätigt.
 Acht Änderungen wurden in einem Auftrag in 236 ms bestätigt. Den
 sichtbaren Abgleich auf dem zweiten Handy hat der Betreiber zurückgestellt.
 
+## Erster Produktivstart
+
+Der Betreiber hat am 11.12.2026 bestätigt, dass die bisherigen Bestände
+ausschließlich Testumgebungen waren. Der erste Produktivstart verwendet
+einen frisch angelegten nativen Bestand. Testlisten, Einkäufe, Historie,
+Gerätebindungen und offene Testaufträge werden nicht übernommen.
+
+Für den Produktivstart sind der leere Anfangsbestand, die aktuellen
+Kontofreigaben sowie Schreiben und Synchronisierung über die normalen
+App-Ansichten zu prüfen. Die folgenden Importproben bleiben als Nachweise
+für die Datenabbildung dokumentiert.
+
+### Erster Ablauf mit leerer allgemeiner Liste
+
+Für diese Prüfung auf der bestehenden Nextcloud die bisherige native
+Testgruppe verwenden. Der Test bestätigt den Ablauf für den späteren
+Produktivstart. Sein Artikel zählt zum Testbestand.
+
+1. In Nextcloud Korbiva 0.10.0 aktivieren. In **Administration → Korbiva**
+   die Zugriffsgruppe prüfen und **Leere Liste einrichten** wählen. Die
+   Einrichtung kann wiederholt werden und behält schon gespeicherte Artikel.
+2. In Android Beta 23 mit der Nextcloud-Adresse anmelden. Der native Einstieg
+   benötigt keinen Syncordner. Geräte mit einer gespeicherten
+   Syncordner-Anmeldung wechseln über **Profil → Dieses Gerät abmelden /
+   Konto wechseln**.
+3. Die **Allgemeine Liste** muss zunächst leer sein. Einen neuen Artikel
+   eingeben und auf **Hinzufügen** tippen. Prüfen, dass der Artikel nach
+   Serverbestätigung einmal angezeigt wird.
+4. Mit einem zweiten freigegebenen Konto denselben Artikel lesen. Für die
+   Terminalprüfung dient `GET /ocs/v2.php/apps/korbiva/api/v1/list?format=json`
+   mit dem Nextcloud-App-Passwort des zweiten Kontos.
+
+Der erste Ablauf unterstützt Artikelnamen auf der allgemeinen Liste. Mengen,
+Geschäftslisten und Einkaufsaktionen in der normalen nativen Ansicht folgen
+in späteren Paketen. Die Tests unter `overview` und `shopping-test` verwenden
+weiterhin die dafür vorgesehenen Testdaten. Die native allgemeine Liste
+verwendet `list` zum Lesen und `list/items` zum Hinzufügen. Bei
+Verbindungsabbruch kann ein bereits reservierter Auftrag mit derselben ID
+erneut gesendet werden. Die Liste wird im Vordergrund regelmäßig abgerufen.
+
 ## Zuerst den Quellbestand ermitteln
 
 Der verwaltete AP15-Dienst verwendet eine lokale SQLite-Datenbank. Sie enthält
@@ -51,10 +91,6 @@ für diese Bestandsaufnahme in ihrem aktuellen Betriebszustand bleiben.
    Nextcloud proben. Quell- und Zielzahlen und ausgewählte Vorgänge wie
    Wiederherstellung und Teilkäufe vergleichen. Historische Kontobindungen
    geben im Ziel keine neuen Gruppenrechte.
-4. Vor der endgültigen Umstellung ausstehende Android- und DAV-Aufträge
-   separat abgleichen. Auch ein sauberer SQLite-Bericht sagt darüber
-   nichts aus. Die bisherige Datenbank und bestätigte Abrufansicht als
-   Rückfallstand erhalten.
 
 Fünf lokale Tests prüfen den vollständigen Altbestand einschließlich mehr
 als drei abgeschlossener Einkäufe, unbekannte Objekte, unterbrochene
@@ -205,8 +241,6 @@ prüfen. Die anschließenden Funktionstests decken einen Teilkauf mit
 offener Restmenge in der ursprünglichen Liste und die Wiederherstellung
 eines abgeschlossenen Einkaufs ab. Beim Wiederherstellen bleibt dieselbe
 Sitzungs-ID erhalten und die gekauften Positionen bleiben im Einkaufswagen.
-Vor einer Umstellung sind ausstehende Handy- und DAV-Aufträge separat
-abzugleichen.
 
 ## Nativen Testbestand importieren
 
@@ -266,10 +300,31 @@ und die Wiederherstellung im Arbeitsspeicher meldeten jeweils `passed`.
 Ein neuer OCC-Aufruf ohne `--write` verifizierte alle 2795 Datensätze und
 meldete `records_written: 0`. Teilkauf und Wiederherstellung waren erneut
 erfolgreich. Damit ist der native Import des S10-Testbestands bestätigt.
-Die Anbindung der Android-App an eine authentifizierte native API und der
-Abgleich ausstehender Handy- und DAV-Aufträge folgen separat.
+Die nachfolgenden Abschnitte halten die Anbindung an die authentifizierte
+native API fest.
 
 ## Native Leseübersicht
+
+Ab Korbiva 0.9.0 erscheint **Korbiva** unter **Verwaltungseinstellungen**
+in Nextcloud. Die Seite zeigt Installation, Aktivierung und Version der
+Nextcloud-App **Team-Ordner** (`groupfolders`). Der Status dient zur
+Diagnose. Der native Bestand verwendet die Nextcloud-Datenbank.
+
+Für eine neue Installation legt **Korbiva-Gruppe einrichten** die leere
+Gruppe `korbiva-users` für den Zugriff auf den nativen Bestand an. Eine
+bereits konfigurierte Gruppe wird weiterverwendet. Der Administrator
+kann vorhandene Nextcloud-Konten mit ihrem Benutzernamen hinzufügen
+und sie in der Mitgliederliste entfernen. Der Entzug sperrt neue
+Abrufe des nativen Bestands. Einkaufsdaten und Historie bleiben erhalten.
+Ab 0.9.1 zeigt das Feld nach zwei Zeichen passende aktive Konten an. Die Suche
+verwendet Benutzername und Anzeigename und überspringt vorhandene Mitglieder.
+Bei einer gemeinsam genutzten Gruppe wirken Änderungen auch auf deren
+weitere Nextcloud-Freigaben. Schreibtests haben ihre eigene Testgruppe.
+
+Am 11.12.2026 auf Nextcloud 35.0.3 bestätigt: Die Benutzerverwaltung
+zeigt Vorschläge ab zwei Zeichen. Nach dem Hinzufügen erhielt das
+zweite Konto HTTP 200 für den nativen Bestand. Nach dem Entfernen
+erhielt dasselbe Konto HTTP 403.
 
 Korbiva 0.2.0 bietet `GET /ocs/v2.php/apps/korbiva/api/v1/overview?format=json`.
 Der Endpunkt benötigt eine aktive Nextcloud-Anmeldung und die Mitgliedschaft

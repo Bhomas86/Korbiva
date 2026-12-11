@@ -53,7 +53,7 @@ class EncryptedStore(context: Context) : SessionStorage {
         val obj = StrictJson.parse(String(cipher.doFinal(bytes.copyOfRange(13, bytes.size)), Charsets.UTF_8), maxBytes = 10 * 1024 * 1024)
         fun text(name: String) = StrictJson.text(obj, name)
         fun optional(name: String) = obj.get(name)?.takeUnless { it.isJsonNull }?.asString
-        val secret = LoginSecret(Addresses.base(text("base")), Addresses.folder(text("folder")), text("login"), text("password"))
+        val secret = LoginSecret(Addresses.base(text("base")), text("folder").let { if (it.isEmpty()) it else Addresses.folder(it) }, text("login"), text("password"))
         val snapshot = optional("snapshot")?.let { Contract.snapshot(it) }
         return SavedSession(secret, Account(text("uid"), text("display")), snapshot, optional("etag"), optional("checked"), text("device"), obj.get("enrollment_pending")?.asBoolean ?: false)
     }
