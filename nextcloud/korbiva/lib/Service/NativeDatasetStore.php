@@ -101,7 +101,7 @@ final class NativeDatasetStore {
                 $this->database->rollBack();
                 return null;
             }
-            $previous = $this->listOperation($id);
+            $previous = $this->readListRecord('list_operations', $id);
             if ($previous !== null) {
                 $this->database->rollBack();
                 return $previous['fingerprint'] === $fingerprint
@@ -123,11 +123,11 @@ final class NativeDatasetStore {
         }
     }
 
-    private function listOperation(string $id): ?array {
+    private function readListRecord(string $kind, string $id): ?array {
         $query = $this->database->getQueryBuilder();
         $result = $query->select('payload')->from(self::RECORDS)
             ->where($query->expr()->eq('dataset_id', $query->createNamedParameter(self::LIVE_ID, IQueryBuilder::PARAM_INT)))
-            ->andWhere($query->expr()->eq('kind', $query->createNamedParameter('list_operations')))
+            ->andWhere($query->expr()->eq('kind', $query->createNamedParameter($kind)))
             ->andWhere($query->expr()->eq('record_id', $query->createNamedParameter($id)))
             ->executeQuery();
         try {
@@ -138,8 +138,40 @@ final class NativeDatasetStore {
         }
     }
 
+    public function storeLogo(string $storeId, string $digest): ?array {
+        $store = $this->readListRecord('stores', $storeId);
+        $reference = $store['logo'] ?? null;
+        if ($reference === null || $reference['sha256'] !== $digest) {
+            return null;
+        }
+        $asset = $this->readListRecord('logo_assets', $digest);
+        return $asset === null ? null : $reference + ['png_base64' => $asset['png_base64']];
+    }
+
+    private function setStoreLogo(?array $store, array $operation): string {
+        if ($store === null || $store['revision'] !== $operation['expected_revision']) {
+            return 'store_changed';
+        }
+        $store['website'] = $operation['website'];
+        $store['logo'] = null;
+        if ($operation['png_base64'] !== null) {
+            $raw = base64_decode($operation['png_base64'], true);
+            $digest = hash('sha256', $raw);
+            if ($this->readListRecord('logo_assets', $digest) === null) {
+                $this->insertListRecord('logo_assets', $digest, ['png_base64' => $operation['png_base64']]);
+            }
+            $store['logo'] = ['sha256' => $digest, 'bytes' => strlen($raw)];
+        }
+        $store['revision']++;
+        $this->updateListRecord('stores', $store['id'], $store);
+        return 'confirmed';
+    }
+
     private function applyListChange(array $records, string $id, array $operation): string {
         $type = $operation['type'];
+        if ($type === 'store.logo.set') {
+            return $this->setStoreLogo($records['stores'][$operation['store_id']] ?? null, $operation);
+        }
         if ($type === 'store.create') {
             return $this->createCatalogRecord('stores', $records['stores'], $operation, 100);
         }
@@ -162,16 +194,7 @@ final class NativeDatasetStore {
             $entry['quantity'] = $operation['quantity'];
             $entry['unit_id'] = $unitId;
             $entry['revision']++;
-            $query = $this->database->getQueryBuilder();
-            $changed = $query->update(self::RECORDS)
-                ->set('payload', $query->createNamedParameter(json_encode($entry, JSON_THROW_ON_ERROR)))
-                ->where($query->expr()->eq('dataset_id', $query->createNamedParameter(self::LIVE_ID, IQueryBuilder::PARAM_INT)))
-                ->andWhere($query->expr()->eq('kind', $query->createNamedParameter('entries')))
-                ->andWhere($query->expr()->eq('record_id', $query->createNamedParameter($entry['entry_id'])))
-                ->executeStatement();
-            if ($changed !== 1) {
-                throw new DomainException('native-record-update-failed');
-            }
+            $this->updateListRecord('entries', $entry['entry_id'], $entry);
             return 'confirmed';
         }
 
@@ -217,6 +240,19 @@ final class NativeDatasetStore {
         }
         $this->insertListRecord($kind, $id, $record);
         return 'confirmed';
+    }
+
+    private function updateListRecord(string $kind, string $id, array $record): void {
+        $query = $this->database->getQueryBuilder();
+        $changed = $query->update(self::RECORDS)
+            ->set('payload', $query->createNamedParameter(json_encode($record, JSON_THROW_ON_ERROR)))
+            ->where($query->expr()->eq('dataset_id', $query->createNamedParameter(self::LIVE_ID, IQueryBuilder::PARAM_INT)))
+            ->andWhere($query->expr()->eq('kind', $query->createNamedParameter($kind)))
+            ->andWhere($query->expr()->eq('record_id', $query->createNamedParameter($id)))
+            ->executeStatement();
+        if ($changed !== 1) {
+            throw new DomainException('native-record-update-failed');
+        }
     }
 
     private function insertListRecord(string $kind, string $id, array $record): void {

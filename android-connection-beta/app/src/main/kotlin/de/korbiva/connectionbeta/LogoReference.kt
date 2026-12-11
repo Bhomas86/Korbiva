@@ -9,7 +9,9 @@ object LogoReference {
     fun valid(ref: JsonObject): Boolean = ref.keySet() == setOf("path", "bytes", "sha256") &&
         ref.text("sha256").matches(Regex("[0-9a-f]{64}")) && ref.text("path") == "catalog/logo-${ref.text("sha256")}.png" && ref.number("bytes") in 1..MAX_BYTES
     fun website(text: String): URI {
-        val uri = runCatching { URI(text.trim().let { if (it.startsWith("www.", true)) "https://$it" else it }) }.getOrElse { throw TestFailure("Bitte eine öffentliche HTTPS-Website eingeben.") }
+        val input = text.trim()
+        val address = if (Regex("^[a-zA-Z][a-zA-Z0-9+.-]*://").containsMatchIn(input)) input else "https://$input"
+        val uri = runCatching { URI(address) }.getOrElse { throw TestFailure("Bitte eine öffentliche HTTPS-Website eingeben.") }
         if (uri.scheme != "https" || uri.host.isNullOrBlank() || uri.rawUserInfo != null ||
             uri.port !in listOf(-1,443) || uri.fragment != null || uri.toASCIIString().length > 512 ||
             uri.host.contains(':') || uri.host.matches(Regex("[0-9.]+")) || !uri.host.contains('.'))

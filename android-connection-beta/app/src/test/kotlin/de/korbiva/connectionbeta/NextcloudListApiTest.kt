@@ -86,4 +86,26 @@ class NextcloudListApiTest {
         assertEquals(NativeListReceipt("confirmed", 1), api.add(old))
     }
 
+    @Test fun logoReadUsesAuthenticatedStoreAndDigestAndRejectsChangedBytes() {
+        val raw = byteArrayOf(1, 2, 3)
+        val digest = java.security.MessageDigest.getInstance("SHA-256").digest(raw).joinToString("") { "%02x".format(it) }
+        val ref = NativeLogo(digest, 3)
+        val id = "b".repeat(32)
+        assertArrayEquals(raw, ref.decode("AQID"))
+        val api = NextcloudListApi(secret, Wire { method, url, headers, _ ->
+            assertEquals("GET", method)
+            assertTrue(url.endsWith("/list/logos/$id/$digest?format=json"))
+            assertTrue(headers.containsKey("Authorization"))
+            Reply(200, """{"ocs":{"meta":{"status":"ok"},"data":{"sha256":"$digest","bytes":3,"png_base64":"AQIE"}}}""")
+        })
+        assertThrows(ProtocolFormatFailure::class.java) { api.logo(id, ref) }
+    }
+
+    @Test fun suggestionsFindUmlautsWithoutChangingCatalogueNames() {
+        val products = listOf(NativeCatalogItem("a", "Äpfel"), NativeCatalogItem("b", "Brötchen"))
+        assertEquals(listOf(products[0]), searchProductsByName(products, "Apfel") { it.name })
+        assertEquals(listOf(products[1]), searchProductsByName(products, "Brot") { it.name })
+        assertTrue(searchProductsByName(products, "Birne") { it.name }.isEmpty())
+    }
+
 }

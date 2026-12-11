@@ -46,6 +46,17 @@ final class ShoppingController extends OCSController {
         return $this->readList(true);
     }
 
+    #[NoAdminRequired]
+    public function storeLogo(string $storeId, string $digest): DataResponse {
+        if ($this->member(KorbivaAccess::GROUP_KEY) === null) {
+            return $this->denied();
+        }
+        $logo = $this->validListRequest($digest, $storeId) ? $this->store->storeLogo($storeId, $digest) : null;
+        return $logo === null
+            ? $this->reply(['error' => 'logo_not_found'], Http::STATUS_NOT_FOUND)
+            : $this->reply($logo, Http::STATUS_OK);
+    }
+
     private function readList(bool $planning): DataResponse {
         if ($this->member(KorbivaAccess::GROUP_KEY) === null) {
             return $this->denied();
@@ -100,7 +111,7 @@ final class ShoppingController extends OCSController {
         return match ($receipt['status'] ?? null) {
             'confirmed' => $this->reply($receipt, Http::STATUS_OK),
             'dataset_changed', 'operation_conflict', 'list_full', 'entry_changed', 'unknown_unit',
-            'unknown_store', 'already_exists', 'catalog_full' => $this->reply($receipt, Http::STATUS_CONFLICT),
+            'unknown_store', 'already_exists', 'catalog_full', 'store_changed' => $this->reply($receipt, Http::STATUS_CONFLICT),
             default => $this->reply(['error' => 'list_retry'], Http::STATUS_SERVICE_UNAVAILABLE),
         };
     }

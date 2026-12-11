@@ -51,7 +51,7 @@ class MainActivity : ComponentActivity() {
     MaterialTheme(colorScheme = colors) {
         Surface(Modifier.fillMaxSize(), color = colors.background, contentColor = colors.onBackground) {
         if (shopping && model.session?.secret?.isNative == true) {
-            NativeListScreen(model) { shopping = false }
+            NativeListScreen(model, dark) { shopping = false }
         } else if (shopping && model.session?.snapshot?.isModelOne == true) {
             ShoppingScreen(model, dark) { shopping = false }
         } else {

@@ -35,7 +35,7 @@ namespace {
         require __DIR__ . '/../korbiva_transfer/lib/Service/' . $name . '.php';
     }
 
-    foreach (['ShoppingDataset', 'NativeDatasetStore', 'NativePlanning', 'ShoppingActions', 'ShoppingChecks', 'ShoppingOverview', 'QuantityTest', 'RehearsalStateStore', 'QuantityTestStore', 'ShoppingRehearsal', 'ShoppingRehearsalStore'] as $name) {
+    foreach (['ShoppingDataset', 'NativeDatasetStore', 'NativePlanning', 'NativeStoreLogo', 'ShoppingActions', 'ShoppingChecks', 'ShoppingOverview', 'QuantityTest', 'RehearsalStateStore', 'QuantityTestStore', 'ShoppingRehearsal', 'ShoppingRehearsalStore'] as $name) {
         require __DIR__ . '/../korbiva/lib/Service/' . $name . '.php';
     }
 
@@ -647,5 +647,34 @@ namespace {
     $byId = array_column($live->generalList(true)['items'], null, 'id');
     check($byId[$marketEntry]['quantity'] === '0.75' && $byId[$marketEntry]['revision'] === 2);
     echo "Native Stammdaten, Marktzuordnung, Dezimalmenge und Revisionsschutz: OK\n";
+
+    $chunk = static fn (string $type, string $data): string =>
+        pack('N', strlen($data)) . $type . $data . hash('crc32b', $type . $data, true);
+    $makeLogo = static fn (string $pixel): string =>
+        "\x89PNG\r\n\x1a\n" . $chunk('IHDR', pack('NNCCCCC', 1, 1, 8, 6, 0, 0, 0))
+        . $chunk('IDAT', gzcompress("\0" . $pixel)) . $chunk('IEND', '');
+    $png = $makeLogo("\xff\0\0\xff");
+    $logo = ['type' => 'store.logo.set', 'store_id' => $storeId, 'expected_revision' => 1,
+        'website' => 'https://example.invalid/', 'png_base64' => base64_encode($png)];
+    $firstLogo = hash('sha256', $png);
+    check($apply('writer-a', 'a', $logo)['version'] === 8);
+    check($apply('writer-a', 'a', $logo)['version'] === 8);
+    check($apply('writer-b', 'b', $logo)['status'] === 'store_changed');
+    check($live->storeLogo($storeId, $firstLogo)['png_base64'] === base64_encode($png));
+    check($live->generalList(true)['stores'][0]['logo'] === ['sha256' => $firstLogo, 'bytes' => strlen($png)]);
+    $replacement = $makeLogo("\0\xff\0\xff");
+    check($apply('writer-b', 'c', array_replace($logo, ['expected_revision' => 2, 'png_base64' => base64_encode($replacement)]))['version'] === 9);
+    check($live->storeLogo($storeId, $firstLogo) === null);
+    check($live->storeLogo($storeId, hash('sha256', $replacement))['png_base64'] === base64_encode($replacement));
+    check($apply('writer-a', 'd', array_replace($logo, ['expected_revision' => 3, 'png_base64' => null]))['version'] === 10);
+    check($live->generalList(true)['stores'][0]['logo'] === null);
+    foreach (['<svg/>', substr_replace($png, 'X', 26, 1), $png . 'extra'] as $badLogo) {
+        try {
+            NativePlanning::validate(array_replace($logo, ['png_base64' => base64_encode($badLogo)]));
+            throw new RuntimeException('Invalid logo accepted');
+        } catch (InvalidArgumentException $expected) {
+        }
+    }
+    echo "Native Logos: Speicherung, Revisionsschutz, Bildwechsel und ungültige Formate geprüft.\n";
 
 }

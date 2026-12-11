@@ -1,6 +1,8 @@
 package de.korbiva.connectionbeta
 
 import android.graphics.BitmapFactory
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -9,10 +11,15 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.dp
 import com.google.gson.JsonObject
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import java.util.Base64
 
 private fun decodeLogo(bytes: ByteArray): android.graphics.Bitmap? {
     if (bytes.size > StoreLogos.LIMIT) return null
@@ -33,25 +40,106 @@ private fun decodeLogo(bytes: ByteArray): android.graphics.Bitmap? {
 }
 
 @Composable fun StoreLogoDialog(row: JsonObject, model: ConnectionModel, dismiss: () -> Unit, send: (JsonObject) -> Unit) {
-    var site by remember(row.text("id")) { mutableStateOf(row.nullText("website") ?: "") }
+    val latest = model.session?.snapshot?.let { ShoppingCommands(it).rows("stores").firstOrNull { s -> s.text("id") == row.text("id") } }
+    StoreLogoEditor(row.nullText("website"), StoreLogos.reference(row) != null,
+        latest?.number("revision") == row.number("revision"), model.canEdit, false, model::findLogos, dismiss) { site, image ->
+        send(StoreLogos.operation(row, site, image))
+    }
+}
+
+@Composable
+internal fun NativeStoreBadge(store: NativeCatalogItem, model: ConnectionModel, fallback: @Composable () -> Unit) {
+    val ref = store.logo
+    key(store.id, ref?.sha256) {
+        val online = model.online
+        val bitmap by produceState<android.graphics.Bitmap?>(null, online, ref) {
+            value = try {
+                model.loadNativeLogo(store)?.let(::decodeLogo)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                null
+            }
+        }
+        val picture = bitmap
+        if (picture == null) fallback()
+        else Image(picture.asImageBitmap(), store.name, Modifier.size(48.dp), contentScale = ContentScale.Fit)
+    }
+}
+
+@Composable
+internal fun NativeStoreLogoDialog(store: NativeCatalogItem, model: ConnectionModel, enabled: Boolean, dismiss: () -> Unit) {
+    val latest = model.nativeList?.stores?.firstOrNull { it.id == store.id }
+    StoreLogoEditor(store.website, store.logo != null, latest?.revision == store.revision, enabled,
+        true, model::findLogos, dismiss) { site, image ->
+        val website = site?.let { LogoWeb.address(it).toASCIIString() }
+        val command = obj("store.logo.set", "store_id" to store.id, "expected_revision" to store.revision,
+            "website" to website, "png_base64" to image?.let { Base64.getEncoder().encodeToString(it) })
+        if (model.submitNativeOperation(command)) dismiss()
+    }
+}
+
+@Composable
+private fun StoreLogoEditor(
+    initialWebsite: String?, hasLogo: Boolean, current: Boolean, enabled: Boolean, allowImageFile: Boolean,
+    find: suspend (String) -> List<StoreLogos.Candidate>, dismiss: () -> Unit,
+    save: (String?, ByteArray?) -> Unit,
+) {
+    var site by remember { mutableStateOf(initialWebsite.orEmpty()) }
     var choices by remember { mutableStateOf<List<StoreLogos.Candidate>>(emptyList()) }
     var chosen by remember { mutableStateOf<Int?>(null) }
     var searchedSite by remember { mutableStateOf<String?>(null) }
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
-    val latest = model.session?.snapshot?.let { ShoppingCommands(it).rows("stores").firstOrNull { s -> s.text("id") == row.text("id") } }
-    val valid = model.canEdit && latest?.number("revision") == row.number("revision")
+    val valid = enabled && current
+    val resolver = LocalContext.current.contentResolver
+    val filePicker = if (allowImageFile) rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) {
+            busy = true
+            error = null
+            choices = emptyList()
+            chosen = null
+            scope.launch {
+                try {
+                    val png = withContext(Dispatchers.IO) {
+                        val raw = resolver.openInputStream(uri)?.use { input ->
+                            val buffer = ByteArray(256 * 1024 + 1)
+                            var read = 0
+                            while (read < buffer.size) {
+                                val count = input.read(buffer, read, buffer.size - read)
+                                if (count < 0) break
+                                read += count
+                            }
+                            buffer.copyOf(read)
+                        }
+                            ?: throw TestFailure("Bilddatei konnte nicht geöffnet werden.")
+                        StoreLogos.normalize(raw)
+                    }
+                    choices = listOf(StoreLogos.Candidate("datei", png))
+                    searchedSite = site
+                    chosen = 0
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (_: Exception) {
+                    error = "Bitte eine lesbare, quadratische Bilddatei bis 256 KiB auswählen."
+                } finally {
+                    busy = false
+                }
+            }
+        }
+    } else null
     AlertDialog(onDismissRequest = dismiss, title = { Text("Geschäftslogo") }, text = {
         Column(Modifier.heightIn(max = 420.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             OutlinedTextField(site, { site = it; choices = emptyList(); chosen = null }, label = { Text("Website (HTTPS)") }, singleLine = true, enabled = !busy)
             Text("Nur auf Wunsch suchen. Das gewählte Logo wird für alle Geräte in Nextcloud gespeichert.")
             TextButton({
                 busy = true; error = null
+                choices = emptyList(); chosen = null
                 scope.launch {
                     try {
                         val searched = site
-                        val result = model.findLogos(searched)
+                        val result = find(searched)
                         choices = result; searchedSite = searched
                         chosen = if (result.size == 1) 0 else null
                         if (result.isEmpty()) error = "Kein geeignetes Logo gefunden. Das Kürzel bleibt erhalten."
@@ -60,6 +148,8 @@ private fun decodeLogo(bytes: ByteArray): android.graphics.Bitmap? {
                     finally { busy = false }
                 }
             }, enabled = valid && !busy && site.isNotBlank()) { Text(if (busy) "Logo wird gesucht …" else "Logo suchen/aktualisieren") }
+            if (filePicker != null) TextButton({ filePicker.launch(arrayOf("image/png", "image/jpeg", "image/webp")) },
+                enabled = valid && !busy) { Text("Bilddatei wählen") }
             choices.forEachIndexed { index, candidate ->
                 TextButton({ chosen = index }) {
                     val bitmap = remember(candidate) { decodeLogo(candidate.png) }
@@ -67,15 +157,15 @@ private fun decodeLogo(bytes: ByteArray): android.graphics.Bitmap? {
                     Text("${if (chosen == index) "✓ " else ""}Vorschlag ${index+1}")
                 }
             }
-            if (!valid) Text("Der Geschäftsstand wurde geändert oder wartet auf Bestätigung. Bitte erneut öffnen.")
+            if (!current) Text("Das Geschäft wurde inzwischen geändert. Bitte öffne das Logo erneut.")
             error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
-            if (StoreLogos.reference(row) != null) TextButton({
-                try { send(StoreLogos.operation(row, site.takeIf { it.isNotBlank() }, null)) }
+            if (hasLogo) TextButton({
+                try { save(site.takeIf { it.isNotBlank() }, null) }
                 catch (e: TestFailure) { error = e.safeMessage }
             }, enabled = valid && !busy) { Text("Logo entfernen") }
         }
     }, confirmButton = { TextButton({
-        try { send(StoreLogos.operation(row, searchedSite, choices[chosen!!].png)) }
+        try { save(searchedSite?.takeIf { it.isNotBlank() }, choices[chosen!!].png) }
         catch (e: TestFailure) { error = e.safeMessage }
     }, enabled = valid && !busy && chosen != null && site == searchedSite) { Text("Logo speichern") } },
         dismissButton = { TextButton(dismiss) { Text("Abbrechen") } })

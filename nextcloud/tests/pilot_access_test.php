@@ -117,7 +117,7 @@ namespace {
     $controller = new PilotController($request, $session, $groups, $config, $store);
     $native = new ShoppingController($request, $session, $groups, $config, new NativeDatasetStore($database), new QuantityTestStore($database), new ShoppingRehearsalStore($database));
     $checks = [$controller->version(), $controller->snapshot(), $controller->batch([]), $native->overview(),
-        $native->generalList(), $native->addListItem(), $native->planning(), $native->applyPlanning(),
+        $native->generalList(), $native->addListItem(), $native->planning(), $native->applyPlanning(), $native->storeLogo(str_repeat("a", 32), str_repeat("b", 64)),
         $native->writeTest(), $native->setTestQuantity([]), $native->batchTest(), $native->applyTestBatch([]),
         $native->shoppingTest(), $native->applyShoppingTest([]), $native->shoppingTest('android'), $native->applyShoppingTest([], 'android'),
         $native->shoppingTest('start'), $native->applyShoppingTest([], 'start')];

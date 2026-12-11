@@ -59,6 +59,32 @@ Abruf von `GET /ocs/v2.php/apps/korbiva/api/v1/list/planning?format=json`
 zeigt dazu `items`, `stores`, `products` und `units`. Die schon in der
 allgemeinen Liste gespeicherten Artikel bleiben sichtbar.
 
+### Geschäftslogos und Prüffälle aus AP14
+
+- **Verwalten → Geschäfte → Logo** bietet eine gezielte Suche ab öffentlicher
+  HTTPS-Adresse. Falls die Website kein geeignetes Bild liefert, kann eine
+  quadratische Bilddatei gewählt werden. Speichern übernimmt das geprüfte
+  PNG in die Nextcloud-Datenbank. Die Anzeige lädt es authentifiziert anhand
+  von Geschäft und Prüfsumme. Die alte DAV-Pfadgrenze ist damit für diesen
+  Ablauf gegenstandslos. Der Markt behält sein Kürzel, solange kein Bild
+  angezeigt werden kann. In der Vorbereitung erscheint stattdessen der
+  Geschäftsname. [Früherer Logo-Pfadfehler](tests/AP14-LOGO-DAV-PFAD.md)
+- **Gerätenachtest für Logos** mit Aldi Süd und Lidl durchführen. Kurzadresse,
+  Website mit Weiterleitung und Datei wählen prüfen. Anschließend speichern,
+  mit dem zweiten Konto laden, das Logo ersetzen und die Anzeige bei
+  Verbindungsabbruch prüfen. Die Anzeige soll bei einem Fehler auf das Kürzel
+  zurückfallen. Dynamische Websites müssen auf dem Gerät nachgetestet werden.
+- **Gerätenachtest für Listen** mit geöffneter Zifferntastatur ausführen.
+  Hinzufügen muss erreichbar bleiben. Tastatur-OK schließt die Tastatur,
+  ungültige Mengen bleiben zur Korrektur stehen. Zurück führt aus der Markt-
+  oder allgemeinen Liste in die Übersicht. Als Suchfall nach `Apfel` suchen
+  und `Äpfel` als Vorschlag prüfen.
+- **Bei der Anbindung der übrigen Ansichten** bleiben die früheren Fehlerfälle
+  Prüfkriterien: bestehende Produkteinheiten mit g/kg und ml/l sowie Abwahl
+  unbenutzter Einheiten, Einkauf abschließen während noch eigene Haken auf
+  Bestätigung warten und Wiederherstellung aus dem Verlauf mit klarer Sperre
+  für ältere Einkäufe. [AP14-Korrekturrunde](AP14-KORREKTURRUNDE.md)
+
 ## Zuerst den Quellbestand ermitteln
 
 Der verwaltete AP15-Dienst verwendet eine lokale SQLite-Datenbank. Sie enthält

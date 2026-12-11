@@ -2,8 +2,23 @@ package de.korbiva.connectionbeta
 
 import com.google.gson.JsonObject
 import java.util.UUID
+import java.util.Base64
+import java.security.MessageDigest
 
-internal data class NativeCatalogItem(val id: String, val name: String, val symbol: String? = null)
+internal data class NativeLogo(val sha256: String, val bytes: Int) {
+    fun decode(encoded: String): ByteArray? {
+        if (encoded.length > 10924) return null
+        val raw = try { Base64.getDecoder().decode(encoded) } catch (_: IllegalArgumentException) { return null }
+        if (raw.size != bytes) return null
+        val digest = MessageDigest.getInstance("SHA-256").digest(raw).joinToString("") { "%02x".format(it) }
+        return raw.takeIf { digest == sha256 }
+    }
+}
+
+internal data class NativeCatalogItem(
+    val id: String, val name: String, val symbol: String? = null, val revision: Long = 1,
+    val website: String? = null, val logo: NativeLogo? = null
+)
 internal data class NativeListItem(
     val id: String, val name: String, val storeId: String?, val quantity: String?, val unitId: String?, val revision: Long
 )
@@ -52,7 +67,17 @@ internal class NextcloudListApi(secret: LoginSecret, wire: Wire) {
             val item = it.asJsonObject
             val symbol = if (key == "units") item.text("symbol") else null
             if (symbol != null && (!validName(symbol) || symbol.codePointCount(0, symbol.length) > 16)) StrictJson.bad()
-            NativeCatalogItem(item.entityId(), item.label(), symbol)
+            val revision = if (key == "stores") item.number("revision") else 1L
+            val website = item.get("website")?.takeUnless { it.isJsonNull }?.let { item.text("website") }
+            val logo = item.get("logo")?.takeUnless { it.isJsonNull }?.let {
+                val reference = item.ocsObject("logo")
+                val hash = reference.text("sha256")
+                val bytes = reference.number("bytes")
+                if (!hash.matches(datasetPattern) || bytes !in 1..8192) StrictJson.bad()
+                NativeLogo(hash, bytes.toInt())
+            }
+            if (revision < 1 || website != null && website.length > 512) StrictJson.bad()
+            NativeCatalogItem(item.entityId(), item.label(), symbol, revision, website, logo)
         }
         if (result.map { it.id }.toSet().size != result.size) StrictJson.bad()
         return result
@@ -63,7 +88,7 @@ internal class NextcloudListApi(secret: LoginSecret, wire: Wire) {
     private fun JsonObject.optionalText(key: String) = if (get(key)?.isJsonNull == true) null else text(key)
 
     fun add(body: String): NativeListReceipt {
-        val request = StrictJson.parse(body, 2048)
+        val request = StrictJson.parse(body, MAX_REQUEST_BYTES)
         val id = request.entityId()
         val route = if (request.has("operation")) "list/planning" else "list/items"
         val (http, data) = api.exchange(route, body, setOf(409))
@@ -71,12 +96,22 @@ internal class NextcloudListApi(secret: LoginSecret, wire: Wire) {
         val status = data.text("status")
         return when {
             http == 200 && status == "confirmed" -> NativeListReceipt(status, data.number("version"))
-            http == 409 && status in setOf("dataset_changed", "operation_conflict", "list_full", "entry_changed", "unknown_store", "unknown_unit", "already_exists", "catalog_full") -> NativeListReceipt(status, null)
+            http == 409 && status in setOf("dataset_changed", "operation_conflict", "list_full", "entry_changed", "unknown_store", "unknown_unit", "already_exists", "catalog_full", "store_changed") -> NativeListReceipt(status, null)
             else -> StrictJson.bad()
         }
     }
 
+    fun logo(storeId: String, expected: NativeLogo): String {
+        if (!storeId.matches(idPattern) || !expected.sha256.matches(datasetPattern)) StrictJson.bad()
+        val data = api.call("list/logos/$storeId/${expected.sha256}")
+        val encoded = data.text("png_base64")
+        if (data.text("sha256") != expected.sha256 || data.number("bytes") != expected.bytes.toLong() ||
+            expected.decode(encoded) == null) StrictJson.bad()
+        return encoded
+    }
+
     companion object {
+        const val MAX_REQUEST_BYTES = 12_288
         private val datasetPattern = Regex("[0-9a-f]{64}")
         private val idPattern = Regex("[0-9a-f]{32}")
 

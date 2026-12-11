@@ -43,6 +43,12 @@ final class NativePlanning {
                 'quantity' => self::quantity($operation['quantity'] ?? null),
                 'unit_id' => self::id($operation['unit_id'] ?? null, true),
             ],
+            'store.logo.set' => [
+                'type' => $type, 'store_id' => self::id($operation['store_id'] ?? null),
+                'expected_revision' => self::revision($operation['expected_revision'] ?? null),
+                'website' => NativeStoreLogo::website($operation['website'] ?? null),
+                'png_base64' => self::logo($operation),
+            ],
             'product.create', 'store.create' => ['type' => $type, 'name' => self::name($operation['name'] ?? null)],
             'unit.create' => [
                 'type' => $type, 'name' => self::name($operation['name'] ?? null),
@@ -50,6 +56,14 @@ final class NativePlanning {
             ],
             default => throw new InvalidArgumentException(),
         };
+    }
+
+    private static function logo(array $operation): ?string {
+        if (!array_key_exists('png_base64', $operation)) {
+            throw new InvalidArgumentException();
+        }
+        $value = $operation['png_base64'];
+        return $value === null ? null : base64_encode(NativeStoreLogo::decode($value));
     }
 
     private static function name(mixed $name, int $max = 120): string {

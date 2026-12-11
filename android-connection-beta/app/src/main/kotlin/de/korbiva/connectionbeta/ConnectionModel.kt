@@ -411,8 +411,28 @@ class ConnectionModel internal constructor(application: Application, private val
         }
     }
     private fun nativeOutbox(s: SavedSession) = NativePendingRequest(
-        getApplication<Application>().noBackupFilesDir, s.secret.base, s.account.uid, "native-list-", 2048
+        getApplication<Application>().noBackupFilesDir, s.secret.base, s.account.uid, "native-list-", NextcloudListApi.MAX_REQUEST_BYTES
     )
+
+    internal suspend fun loadNativeLogo(store: NativeCatalogItem): ByteArray? {
+        val saved = session?.takeIf { it.secret.isNative } ?: return null
+        val dataset = nativeList?.dataset ?: return null
+        val logo = store.logo ?: return null
+        val key = sha256(listOf("native-logo", saved.secret.base, saved.account.uid, dataset, logo.sha256).joinToString("\u0000"))
+        val connected = online
+        val context = currentCoroutineContext()
+        return logoReads.withPermit {
+            withContext(dependencies.io) {
+                dependencies.resources.get(key)?.let(logo::decode)?.let { return@withContext it }
+                if (!connected || !foreground) return@withContext null
+                val api = NextcloudListApi(saved.secret, dependencies.nativeWire { foreground && context.isActive })
+                val encoded = api.logo(store.id, logo)
+                val verified = logo.decode(encoded) ?: return@withContext null
+                dependencies.resources.put(key, encoded)
+                verified
+            }
+        }
+    }
 
     private suspend fun syncNativeList(saved: SavedSession) {
         diagnosticPhase = "Native Einkaufsliste abgleichen"
@@ -431,6 +451,7 @@ class ConnectionModel internal constructor(application: Application, private val
                 "list_full" -> "Die Liste ist voll. Der Artikel wurde nicht gespeichert."
                 "catalog_full" -> "Für weitere Stammdaten ist kein Platz."
                 "already_exists" -> "Dieser Eintrag ist bereits vorhanden."
+                "store_changed" -> "Das Geschäft wurde inzwischen geändert. Bitte öffne das Logo erneut."
                 "entry_changed" -> "Die Menge wurde inzwischen geändert. Bitte prüfe den aktuellen Stand."
                 "unknown_store", "unknown_unit" -> "Geschäft oder Einheit ist nicht mehr verfügbar."
                 else -> "Der Auftrag passt nicht mehr zum aktuellen Stand. Bitte erneut eingeben."
