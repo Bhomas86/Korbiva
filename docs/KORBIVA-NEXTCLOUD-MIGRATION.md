@@ -37,13 +37,27 @@ Produktivstart. Sein Artikel zählt zum Testbestand.
    Terminalprüfung dient `GET /ocs/v2.php/apps/korbiva/api/v1/list?format=json`
    mit dem Nextcloud-App-Passwort des zweiten Kontos.
 
-Der erste Ablauf unterstützt Artikelnamen auf der allgemeinen Liste. Mengen,
-Geschäftslisten und Einkaufsaktionen in der normalen nativen Ansicht folgen
-in späteren Paketen. Die Tests unter `overview` und `shopping-test` verwenden
-weiterhin die dafür vorgesehenen Testdaten. Die native allgemeine Liste
-verwendet `list` zum Lesen und `list/items` zum Hinzufügen. Bei
-Verbindungsabbruch kann ein bereits reservierter Auftrag mit derselben ID
-erneut gesendet werden. Die Liste wird im Vordergrund regelmäßig abgerufen.
+Der erste Ablauf unterstützt Artikelnamen auf der allgemeinen Liste.
+Die Tests unter `overview` und `shopping-test` verwenden weiterhin die dafür
+vorgesehenen Testdaten. Ältere Betas verwenden `list` zum Lesen der allgemeinen
+Liste und `list/items` zum Hinzufügen. Bei Verbindungsabbruch kann ein bereits
+reservierter Auftrag mit derselben ID erneut gesendet werden.
+
+### Listenübersicht und Verwaltung
+
+Ab Nextcloud-App 0.11.0 und Android Beta 25 öffnet die native Anmeldung die
+Listenübersicht. **Verwalten** zeigt die gemeinsam gespeicherten Artikel,
+Geschäfte und Einheiten. Neue Geschäfte können auch direkt in der
+Listenübersicht angelegt werden. Eine Geschäftsliste zeigt ihre eigenen
+Posten. In jeder Liste lassen sich beim Hinzufügen eine optionale Menge und
+Einheit angeben und später an der Zeile bearbeiten.
+
+Für den Gerätetest ein Testgeschäft und einen Artikel in **Verwalten**
+anlegen. Dann den Artikel mit `0,5 kg` in die Geschäftsliste aufnehmen
+und die Menge aus einem zweiten freigegebenen Konto prüfen. Ein erneuter
+Abruf von `GET /ocs/v2.php/apps/korbiva/api/v1/list/planning?format=json`
+zeigt dazu `items`, `stores`, `products` und `units`. Die schon in der
+allgemeinen Liste gespeicherten Artikel bleiben sichtbar.
 
 ## Zuerst den Quellbestand ermitteln
 

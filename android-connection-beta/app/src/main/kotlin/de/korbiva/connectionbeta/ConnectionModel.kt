@@ -429,6 +429,10 @@ class ConnectionModel internal constructor(application: Application, private val
             nativeNotice = when (receipt.status) {
                 "confirmed" -> null
                 "list_full" -> "Die Liste ist voll. Der Artikel wurde nicht gespeichert."
+                "catalog_full" -> "Für weitere Stammdaten ist kein Platz."
+                "already_exists" -> "Dieser Eintrag ist bereits vorhanden."
+                "entry_changed" -> "Die Menge wurde inzwischen geändert. Bitte prüfe den aktuellen Stand."
+                "unknown_store", "unknown_unit" -> "Geschäft oder Einheit ist nicht mehr verfügbar."
                 else -> "Der Auftrag passt nicht mehr zum aktuellen Stand. Bitte erneut eingeben."
             }
         }
@@ -451,12 +455,11 @@ class ConnectionModel internal constructor(application: Application, private val
         throw TestFailure("Die Kontoidentität hat sich geändert. Lokale Daten wurden entfernt. Bitte neu anmelden.")
     }
 
-    internal fun addNativeItem(input: String): Boolean {
+    internal fun submitNativeOperation(operation: JsonObject): Boolean {
         val saved = session?.takeIf { it.secret.isNative } ?: return false
         val list = nativeList ?: return false
-        val name = input.trim()
-        if (!foreground || !online || busy || nativePending || !NextcloudListApi.validName(name)) return false
-        val body = NextcloudListApi.addition(list.dataset, name)
+        if (!foreground || !online || busy || nativePending) return false
+        val body = NextcloudListApi.command(list.dataset, operation)
         nativeNotice = null
         nativePending = true
         scope.launch {
@@ -467,7 +470,7 @@ class ConnectionModel internal constructor(application: Application, private val
                 throw e
             } catch (_: Exception) {
                 nativePending = false
-                nativeNotice = "Der Artikel konnte auf diesem Gerät nicht vorgemerkt werden."
+                nativeNotice = "Die Änderung konnte auf diesem Gerät nicht vorgemerkt werden."
             }
         }
         return true

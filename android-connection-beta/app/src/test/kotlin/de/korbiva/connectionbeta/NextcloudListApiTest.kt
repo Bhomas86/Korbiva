@@ -47,17 +47,17 @@ class NextcloudListApiTest {
     @Test fun listUsesNativeEndpointWithoutSyncFolder() {
         val api = NextcloudListApi(secret, Wire { method, url, headers, body ->
             assertEquals("GET", method)
-            assertEquals("https://example.invalid/ocs/v2.php/apps/korbiva/api/v1/list?format=json", url)
+            assertEquals("https://example.invalid/ocs/v2.php/apps/korbiva/api/v1/list/planning?format=json", url)
             assertEquals("true", headers["OCS-APIRequest"])
             assertNull(body)
-            Reply(200, """{"ocs":{"meta":{"status":"ok"},"data":{"dataset":"$dataset","version":0,"items":[]}}}""")
+            Reply(200, """{"ocs":{"meta":{"status":"ok"},"data":{"dataset":"$dataset","version":0,"items":[],"stores":[],"products":[],"units":[]}}}""")
         })
         assertEquals(NativeList(dataset, 0, emptyList()), api.read())
     }
 
     @Test fun lostResponseReusesIdenticalRequestAndValidatesReceiptBeforeClearing() {
         val file = NativePendingRequest(folder.root, secret.base, "sample-account", "native-list-", 2048)
-        val body = NextcloudListApi.addition(dataset, "Äpfel")
+        val body = NextcloudListApi.command(dataset, obj("entry.add", "name" to "Äpfel", "quantity" to "0.5"))
         val id = StrictJson.parse(body).text("id")
         file.reserve(body)
         val lost = NextcloudListApi(secret, Wire { _, _, _, _ -> throw IOException("Uncertain") })
@@ -67,7 +67,7 @@ class NextcloudListApiTest {
         val reopened = NativePendingRequest(folder.root, secret.base, "sample-account", "native-list-", 2048)
         val confirmed = NextcloudListApi(secret, Wire { method, url, headers, posted ->
             assertEquals("POST", method)
-            assertTrue(url.endsWith("/list/items?format=json"))
+            assertTrue(url.endsWith("/list/planning?format=json"))
             assertEquals("application/json", headers["Content-Type"])
             assertEquals(body, posted)
             Reply(200, """{"ocs":{"meta":{"status":"ok"},"data":{"id":"$id","status":"confirmed","version":1}}}""")
@@ -75,4 +75,15 @@ class NextcloudListApiTest {
         assertEquals(NativeListReceipt("confirmed", 1), reopened.send(body) { confirmed.add(body) })
         assertNull(reopened.load())
     }
+    @Test fun previousPendingItemStillUsesOriginalEndpoint() {
+        val id = "b".repeat(32)
+        val old = """{"dataset":"$dataset","id":"$id","name":"Äpfel"}"""
+        val api = NextcloudListApi(secret, Wire { _, url, _, posted ->
+            assertTrue(url.endsWith("/list/items?format=json"))
+            assertEquals(old, posted)
+            Reply(200, """{"ocs":{"meta":{"status":"ok"},"data":{"id":"$id","status":"confirmed","version":1}}}""")
+        })
+        assertEquals(NativeListReceipt("confirmed", 1), api.add(old))
+    }
+
 }
