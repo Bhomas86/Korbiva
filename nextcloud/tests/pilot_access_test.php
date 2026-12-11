@@ -4,8 +4,9 @@ declare(strict_types=1);
 namespace OCP {
     interface IRequest { public function getHeader(string $name): string; }
     interface IUserSession { public function getUser(): ?User; }
-    interface IGroupManager { public function get(string $id): ?Group; }
+    interface IGroupManager { public function get(string $id): ?IGroup; }
     interface IAppConfig { public function getValueString(string $app, string $key): string; }
+    interface IUserManager { public function get(string $uid): ?User; }
     interface IDBConnection { public function getQueryBuilder(): mixed; }
 
     final class User {
@@ -13,9 +14,16 @@ namespace OCP {
         public function isEnabled(): bool { return $this->enabled; }
         public function getUID(): string { return 'account-a'; }
     }
-    final class Group {
+    final class IGroup {
+        public function __construct(private string $id = 'test') {}
         public bool $member = true;
+        public function getGID(): string { return $this->id; }
+        public function getUsers(): array { return $this->member ? [new User()] : []; }
         public function inGroup(User $user): bool { return $this->member; }
+        public function canAddUser(): bool { return true; }
+        public function canRemoveUser(): bool { return true; }
+        public function addUser(User $user): void { $this->member = true; }
+        public function removeUser(User $user): void { $this->member = false; }
     }
 }
 
@@ -42,13 +50,14 @@ namespace OCP\AppFramework {
 
 namespace {
     use OCA\Korbiva\Controller\ShoppingController;
+    use OCA\Korbiva\Service\KorbivaAccess;
     use OCA\Korbiva\Service\NativeDatasetStore;
     use OCA\Korbiva\Service\QuantityTest;
     use OCA\Korbiva\Service\QuantityTestStore;
     use OCA\Korbiva\Service\ShoppingRehearsalStore;
     use OCA\KorbivaPilot\Controller\PilotController;
     use OCA\KorbivaPilot\Service\PilotStore;
-    use OCP\Group;
+    use OCP\IGroup as Group;
     use OCP\User;
 
     require __DIR__ . '/../korbiva_pilot/lib/Service/PilotList.php';
@@ -60,6 +69,7 @@ namespace {
     require __DIR__ . '/../korbiva/lib/Service/QuantityTestStore.php';
     require __DIR__ . '/../korbiva/lib/Service/ShoppingRehearsal.php';
     require __DIR__ . '/../korbiva/lib/Service/ShoppingRehearsalStore.php';
+    require __DIR__ . '/../korbiva/lib/Service/KorbivaAccess.php';
     require __DIR__ . '/../korbiva/lib/Controller/ShoppingController.php';
 
     $request = new class implements OCP\IRequest {
@@ -72,7 +82,14 @@ namespace {
     };
     $groups = new class implements OCP\IGroupManager {
         public ?Group $group = null;
-        public function get(string $id): ?Group { return $id === 'test' ? $this->group : null; }
+        public function get(string $id): ?Group {
+            return $id === $this->group?->getGID() ? $this->group : null;
+        }
+        public function createGroup(string $id): Group {
+            $this->group = new Group($id);
+            $this->group->member = false;
+            return $this->group;
+        }
     };
     $config = new class implements OCP\IAppConfig {
         public string $id = '';
@@ -80,6 +97,13 @@ namespace {
         public string $writeGroup = '';
         public function getValueString(string $app, string $key): string {
             return $app === 'korbiva' ? ($key === 'read_group_id' ? $this->nativeGroup : $this->writeGroup) : $this->id;
+        }
+        public function setValueString(string $app, string $key, string $value): bool {
+            if ($app !== 'korbiva' || $key !== 'read_group_id') {
+                throw new RuntimeException('Unexpected config key');
+            }
+            $this->nativeGroup = $value;
+            return true;
         }
     };
     $database = new class implements OCP\IDBConnection {
@@ -147,4 +171,37 @@ namespace {
         }
     }
     echo "Fehlende Anmeldung, fehlende Gruppe und Gruppenentzug verweigern Zugriff vor Datenbankzugriff: OK\n";
+
+    $users = new class($session->user) implements OCP\IUserManager {
+        public function __construct(private User $user) {}
+        public function get(string $uid): ?User { return $uid === $this->user->getUID() ? $this->user : null; }
+    };
+    $access = new KorbivaAccess($config, $groups, $users);
+    if ($access->createGroup() !== 'group_already_configured'
+        || $access->setMembership('outdated-group', 'account-a', true) !== 'group_unavailable'
+        || $groups->group->member) {
+        throw new RuntimeException('Existing configuration or stale form must not modify access');
+    }
+    $config->nativeGroup = 'admin';
+    $groups->group = new Group('admin');
+    if ($access->setMembership('admin', 'account-a', false) !== 'group_unavailable' || !$groups->group->member) {
+        throw new RuntimeException('The Nextcloud admin group must not be managed by Korbiva');
+    }
+    $config->nativeGroup = '';
+    $groups->group = new Group(KorbivaAccess::DEFAULT_GROUP);
+    if ($access->createGroup() !== 'group_name_in_use' || $config->nativeGroup !== '') {
+        throw new RuntimeException('An unrelated group must not be granted access');
+    }
+    $groups->group = null;
+    if ($access->createGroup() !== 'group_created' || $config->nativeGroup !== KorbivaAccess::DEFAULT_GROUP
+        || $groups->group->member
+        || $access->setMembership($config->nativeGroup, 'account-a', true) !== 'granted'
+        || !$groups->group->member
+        || $access->setMembership($config->nativeGroup, 'account-a', true) !== 'already_granted'
+        || $access->setMembership($config->nativeGroup, 'account-a', false) !== 'revoked'
+        || $native->overview()->status !== 403
+        || $config->writeGroup !== 'test') {
+        throw new RuntimeException('Membership must control access to the native overview independently of write tests');
+    }
+    echo "Einrichtung, Hinzufügen und Entzug für die native Zugriffsgruppe: OK\n";
 }

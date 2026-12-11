@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace OCA\Korbiva\Controller;
 
 use InvalidArgumentException;
+use OCA\Korbiva\Service\KorbivaAccess;
 use OCA\Korbiva\Service\NativeDatasetStore;
 use OCA\Korbiva\Service\QuantityTest;
 use OCA\Korbiva\Service\QuantityTestStore;
@@ -36,7 +37,7 @@ final class ShoppingController extends OCSController {
 
     #[NoAdminRequired]
     public function overview(): DataResponse {
-        if ($this->member('read_group_id') === null) {
+        if ($this->member(KorbivaAccess::GROUP_KEY) === null) {
             return $this->denied();
         }
         $overview = $this->store->overview();

@@ -2,6 +2,10 @@
 declare(strict_types=1);
 
 return [
+    'routes' => [
+        ['name' => 'admin#createGroup', 'url' => '/admin/group', 'verb' => 'POST'],
+        ['name' => 'admin#setMembership', 'url' => '/admin/membership', 'verb' => 'POST'],
+    ],
     'ocs' => [
         ['name' => 'shopping#overview', 'url' => '/api/v1/overview', 'verb' => 'GET'],
         ['name' => 'shopping#writeTest', 'url' => '/api/v1/write-test', 'verb' => 'GET'],

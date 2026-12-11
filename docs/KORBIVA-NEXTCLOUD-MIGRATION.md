@@ -277,6 +277,20 @@ native API fest.
 
 ## Native Leseübersicht
 
+Ab Korbiva 0.9.0 erscheint **Korbiva** unter **Verwaltungseinstellungen**
+in Nextcloud. Die Seite zeigt Installation, Aktivierung und Version der
+Nextcloud-App **Team-Ordner** (`groupfolders`). Der Status dient zur
+Diagnose. Der native Bestand verwendet die Nextcloud-Datenbank.
+
+Für eine neue Installation legt **Korbiva-Gruppe einrichten** die leere
+Gruppe `korbiva-users` für den Zugriff auf den nativen Bestand an. Eine
+bereits konfigurierte Gruppe wird weiterverwendet. Der Administrator
+kann vorhandene Nextcloud-Konten mit ihrem Benutzernamen hinzufügen
+und sie in der Mitgliederliste entfernen. Der Entzug sperrt neue
+Abrufe des nativen Bestands. Einkaufsdaten und Historie bleiben erhalten.
+Bei einer gemeinsam genutzten Gruppe wirken Änderungen auch auf deren
+weitere Nextcloud-Freigaben. Schreibtests haben ihre eigene Testgruppe.
+
 Korbiva 0.2.0 bietet `GET /ocs/v2.php/apps/korbiva/api/v1/overview?format=json`.
 Der Endpunkt benötigt eine aktive Nextcloud-Anmeldung und die Mitgliedschaft
 in der unter `korbiva` als `read_group_id` eingetragenen Gruppe. Ohne diese
