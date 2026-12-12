@@ -531,7 +531,12 @@ final class NativeDatasetStore {
                 if (!array_key_exists($kind, $records)) {
                     throw new DomainException('native-record-kind-invalid');
                 }
-                $records[$kind][$saved['record_id']] = json_decode($saved['payload'], true, 32, JSON_THROW_ON_ERROR);
+                $record = json_decode($saved['payload'], true, 32, JSON_THROW_ON_ERROR);
+                if ($datasetId === self::LIVE_ID && $kind === 'entries') {
+                    // Native 0.10.0 stored general-list entries without list_scope.
+                    $record['list_scope'] ??= $record['store_id'] === null ? 'general' : 'store';
+                }
+                $records[$kind][$saved['record_id']] = $record;
             }
         } finally {
             $result->closeCursor();
