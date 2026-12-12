@@ -8,6 +8,7 @@ import zipfile
 MARKERS = (b'de/korbiva/connectionbeta/bench/', b'benchmark-control.json', b'Tempo-Test-')
 PILOT_MARKERS = (
     b'de/korbiva/connectionbeta/NextcloudPilotProfileKt',
+    b'de/korbiva/connectionbeta/NextcloudNativeProfileKt',
     b'de/korbiva/connectionbeta/NextcloudNativeWriteProfileKt',
     b'de/korbiva/connectionbeta/NextcloudShoppingTestProfileKt',
 )

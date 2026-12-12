@@ -193,9 +193,12 @@ class MainActivity : ComponentActivity() {
                     }
                     HorizontalDivider()
                     BetaToolsProfile(model.session?.takeUnless { it.secret.isNative }, { model.stop() }, { model.start() })
-                    Choice(labels.text(R.string.darstellung), theme, listOf(
-                        "System" to labels.text(R.string.system), "Hell" to labels.text(R.string.hell),
-                        "Dunkel" to labels.text(R.string.dunkel))) { theme = it ?: "System" }
+                    Text(labels.text(R.string.darstellung), fontWeight = FontWeight.Bold)
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        for ((choice, title) in listOf("System" to R.string.system, "Hell" to R.string.hell, "Dunkel" to R.string.dunkel)) {
+                            FilterChip(selected = theme == choice, onClick = { theme = choice }, label = { Text(labels.text(title)) })
+                        }
+                    }
                     Choice(labels.text(R.string.sprache), language.setting, AppLanguage.entries.map {
                         it.setting to if (it == AppLanguage.SYSTEM) labels.text(R.string.systemsprache) else it.nativeName
                     }) { languageSetting = it }
