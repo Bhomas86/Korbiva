@@ -13,6 +13,14 @@ class NativeCheckoutTest {
     private val source = "f".repeat(32)
     private val purchase = "1".repeat(32)
 
+    @Test fun decimalDisplayPreferenceDoesNotChangeTheQuantitySentToTheServer() {
+        val parts = listOf("0.5" to "l")
+        assertEquals("0,5 l", nativeShoppingAmount(parts, DecimalSeparator.fromSetting(null)))
+        assertEquals("0.5 l", nativeShoppingAmount(parts, DecimalSeparator.fromSetting(".")))
+        assertEquals("0.5", quantityInput("0,5"))
+        assertEquals("0.5", quantityInput("0.5"))
+    }
+
     @Test fun upgradeAcceptsExtraFieldsAtTheSameVersionButRequiresUnchangedList() {
         val entry = NativeListItem(source, "Milch", null, "2", null, 2)
         val old = NativeList(dataset, 4, listOf(entry))

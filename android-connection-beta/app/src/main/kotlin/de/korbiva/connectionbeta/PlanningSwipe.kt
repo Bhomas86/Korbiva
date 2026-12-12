@@ -15,6 +15,7 @@ import androidx.compose.ui.unit.dp
 @Composable fun PlanningSwipe(enabled: Boolean, label: String, remove: () -> Unit,
     removalPending: Boolean = false,
     content: @Composable () -> Unit) {
+    val labels = appStrings()
     if (removalPending) return
     var staged by remember { mutableStateOf<(() -> Unit)?>(null) }
     val currentlyEnabled by rememberUpdatedState(enabled)
@@ -28,8 +29,8 @@ import androidx.compose.ui.unit.dp
     }
     if (staged != null) Card {
         Row(Modifier.fillMaxWidth().padding(12.dp)) {
-            Text("$label · Entfernung vorgemerkt", Modifier.weight(1f))
-            TextButton({ staged = null }) { Text("Rückgängig") }
+            Text(labels.text(R.string.entfernung_vorgemerkt_2, label), Modifier.weight(1f))
+            TextButton({ staged = null }) { Text(labels.text(R.string.ruckgangig)) }
         }
     } else if (!enabled) {
         Box(Modifier.fillMaxWidth()) { content() }
@@ -43,7 +44,7 @@ import androidx.compose.ui.unit.dp
         SwipeToDismissBox(state, modifier = Modifier.clip(CardDefaults.shape), enableDismissFromStartToEnd = false,
             backgroundContent = {
                 if (state.dismissDirection != SwipeToDismissBoxValue.Settled)
-                    Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.errorContainer).padding(16.dp)) { Text("Entfernen") }
+                    Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.errorContainer).padding(16.dp)) { Text(labels.text(R.string.entfernen)) }
             }) {
             Box(Modifier.fillMaxWidth()) { content() }
         }
@@ -52,13 +53,14 @@ import androidx.compose.ui.unit.dp
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable fun SuggestionSwipe(hide: () -> Unit, content: @Composable () -> Unit) {
+    val labels = appStrings()
     val state = rememberSwipeToDismissBoxState(confirmValueChange = {
         if (it == SwipeToDismissBoxValue.EndToStart) hide()
         false
     })
     SwipeToDismissBox(state, enableDismissFromStartToEnd = false,
         modifier = Modifier.clip(CardDefaults.shape),
-        backgroundContent = { Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surfaceVariant).padding(16.dp)) { Text("Ausblenden") } }) {
+        backgroundContent = { Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surfaceVariant).padding(16.dp)) { Text(labels.text(R.string.ausblenden)) } }) {
         Box(Modifier.fillMaxWidth()) { content() }
     }
 }

@@ -25,6 +25,7 @@ internal fun NativePageHeader(
     profile: (() -> Unit)? = null,
     initials: String = "",
 ) {
+    val labels = appStrings()
     val gradient = Brush.linearGradient(listOf(Color(0xFF08774F), Color(0xFF268651)))
     Surface(color = Color.Transparent, contentColor = Color.White) {
         Column(
@@ -33,7 +34,7 @@ internal fun NativePageHeader(
         ) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                if (back != null) IconButton(back, Modifier.semantics { contentDescription = "Zurück" }) {
+                if (back != null) IconButton(back, Modifier.semantics { contentDescription = labels.text(R.string.zuruck) }) {
                     Text("‹", style = MaterialTheme.typography.headlineMedium)
                 }
                 if (title == "Korbiva" && back == null) CartIcon()
@@ -48,7 +49,7 @@ internal fun NativePageHeader(
                         Text(it, style = MaterialTheme.typography.bodySmall)
                     }
                 }
-                if (profile != null) IconButton(profile, Modifier.semantics { contentDescription = "Profil öffnen" }) {
+                if (profile != null) IconButton(profile, Modifier.semantics { contentDescription = labels.text(R.string.profil_offnen) }) {
                     Surface(color = Color(0xFFD8F4E4), contentColor = Color(0xFF155232), shape = CircleShape) {
                         Box(Modifier.size(40.dp), contentAlignment = Alignment.Center) {
                             Text(initials.ifBlank { "P" }, fontWeight = FontWeight.Bold)

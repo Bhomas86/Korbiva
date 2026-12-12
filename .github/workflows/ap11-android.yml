@@ -55,7 +55,8 @@ jobs:
           assert int(swipe.attrib['tests']) >= 6
           assert int(swipe.attrib['failures']) == int(swipe.attrib['errors']) == int(swipe.attrib['skipped']) == 0
           required = [('PartitionedSnapshotTest', 5), ('TripBatchQueueTest', 5), ('ServerTimeTest', 4), ('CatalogQueueTest', 9), ('ShoppingStartTest', 3), ('PresenceQueueTest', 4), ('PendingWorkTest', 5), ('ShoppingFlowAuditTest', 23), ('ShoppingFlowRoomAuditTest', 24), ('ShoppingScreenAuditTest', 7), ('MetricUnitsTest', 2), ('LogoWebTest', 2), ('ShoppingPreviewTest', 2), ('StoreLogosRoomTest', 2)]
-          if '-beta.' in Path('release.properties').read_text():
+          release = dict(line.split('=', 1) for line in Path('release.properties').read_text().splitlines() if '=' in line)
+          if '-beta.' in release['versionName'] and release.get('betaTools') != 'false':
               required += [('SpeedLabTest', 5), ('SpeedLabHttpAuditTest', 12), ('LabHttpTest', 11), ('SpeedLabRoomTest', 3), ('BetaToolsProfileTest', 3)]
           for name, minimum in required:
               suite = next(s for s in suites if s.attrib['name'].endswith('.' + name))
@@ -71,7 +72,7 @@ jobs:
         run: |
           artifact=app/build/intermediates/runtime_app_classes_jar/release/bundleReleaseClassesToRuntimeJar/classes.jar
           expected=absent
-          if grep -q '^versionName=.*-beta\.' release.properties; then expected=present; fi
+          if grep -q '^versionName=.*-beta\.' release.properties && ! grep -qx 'betaTools=false' release.properties; then expected=present; fi
           python3 ../tools/verify_benchmark_exclusion.py "$artifact" --expect "$expected"
           ./gradlew --no-daemon --console=plain -PbetaTools=false -ProomIntegrationTests=false :app:bundleReleaseClassesToRuntimeJar
           python3 ../tools/verify_benchmark_exclusion.py "$artifact" --expect absent

@@ -35,6 +35,8 @@ import androidx.compose.ui.unit.dp
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 internal fun NativeListScreen(model: ConnectionModel, dark: Boolean, profile: () -> Unit) {
+    val labels = appStrings()
+    val decimal = LocalDecimalSeparator.current
     var page by rememberSaveable { mutableStateOf("lists") }
     var storeId by rememberSaveable { mutableStateOf<String?>(null) }
     var shoppingStore by rememberSaveable { mutableStateOf<String?>(null) }
@@ -114,26 +116,30 @@ internal fun NativeListScreen(model: ConnectionModel, dark: Boolean, profile: ()
         val selectedStoreId = when (page) { "entry" -> storeId; "shop" -> shoppingStore; else -> null }
         val selectedStore = list?.stores?.firstOrNull { it.id == selectedStoreId }
         val title = when (page) {
-            "entry" -> selectedStore?.name ?: "Allgemeine Liste"
-            "catalog" -> "Verwalten"
-            "shops", "general-shops" -> "Einkaufen"
-            "shop" -> selectedStore?.name ?: "Allgemeiner Einkauf"
-            "archive" -> "Verlauf"
-            "archive-detail" -> archiveTrip.getOrNull(1) ?: "Einkaufsdetails"
+            "entry" -> selectedStore?.name ?: labels.text(R.string.allgemeine_liste)
+            "catalog" -> labels.text(R.string.verwalten)
+            "shops", "general-shops" -> labels.text(R.string.einkaufen)
+            "shop" -> selectedStore?.name ?: labels.text(R.string.allgemeiner_einkauf)
+            "archive" -> labels.text(R.string.verlauf)
+            "archive-detail" -> when {
+                archiveTrip.size != 3 -> labels.text(R.string.einkaufsdetails)
+                archiveTrip[2].isEmpty() -> labels.text(R.string.allgemeiner_einkauf)
+                else -> archiveTrip[1]
+            }
             else -> "Korbiva"
         }
         val status = when {
-            !model.online -> if (list != null) "Offline · nur ansehen" else model.message
-            model.nativePending -> "Warte auf Bestätigung"
-            else -> "Synchronisiert"
+            !model.online -> if (list != null) labels.text(R.string.offline_nur_ansehen) else labels.notice(model.message)
+            model.nativePending -> labels.text(R.string.warte_auf_bestatigung)
+            else -> labels.text(R.string.synchronisiert)
         }
         NativePageHeader(
             title = title,
             subtitle = when (page) {
-                "entry" -> "Vorbereiten"
-                "shop" -> "Einkaufen"
-                "archive-detail" -> "Einkaufsdetails"
-                "lists" -> "Alles für deinen nächsten Einkauf"
+                "entry" -> labels.text(R.string.vorbereiten)
+                "shop" -> labels.text(R.string.einkaufen)
+                "archive-detail" -> labels.text(R.string.einkaufsdetails)
+                "lists" -> labels.text(R.string.alles_fur_deinen_nachsten_einkauf)
                 else -> null
             },
             status = status.takeUnless { page == "catalog" && model.online && !model.nativePending },
@@ -194,25 +200,25 @@ internal fun NativeListScreen(model: ConnectionModel, dark: Boolean, profile: ()
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             if (!model.online) {
-                item { TextButton({ model.refresh() }, enabled = !model.busy) { Text("Verbindung erneut prüfen") } }
+                item { TextButton({ model.refresh() }, enabled = !model.busy) { Text(labels.text(R.string.verbindung_erneut_prufen)) } }
             }
             if (!model.online && list == null) item { Text(model.message) }
-            model.nativeNotice?.let { notice -> item { Text(notice, color = MaterialTheme.colorScheme.error) } }
+            model.nativeNotice?.let { notice -> item { Text(labels.notice(notice), color = MaterialTheme.colorScheme.error) } }
             if (list != null) {
                 when (page) {
                     "lists" -> {
-                        if (list.activeTrips.isNotEmpty()) item { NativeSectionTitle("Laufende Einkäufe") }
+                        if (list.activeTrips.isNotEmpty()) item { NativeSectionTitle(labels.text(R.string.laufende_einkaufe)) }
                         items(list.activeTrips, key = { "active-${it.id}" }) { trip ->
                             NativeActiveTrip(trip) { shop(trip.storeId) }
                         }
                         item {
-                            NativeSectionTitle("Allgemein")
-                            NativeListLink("Allgemeine Liste", list.items.count { it.storeId == null }, mint,
+                            NativeSectionTitle(labels.text(R.string.allgemein))
+                            NativeListLink(labels.text(R.string.allgemeine_liste), list.items.count { it.storeId == null }, mint,
                                 badge = { NativeTextBadge("✓", MaterialTheme.colorScheme.primaryContainer) }) {
                                 prepare(null)
                             }
                             Spacer(Modifier.height(16.dp))
-                            NativeSectionTitle("Deine Geschäfte")
+                            NativeSectionTitle(labels.text(R.string.deine_geschafte))
                         }
                         itemsIndexed(list.stores, key = { _, store -> store.id }) { index, store ->
                             val badge: @Composable () -> Unit = { NativeStoreRowBadge(store, model, storeColors[index % storeColors.size]) }
@@ -224,19 +230,19 @@ internal fun NativeListScreen(model: ConnectionModel, dark: Boolean, profile: ()
                         }
                         item {
                             FilledTonalButton({ create = "store.create" }, Modifier.fillMaxWidth(), enabled = enabled) {
-                                Text("+ Geschäft hinzufügen")
+                                Text(labels.text(R.string.geschaft_hinzufugen))
                             }
-                            TextButton({ page = "catalog" }) { Text("Verwalten") }
+                            TextButton({ page = "catalog" }) { Text(labels.text(R.string.verwalten)) }
                         }
                     }
                     "shops", "general-shops" -> {
                         if (page == "shops" && list.supportsGeneralCheckout) item {
                             NativeGeneralShoppingButton(list, enabled) { shop(null) }
                         }
-                        if (page == "general-shops") item { NativeSectionTitle("Geschäft auswählen") }
+                        if (page == "general-shops") item { NativeSectionTitle(labels.text(R.string.geschaft_auswahlen)) }
                         if (list.stores.isEmpty()) item {
-                            if (!list.supportsGeneralCheckout) Text("Lege ein Geschäft an, um einen Einkauf zu starten.")
-                            TextButton({ create = "store.create" }, enabled = enabled) { Text("Geschäft hinzufügen") }
+                            if (!list.supportsGeneralCheckout) Text(labels.text(R.string.lege_ein_geschaft_an_um_einen_einkauf_zu_starten))
+                            TextButton({ create = "store.create" }, enabled = enabled) { Text(labels.text(R.string.geschaft_hinzufugen_2)) }
                         }
                         items(list.stores, key = { it.id }) { store ->
                             val running = list.activeTrips.firstOrNull { it.storeId == store.id }
@@ -249,17 +255,17 @@ internal fun NativeListScreen(model: ConnectionModel, dark: Boolean, profile: ()
                         }
                     }
                     "catalog" -> {
-                        item { NativeCatalogHeader("Geschäfte", "Geschäft hinzufügen", enabled) { create = "store.create" } }
+                        item { NativeCatalogHeader(labels.text(R.string.geschafte_2), labels.text(R.string.geschaft_hinzufugen_2), enabled) { create = "store.create" } }
                         items(list.stores, key = { "store-${it.id}" }) { store ->
                             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                                 NativeStoreRowBadge(store, model, mint)
                                 Text(store.name, Modifier.weight(1f).padding(horizontal = 12.dp))
-                                TextButton({ logoStore = store }, enabled = enabled) { Text("Logo") }
+                                TextButton({ logoStore = store }, enabled = enabled) { Text(labels.text(R.string.logo)) }
                             }
                         }
-                        item { NativeCatalogHeader("Artikel", "Artikel anlegen", enabled) { create = "product.create" } }
+                        item { NativeCatalogHeader(labels.text(R.string.artikel), labels.text(R.string.artikel_anlegen), enabled) { create = "product.create" } }
                         items(list.products, key = { "product-${it.id}" }) { Text(it.name) }
-                        item { NativeCatalogHeader("Einheiten", "Einheit anlegen", enabled) { create = "unit.create" } }
+                        item { NativeCatalogHeader(labels.text(R.string.einheiten), labels.text(R.string.einheit_anlegen), enabled) { create = "unit.create" } }
                         items(list.units, key = { "unit-${it.id}" }) { Text("${it.name} (${it.symbol})") }
                     }
                     "entry" -> {
@@ -278,7 +284,7 @@ internal fun NativeListScreen(model: ConnectionModel, dark: Boolean, profile: ()
                                 leavePreparation()
                                 page = "general-shops"
                             }, Modifier.fillMaxWidth(), enabled = enabled || list.activeTrips.any { it.storeId != null }) {
-                                Text("Geschäft auswählen")
+                                Text(labels.text(R.string.geschaft_auswahlen))
                             }
                         } else if (checkoutAvailable) item {
                             val running = selectedStore != null && list.activeTrips.any { it.storeId == selectedStore.id }
@@ -292,12 +298,12 @@ internal fun NativeListScreen(model: ConnectionModel, dark: Boolean, profile: ()
                             }, Modifier.fillMaxWidth(), enabled = canOpen) {
                                 CartIcon(MaterialTheme.colorScheme.onSecondaryContainer)
                                 Spacer(Modifier.width(10.dp))
-                                Text(if (running) "Einkauf fortsetzen" else "Einkauf starten")
+                                Text(if (running) labels.text(R.string.einkauf_fortsetzen) else labels.text(R.string.einkauf_starten))
                             }
                         }
                         item {
-                            NativeSectionTitle("Artikel hinzufügen")
-                            OutlinedTextField(name, { name = it }, Modifier.fillMaxWidth(), label = { Text("Artikel") },
+                            NativeSectionTitle(labels.text(R.string.artikel_hinzufugen))
+                            OutlinedTextField(name, { name = it }, Modifier.fillMaxWidth(), label = { Text(labels.text(R.string.artikel)) },
                                 singleLine = true, enabled = model.online && !model.nativePending,
                                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
                                 keyboardActions = KeyboardActions(onDone = { done() }))
@@ -309,14 +315,14 @@ internal fun NativeListScreen(model: ConnectionModel, dark: Boolean, profile: ()
                             suggestions.forEach { product -> TextButton({ name = product.name }) { Text(product.name) } }
                             NativeQuantityField(quantity, { quantity = it }, unitId, { unitId = it }, list.units, done,
                                 Modifier.onFocusChanged { amountFocused = it.isFocused })
-                            Button(add, Modifier.fillMaxWidth().bringIntoViewRequester(addTarget), enabled = canAdd) { Text("Hinzufügen") }
+                            Button(add, Modifier.fillMaxWidth().bringIntoViewRequester(addTarget), enabled = canAdd) { Text(labels.text(R.string.hinzufugen)) }
                         }
                         val proposals = shownProposals.mapNotNull { id -> list.products.firstOrNull { it.id == id } }
                         if (proposals.isNotEmpty()) item {
                             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                                Text("Vorschläge", Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+                                Text(labels.text(R.string.vorschlage), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
                                 TextButton({ showSuggestions = !showSuggestions }) {
-                                    Text(if (showSuggestions) "Ausblenden" else "Einblenden")
+                                    Text(if (showSuggestions) labels.text(R.string.ausblenden) else labels.text(R.string.einblenden))
                                 }
                             }
                             if (showSuggestions) Card(
@@ -345,17 +351,17 @@ internal fun NativeListScreen(model: ConnectionModel, dark: Boolean, profile: ()
                                 }
                             }
                         }
-                        item { NativeSectionTitle("Offene Artikel") }
-                        if (entries.isEmpty()) item { Text("Die Liste ist leer.") }
+                        item { NativeSectionTitle(labels.text(R.string.offene_artikel)) }
+                        if (entries.isEmpty()) item { Text(labels.text(R.string.die_liste_ist_leer)) }
                         items(entries, key = { it.id }) { entry ->
                             val symbol = list.units.firstOrNull { it.id == entry.unitId }?.symbol
-                            val amount = listOfNotNull(entry.quantity?.replace('.', ','), symbol).joinToString(" ")
+                            val amount = listOfNotNull(entry.quantity?.let(decimal::format), symbol).joinToString(" ")
                             Card(Modifier.fillMaxWidth()) {
                                 Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp)) {
                                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                                         Text(entry.name, Modifier.weight(1f).padding(vertical = 14.dp))
                                         TextButton({ editing = if (editing?.id == entry.id) null else entry }, enabled = enabled) {
-                                            Text(amount.ifBlank { "Menge" })
+                                            Text(amount.ifBlank { labels.text(R.string.menge) })
                                         }
                                     }
                                     editing?.takeIf { it.id == entry.id }?.let { selected ->
@@ -378,9 +384,9 @@ internal fun NativeListScreen(model: ConnectionModel, dark: Boolean, profile: ()
             }
         }
         if (checkoutAvailable && page in listOf("lists", "shops", "archive")) NavigationBar {
-            NavigationBarItem(selected = page == "lists", onClick = { page = "lists" }, icon = { Text("☷") }, label = { Text("Listen") })
-            NavigationBarItem(selected = page == "shops", onClick = { page = "shops" }, icon = { CartIcon(MaterialTheme.colorScheme.onSecondaryContainer) }, label = { Text("Einkaufen") })
-            NavigationBarItem(selected = page == "archive", onClick = { page = "archive" }, icon = { Text("↶") }, label = { Text("Verlauf") })
+            NavigationBarItem(selected = page == "lists", onClick = { page = "lists" }, icon = { Text("☷") }, label = { Text(labels.text(R.string.listen)) })
+            NavigationBarItem(selected = page == "shops", onClick = { page = "shops" }, icon = { CartIcon(MaterialTheme.colorScheme.onSecondaryContainer) }, label = { Text(labels.text(R.string.einkaufen)) })
+            NavigationBarItem(selected = page == "archive", onClick = { page = "archive" }, icon = { Text("↶") }, label = { Text(labels.text(R.string.verlauf)) })
         }
     }
     logoStore?.let { store -> NativeStoreLogoDialog(store, model, enabled) { logoStore = null } }
@@ -397,30 +403,33 @@ private fun NativeList.canShop(store: String?, enabled: Boolean) = activeTrips.a
 
 @Composable
 private fun NativeGeneralShoppingButton(list: NativeList, enabled: Boolean, open: () -> Unit) {
+    val labels = appStrings()
     val running = list.activeTrips.any { it.storeId == null }
     FilledTonalButton(open, Modifier.fillMaxWidth(), enabled = list.canShop(null, enabled)) {
         CartIcon(MaterialTheme.colorScheme.onSecondaryContainer)
         Spacer(Modifier.width(10.dp))
-        Text(if (running) "Allgemeinen Einkauf fortsetzen" else "Allgemeinen Einkauf starten")
+        Text(if (running) labels.text(R.string.allgemeinen_einkauf_fortsetzen) else labels.text(R.string.allgemeinen_einkauf_starten))
     }
 }
 
 @Composable
 private fun NativeCartButton(store: String, enabled: Boolean, open: () -> Unit) {
-    FilledIconButton(open, modifier = Modifier.size(48.dp).semantics { contentDescription = "Bei $store einkaufen" }, enabled = enabled) {
+    val labels = appStrings()
+    FilledIconButton(open, modifier = Modifier.size(48.dp).semantics { contentDescription = labels.text(R.string.bei_einkaufen, store) }, enabled = enabled) {
         CartIcon(if (enabled) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface)
     }
 }
 
 @Composable
 private fun NativeActiveTrip(trip: NativeTrip, open: () -> Unit) {
+    val labels = appStrings()
     val ink = Color(0xFF493620)
     Card(onClick = open, modifier = Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = Color(0xFFFFEABB), contentColor = ink)) {
         Row(Modifier.fillMaxWidth().padding(12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
             CartIcon(ink)
             Column {
-                Text(trip.store, style = MaterialTheme.typography.titleMedium)
-                Text("Einkauf läuft · Fortsetzen")
+                Text(labels.tripName(trip), style = MaterialTheme.typography.titleMedium)
+                Text(labels.text(R.string.einkauf_lauft_fortsetzen))
             }
         }
     }
@@ -435,6 +444,7 @@ internal fun NativeStoreRowBadge(store: NativeCatalogItem, model: ConnectionMode
 
 @Composable
 private fun NativeListLink(name: String, count: Int, tint: Color, badge: (@Composable () -> Unit)? = null, modifier: Modifier = Modifier, open: () -> Unit) {
+    val labels = appStrings()
     Card(onClick = open, modifier = modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = tint)) {
         Row(Modifier.fillMaxWidth().padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
             if (badge != null) {
@@ -443,7 +453,7 @@ private fun NativeListLink(name: String, count: Int, tint: Color, badge: (@Compo
             }
             Column(Modifier.weight(1f)) {
                 Text(name, style = MaterialTheme.typography.titleLarge)
-                Text(if (count == 1) "1 Artikel offen" else "$count Artikel offen",
+                Text(if (count == 1) labels.text(R.string.count_1_artikel_offen) else labels.text(R.string.artikel_offen, count),
                     style = MaterialTheme.typography.bodyMedium)
             }
             Text("›", style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(horizontal = 8.dp))
@@ -464,15 +474,17 @@ private fun NativeQuantityField(
     text: String, onText: (String) -> Unit, unitId: String?, onUnit: (String?) -> Unit,
     units: List<NativeCatalogItem>, done: () -> Unit, amountModifier: Modifier = Modifier
 ) {
-    OutlinedTextField(text, onText, amountModifier.fillMaxWidth(), label = { Text("Menge (optional)") },
+    val labels = appStrings()
+    OutlinedTextField(text, onText, amountModifier.fillMaxWidth(), label = { Text(labels.text(R.string.menge_optional)) },
         isError = runCatching { quantityInput(text) }.isFailure, singleLine = true,
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Done),
         keyboardActions = KeyboardActions(onDone = { done() }))
-    Choice("Einheit", unitId, listOf(null to "Ohne Einheit") + units.map { it.id to (it.symbol ?: it.name) }, onUnit)
+    Choice(labels.text(R.string.einheit), unitId, listOf(null to labels.text(R.string.ohne_einheit)) + units.map { it.id to (it.symbol ?: it.name) }, onUnit)
 }
 
 @Composable
 private fun NativeCreateDialog(type: String, enabled: Boolean, dismiss: () -> Unit, save: (String, String?) -> Unit) {
+    val labels = appStrings()
     var name by rememberSaveable(type) { mutableStateOf("") }
     var symbol by rememberSaveable(type) { mutableStateOf("") }
     val unit = type == "unit.create"
@@ -480,15 +492,15 @@ private fun NativeCreateDialog(type: String, enabled: Boolean, dismiss: () -> Un
         (!unit || NextcloudListApi.validName(symbol.trim()) && symbol.trim().codePointCount(0, symbol.trim().length) <= 16)
     AlertDialog(
         onDismissRequest = dismiss,
-        title = { Text(when (type) { "unit.create" -> "Einheit anlegen"; "product.create" -> "Artikel anlegen"; else -> "Geschäft hinzufügen" }) },
+        title = { Text(when (type) { "unit.create" -> labels.text(R.string.einheit_anlegen); "product.create" -> labels.text(R.string.artikel_anlegen); else -> labels.text(R.string.geschaft_hinzufugen_2) }) },
         text = {
             Column {
-                OutlinedTextField(name, { name = it }, label = { Text("Name") }, singleLine = true)
-                if (unit) OutlinedTextField(symbol, { symbol = it }, label = { Text("Kürzel") }, singleLine = true)
+                OutlinedTextField(name, { name = it }, label = { Text(labels.text(R.string.name)) }, singleLine = true)
+                if (unit) OutlinedTextField(symbol, { symbol = it }, label = { Text(labels.text(R.string.kurzel)) }, singleLine = true)
             }
         },
-        confirmButton = { TextButton({ save(name.trim(), if (unit) symbol.trim() else null) }, enabled = enabled && valid) { Text("Speichern") } },
-        dismissButton = { TextButton(dismiss) { Text("Abbrechen") } }
+        confirmButton = { TextButton({ save(name.trim(), if (unit) symbol.trim() else null) }, enabled = enabled && valid) { Text(labels.text(R.string.speichern)) } },
+        dismissButton = { TextButton(dismiss) { Text(labels.text(R.string.abbrechen)) } }
     )
 }
 
@@ -496,13 +508,15 @@ private fun NativeCreateDialog(type: String, enabled: Boolean, dismiss: () -> Un
 private fun NativeQuantityEditor(
     entry: NativeListItem, units: List<NativeCatalogItem>, enabled: Boolean, dismiss: () -> Unit, save: (String?, String?) -> Unit
 ) {
-    var quantity by rememberSaveable(entry.id) { mutableStateOf(entry.quantity?.replace('.', ',').orEmpty()) }
+    val labels = appStrings()
+    val decimal = LocalDecimalSeparator.current
+    var quantity by rememberSaveable(entry.id) { mutableStateOf(entry.quantity?.let(decimal::format).orEmpty()) }
     var unitId by rememberSaveable(entry.id) { mutableStateOf(entry.unitId) }
     val parsed = runCatching { quantityInput(quantity) }
     val confirm = { if (enabled && parsed.isSuccess) save(parsed.getOrNull(), unitId) }
     NativeQuantityField(quantity, { quantity = it }, unitId, { unitId = it }, units, confirm)
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-        TextButton(dismiss) { Text("Abbrechen") }
-        TextButton(confirm, enabled = enabled && parsed.isSuccess) { Text("Menge speichern") }
+        TextButton(dismiss) { Text(labels.text(R.string.abbrechen)) }
+        TextButton(confirm, enabled = enabled && parsed.isSuccess) { Text(labels.text(R.string.menge_speichern)) }
     }
 }
