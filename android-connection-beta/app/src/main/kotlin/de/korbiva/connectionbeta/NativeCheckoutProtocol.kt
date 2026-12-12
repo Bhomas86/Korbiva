@@ -105,6 +105,12 @@ internal fun nativeCheck(trip: NativeTrip, groups: Map<String, Map<String, Long>
         }) }
     })
 
+internal fun nativeBuyPartial(trip: NativeTrip, product: String, sources: Map<String, Long>, amounts: Map<String, String?>) =
+    obj("trip.buy_partial", "trip_id" to trip.id, "expected_revision" to trip.revision, "product_id" to product,
+        "expected_sources" to nativeRevisions(sources), "source_amounts" to JsonObject().apply {
+            amounts.forEach { (id, amount) -> addProperty(id, amount) }
+        })
+
 internal fun nativeVerifiedRanking(cache: LearningCache?, list: NativeList): LearningRanking {
     if (cache == null || cache.version > list.version || list.learningGeneration == null) {
         return LearningRanking(emptyList(), emptyList())

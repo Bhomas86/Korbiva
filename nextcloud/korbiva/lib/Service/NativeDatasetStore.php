@@ -66,6 +66,7 @@ final class NativeDatasetStore {
                     'active_trips' => $active,
                     'learning_generation' => $planRevision . ':' . ($records['learning_signal']['shared']['revision'] ?? 0),
                     'learning_invalidations' => (object)($records['learning_signal']['shared']['invalidations'] ?? []),
+                    'partial_purchase' => true,
                 ];
                 if ($includeGeneral) {
                     $list['general_checkout'] = true;

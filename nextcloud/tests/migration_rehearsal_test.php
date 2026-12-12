@@ -809,4 +809,49 @@ namespace {
     check(count($live->generalList(true, 'writer-b', true)['active_trips']) === 2);
     echo "Allgemeiner Einkauf, getrennte Marktartikel, Archive und Schutz vor Doppelkauf: OK\n";
 
+    check($live->generalList(true)['partial_purchase'] === true);
+    $juice = ['type' => 'entry.add', 'name' => 'Saft', 'store_id' => null,
+        'quantity' => '2', 'unit_id' => NativePlanning::key('unit', 'l')];
+    $generalJuice = $run('writer-a', $juice)['id'];
+    $marketJuice = $run('writer-b', array_replace($juice, ['store_id' => $storeId,
+        'quantity' => '1000', 'unit_id' => NativePlanning::key('unit', 'ml')]))['id'];
+    $entries = array_column($live->generalList(true)['items'], null, 'id');
+    $partial = ['type' => 'trip.buy_partial', 'trip_id' => $marketTrip['id'], 'expected_revision' => 1,
+        'product_id' => $entries[$generalJuice]['product_id'], 'expected_sources' => [$generalJuice => 1, $marketJuice => 1],
+        'source_amounts' => [$generalJuice => '1', $marketJuice => '1000']];
+    $tooMuch = array_replace($partial, ['source_amounts' => [$generalJuice => '3', $marketJuice => '1000']]);
+    check($run('writer-a', $tooMuch)['code'] === 'INVALID_QUANTITY');
+    check(array_column($live->generalList(true)['items'], null, 'id') === $entries);
+    $partialId = bin2hex(random_bytes(16));
+    $receipt = $run('writer-a', $partial, $partialId);
+    check($receipt['status'] === 'confirmed' && $run('writer-a', $partial, $partialId) === $receipt);
+    check($run('writer-b', $partial)['code'] === 'VERSION_CONFLICT');
+    $entries = array_column($live->generalList(true)['items'], null, 'id');
+    check($entries[$generalJuice]['quantity'] === '1' && !isset($entries[$marketJuice]));
+    $basket = $live->checkout($marketTrip['id']);
+    $parts = array_column($basket['purchases'], 'quantity', 'id');
+    sort($parts);
+    check($parts === ['1', '1000']);
+    $undoPartial = ['type' => 'trip.undo', 'trip_id' => $marketTrip['id'], 'expected_revision' => $basket['trip']['revision'],
+        'product_id' => $partial['product_id'], 'expected_sources' => [$generalJuice => $entries[$generalJuice]['revision']],
+        'expected_purchases' => array_column($basket['purchases'], 'revision', 'id')];
+    check($run('writer-b', $undoPartial)['status'] === 'confirmed');
+    $entries = array_column($live->generalList(true)['items'], null, 'id');
+    check($entries[$generalJuice]['quantity'] === '2' && $entries[$marketJuice]['quantity'] === '1000');
+    check($entries[$generalJuice]['store_id'] === null && $entries[$marketJuice]['store_id'] === $storeId);
+    $generalPartial = array_replace($partial, ['trip_id' => $generalTrip['id'], 'expected_revision' => $resumed['trip']['revision'],
+        'expected_sources' => [$generalJuice => $entries[$generalJuice]['revision']], 'source_amounts' => [$generalJuice => '0.5']]);
+    check($run('writer-b', $generalPartial)['status'] === 'confirmed');
+    $entries = array_column($live->generalList(true)['items'], null, 'id');
+    check($entries[$generalJuice]['quantity'] === '1.5' && $entries[$marketJuice]['quantity'] === '1000');
+    $generalBasket = $live->checkout($generalTrip['id']);
+    $remainingGeneral = array_filter($entries, static fn (array $row): bool => $row['store_id'] === null);
+    check($run('writer-a', array_replace($finishGeneral, ['expected_revision' => $generalBasket['trip']['revision'],
+        'expected_sources' => array_column($remainingGeneral, 'revision', 'id'),
+        'expected_purchases' => array_column($generalBasket['purchases'], 'revision', 'id')]))['status'] === 'confirmed');
+    $juicePurchase = array_column($live->checkout($generalTrip['id'])['purchases'], null, 'product_id')[$partial['product_id']];
+    check($juicePurchase['quantity'] === '0.5' && $juicePurchase['unit_snapshot']['symbol'] === 'l');
+    check(array_column($live->generalList(true)['items'], null, 'id')[$generalJuice]['quantity'] === '1.5');
+    echo "Nativer Teilkauf, Originaleinheiten, Wiederholung, Konflikte und Rücknahme: OK\n";
+
 }

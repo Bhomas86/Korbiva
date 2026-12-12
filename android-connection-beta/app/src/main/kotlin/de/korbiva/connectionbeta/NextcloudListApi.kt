@@ -32,13 +32,17 @@ internal data class NativeList(
     val learningGeneration: String? = null,
     val learningInvalidations: Map<String, Long> = emptyMap(),
     val supportsGeneralCheckout: Boolean = false,
+    val supportsPartialPurchase: Boolean = false,
 ) {
     fun follows(previous: NativeList): Boolean {
         if (dataset != previous.dataset) return true
         if (version < previous.version) return false
         if (version > previous.version || this == previous) return true
-        if (!previous.supportsGeneralCheckout && supportsGeneralCheckout &&
-            copy(supportsGeneralCheckout = false, activeTrips = activeTrips.filter { it.storeId != null }) == previous) return true
+        val previousCapabilities = if (!previous.supportsPartialPurchase && supportsPartialPurchase)
+            copy(supportsPartialPurchase = false) else this
+        if (previousCapabilities == previous) return true
+        if (!previous.supportsGeneralCheckout && supportsGeneralCheckout && previousCapabilities.copy(
+                supportsGeneralCheckout = false, activeTrips = activeTrips.filter { it.storeId != null }) == previous) return true
         return previous.learningGeneration == null && learningGeneration != null && activeTrips.isEmpty() &&
             previous.items == items.map { it.copy(productId = null) } && previous.stores == stores &&
             previous.products == products && previous.units == units
@@ -125,10 +129,8 @@ internal class NextcloudListApi(secret: LoginSecret, wire: Wire) {
             if (items.map { it.id }.toSet().size != items.size) StrictJson.bad()
             val generation = data.get("learning_generation")?.let { data.text("learning_generation").nativeGeneration() }
             val active = if (generation == null) emptyList() else NativeCheckoutProtocol.trips(data, "active_trips", 100)
-            val generalCheckout = data.get("general_checkout")?.let {
-                if (!it.isJsonPrimitive || !it.asJsonPrimitive.isBoolean) StrictJson.bad()
-                it.asBoolean
-            } ?: false
+            val generalCheckout = data.capability("general_checkout")
+            val partialPurchase = data.capability("partial_purchase")
             if (active.any { it.state != "active" || (it.storeId?.let { id -> id !in storeIds } ?: !generalCheckout) } || active.map { it.storeId }.distinct().size != active.size ||
                 generation != null && items.any { it.productId == null }) StrictJson.bad()
             val invalidations = if (generation == null) emptyMap() else data.ocsObject("learning_invalidations").let { invalidations ->
@@ -137,8 +139,14 @@ internal class NextcloudListApi(secret: LoginSecret, wire: Wire) {
                     invalidations.number(key).also { if (it !in 1..version) StrictJson.bad() }
                 }
             }
-            return NativeList(dataset, version, items, stores, products, units, active, generation, invalidations, generalCheckout)
+            return NativeList(dataset, version, items, stores, products, units, active, generation, invalidations,
+                generalCheckout, partialPurchase)
         }
+
+        private fun JsonObject.capability(key: String) = get(key)?.let {
+            if (!it.isJsonPrimitive || !it.asJsonPrimitive.isBoolean) StrictJson.bad()
+            it.asBoolean
+        } ?: false
 
         private fun catalog(data: JsonObject, key: String, limit: Int): List<NativeCatalogItem> {
             val rows = data.ocsArray(key)

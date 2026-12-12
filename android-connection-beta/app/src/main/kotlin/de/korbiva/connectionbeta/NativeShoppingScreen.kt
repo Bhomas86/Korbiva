@@ -9,6 +9,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
@@ -18,7 +20,8 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
-private data class MarkedPurchase(val sources: Map<String, Long>, val readyAt: Long)
+private data class MarkedPurchase(val sources: Map<String, Long>, val readyAt: Long, val amounts: Map<String, String?>? = null)
+private data class PartialSelection(val product: String, val entries: List<NativeListItem>)
 private val archiveDate = DateTimeFormatter.ofPattern("dd.MM.yyyy, HH:mm", Locale.GERMAN)
 
 @Composable
@@ -33,7 +36,8 @@ internal fun NativeShoppingScreen(model: ConnectionModel, list: NativeList, stor
     var finish by remember(id) { mutableStateOf<NativeTrip?>(null) }
     var marked by remember(id) { mutableStateOf(emptyMap<String, MarkedPurchase>()) }
     var discarded by remember(id) { mutableStateOf(false) }
-    var submitted by remember(id) { mutableStateOf(emptySet<String>()) }
+    var submitted by remember(id) { mutableStateOf(emptyMap<String, MarkedPurchase>()) }
+    var partial by remember(id) { mutableStateOf<PartialSelection?>(null) }
     var alphabetical by rememberSaveable(id) { mutableStateOf(false) }
     val ranks = if (alphabetical) emptyMap() else frozen.withIndex().associate { it.value to it.index }
     val open = list.items.filter { it.storeId == null || it.storeId == store?.id }.groupBy { it.productId!! }
@@ -63,7 +67,7 @@ internal fun NativeShoppingScreen(model: ConnectionModel, list: NativeList, stor
         }
     }
     LaunchedEffect(model.nativePending) {
-        if (!model.nativePending) submitted = emptySet()
+        if (!model.nativePending) submitted = emptyMap()
     }
     LaunchedEffect(marked, active, writable) {
         if (!writable || marked.isEmpty()) return@LaunchedEffect
@@ -71,10 +75,15 @@ internal fun NativeShoppingScreen(model: ConnectionModel, list: NativeList, stor
         // Coalesce nearby taps, allowing each one the full undo interval.
         delay((next + 150L - android.os.SystemClock.elapsedRealtime()).coerceAtLeast(0))
         val now = android.os.SystemClock.elapsedRealtime()
-        val ready = marked.entries.filter { it.value.readyAt <= now }.take(16).associate { it.key to it.value.sources }
-        if (ready.isNotEmpty() && model.submitNativeOperation(nativeCheck(active, ready))) {
-            submitted = ready.keys
-            marked = marked - ready.keys
+        val ready = marked.entries.sortedBy { it.value.readyAt }.takeWhile { it.value.readyAt <= now }.take(16)
+        val first = ready.firstOrNull() ?: return@LaunchedEffect
+        val amounts = first.value.amounts
+        val send = if (amounts == null) ready.takeWhile { it.value.amounts == null } else listOf(first)
+        val operation = if (amounts == null) nativeCheck(active, send.associate { it.key to it.value.sources })
+            else nativeBuyPartial(active, first.key, first.value.sources, amounts)
+        if (model.submitNativeOperation(operation)) {
+            submitted = send.associate { it.key to it.value }
+            marked = marked - submitted.keys
         }
     }
 
@@ -106,25 +115,32 @@ internal fun NativeShoppingScreen(model: ConnectionModel, list: NativeList, stor
                 }
             }
             items(products, key = { it.key }) { (product, entries) ->
-                val staged = product in marked
-                val awaiting = product in submitted
+                val staged = marked[product]
+                val awaiting = submitted[product]
                 val amount = nativeShoppingAmount(entries.map { it.quantity to list.units.firstOrNull { unit -> unit.id == it.unitId }?.symbol })
                 val toggle = {
-                    if (staged) marked = marked - product
+                    if (staged != null) marked = marked - product
                     else if (model.online) {
                         discarded = false
                         marked = marked + (product to MarkedPurchase(entries.associate { it.id to it.revision }, android.os.SystemClock.elapsedRealtime() + 2000L))
                     }
                 }
-                Card(onClick = toggle, enabled = model.online && !awaiting, modifier = Modifier.fillMaxWidth()) {
+                Card(onClick = toggle, enabled = model.online && awaiting == null, modifier = Modifier.fillMaxWidth()) {
                     Row(Modifier.fillMaxWidth().padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Checkbox(staged || awaiting, null, enabled = model.online)
+                        Checkbox(staged?.let { it.amounts == null } == true || awaiting?.let { it.amounts == null } == true,
+                            null, enabled = model.online)
                         Column(Modifier.weight(1f).padding(horizontal = 10.dp)) {
                             Text(entries.first().name, style = MaterialTheme.typography.titleMedium)
-                            if (staged) Text("Rückgängig", style = MaterialTheme.typography.labelMedium)
-                            if (awaiting) Text("Warte auf Bestätigung", style = MaterialTheme.typography.labelMedium)
+                            if (staged != null) Text(if (staged.amounts == null) "Rückgängig" else "Teilmenge vorgemerkt · Rückgängig",
+                                style = MaterialTheme.typography.labelMedium)
+                            if (awaiting != null) Text("Warte auf Bestätigung", style = MaterialTheme.typography.labelMedium)
                         }
                         if (amount.isNotEmpty()) Text(amount)
+                        if (list.supportsPartialPurchase && entries.any { it.quantity != null }) {
+                            NativePurchaseOptions(entries.first().name, writable && staged == null && awaiting == null) {
+                                partial = PartialSelection(product, entries)
+                            }
+                        }
                     }
                 }
             }
@@ -155,6 +171,15 @@ internal fun NativeShoppingScreen(model: ConnectionModel, list: NativeList, stor
             }
         }
     }
+    partial?.let { selected ->
+        val sources = selected.entries.associate { it.id to it.revision }
+        val changed = sources != open[selected.product].orEmpty().associate { it.id to it.revision }
+        NativePartialPurchaseDialog(selected.entries, list.units, store?.name, writable, changed, { partial = null }) { amounts ->
+            discarded = false
+            marked = marked + (selected.product to MarkedPurchase(sources, android.os.SystemClock.elapsedRealtime() + 2000L, amounts))
+            partial = null
+        }
+    }
     finish?.let { selected ->
         AlertDialog(onDismissRequest = { finish = null }, title = { Text("Einkauf abschließen?") }, text = {
             Text("${store?.name ?: "Allgemeiner Einkauf"} · ${cart.size} gekauft · ${open.size} noch offen\n\nOffene Artikel bleiben auf ihren Listen.")
@@ -166,6 +191,22 @@ internal fun NativeShoppingScreen(model: ConnectionModel, list: NativeList, stor
                 if (model.submitNativeOperation(operation)) finish = null
             }, enabled = writable && stableCart && selected.revision == active?.revision) { Text("Abschließen") }
         }, dismissButton = { TextButton({ finish = null }) { Text("Weiter einkaufen") } })
+    }
+}
+
+@Composable
+private fun NativePurchaseOptions(name: String, enabled: Boolean, partial: () -> Unit) {
+    var expanded by remember { mutableStateOf(false) }
+    Box {
+        IconButton({ expanded = true }, Modifier.semantics { contentDescription = "Artikeloptionen für $name" }, enabled = enabled) {
+            Text("⋮", style = MaterialTheme.typography.titleLarge)
+        }
+        DropdownMenu(expanded, { expanded = false }) {
+            DropdownMenuItem(text = { Text("Teilmenge gekauft") }, onClick = {
+                expanded = false
+                partial()
+            }, enabled = enabled)
+        }
     }
 }
 
@@ -292,8 +333,8 @@ internal fun nativeShoppingAmount(parts: List<Pair<String?, String?>>): String {
     val sourceUnits = mutableMapOf<String?, MutableSet<String?>>()
     parts.forEach { (quantity, symbol) ->
         val amount = quantity?.toBigDecimal() ?: return@forEach
-        val base = when (symbol) { "kg" -> "g"; "l" -> "ml"; else -> symbol }
-        val standardized = if (base != symbol) amount.movePointRight(3) else amount
+        val base = nativeShoppingBaseUnit(symbol)
+        val standardized = amount.movePointRight(nativeShoppingUnitScale(symbol))
         sums[base] = (sums[base] ?: BigDecimal.ZERO) + standardized
         sourceUnits.getOrPut(base) { mutableSetOf() }.add(symbol)
     }

@@ -33,7 +33,9 @@ class NativeGeneralShoppingTest {
 
     @Test fun olderServerStillAllowsAShopToBeSelected() = checkout(withoutStore = false, supportsGeneral = false)
 
-    private fun checkout(withoutStore: Boolean, supportsGeneral: Boolean = true) = runTest {
+    @Test fun partialPurchaseUsesTheArticleMenuAndCanBeUndoneDuringGracePeriod() = checkout(withoutStore = true, testPartial = true)
+
+    private fun checkout(withoutStore: Boolean, supportsGeneral: Boolean = true, testPartial: Boolean = false) = runTest {
         val dataset = "a".repeat(64)
         val store = "b".repeat(32)
         val otherStore = "c".repeat(32)
@@ -47,13 +49,14 @@ class NativeGeneralShoppingTest {
             val product = (index + 1).toString().repeat(32)
             val name = productNames[index]
             val listId = entryStore?.let { "\"$it\"" } ?: "null"
-            """{"id":"$id","product_id":"$product","name":"$name","store_id":$listId,"quantity":null,"unit_id":null,"revision":1}"""
+            val quantity = if (testPartial && entryStore == null) "\"5\"" else "null"
+            """{"id":"$id","product_id":"$product","name":"$name","store_id":$listId,"quantity":$quantity,"unit_id":null,"revision":1}"""
         }
         var trip: String? = null
         fun list(version: Int) = """{"dataset":"$dataset","version":$version,"items":[${entries.joinToString()}],
             "stores":[{"id":"$store","name":"Testmarkt","revision":1},{"id":"$otherStore","name":"Anderer Markt","revision":1}],
             "products":[${products.joinToString()}],"units":[],"active_trips":[${trip.orEmpty()}],
-            "learning_generation":"0:0","learning_invalidations":{},"general_checkout":$supportsGeneral}"""
+            "learning_generation":"0:0","learning_invalidations":{},"general_checkout":$supportsGeneral,"partial_purchase":$testPartial}"""
         val startedStores = mutableListOf<String?>()
         val secret = LoginSecret("https://example.invalid", "", "demo", "token")
         val session = SavedSession(secret, Account("demo", "demo"), null, null, null, freshId(), nativeListJson = list(1))
@@ -115,6 +118,17 @@ class NativeGeneralShoppingTest {
                 compose.onNodeWithText("Brot").performScrollTo().assertExists()
             }
             compose.onNodeWithText("Reis").assertDoesNotExist()
+            if (testPartial) {
+                compose.onNodeWithContentDescription("Artikeloptionen für Milch").assertIsEnabled().performClick()
+                compose.onNodeWithText("Teilmenge gekauft").performClick()
+                compose.onNodeWithText("Teilkauf bestätigen").performClick()
+                compose.onNodeWithText("Bitte eine Menge eingeben.").assertExists()
+                compose.onNode(hasSetTextAction()).performTextInput("2")
+                compose.onNodeWithText("Teilkauf bestätigen").performClick()
+                compose.onNodeWithText("Teilmenge vorgemerkt · Rückgängig").assertExists().performClick()
+                compose.onNodeWithText("Teilmenge vorgemerkt · Rückgängig").assertDoesNotExist()
+                assertEquals(1, startedStores.size)
+            }
             compose.runOnUiThread { activity.get().onBackPressedDispatcher.onBackPressed() }
             if (!withoutStore) {
                 compose.onNodeWithText("Geschäft auswählen").assertExists()

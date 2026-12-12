@@ -519,6 +519,7 @@ class ConnectionModel internal constructor(application: Application, private val
                     "RESTORE_TOO_OLD", "RESTORE_NEWER_STORE_TRIP", "TRIP_ALREADY_ACTIVE" -> "Dieser Einkauf kann wegen neuerer Einkäufe nicht wiederhergestellt werden."
                     "CART_FULL" -> "Der Einkaufswagen ist voll. Bitte schließe den Einkauf ab."
                     "LIST_FULL" -> "Die Liste ist voll. Der Artikel bleibt im Einkaufswagen."
+                    "INVALID_QUANTITY" -> "Die eingegebene Menge passt nicht zur offenen Menge. Bitte prüfe die Artikelzeile."
                     else -> "Der Einkauf wurde inzwischen geändert. Die Aktion wurde nicht übernommen."
                 }
                 "list_full" -> "Die Liste ist voll. Der Artikel wurde nicht gespeichert."
