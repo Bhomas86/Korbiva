@@ -22,7 +22,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [31], manifest = Config.NONE)
+@Config(sdk = [31], manifest = Config.NONE, qualifiers = "de")
 @OptIn(ExperimentalCoroutinesApi::class)
 class NativeGeneralShoppingTest {
     @get:Rule val compose = createEmptyComposeRule()

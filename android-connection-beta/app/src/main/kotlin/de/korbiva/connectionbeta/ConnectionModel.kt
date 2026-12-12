@@ -25,10 +25,11 @@ class ConnectionModel internal constructor(application: Application, private val
     private var diagnosticError by mutableStateOf<String?>(null)
     private var diagnosticSuccess by mutableStateOf<String?>(null)
     private var diagnosticRetry by mutableStateOf<String?>(null)
-    val diagnostics: String get() = diagnosticReport(diagnosticPhase, foreground, online, busy,
+    val diagnostics: String get() = diagnostics(null)
+    internal fun diagnostics(labels: AppStrings?): String = diagnosticReport(diagnosticPhase, foreground, online, busy,
         session?.snapshot?.version, session?.snapshot?.takeIf { it.isModelOne }?.ack(session!!.device),
         session?.checked, diagnosticQueue, planningEdits.size + catalogEdits.size, undoProduct != null,
-        diagnosticError, diagnosticSuccess, diagnosticRetry) + (client.cacheWarning?.let { "\n" + it.describe() } ?: "")
+        diagnosticError, diagnosticSuccess, diagnosticRetry, labels) + (client.cacheWarning?.let { "\n" + it.describe() } ?: "")
     private val requests = Mutex()
     private val wake = Channel<Unit>(Channel.CONFLATED)
     @Volatile private var foreground = false

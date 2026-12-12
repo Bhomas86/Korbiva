@@ -18,7 +18,7 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.SQLiteMode
 
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [31], manifest = Config.NONE)
+@Config(sdk = [31], manifest = Config.NONE, qualifiers = "de")
 @SQLiteMode(SQLiteMode.Mode.NATIVE)
 @OptIn(ExperimentalCoroutinesApi::class)
 class ShoppingScreenAuditTest {
@@ -212,7 +212,7 @@ class ShoppingScreenAuditTest {
             a.settle { a.model.pendingCount == 1 && !a.model.busy }; audit.commit(a); compose.waitForIdle()
             compose.onNodeWithText("Einkaufswagen · 1 Artikel", substring = true).performScrollTo().performClick()
             compose.onNodeWithText("Teilmenge zurück").performScrollTo().performClick()
-            compose.onNodeWithText("Anteil (l), höchstens 0.75").assertExists()
+            compose.onNodeWithText("Anteil (l), höchstens 0,75").assertExists()
             val literIndex = a.commands().purchases(trip, audit.milk).indexOfFirst { it.getAsJsonObject("unit_snapshot").text("symbol") == "l" }
             compose.onAllNodes(hasSetTextAction())[literIndex].performScrollTo().performTextInput("0.25")
             compose.onNodeWithText("Zurückgeben").performClick()

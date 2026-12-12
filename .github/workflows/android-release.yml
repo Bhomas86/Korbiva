@@ -54,7 +54,7 @@ jobs:
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --print-certs release-output/korbiva.apk > release-output/signature.txt
           python3 ../tools/verify_android_release.py --output release-output
           expected=absent
-          if grep -q '^versionName=.*-beta\.' release.properties; then expected=present; fi
+          if grep -q '^versionName=.*-beta\.' release.properties && ! grep -qx 'betaTools=false' release.properties; then expected=present; fi
           python3 ../tools/verify_benchmark_exclusion.py release-output/korbiva.apk --expect "$expected"
       - name: Publish immutable release
         run: |

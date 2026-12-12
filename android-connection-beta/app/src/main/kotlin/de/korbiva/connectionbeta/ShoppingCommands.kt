@@ -29,7 +29,11 @@ fun quantityInput(value: String): String? {
     return number.stripTrailingZeros().toPlainString()
 }
 
-class ShoppingCommands(val snapshot: Snapshot) {
+class ShoppingCommands(
+    val snapshot: Snapshot,
+    private val decimalSeparator: Char = '.',
+    private val unspecified: String = "Menge offen",
+) {
     fun rows(kind: String): List<JsonObject> = snapshot.data.getAsJsonArray(kind).map { it.asJsonObject }
     fun entity(kind: String, id: String) = rows(kind).firstOrNull { it.nullText("id") == id } ?: throw TestFailure("Der Eintrag ist nicht mehr vorhanden.")
     fun name(kind: String, id: String?) = rows(kind).firstOrNull { it.nullText("id") == id }?.nullText("name") ?: "Unbekannt"
@@ -95,9 +99,9 @@ class ShoppingCommands(val snapshot: Snapshot) {
             val base = rows.zip(units).fold(BigDecimal.ZERO) { sum, (e,u) -> sum + e.text("quantity").toBigDecimal() * u.text("base_factor").toBigDecimal() }
             val display = MetricUnits.display(base, units, rows("units")) ?: units[0]
             val qty = runCatching { base.divide(display.text("base_factor").toBigDecimal()).stripTrailingZeros().toPlainString() }.getOrNull()
-            if (qty != null) return "$qty ${display.text("symbol")}"
+            if (qty != null) return "${qty.replace('.', decimalSeparator)} ${display.text("symbol")}"
         }
-        return rows.zip(units).joinToString(" + ") { (e,u) -> e.nullText("quantity")?.let { "$it ${u.text("symbol")}" } ?: "Menge offen" }
+        return rows.zip(units).joinToString(" + ") { (e,u) -> e.nullText("quantity")?.let { "${it.replace('.', decimalSeparator)} ${u.text("symbol")}" } ?: unspecified }
     }
     fun allocate(trip: String, product: String, total: String): JsonObject {
         val sources = open(entity("trips", trip).text("store_id")).filter { it.text("product_id") == product }.sortedBy { if (it.text("list_scope") == "store") 0 else 1 }

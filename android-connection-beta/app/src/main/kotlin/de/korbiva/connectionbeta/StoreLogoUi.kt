@@ -30,13 +30,14 @@ private fun decodeLogo(bytes: ByteArray): android.graphics.Bitmap? {
 }
 
 @Composable fun StoreBadge(row: JsonObject, model: ConnectionModel, fallback: @Composable () -> Unit) {
+    val labels = appStrings()
     val ref = StoreLogos.reference(row)
     val bytes = model.logos[row.text("id")]
     val digest = ref?.text("sha256")
     // Cached verified bytes are available even when the initial connection fails.
     LaunchedEffect(row.text("id"), digest, model.online) { model.loadLogo(row.text("id")) }
     val bitmap = remember(bytes, digest) { bytes?.takeIf { ref != null && StoreLogos.verify(ref, it) }?.let(::decodeLogo) }
-    if (bitmap != null) Image(bitmap.asImageBitmap(), "Logo ${row.text("name")}", Modifier.size(48.dp)) else fallback()
+    if (bitmap != null) Image(bitmap.asImageBitmap(), labels.text(R.string.logo_2, row.text("name")), Modifier.size(48.dp)) else fallback()
 }
 
 @Composable fun StoreLogoDialog(row: JsonObject, model: ConnectionModel, dismiss: () -> Unit, send: (JsonObject) -> Unit) {
@@ -85,6 +86,7 @@ private fun StoreLogoEditor(
     find: suspend (String) -> List<StoreLogos.Candidate>, dismiss: () -> Unit,
     save: (String?, ByteArray?) -> Unit,
 ) {
+    val labels = appStrings()
     var site by remember { mutableStateOf(initialWebsite.orEmpty()) }
     var choices by remember { mutableStateOf<List<StoreLogos.Candidate>>(emptyList()) }
     var chosen by remember { mutableStateOf<Int?>(null) }
@@ -113,7 +115,7 @@ private fun StoreLogoEditor(
                             }
                             buffer.copyOf(read)
                         }
-                            ?: throw TestFailure("Bilddatei konnte nicht geöffnet werden.")
+                            ?: throw TestFailure(labels.text(R.string.bilddatei_konnte_nicht_geoffnet_werden))
                         StoreLogos.normalize(raw)
                     }
                     choices = listOf(StoreLogos.Candidate("datei", png))
@@ -122,17 +124,17 @@ private fun StoreLogoEditor(
                 } catch (e: CancellationException) {
                     throw e
                 } catch (_: Exception) {
-                    error = "Bitte eine lesbare, quadratische Bilddatei bis 256 KiB auswählen."
+                    error = labels.text(R.string.bitte_eine_lesbare_quadratische_bilddatei_bis_256_kib_auswahlen)
                 } finally {
                     busy = false
                 }
             }
         }
     } else null
-    AlertDialog(onDismissRequest = dismiss, title = { Text("Geschäftslogo") }, text = {
+    AlertDialog(onDismissRequest = dismiss, title = { Text(labels.text(R.string.geschaftslogo)) }, text = {
         Column(Modifier.heightIn(max = 420.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            OutlinedTextField(site, { site = it; choices = emptyList(); chosen = null }, label = { Text("Website (HTTPS)") }, singleLine = true, enabled = !busy)
-            Text("Nur auf Wunsch suchen. Das gewählte Logo wird für alle Geräte in Nextcloud gespeichert.")
+            OutlinedTextField(site, { site = it; choices = emptyList(); chosen = null }, label = { Text(labels.text(R.string.website_https)) }, singleLine = true, enabled = !busy)
+            Text(labels.text(R.string.nur_auf_wunsch_suchen_das_gewahlte_logo_wird_fur_alle_gerate_in_n))
             TextButton({
                 busy = true; error = null
                 choices = emptyList(); chosen = null
@@ -142,31 +144,31 @@ private fun StoreLogoEditor(
                         val result = find(searched)
                         choices = result; searchedSite = searched
                         chosen = if (result.size == 1) 0 else null
-                        if (result.isEmpty()) error = "Kein geeignetes Logo gefunden. Das Kürzel bleibt erhalten."
+                        if (result.isEmpty()) error = labels.text(R.string.kein_geeignetes_logo_gefunden_das_kurzel_bleibt_erhalten)
                     } catch (e: CancellationException) { throw e }
-                    catch (_: Exception) { error = "Logo konnte nicht geladen werden. Bitte Website und Verbindung prüfen." }
+                    catch (_: Exception) { error = labels.text(R.string.logo_konnte_nicht_geladen_werden_bitte_website_und_verbindung_pru) }
                     finally { busy = false }
                 }
-            }, enabled = valid && !busy && site.isNotBlank()) { Text(if (busy) "Logo wird gesucht …" else "Logo suchen/aktualisieren") }
+            }, enabled = valid && !busy && site.isNotBlank()) { Text(if (busy) labels.text(R.string.logo_wird_gesucht) else labels.text(R.string.logo_suchen_aktualisieren)) }
             if (filePicker != null) TextButton({ filePicker.launch(arrayOf("image/png", "image/jpeg", "image/webp")) },
-                enabled = valid && !busy) { Text("Bilddatei wählen") }
+                enabled = valid && !busy) { Text(labels.text(R.string.bilddatei_wahlen)) }
             choices.forEachIndexed { index, candidate ->
                 TextButton({ chosen = index }) {
                     val bitmap = remember(candidate) { decodeLogo(candidate.png) }
-                    if (bitmap != null) Image(bitmap.asImageBitmap(), "Logovorschlag ${index+1}", Modifier.size(40.dp))
-                    Text("${if (chosen == index) "✓ " else ""}Vorschlag ${index+1}")
+                    if (bitmap != null) Image(bitmap.asImageBitmap(), labels.text(R.string.logovorschlag, index+1), Modifier.size(40.dp))
+                    Text(labels.text(R.string.vorschlag, if (chosen == index) "✓ " else "", index+1))
                 }
             }
-            if (!current) Text("Das Geschäft wurde inzwischen geändert. Bitte öffne das Logo erneut.")
+            if (!current) Text(labels.text(R.string.das_geschaft_wurde_inzwischen_geandert_bitte_offne_das_logo_erneu))
             error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
             if (hasLogo) TextButton({
                 try { save(site.takeIf { it.isNotBlank() }, null) }
-                catch (e: TestFailure) { error = e.safeMessage }
-            }, enabled = valid && !busy) { Text("Logo entfernen") }
+                catch (e: TestFailure) { error = labels.notice(e.safeMessage) }
+            }, enabled = valid && !busy) { Text(labels.text(R.string.logo_entfernen)) }
         }
     }, confirmButton = { TextButton({
         try { save(searchedSite?.takeIf { it.isNotBlank() }, choices[chosen!!].png) }
-        catch (e: TestFailure) { error = e.safeMessage }
-    }, enabled = valid && !busy && chosen != null && site == searchedSite) { Text("Logo speichern") } },
-        dismissButton = { TextButton(dismiss) { Text("Abbrechen") } })
+        catch (e: TestFailure) { error = labels.notice(e.safeMessage) }
+    }, enabled = valid && !busy && chosen != null && site == searchedSite) { Text(labels.text(R.string.logo_speichern)) } },
+        dismissButton = { TextButton(dismiss) { Text(labels.text(R.string.abbrechen)) } })
 }

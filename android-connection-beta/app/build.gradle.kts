@@ -11,13 +11,18 @@ val distribution = providers.gradleProperty("distribution").orElse("review").get
 require(distribution in setOf("review", "release")) { "Unknown distribution" }
 val signedRelease = distribution == "release"
 val betaVersion = releaseMetadata.getProperty("versionName").contains("-beta.")
-val betaTools = providers.gradleProperty("betaTools").orElse(betaVersion.toString()).get().toBooleanStrict()
+val betaTools = providers.gradleProperty("betaTools")
+    .orElse(releaseMetadata.getProperty("betaTools", betaVersion.toString())).get().toBooleanStrict()
 require(!betaTools || betaVersion) { "Beta tools cannot be included in a stable version" }
 fun signingValue(key: String): String = providers.environmentVariable(key).orNull?.takeIf { it.isNotBlank() }
     ?: error("Missing protected signing configuration: $key")
 android {
     namespace = "de.korbiva.connectionbeta"
     compileSdk = 35
+    // The profile can select any supported language even after an offline install.
+    bundle {
+        language { enableSplit = false }
+    }
     defaultConfig {
         applicationId = if (signedRelease) "de.korbiva.app" else "de.korbiva.app.review"
         minSdk = 31

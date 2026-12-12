@@ -6,6 +6,12 @@ from pathlib import Path
 import zipfile
 
 MARKERS = (b'de/korbiva/connectionbeta/bench/', b'benchmark-control.json', b'Tempo-Test-')
+PILOT_MARKERS = (
+    b'de/korbiva/connectionbeta/NextcloudPilotProfileKt',
+    b'de/korbiva/connectionbeta/NextcloudNativeProfileKt',
+    b'de/korbiva/connectionbeta/NextcloudNativeWriteProfileKt',
+    b'de/korbiva/connectionbeta/NextcloudShoppingTestProfileKt',
+)
 
 
 def verify(path, expected):
@@ -17,15 +23,16 @@ def verify(path, expected):
         found = set()
         for name in code:
             raw = archive.read(name)
-            for marker in MARKERS:
+            for marker in MARKERS + PILOT_MARKERS:
                 if marker in raw or marker in name.encode():
                     found.add(marker)
         if expected == 'absent' and found:
-            raise ValueError('Beta benchmark code or control strings present')
-        if expected == 'present' and found != set(MARKERS):
+            raise ValueError('Beta benchmark or pilot code present')
+        if expected == 'present' and not set(MARKERS) <= found:
             raise ValueError('Beta benchmark code or controls missing')
     return dict(test='compiled-beta-benchmark-separation', passed=True, expected=expected,
-                compiled_entries=len(code), benchmark_markers=len(found))
+                compiled_entries=len(code), benchmark_markers=len(found.intersection(MARKERS)),
+                pilot_markers=len(found.intersection(PILOT_MARKERS)))
 
 
 def main():
