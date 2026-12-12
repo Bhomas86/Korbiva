@@ -101,7 +101,12 @@ internal fun NativeListScreen(model: ConnectionModel, dark: Boolean, profile: ()
     val back = {
         if (editing != null) editing = null
         else if (page == "lists") profile()
-        else page = when (page) { "archive-detail" -> "archive"; "shop" -> shoppingBack; else -> "lists" }
+        else page = when (page) {
+            "archive-detail" -> "archive"
+            "general-shops" -> "entry"
+            "shop" -> shoppingBack
+            else -> "lists"
+        }
     }
 
     BackHandler(onBack = back)
@@ -111,7 +116,7 @@ internal fun NativeListScreen(model: ConnectionModel, dark: Boolean, profile: ()
         val title = when (page) {
             "entry" -> selectedStore?.name ?: "Allgemeine Liste"
             "catalog" -> "Verwalten"
-            "shops" -> "Einkaufen"
+            "shops", "general-shops" -> "Einkaufen"
             "shop" -> selectedStore?.name ?: "Einkaufen"
             "archive" -> "Verlauf"
             "archive-detail" -> archiveTrip.getOrNull(1) ?: "Einkaufsdetails"
@@ -223,8 +228,12 @@ internal fun NativeListScreen(model: ConnectionModel, dark: Boolean, profile: ()
                             TextButton({ page = "catalog" }) { Text("Verwalten") }
                         }
                     }
-                    "shops" -> {
-                        if (list.stores.isEmpty()) item { Text("Lege unter Listen ein Geschäft an, um einen Einkauf zu starten.") }
+                    "shops", "general-shops" -> {
+                        if (page == "general-shops") item { NativeSectionTitle("Geschäft auswählen") }
+                        if (list.stores.isEmpty()) item {
+                            Text("Lege ein Geschäft an, um einen Einkauf zu starten.")
+                            TextButton({ create = "store.create" }, enabled = enabled) { Text("Geschäft hinzufügen") }
+                        }
                         items(list.stores, key = { it.id }) { store ->
                             val running = list.activeTrips.firstOrNull { it.storeId == store.id }
                             if (running != null) NativeActiveTrip(running) { shop(store.id) }
@@ -251,11 +260,19 @@ internal fun NativeListScreen(model: ConnectionModel, dark: Boolean, profile: ()
                     }
                     "entry" -> {
                         val entries = prepareEntries
-                        if (checkoutAvailable && selectedStore != null) item {
-                            FilledTonalButton({ shop(selectedStore.id) }, Modifier.fillMaxWidth(), enabled = list.canShop(selectedStore.id, enabled)) {
+                        if (checkoutAvailable) item {
+                            val running = selectedStore != null && list.activeTrips.any { it.storeId == selectedStore.id }
+                            val canOpen = if (selectedStore == null) enabled || list.activeTrips.isNotEmpty()
+                                else list.canShop(selectedStore.id, enabled)
+                            FilledTonalButton({
+                                focus.clearFocus()
+                                keyboard?.hide()
+                                editing = null
+                                if (selectedStore == null) page = "general-shops" else shop(selectedStore.id)
+                            }, Modifier.fillMaxWidth(), enabled = canOpen) {
                                 CartIcon(MaterialTheme.colorScheme.onSecondaryContainer)
                                 Spacer(Modifier.width(10.dp))
-                                Text(if (list.activeTrips.any { it.storeId == selectedStore.id }) "Einkauf fortsetzen" else "Einkauf starten")
+                                Text(if (running) "Einkauf fortsetzen" else "Einkauf starten")
                             }
                         }
                         item {
