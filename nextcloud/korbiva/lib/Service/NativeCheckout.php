@@ -15,7 +15,11 @@ final class NativeCheckout {
     public static function validate(array $operation): array {
         $type = $operation['type'];
         if ($type === 'trip.start') {
-            return ['type' => $type, 'store_id' => self::id($operation['store_id'] ?? null)];
+            if (!array_key_exists('store_id', $operation)) {
+                throw new InvalidArgumentException();
+            }
+            $store = $operation['store_id'];
+            return ['type' => $type, 'store_id' => $store === null ? null : self::id($store)];
         }
         $result = ['type' => $type, 'trip_id' => self::id($operation['trip_id'] ?? null),
             'expected_revision' => self::revision($operation['expected_revision'] ?? null)];

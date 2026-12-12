@@ -31,11 +31,14 @@ internal data class NativeList(
     val activeTrips: List<NativeTrip> = emptyList(),
     val learningGeneration: String? = null,
     val learningInvalidations: Map<String, Long> = emptyMap(),
+    val supportsGeneralCheckout: Boolean = false,
 ) {
     fun follows(previous: NativeList): Boolean {
         if (dataset != previous.dataset) return true
         if (version < previous.version) return false
         if (version > previous.version || this == previous) return true
+        if (!previous.supportsGeneralCheckout && supportsGeneralCheckout &&
+            copy(supportsGeneralCheckout = false, activeTrips = activeTrips.filter { it.storeId != null }) == previous) return true
         return previous.learningGeneration == null && learningGeneration != null && activeTrips.isEmpty() &&
             previous.items == items.map { it.copy(productId = null) } && previous.stores == stores &&
             previous.products == products && previous.units == units
@@ -44,7 +47,8 @@ internal data class NativeList(
 internal data class NativeListReceipt(val status: String, val version: Long?, val code: String? = null)
 
 internal class NextcloudListApi(secret: LoginSecret, wire: Wire) {
-    private val api = NextcloudOcsApi(secret, "korbiva", wire, maxResponseBytes = MAX_RESPONSE_BYTES)
+    private val api = NextcloudOcsApi(secret, "korbiva", wire, maxResponseBytes = MAX_RESPONSE_BYTES,
+        additionalHeaders = mapOf("X-Korbiva-General-Checkout" to "1"))
 
     fun read(): NativeList = readConfirmed().first
 
@@ -70,8 +74,14 @@ internal class NextcloudListApi(secret: LoginSecret, wire: Wire) {
 
     fun checkout(dataset: String, id: String): NativeCheckout = NativeCheckoutProtocol.detail(api.call("list/checkout/${id.nativeId()}"), dataset, id)
 
-    fun archive(dataset: String, cursor: Long, store: String?): NativeArchive = NativeCheckoutProtocol.archive(
-        api.call("list/archive/$cursor/${store?.nativeId() ?: "all"}"), dataset, cursor, store)
+    fun archive(dataset: String, cursor: Long, store: String?): NativeArchive {
+        val filter = when (store) {
+            null -> "all"
+            GENERAL_ARCHIVE_FILTER -> GENERAL_ARCHIVE_FILTER
+            else -> store.nativeId()
+        }
+        return NativeCheckoutProtocol.archive(api.call("list/archive/$cursor/$filter"), dataset, cursor, store)
+    }
 
     fun learning(dataset: String, actor: String): LearningCache = NativeCheckoutProtocol.learning(api.call("list/learning"), dataset, actor)
 
@@ -115,7 +125,11 @@ internal class NextcloudListApi(secret: LoginSecret, wire: Wire) {
             if (items.map { it.id }.toSet().size != items.size) StrictJson.bad()
             val generation = data.get("learning_generation")?.let { data.text("learning_generation").nativeGeneration() }
             val active = if (generation == null) emptyList() else NativeCheckoutProtocol.trips(data, "active_trips", 100)
-            if (active.any { it.storeId !in storeIds || it.state != "active" } || active.map { it.storeId }.distinct().size != active.size ||
+            val generalCheckout = data.get("general_checkout")?.let {
+                if (!it.isJsonPrimitive || !it.asJsonPrimitive.isBoolean) StrictJson.bad()
+                it.asBoolean
+            } ?: false
+            if (active.any { it.state != "active" || (it.storeId?.let { id -> id !in storeIds } ?: !generalCheckout) } || active.map { it.storeId }.distinct().size != active.size ||
                 generation != null && items.any { it.productId == null }) StrictJson.bad()
             val invalidations = if (generation == null) emptyMap() else data.ocsObject("learning_invalidations").let { invalidations ->
                 invalidations.keySet().associateWith { key ->
@@ -123,7 +137,7 @@ internal class NextcloudListApi(secret: LoginSecret, wire: Wire) {
                     invalidations.number(key).also { if (it !in 1..version) StrictJson.bad() }
                 }
             }
-            return NativeList(dataset, version, items, stores, products, units, active, generation, invalidations)
+            return NativeList(dataset, version, items, stores, products, units, active, generation, invalidations, generalCheckout)
         }
 
         private fun catalog(data: JsonObject, key: String, limit: Int): List<NativeCatalogItem> {

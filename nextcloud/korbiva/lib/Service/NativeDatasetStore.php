@@ -30,7 +30,7 @@ final class NativeDatasetStore {
         return $this->binding(self::LIVE_ID) !== false;
     }
 
-    public function generalList(bool $planning = false, ?string $owner = null): ?array {
+    public function generalList(bool $planning = false, ?string $owner = null, bool $includeGeneral = false): ?array {
         for ($attempt = 0; $attempt < 4; $attempt++) {
             $binding = $this->binding(self::LIVE_ID);
             if ($binding === false) {
@@ -56,8 +56,9 @@ final class NativeDatasetStore {
             }
             $list = ['dataset' => $binding['source_sha256'], 'version' => (int)$binding['source_version'], 'items' => self::byName($items)];
             if ($planning) {
-                $active = array_values(array_filter(array_column($records['active_checkout'], 'trip')));
-                usort($active, static fn (array $a, array $b): int => strcmp($a['store_id'], $b['store_id']));
+                $active = array_values(array_filter(array_column($records['active_checkout'], 'trip'),
+                    static fn (?array $trip): bool => $trip !== null && ($includeGeneral || $trip['store_id'] !== null)));
+                usort($active, static fn (array $a, array $b): int => strcmp($a['store_id'] ?? '', $b['store_id'] ?? ''));
                 $list += [
                     'stores' => self::byName($records['stores']),
                     'products' => self::byName($records['products']),
@@ -66,6 +67,9 @@ final class NativeDatasetStore {
                     'learning_generation' => $planRevision . ':' . ($records['learning_signal']['shared']['revision'] ?? 0),
                     'learning_invalidations' => (object)($records['learning_signal']['shared']['invalidations'] ?? []),
                 ];
+                if ($includeGeneral) {
+                    $list['general_checkout'] = true;
+                }
             }
             return $list;
         }
@@ -206,13 +210,13 @@ final class NativeDatasetStore {
             $this->writeLiveRecord('trip_baskets', $tripId, ['purchases' => $updated['purchased_entries']]);
         }
         $store = $currentTrip['store_id'];
-        $this->writeLiveRecord('active_checkout', $store, [
+        $this->writeLiveRecord('active_checkout', $store ?? 'general', [
             'trip' => $currentTrip['state'] === 'active' ? NativeCheckout::tripSummary($currentTrip) : null,
         ]);
         if ($type === 'trip.restore' || $type === 'trip.finish') {
             $signal = $this->readListRecord('learning_signal', 'shared') ?? ['invalidations' => []];
             $signal['revision'] = $version;
-            if ($type === 'trip.restore') {
+            if ($type === 'trip.restore' && $store !== null) {
                 $signal['invalidations'][$store] = $version;
             }
             $this->writeLiveRecord('learning_signal', 'shared', $signal);
@@ -230,10 +234,12 @@ final class NativeDatasetStore {
         });
     }
 
-    public function archive(int $before, ?string $store = null): ?array {
-        return $this->consistentLiveRead(function (array $binding) use ($before, $store): array {
+    public function archive(int $before, ?string $store = null, bool $includeGeneral = false): ?array {
+        return $this->consistentLiveRead(function (array $binding) use ($before, $store, $includeGeneral): array {
             $trips = array_filter($this->readRecords(['trips'], self::LIVE_ID)['trips'], static fn (array $trip): bool =>
-                $trip['state'] === 'closed' && ($store === null || $trip['store_id'] === $store) && ($before === 0 || $trip['archived_at_version'] < $before));
+                $trip['state'] === 'closed' && ($includeGeneral || $trip['store_id'] !== null)
+                && ($store === null || ($trip['store_id'] ?? 'general') === $store)
+                && ($before === 0 || $trip['archived_at_version'] < $before));
             usort($trips, static fn (array $a, array $b): int => $b['archived_at_version'] <=> $a['archived_at_version']);
             $page = array_slice($trips, 0, NativeCheckout::ARCHIVE_PAGE);
             return $this->liveVersion($binding) + [

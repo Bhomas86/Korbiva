@@ -23,7 +23,7 @@ final class NativeLearning {
 
     public static function trips(array $trips): array {
         $eligible = array_filter($trips, static fn (array $trip): bool =>
-            $trip['state'] === 'closed' && $trip['is_final'] && ($trip['learning'] ?? []) !== []);
+            $trip['store_id'] !== null && $trip['state'] === 'closed' && $trip['is_final'] && ($trip['learning'] ?? []) !== []);
         usort($eligible, static fn (array $a, array $b): int => $b['archived_at_version'] <=> $a['archived_at_version']);
         return array_map(static fn (array $trip): array => [
             'id' => $trip['id'], 'store' => $trip['store_id'], 'at' => $trip['finished_at'], 'products' => $trip['learning'],

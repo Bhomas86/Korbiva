@@ -6,7 +6,8 @@ import java.util.Base64
 
 internal class NextcloudOcsApi(
     secret: LoginSecret, app: String, private val wire: Wire, sample: String? = null,
-    private val maxResponseBytes: Int = 131_072
+    private val maxResponseBytes: Int = 131_072,
+    additionalHeaders: Map<String, String> = emptyMap(),
 ) {
     private val query = "format=json" + (sample?.let { "&sample=${Addresses.segment(it)}" } ?: "")
     private val endpoint = Addresses.base(secret.base) + "/ocs/v2.php/apps/$app/api/v1"
@@ -15,7 +16,7 @@ internal class NextcloudOcsApi(
             .encodeToString("${secret.login}:${secret.password}".toByteArray(Charsets.UTF_8)),
         "OCS-APIRequest" to "true",
         "Accept" to "application/json"
-    )
+    ) + additionalHeaders
 
     fun call(path: String, body: String? = null): JsonObject = exchange(path, body).second
 

@@ -5,12 +5,14 @@ import com.google.gson.JsonObject
 import java.time.Instant
 
 internal data class NativeTrip(
-    val id: String, val storeId: String, val store: String, val state: String, val revision: Long,
+    val id: String, val storeId: String?, val store: String, val state: String, val revision: Long,
     val finished: Instant?, val finishedBy: String?, val productCount: Int,
 )
 internal data class NativePurchase(val id: String, val productId: String, val name: String, val quantity: String?, val unit: String?, val revision: Long)
 internal data class NativeCheckout(val version: Long, val trip: NativeTrip, val purchases: List<NativePurchase>)
 internal data class NativeArchive(val trips: List<NativeTrip>, val next: Long?)
+
+internal const val GENERAL_ARCHIVE_FILTER = "general"
 
 private val nativeIdPattern = Regex("[0-9a-f]{32}")
 private val generationPattern = Regex("[0-9]+:[0-9]+")
@@ -42,7 +44,7 @@ internal object NativeCheckoutProtocol {
         val version = version(data, dataset)
         val next = data.get("next")?.takeUnless { it.isJsonNull }?.let { data.positive("next") }
         val trips = trips(data, "trips", 30)
-        if (trips.any { it.state != "closed" || store != null && it.storeId != store } || next != null && (next > version || cursor > 0 && next >= cursor || trips.isEmpty())) StrictJson.bad()
+        if (trips.any { it.state != "closed" || store != null && (it.storeId ?: GENERAL_ARCHIVE_FILTER) != store } || next != null && (next > version || cursor > 0 && next >= cursor || trips.isEmpty())) StrictJson.bad()
         return NativeArchive(trips, next)
     }
 
@@ -71,7 +73,8 @@ internal object NativeCheckoutProtocol {
         val finished = row.optional("finished_at")?.let(::parseServerInstant)
         val count = if (row.has("product_count")) row.positive("product_count") else 0
         if (state !in setOf("active", "closed") || state == "closed" && (finished == null || count < 1) || count > 1000) StrictJson.bad()
-        return NativeTrip(row.text("id").nativeId(), row.text("store_id").nativeId(), row.label("store_name_fallback"),
+        if (!row.has("store_id")) StrictJson.bad()
+        return NativeTrip(row.text("id").nativeId(), row.optional("store_id")?.nativeId(), row.label("store_name_fallback"),
             state, row.positive("revision"), finished, row.optional("finished_by"), count.toInt())
     }
 

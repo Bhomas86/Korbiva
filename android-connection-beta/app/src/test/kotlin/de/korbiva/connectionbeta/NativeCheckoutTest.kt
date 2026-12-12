@@ -23,6 +23,15 @@ class NativeCheckoutTest {
         assertFalse(old.copy(version = 3).follows(old))
     }
 
+    @Test fun serverUpgradeMayRevealTheGeneralTripAtTheSameVersion() {
+        val old = NativeList(dataset, 4, emptyList(), learningGeneration = "0:0")
+        val general = NativeTrip(trip, null, "Allgemeiner Einkauf", "active", 1, null, null, 0)
+        val upgraded = old.copy(activeTrips = listOf(general), supportsGeneralCheckout = true)
+        assertTrue(upgraded.follows(old))
+        assertFalse(old.follows(upgraded))
+        assertFalse(upgraded.copy(activeTrips = listOf(general.copy(storeId = store))).follows(old))
+    }
+
     @Test fun batchSendsOriginalSourceRevisionsAndDecodesConflictReceipt() {
         val current = NativeTrip(trip, store, "Markt", "active", 5, null, null, 0)
         val body = NextcloudListApi.command(dataset, nativeCheck(current, linkedMapOf(product to mapOf(source to 4), store to mapOf(purchase to 10))))
