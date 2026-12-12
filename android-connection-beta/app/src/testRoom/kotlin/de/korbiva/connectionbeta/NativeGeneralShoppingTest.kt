@@ -27,7 +27,13 @@ import org.robolectric.annotation.Config
 class NativeGeneralShoppingTest {
     @get:Rule val compose = createEmptyComposeRule()
 
-    @Test fun generalListStartsAStoreTripAndBackReturnsThroughTheStorePicker() = runTest {
+    @Test fun generalListStartsAStoreTripAndBackReturnsThroughTheStorePicker() = checkout(withoutStore = false)
+
+    @Test fun generalCheckoutStartsWithoutAStoreAndOmitsMarketItems() = checkout(withoutStore = true)
+
+    @Test fun olderServerStillAllowsAShopToBeSelected() = checkout(withoutStore = false, supportsGeneral = false)
+
+    private fun checkout(withoutStore: Boolean, supportsGeneral: Boolean = true) = runTest {
         val dataset = "a".repeat(64)
         val store = "b".repeat(32)
         val otherStore = "c".repeat(32)
@@ -47,24 +53,31 @@ class NativeGeneralShoppingTest {
         fun list(version: Int) = """{"dataset":"$dataset","version":$version,"items":[${entries.joinToString()}],
             "stores":[{"id":"$store","name":"Testmarkt","revision":1},{"id":"$otherStore","name":"Anderer Markt","revision":1}],
             "products":[${products.joinToString()}],"units":[],"active_trips":[${trip.orEmpty()}],
-            "learning_generation":"0:0","learning_invalidations":{}}"""
-        val startedStores = mutableListOf<String>()
+            "learning_generation":"0:0","learning_invalidations":{},"general_checkout":$supportsGeneral}"""
+        val startedStores = mutableListOf<String?>()
         val secret = LoginSecret("https://example.invalid", "", "demo", "token")
         val session = SavedSession(secret, Account("demo", "demo"), null, null, null, freshId(), nativeListJson = list(1))
         fun reply(data: String) = Reply(200, """{"ocs":{"meta":{"status":"ok","statuscode":200},"data":$data}}""")
-        val wire = Wire { method, url, _, body ->
+        val wire = Wire { method, url, headers, body ->
             when {
                 url.endsWith("/cloud/user?format=json") -> reply("""{"id":"demo"}""")
                 url.endsWith("/list/planning?format=json") && method == "POST" -> {
                     val request = StrictJson.parse(requireNotNull(body))
                     val operation = request.ocsObject("operation")
                     assertEquals("trip.start", operation.text("type"))
-                    startedStores += operation.text("store_id")
+                    assertTrue(operation.has("store_id"))
+                    val chosen = operation.nullText("store_id")
+                    startedStores += chosen
                     val id = request.text("id")
-                    trip = """{"id":"$id","store_id":"$store","store_name_fallback":"Testmarkt","state":"active","revision":1}"""
+                    val tripStore = chosen?.let { "\"$it\"" } ?: "null"
+                    val name = if (chosen == null) "Allgemeiner Einkauf" else "Testmarkt"
+                    trip = """{"id":"$id","store_id":$tripStore,"store_name_fallback":"$name","state":"active","revision":1}"""
                     reply("""{"id":"$id","status":"confirmed","version":2}""")
                 }
-                url.endsWith("/list/planning?format=json") -> reply(list(if (trip == null) 1 else 2))
+                url.endsWith("/list/planning?format=json") -> {
+                    assertEquals("1", headers["X-Korbiva-General-Checkout"])
+                    reply(list(if (trip == null) 1 else 2))
+                }
                 url.endsWith("/list/learning?format=json") -> reply("""{"dataset":"$dataset","version":1,"generation":"0:0","plans":[],"trips":[]}""")
                 "/list/checkout/" in url -> reply("""{"dataset":"$dataset","version":2,"trip":$trip,"purchases":[]}""")
                 else -> error("Unexpected route")
@@ -83,18 +96,30 @@ class NativeGeneralShoppingTest {
                 activity.get().setContent { MaterialTheme { NativeListScreen(model, false, {}) } }
             }
             compose.onNodeWithText("Allgemeine Liste").performScrollTo().performClick()
-            compose.onNodeWithText("Einkauf starten").performScrollTo().performClick()
-            compose.onNodeWithText("Geschäft auswählen").assertExists()
-            assertTrue(startedStores.isEmpty())
-            compose.onNodeWithContentDescription("Bei Testmarkt einkaufen").performScrollTo().assertIsEnabled().performClick()
+            if (withoutStore) {
+                compose.onNodeWithText("Allgemeinen Einkauf starten").performScrollTo().performClick()
+            } else {
+                val chooseStore = if (supportsGeneral) "Geschäft auswählen" else "Einkauf starten"
+                compose.onNodeWithText(chooseStore).performScrollTo().performClick()
+                compose.onNodeWithText("Geschäft auswählen").assertExists()
+                assertTrue(startedStores.isEmpty())
+                compose.onNodeWithContentDescription("Bei Testmarkt einkaufen").performScrollTo().assertIsEnabled().performClick()
+            }
             testScheduler.runCurrent()
-            assertEquals(listOf(store), startedStores)
+            assertEquals(listOf(if (withoutStore) null else store), startedStores)
             compose.onNodeWithText("Milch").performScrollTo().assertExists()
-            compose.onNodeWithText("Brot").performScrollTo().assertExists()
+            if (withoutStore) {
+                compose.onNodeWithText("Allgemeiner Einkauf").assertExists()
+                compose.onNodeWithText("Brot").assertDoesNotExist()
+            } else {
+                compose.onNodeWithText("Brot").performScrollTo().assertExists()
+            }
             compose.onNodeWithText("Reis").assertDoesNotExist()
             compose.runOnUiThread { activity.get().onBackPressedDispatcher.onBackPressed() }
-            compose.onNodeWithText("Geschäft auswählen").assertExists()
-            compose.runOnUiThread { activity.get().onBackPressedDispatcher.onBackPressed() }
+            if (!withoutStore) {
+                compose.onNodeWithText("Geschäft auswählen").assertExists()
+                compose.runOnUiThread { activity.get().onBackPressedDispatcher.onBackPressed() }
+            }
             compose.onNodeWithText("Allgemeine Liste").assertExists()
         } finally {
             model.stop()

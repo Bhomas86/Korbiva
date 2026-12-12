@@ -69,7 +69,7 @@ Listen          Einkaufen          Verlauf
 - Hauptbereich: offene Artikel der gewählten Liste; Name, optional Menge/Einheit **direkt in der Zeile bearbeitbar**. Für Mengenkorrekturen kein separater Bearbeitungsbildschirm.
 - Swipe auf **einzelne Listenzeile** entfernt den aktiven Posten mit kurzem Undo; unterscheidet sich von Swipe über gesamten Vorschlagsblock.
 - Weitere Aktionen am Eintrag (Kontextmenü): in andere Liste **verschieben**; selten kopieren/aufteilen. Bei Doppelanlage innerhalb derselben Liste kompatible Mengen automatisch addieren und Undo anbieten; zwischen Listen vorherige Zusammenlegefrage berücksichtigen.
-- Ein gut erreichbarer Übergang `Einkaufen` möglich, wenn eine Geschäftsliste aktiv ist; bei `Allgemein` zunächst Geschäft wählen. Dies **ersetzt nicht** die Bottom Navigation.
+- Aus der Geschäftsliste lässt sich der Einkauf für dieses Geschäft direkt starten. In der allgemeinen Liste kann ein **allgemeiner Einkauf** gestartet oder ein Geschäft ausgewählt werden. Ein allgemeiner Einkauf enthält ausschließlich die Posten der allgemeinen Liste und erscheint unter diesem Namen im Verlauf.
 - Online-only v1: Bei Nextcloud-Ausfall letzte Liste **schreibgeschützt**, mit klarer Warnung.
 
 ```text

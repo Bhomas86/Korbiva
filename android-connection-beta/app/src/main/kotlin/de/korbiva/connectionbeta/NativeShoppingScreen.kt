@@ -22,9 +22,9 @@ private data class MarkedPurchase(val sources: Map<String, Long>, val readyAt: L
 private val archiveDate = DateTimeFormatter.ofPattern("dd.MM.yyyy, HH:mm", Locale.GERMAN)
 
 @Composable
-internal fun NativeShoppingScreen(model: ConnectionModel, list: NativeList, store: NativeCatalogItem, frozen: List<String>, modifier: Modifier) {
-    val active = list.activeTrips.singleOrNull { it.storeId == store.id }
-    var tripId by rememberSaveable(store.id) { mutableStateOf(active?.id) }
+internal fun NativeShoppingScreen(model: ConnectionModel, list: NativeList, store: NativeCatalogItem?, frozen: List<String>, modifier: Modifier) {
+    val active = list.activeTrips.singleOrNull { it.storeId == store?.id }
+    var tripId by rememberSaveable(store?.id) { mutableStateOf(active?.id) }
     val id = active?.id ?: tripId
     var detail by remember(id) { mutableStateOf<NativeCheckout?>(null) }
     var readError by remember(id) { mutableStateOf(false) }
@@ -36,7 +36,7 @@ internal fun NativeShoppingScreen(model: ConnectionModel, list: NativeList, stor
     var submitted by remember(id) { mutableStateOf(emptySet<String>()) }
     var alphabetical by rememberSaveable(id) { mutableStateOf(false) }
     val ranks = if (alphabetical) emptyMap() else frozen.withIndex().associate { it.value to it.index }
-    val open = list.items.filter { it.storeId == null || it.storeId == store.id }.groupBy { it.productId!! }
+    val open = list.items.filter { it.storeId == null || it.storeId == store?.id }.groupBy { it.productId!! }
     val cart = detail?.purchases.orEmpty().groupBy { it.productId }
     val collator = remember { Collator.getInstance(Locale.GERMAN) }
     val products = open.entries.sortedWith(compareBy<Map.Entry<String, List<NativeListItem>>> { ranks[it.key] ?: Int.MAX_VALUE }
@@ -87,6 +87,7 @@ internal fun NativeShoppingScreen(model: ConnectionModel, list: NativeList, stor
                 Text(when {
                     closed != null -> closed.finishedBy?.let { "Einkauf von $it abgeschlossen." } ?: "Einkauf abgeschlossen."
                     model.nativePending || id != null && !readError -> "Einkauf wird geladen …"
+                    store == null -> "Es läuft gerade kein allgemeiner Einkauf."
                     else -> "Für dieses Geschäft läuft gerade kein Einkauf."
                 })
             }
@@ -156,7 +157,7 @@ internal fun NativeShoppingScreen(model: ConnectionModel, list: NativeList, stor
     }
     finish?.let { selected ->
         AlertDialog(onDismissRequest = { finish = null }, title = { Text("Einkauf abschließen?") }, text = {
-            Text("${store.name} · ${cart.size} gekauft · ${open.size} noch offen\n\nOffene Artikel bleiben auf ihren Listen.")
+            Text("${store?.name ?: "Allgemeiner Einkauf"} · ${cart.size} gekauft · ${open.size} noch offen\n\nOffene Artikel bleiben auf ihren Listen.")
         }, confirmButton = {
             Button({
                 val operation = obj("trip.finish", "trip_id" to selected.id, "expected_revision" to selected.revision,
@@ -195,7 +196,10 @@ internal fun NativeArchiveScreen(model: ConnectionModel, list: NativeList, modif
         }
     }
     LazyColumn(modifier.fillMaxWidth(), contentPadding = PaddingValues(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        item { Choice("Geschäft", storeId, listOf(null to "Alle Geschäfte") + list.stores.map { it.id to it.name }) { storeId = it } }
+        item {
+            val general = if (list.supportsGeneralCheckout) listOf(GENERAL_ARCHIVE_FILTER to "Allgemeine Einkäufe") else emptyList()
+            Choice("Filter", storeId, listOf(null to "Alle Einkäufe") + general + list.stores.map { it.id to it.name }) { storeId = it }
+        }
         if (rows.isEmpty()) item {
             Text(when {
                 error -> "Der Verlauf konnte nicht geladen werden."

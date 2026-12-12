@@ -7,8 +7,9 @@ use DateTimeImmutable;
 use DomainException;
 
 final class ShoppingActions {
-    public static function start(array $records, string $storeId, string $requestedId, DateTimeImmutable $startedAt): array {
-        $store = $records['stores'][$storeId] ?? throw new DomainException('ENTITY_NOT_FOUND');
+    public static function start(array $records, ?string $storeId, string $requestedId, DateTimeImmutable $startedAt): array {
+        $storeName = $storeId === null ? 'Allgemeiner Einkauf'
+            : ($records['stores'][$storeId]['name'] ?? throw new DomainException('ENTITY_NOT_FOUND'));
         foreach ($records['trips'] as $trip) {
             if ($trip['store_id'] === $storeId && $trip['state'] === 'active') {
                 return ['records' => $records, 'trip_id' => $trip['id']];
@@ -21,7 +22,7 @@ final class ShoppingActions {
             throw new DomainException('EMPTY_TRIP');
         }
         $records['trips'][$requestedId] = [
-            'id' => $requestedId, 'store_id' => $storeId, 'store_name_fallback' => $store['name'],
+            'id' => $requestedId, 'store_id' => $storeId, 'store_name_fallback' => $storeName,
             'state' => 'active', 'revision' => 1, 'is_final' => false,
             'creation_ordinal' => max([0, ...array_column($records['trips'], 'creation_ordinal')]) + 1,
             'started_at' => $startedAt->format(DATE_ATOM),
@@ -282,7 +283,7 @@ final class ShoppingActions {
         return $records;
     }
 
-    public static function sourceRevisions(array $records, string $storeId, string $productId): array {
+    public static function sourceRevisions(array $records, ?string $storeId, string $productId): array {
         $revisions = [];
         foreach (self::openForStore($records, $storeId) as $id => $entry) {
             if ($entry['product_id'] === $productId) {
@@ -293,9 +294,9 @@ final class ShoppingActions {
         return $revisions;
     }
 
-    private static function openForStore(array $records, string $storeId): array {
+    private static function openForStore(array $records, ?string $storeId): array {
         return array_filter($records['entries'], static fn (array $entry): bool => !$entry['removed']
-            && ($entry['list_scope'] === 'general' || $entry['store_id'] === $storeId));
+            && ($entry['list_scope'] === 'general' || ($storeId !== null && $entry['store_id'] === $storeId)));
     }
 
     private static function trip(array $records, string $id, int $revision): array {

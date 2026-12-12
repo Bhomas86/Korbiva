@@ -515,7 +515,7 @@ class ConnectionModel internal constructor(application: Application, private val
             nativeNotice = when (receipt.status) {
                 "confirmed" -> null
                 "checkout_conflict" -> when (receipt.code) {
-                    "EMPTY_TRIP" -> "Für dieses Geschäft gibt es keine offenen Artikel."
+                    "EMPTY_TRIP" -> "Für diesen Einkauf gibt es keine offenen Artikel."
                     "RESTORE_TOO_OLD", "RESTORE_NEWER_STORE_TRIP", "TRIP_ALREADY_ACTIVE" -> "Dieser Einkauf kann wegen neuerer Einkäufe nicht wiederhergestellt werden."
                     "CART_FULL" -> "Der Einkaufswagen ist voll. Bitte schließe den Einkauf ab."
                     "LIST_FULL" -> "Die Liste ist voll. Der Artikel bleibt im Einkaufswagen."

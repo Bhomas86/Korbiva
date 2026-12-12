@@ -769,4 +769,44 @@ namespace {
     check($live->overview() === $overview);
     echo "Nativer Einkauf, Stapelkonflikt, Wagen-Undo, Archiv und geschützte Lerndaten: OK\n";
 
+    $general = ['type' => 'trip.start', 'store_id' => null];
+    check($run('writer-a', $general)['status'] === 'confirmed');
+    $generalTrip = $live->generalList(true, 'writer-a', true)['active_trips'][0];
+    check($generalTrip['store_id'] === null && $generalTrip['store_name_fallback'] === 'Allgemeiner Einkauf');
+    check($live->generalList(true, 'writer-b', true)['general_checkout'] === true);
+    check($live->generalList(true)['active_trips'] === []);
+    check($run('writer-b', $general)['status'] === 'confirmed');
+    check($live->generalList(true, 'writer-b', true)['active_trips'] === [$generalTrip]);
+    check($run('writer-b', $start)['status'] === 'confirmed');
+    $marketTrip = $live->generalList(true)['active_trips'][0];
+    check($marketTrip['store_id'] === $storeId);
+
+    $items = $live->generalList(true)['items'];
+    $milk = array_filter($items, static fn (array $row): bool => $row['name'] === 'Milch');
+    $generalMilk = array_values(array_filter($milk, static fn (array $row): bool => $row['store_id'] === null));
+    check(count($milk) === 2 && count($generalMilk) === 1);
+    $checkGeneral = ['type' => 'trip.check', 'trip_id' => $generalTrip['id'], 'expected_revision' => 1,
+        'groups' => [$group($generalMilk)]];
+    check($run('writer-b', array_replace($checkGeneral, ['groups' => [$group(array_values($milk))]]))['code'] === 'GROUP_CHANGED');
+    check($run('writer-b', $checkGeneral)['status'] === 'confirmed');
+    check($run('writer-a', ['type' => 'trip.check', 'trip_id' => $marketTrip['id'], 'expected_revision' => 1,
+        'groups' => [$group(array_values($milk))]])['code'] === 'GROUP_CHANGED');
+    $basket = $live->checkout($generalTrip['id']);
+    check(count($basket['purchases']) === 1 && count($live->generalList(true)['items']) === count($items) - 1);
+    $remaining = array_filter($live->generalList(true)['items'], static fn (array $row): bool => $row['store_id'] === null);
+    $finishGeneral = ['type' => 'trip.finish', 'trip_id' => $generalTrip['id'], 'expected_revision' => $basket['trip']['revision'],
+        'expected_sources' => array_column($remaining, 'revision', 'id'), 'expected_purchases' => array_column($basket['purchases'], 'revision', 'id')];
+    check($run('writer-a', $finishGeneral)['status'] === 'confirmed');
+    $archived = $live->archive(0, 'general', true)['trips'];
+    check(count($archived) === 1 && $archived[0]['id'] === $generalTrip['id']);
+    check(count($live->archive(0, null, true)['trips']) === 2 && count($live->archive(0)['trips']) === 1);
+    check(array_column($live->learning('writer-a')['trips'], 'store') === [$storeId]);
+    check($run('writer-a', ['type' => 'trip.restore', 'trip_id' => $generalTrip['id'],
+        'expected_revision' => $archived[0]['revision']])['status'] === 'confirmed');
+    check($live->archive(0, 'general', true)['trips'] === []);
+    $resumed = $live->checkout($generalTrip['id']);
+    check($resumed['trip']['state'] === 'active' && count($resumed['purchases']) === 1);
+    check(count($live->generalList(true, 'writer-b', true)['active_trips']) === 2);
+    echo "Allgemeiner Einkauf, getrennte Marktartikel, Archive und Schutz vor Doppelkauf: OK\n";
+
 }

@@ -62,7 +62,7 @@ final class ShoppingController extends OCSController {
         if ($owner === null) {
             return $this->denied();
         }
-        $list = $this->store->generalList($planning, $owner);
+        $list = $this->store->generalList($planning, $owner, $this->supportsGeneralCheckout());
         return $list === null
             ? $this->reply(['error' => 'list_unavailable'], Http::STATUS_SERVICE_UNAVAILABLE)
             : $this->reply($list, Http::STATUS_OK);
@@ -133,11 +133,13 @@ final class ShoppingController extends OCSController {
         if ($this->member(KorbivaAccess::GROUP_KEY) === null) {
             return $this->denied();
         }
+        $includeGeneral = $this->supportsGeneralCheckout();
         if (preg_match('/\A(?:0|[1-9][0-9]{0,17})\z/', $before) !== 1
-            || ($storeId !== 'all' && preg_match('/\A[0-9a-f]{32}\z/', $storeId) !== 1)) {
+            || ($storeId !== 'all' && !($includeGeneral && $storeId === 'general')
+                && preg_match('/\A[0-9a-f]{32}\z/', $storeId) !== 1)) {
             return $this->reply(['error' => 'invalid_archive_cursor'], Http::STATUS_BAD_REQUEST);
         }
-        return $this->checkoutRead($this->store->archive((int)$before, $storeId === 'all' ? null : $storeId));
+        return $this->checkoutRead($this->store->archive((int)$before, $storeId === 'all' ? null : $storeId, $includeGeneral));
     }
 
     #[NoAdminRequired]
@@ -285,6 +287,10 @@ final class ShoppingController extends OCSController {
             $result['sample'] = $sample;
         }
         return $this->reply($result, $result['status'] === 'confirmed' ? Http::STATUS_OK : Http::STATUS_CONFLICT);
+    }
+
+    private function supportsGeneralCheckout(): bool {
+        return $this->request->getHeader('X-Korbiva-General-Checkout') === '1';
     }
 
     private function hasJsonBody(): bool {
