@@ -19,6 +19,10 @@ fun signingValue(key: String): String = providers.environmentVariable(key).orNul
 android {
     namespace = "de.korbiva.connectionbeta"
     compileSdk = 35
+    // The profile can select any supported language even after an offline install.
+    bundle {
+        language { enableSplit = false }
+    }
     defaultConfig {
         applicationId = if (signedRelease) "de.korbiva.app" else "de.korbiva.app.review"
         minSdk = 31
