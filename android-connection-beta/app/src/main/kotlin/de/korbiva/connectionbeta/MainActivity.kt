@@ -4,6 +4,7 @@ import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -48,6 +49,8 @@ class MainActivity : ComponentActivity() {
     val dark = theme == "Dunkel" || theme == "System" && isSystemInDarkTheme()
     val colors = if (dark) darkColorScheme(primary = Color(0xFF8AD9B2), background = Color(0xFF14221C))
         else lightColorScheme(primary = Color(0xFF176343), background = Color(0xFFF7FAF5), secondaryContainer = Color(0xFFDFF1E5))
+    val nativeProfile = model.session?.secret?.isNative == true
+    BackHandler(enabled = nativeProfile && !shopping && !confirmLogout) { shopping = true }
     MaterialTheme(colorScheme = colors) {
         Surface(Modifier.fillMaxSize(), color = colors.background, contentColor = colors.onBackground) {
         if (shopping && model.session?.secret?.isNative == true) {
@@ -56,18 +59,19 @@ class MainActivity : ComponentActivity() {
             ShoppingScreen(model, dark) { shopping = false }
         } else {
             Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing).imePadding()) {
-                Surface(color = Color(0xFF145D43), contentColor = Color.White) {
+                if (nativeProfile) {
+                    NativePageHeader("Profil", subtitle = "Konto und App", back = { shopping = true })
+                } else if (model.session == null && nativeLogin) {
+                    NativePageHeader("Korbiva", subtitle = "Alles für deinen nächsten Einkauf")
+                } else Surface(color = Color(0xFF145D43), contentColor = Color.White) {
                     Column(Modifier.fillMaxWidth().padding(20.dp)) {
                         Text("Korbiva", fontSize = 30.sp, fontWeight = FontWeight.Bold)
                         Text("Konto und Verbindung · ${BuildConfig.VERSION_NAME}")
                     }
                 }
                 Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                    Text("Mit deiner Nextcloud verbinden", style = MaterialTheme.typography.headlineSmall)
-                    Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer)) {
-                        Text("Gemeinsame Einkaufslisten in Nextcloud", Modifier.padding(16.dp))
-                    }
                     val s = model.session
+                    if (s == null) Text("Mit deiner Nextcloud verbinden", style = MaterialTheme.typography.headlineSmall)
                     if (s == null) {
                         if (!model.waiting) {
                             OutlinedTextField(server, { server = it }, label = { Text("Nextcloud-Adresse (HTTPS)") },
@@ -92,10 +96,24 @@ class MainActivity : ComponentActivity() {
                         }
                     } else {
                         if (s.secret.isNative || s.snapshot?.isModelOne == true) Button({ shopping = true }, Modifier.fillMaxWidth()) { Text("Listen öffnen") }
-                        Text(s.account.displayName, style = MaterialTheme.typography.titleLarge)
-                        Text("Konto: ${s.account.uid}")
-                        Text("Server: ${s.secret.base}", style = MaterialTheme.typography.bodySmall)
-                        if (!s.secret.isNative) {
+                        if (s.secret.isNative) {
+                            Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer)) {
+                                Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                    NativeSectionTitle("Nextcloud-Konto")
+                                    Text(s.account.displayName, style = MaterialTheme.typography.titleLarge)
+                                    if (s.account.uid != s.account.displayName) Text(s.account.uid)
+                                    Text(s.secret.base, style = MaterialTheme.typography.bodySmall)
+                                    Text(when {
+                                        !model.online -> model.message
+                                        model.nativePending -> "Warte auf Bestätigung"
+                                        else -> "Synchronisiert"
+                                    }, style = MaterialTheme.typography.labelLarge)
+                                }
+                            }
+                        } else {
+                            Text(s.account.displayName, style = MaterialTheme.typography.titleLarge)
+                            Text("Konto: ${s.account.uid}")
+                            Text("Server: ${s.secret.base}", style = MaterialTheme.typography.bodySmall)
                             Text("Syncordner: ${s.secret.folder}", style = MaterialTheme.typography.bodySmall)
                             Text("Gerätekennung zur Freischaltung: ${s.device}", style = MaterialTheme.typography.bodySmall)
                             if (s.snapshot?.deviceApproved(s.device, s.account.uid) != true) Text("Die Geräteanmeldung wird durch den Worker geprüft. Bis zur Bestätigung bleiben die Listen schreibgeschützt.")
@@ -142,12 +160,22 @@ class MainActivity : ComponentActivity() {
                         Text("Schritt ${progress.step}/4 · ${progress.text}")
                         progress.workerAt?.let { Text("Letzte Worker-Rückmeldung: $it",style=MaterialTheme.typography.bodySmall) }
                     }
-                    if (model.busy) LinearProgressIndicator(Modifier.fillMaxWidth())
-                    Text(model.message, color = MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.bodyLarge)
+                    if (!nativeProfile) {
+                        if (model.busy) LinearProgressIndicator(Modifier.fillMaxWidth())
+                        Text(model.message, color = MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.bodyLarge)
+                    }
                     Card {
                         Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             Text("Analyse und Synchronisierung", fontWeight = FontWeight.Bold)
-                            androidx.compose.foundation.text.selection.SelectionContainer { Text(model.diagnostics, style = MaterialTheme.typography.bodySmall) }
+                            if (nativeProfile) {
+                                Column(Modifier.fillMaxWidth().height(104.dp).verticalScroll(rememberScrollState())) {
+                                    androidx.compose.foundation.text.selection.SelectionContainer {
+                                        Text(model.diagnostics, style = MaterialTheme.typography.bodySmall)
+                                    }
+                                }
+                            } else androidx.compose.foundation.text.selection.SelectionContainer {
+                                Text(model.diagnostics, style = MaterialTheme.typography.bodySmall)
+                            }
                             TextButton({
                                 val clipboard = context.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
                                 clipboard.setPrimaryClip(android.content.ClipData.newPlainText("Korbiva Diagnose", model.diagnostics))
