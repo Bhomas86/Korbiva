@@ -58,10 +58,11 @@ final class ShoppingController extends OCSController {
     }
 
     private function readList(bool $planning): DataResponse {
-        if ($this->member(KorbivaAccess::GROUP_KEY) === null) {
+        $owner = $this->member(KorbivaAccess::GROUP_KEY);
+        if ($owner === null) {
             return $this->denied();
         }
-        $list = $this->store->generalList($planning);
+        $list = $this->store->generalList($planning, $owner);
         return $list === null
             ? $this->reply(['error' => 'list_unavailable'], Http::STATUS_SERVICE_UNAVAILABLE)
             : $this->reply($list, Http::STATUS_OK);
@@ -111,9 +112,44 @@ final class ShoppingController extends OCSController {
         return match ($receipt['status'] ?? null) {
             'confirmed' => $this->reply($receipt, Http::STATUS_OK),
             'dataset_changed', 'operation_conflict', 'list_full', 'entry_changed', 'unknown_unit',
-            'unknown_store', 'already_exists', 'catalog_full', 'store_changed' => $this->reply($receipt, Http::STATUS_CONFLICT),
+            'unknown_store', 'already_exists', 'catalog_full', 'store_changed', 'checkout_conflict' => $this->reply($receipt, Http::STATUS_CONFLICT),
             default => $this->reply(['error' => 'list_retry'], Http::STATUS_SERVICE_UNAVAILABLE),
         };
+    }
+
+    #[NoAdminRequired]
+    public function checkout(string $id): DataResponse {
+        if ($this->member(KorbivaAccess::GROUP_KEY) === null) {
+            return $this->denied();
+        }
+        if (preg_match('/\A[0-9a-f]{32}\z/', $id) !== 1) {
+            return $this->reply(['error' => 'invalid_trip'], Http::STATUS_BAD_REQUEST);
+        }
+        return $this->checkoutRead($this->store->checkout($id));
+    }
+
+    #[NoAdminRequired]
+    public function archive(string $before, string $storeId): DataResponse {
+        if ($this->member(KorbivaAccess::GROUP_KEY) === null) {
+            return $this->denied();
+        }
+        if (preg_match('/\A(?:0|[1-9][0-9]{0,17})\z/', $before) !== 1
+            || ($storeId !== 'all' && preg_match('/\A[0-9a-f]{32}\z/', $storeId) !== 1)) {
+            return $this->reply(['error' => 'invalid_archive_cursor'], Http::STATUS_BAD_REQUEST);
+        }
+        return $this->checkoutRead($this->store->archive((int)$before, $storeId === 'all' ? null : $storeId));
+    }
+
+    #[NoAdminRequired]
+    public function learning(): DataResponse {
+        $owner = $this->member(KorbivaAccess::GROUP_KEY);
+        return $owner === null ? $this->denied() : $this->checkoutRead($this->store->learning($owner));
+    }
+
+    private function checkoutRead(?array $data): DataResponse {
+        return $data === null
+            ? $this->reply(['error' => 'checkout_unavailable'], Http::STATUS_SERVICE_UNAVAILABLE)
+            : $this->reply($data, Http::STATUS_OK);
     }
 
     #[NoAdminRequired]

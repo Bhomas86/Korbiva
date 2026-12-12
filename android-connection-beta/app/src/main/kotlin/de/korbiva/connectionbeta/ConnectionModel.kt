@@ -65,8 +65,62 @@ class ConnectionModel internal constructor(application: Application, private val
     var session by mutableStateOf<SavedSession?>(null); private set
     var message by mutableStateOf("Bitte deine Nextcloud-Adresse eingeben."); private set
     internal var nativeList by mutableStateOf<NativeList?>(null); private set
+    @Volatile private var nativeReservation = 0L
+    private var reservingNativeOperation = false
     internal var nativePending by mutableStateOf(false); private set
     internal var nativeNotice by mutableStateOf<String?>(null); private set
+    private var nativeLearningCache by mutableStateOf<LearningCache?>(null)
+    private var nativeLearningKey: String? = null
+    private var nativeLearningJob: Job? = null
+    private var nativeLearningRetryAt = 0L
+
+    internal fun nativeRanking(list: NativeList): LearningRanking = nativeVerifiedRanking(nativeLearningCache, list)
+
+    private fun refreshNativeLearning(saved: SavedSession, list: NativeList) {
+        val generation = list.learningGeneration ?: return
+        val key = sha256(WeeklyLearning.key(saved.secret, saved.account.uid, list.dataset) + ":native")
+        if (nativeLearningKey != key) {
+            resetNativeLearning()
+            nativeLearningKey = key
+        }
+        val now = System.currentTimeMillis()
+        if (nativeLearningJob?.isActive == true || now < nativeLearningRetryAt || !WeeklyLearning.due(nativeLearningCache, generation, now)) return
+        nativeLearningJob = scope.launch {
+            try {
+                val cached = nativeLearningCache ?: withContext(dependencies.io) { WeeklyLearning.read(dependencies.resources, key) }
+                if (nativeLearningKey != key || !foreground) return@launch
+                nativeLearningCache = cached?.takeIf { it.version <= list.version }
+                if (!WeeklyLearning.due(nativeLearningCache, generation, now)) return@launch
+                val refreshed = network { NextcloudListApi(saved.secret, dependencies.nativeWire { foreground }).learning(list.dataset, saved.account.uid) }
+                if (nativeLearningKey != key || !foreground) return@launch
+                if (refreshed.version < list.version) StrictJson.bad()
+                withContext(dependencies.io) { WeeklyLearning.save(dependencies.resources, key, refreshed) }
+                nativeLearningCache = refreshed
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                nativeLearningRetryAt = System.currentTimeMillis() + 60_000L
+            }
+        }
+    }
+
+    private fun resetNativeLearning() {
+        nativeLearningJob?.cancel()
+        nativeLearningKey = null
+        nativeLearningCache = null
+        nativeLearningRetryAt = 0
+    }
+
+    internal suspend fun readNativeCheckout(dataset: String, id: String) = readNative(dataset) { it.checkout(dataset, id) }
+    internal suspend fun readNativeArchive(dataset: String, cursor: Long, store: String?) = readNative(dataset) { it.archive(dataset, cursor, store) }
+
+    private suspend fun <T> readNative(dataset: String, read: (NextcloudListApi) -> T): T {
+        val saved = session?.takeIf { it.secret.isNative } ?: throw CancellationException()
+        if (nativeList?.dataset != dataset) throw CancellationException()
+        val result = network { read(NextcloudListApi(saved.secret, dependencies.nativeWire { foreground })) }
+        if (session?.device != saved.device || nativeList?.dataset != dataset) throw CancellationException()
+        return result
+    }
     var enrollmentProgress by mutableStateOf<EnrollmentProgress?>(null); private set
     var maintenance by mutableStateOf("Wartungsstatus noch nicht abgerufen."); private set
     var maintenanceBusy by mutableStateOf(false); private set
@@ -284,7 +338,7 @@ class ConnectionModel internal constructor(application: Application, private val
     fun stop() {
         foreground = false; job?.cancel(); job = null; online = false
         cancelLogoJobs(logoJobs, logoTokens)
-        historyJob?.cancel(); archiveJob?.cancel()
+        historyJob?.cancel(); archiveJob?.cancel(); nativeLearningJob?.cancel()
         cancelUndo()
     }
     private suspend fun <T> network(block: () -> T): T = requests.withLock {
@@ -314,7 +368,7 @@ class ConnectionModel internal constructor(application: Application, private val
         job?.cancel(); pending = null; waiting = false
         message = "Anmeldung abgebrochen. Eine neue Anmeldung kann gestartet werden."
     }
-    fun refresh() { if (!busy) { historyCheckAfter = 0; resume(force = true) } }
+    fun refresh() { if (!busy || session?.secret?.isNative == true) { historyCheckAfter = 0; resume(force = true) } }
     private fun resume(force: Boolean = false) {
         if (!foreground || (session == null && pending == null)) return
         if (job?.isActive == true) { if (force) wake.trySend(Unit); return }
@@ -323,7 +377,7 @@ class ConnectionModel internal constructor(application: Application, private val
             var retry = 5_000L
             var checkedNativeAccount = false
             while (isActive && foreground && (session != null || pending != null)) {
-                busy = true
+                busy = session?.secret?.isNative != true
                 diagnosticRetry = null
                 diagnosticPhase = "Konto und Verbindung prüfen"
                 var pause = 5_000L
@@ -447,16 +501,26 @@ class ConnectionModel internal constructor(application: Application, private val
         diagnosticPhase = "Native Einkaufsliste abgleichen"
         val api = NextcloudListApi(saved.secret, dependencies.nativeWire { foreground })
         val outbox = nativeOutbox(saved)
+        val reservation = nativeReservation
         val pendingBody = network { outbox.load() }
-        nativePending = pendingBody != null
+        // A tap may reserve a command while a poll is reading the outbox.
+        if (pendingBody != null || reservation == nativeReservation && !reservingNativeOperation) {
+            nativePending = pendingBody != null
+        }
         val receipt = pendingBody?.let { body ->
             requireSameAccount(saved, network { client.account(saved.secret) })
             network { outbox.send(body) { api.add(body) } }
         }
         if (receipt != null) {
-            nativePending = false
             nativeNotice = when (receipt.status) {
                 "confirmed" -> null
+                "checkout_conflict" -> when (receipt.code) {
+                    "EMPTY_TRIP" -> "Für dieses Geschäft gibt es keine offenen Artikel."
+                    "RESTORE_TOO_OLD", "RESTORE_NEWER_STORE_TRIP", "TRIP_ALREADY_ACTIVE" -> "Dieser Einkauf kann wegen neuerer Einkäufe nicht wiederhergestellt werden."
+                    "CART_FULL" -> "Der Einkaufswagen ist voll. Bitte schließe den Einkauf ab."
+                    "LIST_FULL" -> "Die Liste ist voll. Der Artikel bleibt im Einkaufswagen."
+                    else -> "Der Einkauf wurde inzwischen geändert. Die Aktion wurde nicht übernommen."
+                }
                 "list_full" -> "Die Liste ist voll. Der Artikel wurde nicht gespeichert."
                 "catalog_full" -> "Für weitere Stammdaten ist kein Platz."
                 "already_exists" -> "Dieser Eintrag ist bereits vorhanden."
@@ -468,8 +532,7 @@ class ConnectionModel internal constructor(application: Application, private val
         }
         val (list, json) = network { api.readConfirmed() }
         val previous = nativeList
-        if (previous?.dataset == list.dataset && (list.version < previous.version ||
-                list.version == previous.version && list != previous) ||
+        if (previous != null && !list.follows(previous) ||
             receipt?.version != null && list.version < receipt.version) StrictJson.bad()
         if (previous != list) {
             val current = saved.copy(nativeListJson = json)
@@ -477,6 +540,8 @@ class ConnectionModel internal constructor(application: Application, private val
             session = current
         }
         nativeList = list
+        if (receipt != null) nativePending = false
+        refreshNativeLearning(saved, list)
         online = true
         enrollmentProgress = null
         diagnosticSuccess = Instant.now().toString()
@@ -486,35 +551,53 @@ class ConnectionModel internal constructor(application: Application, private val
     private fun requireSameAccount(saved: SavedSession, account: Account) {
         if (account.uid == saved.account.uid) return
         store.clear()
-        session = null; nativeList = null; nativePending = false; nativeNotice = null
+        session = null; nativeList = null; resetNativePending(); resetNativeLearning()
         throw TestFailure("Die Kontoidentität hat sich geändert. Lokale Daten wurden entfernt. Bitte neu anmelden.")
     }
 
     internal fun submitNativeOperation(operation: JsonObject): Boolean {
         val saved = session?.takeIf { it.secret.isNative } ?: return false
         val list = nativeList ?: return false
-        if (!foreground || !online || busy || nativePending) return false
+        if (!foreground || !online || nativePending) return false
         val body = NextcloudListApi.command(list.dataset, operation)
         nativeNotice = null
         nativePending = true
+        reservingNativeOperation = true
+        val reservation = ++nativeReservation
         scope.launch {
             try {
-                network { nativeOutbox(saved).reserve(body) }
+                network {
+                    if (reservation != nativeReservation) throw CancellationException()
+                    nativeOutbox(saved).reserve(body)
+                }
                 wake.trySend(Unit)
             } catch (e: CancellationException) {
                 throw e
             } catch (_: Exception) {
-                nativePending = false
-                nativeNotice = "Die Änderung konnte auf diesem Gerät nicht vorgemerkt werden."
+                if (reservation == nativeReservation) {
+                    nativePending = false
+                    nativeNotice = "Die Änderung konnte auf diesem Gerät nicht vorgemerkt werden."
+                }
+            } finally {
+                if (reservation == nativeReservation) reservingNativeOperation = false
             }
         }
         return true
+    }
+
+    private fun resetNativePending() {
+        nativeReservation++
+        reservingNativeOperation = false
+        nativePending = false
+        nativeNotice = null
     }
 
     private fun failure(e: Exception) {
         online = false
         if (session?.secret?.isNative == true && e is HttpFailure && e.status in listOf(401, 403, 404)) {
             nativeList = null
+            resetNativePending()
+            resetNativeLearning()
         }
         diagnosticError = Instant.now().toString() + " · " + diagnosticPhase + " · " + when (e) {
             is HttpFailure -> "HTTP ${e.status}"
@@ -577,7 +660,7 @@ class ConnectionModel internal constructor(application: Application, private val
             message = "Lokales Abmelden fehlgeschlagen. Bitte die App-Daten über Android entfernen."; return
         }
         session = null
-        nativeList = null; nativePending = false; nativeNotice = null
+        nativeList = null; resetNativePending(); resetNativeLearning()
         historyJob?.cancel(); archiveJob?.cancel(); historyGeneration = null; historyIndex = null
         archiveSnapshot = null; archiveGeneration = null; archiveMonths = emptyList(); learned = LearningRanking(emptyList(), emptyList())
         message = "Lokal abgemeldet. Serverwiderruf noch nicht bestätigt; den Gerätetoken bei Bedarf in Nextcloud widerrufen."

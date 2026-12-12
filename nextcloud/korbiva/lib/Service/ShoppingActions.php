@@ -129,7 +129,7 @@ final class ShoppingActions {
                 'quantity' => $bought,
                 'original_quantity' => $bought,
                 'returned_quantity' => '0',
-                'unit_snapshot' => $records['units'][$entry['unit_id']],
+                'unit_snapshot' => $records['units'][$entry['unit_id']] ?? null,
                 'revision' => 1,
                 'status' => 'checked',
             ];
@@ -188,6 +188,49 @@ final class ShoppingActions {
         $purchase['returned_quantity'] = self::add($purchase['returned_quantity'], $amount);
         $purchase['revision']++;
         $records['purchased_entries'][$purchaseId] = $purchase;
+        $records['trips'][$tripId]['revision']++;
+        return $records;
+    }
+
+    public static function returnGroup(
+        array $records, string $tripId, int $revision, string $productId,
+        array $expectedSources, array $expectedPurchases
+    ): array {
+        $trip = self::trip($records, $tripId, $revision);
+        if ($trip['state'] !== 'active') {
+            throw new DomainException('TRIP_NOT_ACTIVE');
+        }
+        if (self::sourceRevisions($records, $trip['store_id'], $productId) !== $expectedSources) {
+            throw new DomainException('SOURCE_CHANGED');
+        }
+        $purchases = array_filter($records['purchased_entries'], static fn (array $p): bool =>
+            $p['trip_id'] === $tripId && $p['product_id'] === $productId && $p['status'] === 'checked');
+        $actualRevisions = array_column($purchases, 'revision', 'id');
+        ksort($actualRevisions);
+        if ($actualRevisions === [] || $actualRevisions !== $expectedPurchases) {
+            throw new DomainException('PURCHASES_CHANGED');
+        }
+        foreach ($purchases as $id => $purchase) {
+            $sourceId = $purchase['source_entry_id'];
+            $source = $records['entries'][$sourceId] ?? null;
+            $unitId = $purchase['unit_snapshot']['id'] ?? null;
+            if ($source === null || $source['product_id'] !== $productId || $source['unit_id'] !== $unitId
+                || $source['store_id'] !== $purchase['store_id']
+                || ($source['removed'] && ($records['entry_lifecycle'][$sourceId]['reason'] ?? null) !== 'purchased')) {
+                throw new DomainException('SOURCE_CHANGED');
+            }
+            $quantity = $purchase['quantity'];
+            if (!$source['removed'] && ($source['quantity'] === null) !== ($quantity === null)) {
+                throw new DomainException('SOURCE_CHANGED');
+            }
+            $source['quantity'] = $source['removed'] || $quantity === null
+                ? $quantity : self::add($source['quantity'], $quantity);
+            $source['removed'] = false;
+            $source['revision']++;
+            $records['entries'][$sourceId] = $source;
+            $records['purchased_entries'][$id]['status'] = 'cancelled';
+            $records['purchased_entries'][$id]['revision']++;
+        }
         $records['trips'][$tripId]['revision']++;
         return $records;
     }

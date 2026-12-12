@@ -1,0 +1,73 @@
+package de.korbiva.connectionbeta
+
+import org.junit.Assert.*
+import org.junit.Test
+import java.time.Instant
+
+class NativeCheckoutTest {
+    private val dataset = "a".repeat(64)
+    private val store = "b".repeat(32)
+    private val another = "c".repeat(32)
+    private val trip = "d".repeat(32)
+    private val product = "e".repeat(32)
+    private val source = "f".repeat(32)
+    private val purchase = "1".repeat(32)
+
+    @Test fun upgradeAcceptsExtraFieldsAtTheSameVersionButRequiresUnchangedList() {
+        val entry = NativeListItem(source, "Milch", null, "2", null, 2)
+        val old = NativeList(dataset, 4, listOf(entry))
+        val upgraded = old.copy(items = listOf(entry.copy(productId = product)), learningGeneration = "0:0")
+        assertTrue(upgraded.follows(old))
+        assertFalse(upgraded.copy(items = listOf(entry.copy(name = "Butter", productId = product))).follows(old))
+        assertFalse(old.follows(upgraded))
+        assertFalse(old.copy(version = 3).follows(old))
+    }
+
+    @Test fun batchSendsOriginalSourceRevisionsAndDecodesConflictReceipt() {
+        val current = NativeTrip(trip, store, "Markt", "active", 5, null, null, 0)
+        val body = NextcloudListApi.command(dataset, nativeCheck(current, linkedMapOf(product to mapOf(source to 4), store to mapOf(purchase to 10))))
+        val command = StrictJson.parse(body)
+        val op = command.ocsObject("operation")
+        assertEquals(5L, op.number("expected_revision"))
+        val groups = op.ocsArray("groups")
+        assertEquals(product, groups[0].asJsonObject.text("product_id"))
+        assertEquals(4L, groups[0].asJsonObject.ocsObject("expected_sources").number(source))
+        val api = NextcloudListApi(LoginSecret("https://example.invalid", "", "demo", "token"), Wire { method, url, _, posted ->
+            assertEquals("POST", method)
+            assertTrue(url.endsWith("/list/planning?format=json"))
+            assertEquals(body, posted)
+            Reply(409, """{"ocs":{"meta":{"status":"failure","statuscode":409},"data":{"id":"${command.text("id")}","status":"checkout_conflict","code":"GROUP_CHANGED"}}}""")
+        })
+        assertEquals(NativeListReceipt("checkout_conflict", null, "GROUP_CHANGED"), api.add(body))
+    }
+
+    @Test fun detailKeepsArchivedAmountsWithUnitSnapshotsAndAllowsNoQuantity() {
+        val raw = StrictJson.parse("""{
+            "dataset":"$dataset","version":22,"trip":{"id":"$trip","store_id":"$store","store_name_fallback":"Markt",
+                 "revision":4,"state":"closed","product_count":1,"finished_at":"2026-12-12T10:00:00+00:00"},
+            "purchases":[{"id":"$purchase","product_id":"$product","product_name_fallback":"Milch","quantity":"0.5",
+                 "unit_snapshot":{"symbol":"l"},"revision":2},
+                {"id":"$source","product_id":"$product","product_name_fallback":"Milch","quantity":null,"unit_snapshot":null,"revision":1}]
+        }""")
+        val detail = NativeCheckoutProtocol.detail(raw, dataset, trip)
+        assertEquals("0,5 l + ohne Menge", nativeShoppingAmount(detail.purchases.map { it.quantity to it.unit }))
+        assertEquals("1,3 kg + 2 Stk", nativeShoppingAmount(listOf("0.8" to "kg", "500" to "g", "2" to "Stk")))
+        assertEquals("", nativeShoppingAmount(listOf(null to "Stk")))
+        assertThrows(ProtocolFormatFailure::class.java) { NativeCheckoutProtocol.detail(raw, "f".repeat(64), trip) }
+        assertThrows(ProtocolFormatFailure::class.java) { NativeCheckoutProtocol.detail(raw, dataset, another) }
+    }
+
+    @Test fun weeklyLearningUsesPriorRulesAndDropsRestoredStoreImmediately() {
+        val at = Instant.parse("2026-12-12T10:00:00Z")
+        val trips = listOf(store, another).flatMap { market ->
+            (1..10).map { LearnedTrip("$market-$it", market, at, listOf(product, source)) }
+        }
+        val cache = LearningCache(0, "1:5", 9, LearningRanking(emptyList(), trips))
+        val list = NativeList(dataset, 10, emptyList(), learningGeneration = "1:10", learningInvalidations = mapOf(store to 10))
+        assertFalse(WeeklyLearning.due(cache, "1:10", WeeklyLearning.WEEK_MILLIS - 1))
+        assertTrue(WeeklyLearning.due(cache, "1:10", WeeklyLearning.WEEK_MILLIS))
+        assertEquals(emptyList<String>(), nativeVerifiedRanking(cache, list).purchaseOrder(store))
+        assertEquals(listOf(product, source), nativeVerifiedRanking(cache, list).purchaseOrder(another))
+        assertEquals(listOf(product, source), nativeVerifiedRanking(cache.copy(version = 10), list).purchaseOrder(store))
+    }
+}

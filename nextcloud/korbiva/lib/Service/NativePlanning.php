@@ -30,12 +30,13 @@ final class NativePlanning {
             throw new InvalidArgumentException();
         }
         $type = $operation['type'] ?? null;
-        return match ($type) {
+        $validated = match ($type) {
             'entry.add' => [
                 'type' => $type, 'name' => self::name($operation['name'] ?? null),
                 'store_id' => self::id($operation['store_id'] ?? null, true),
                 'quantity' => self::quantity($operation['quantity'] ?? null),
                 'unit_id' => self::id($operation['unit_id'] ?? null, true),
+                'planning_session_id' => self::id($operation['planning_session_id'] ?? null, true),
             ],
             'entry.quantity.set' => [
                 'type' => $type, 'entry_id' => self::id($operation['entry_id'] ?? null),
@@ -54,8 +55,13 @@ final class NativePlanning {
                 'type' => $type, 'name' => self::name($operation['name'] ?? null),
                 'symbol' => self::name($operation['symbol'] ?? null, 16),
             ],
+            'trip.start', 'trip.check', 'trip.undo', 'trip.finish', 'trip.restore' => NativeCheckout::validate($operation),
             default => throw new InvalidArgumentException(),
         };
+        if (($validated['planning_session_id'] ?? null) === null) {
+            unset($validated['planning_session_id']);
+        }
+        return $validated;
     }
 
     private static function logo(array $operation): ?string {

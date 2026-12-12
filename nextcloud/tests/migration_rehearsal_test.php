@@ -35,7 +35,7 @@ namespace {
         require __DIR__ . '/../korbiva_transfer/lib/Service/' . $name . '.php';
     }
 
-    foreach (['ShoppingDataset', 'NativeDatasetStore', 'NativePlanning', 'NativeStoreLogo', 'ShoppingActions', 'ShoppingChecks', 'ShoppingOverview', 'QuantityTest', 'RehearsalStateStore', 'QuantityTestStore', 'ShoppingRehearsal', 'ShoppingRehearsalStore'] as $name) {
+    foreach (['ShoppingDataset', 'NativeDatasetStore', 'NativePlanning', 'NativeCheckout', 'NativeLearning', 'NativeStoreLogo', 'ShoppingActions', 'ShoppingChecks', 'ShoppingOverview', 'QuantityTest', 'RehearsalStateStore', 'QuantityTestStore', 'ShoppingRehearsal', 'ShoppingRehearsalStore'] as $name) {
         require __DIR__ . '/../korbiva/lib/Service/' . $name . '.php';
     }
 
@@ -75,6 +75,7 @@ namespace {
         private array $filters = [];
         private array $values = [];
         private array $updates = [];
+        private bool $deleting = false;
 
         public function __construct(private Database $database) {
         }
@@ -121,7 +122,19 @@ namespace {
             $this->filters[] = $filter;
             return $this;
         }
+        public function delete(string $table): self {
+            $this->table = $table;
+            $this->deleting = true;
+            return $this;
+        }
         public function executeStatement(): int {
+            if ($this->deleting) {
+                check($this->table === 'korbiva_records');
+                $key = 'native-record/' . implode('/', array_column($this->filters, 1));
+                check(isset($this->database->rows[$key]));
+                unset($this->database->rows[$key]);
+                return 1;
+            }
             if ($this->updates !== []) {
                 $interleave = $this->database->beforeQuantityUpdate;
                 $this->database->beforeQuantityUpdate = null;
@@ -676,5 +689,74 @@ namespace {
         }
     }
     echo "Native Logos: Speicherung, Revisionsschutz, Bildwechsel und ungültige Formate geprüft.\n";
+
+    $plan = str_repeat('b', 32);
+    $planA = ['type' => 'entry.add', 'name' => 'Milch', 'store_id' => $storeId,
+        'quantity' => '2', 'unit_id' => NativePlanning::key('unit', 'l'), 'planning_session_id' => $plan];
+    $planB = array_replace($planA, ['store_id' => null, 'quantity' => null, 'unit_id' => null]);
+    $run = static fn (string $owner, array $op, ?string $id = null): array =>
+        $live->applyPlanning($owner, $dataset, $id ?? bin2hex(random_bytes(16)), NativePlanning::validate($op));
+    check($run('writer-a', $planA)['status'] === 'confirmed');
+    check($run('writer-b', $planB)['status'] === 'confirmed');
+    check($run('writer-a', array_replace($planA, ['name' => 'Butter']))['status'] === 'confirmed');
+    $plans = $live->learning('writer-a')['plans'];
+    check(count($plans) === 1 && count($plans[0]['products']) === 2);
+    check(count($live->learning('writer-b')['plans'][0]['products']) === 1);
+    $start = ['type' => 'trip.start', 'store_id' => $storeId];
+    $run('writer-a', $start);
+    $active = $live->generalList(true)['active_trips'][0];
+    $run('writer-b', $start);
+    check($live->generalList(true)['active_trips'] === [$active]);
+    $tripId = $active['id'];
+    $items = $live->generalList(true)['items'];
+    $milk = array_values(array_filter($items, static fn (array $row): bool => $row['name'] === 'Milch'));
+    $butter = array_values(array_filter($items, static fn (array $row): bool => $row['name'] === 'Butter'));
+    $group = static fn (array $entries): array => ['product_id' => $entries[0]['product_id'],
+        'expected_sources' => array_column($entries, 'revision', 'id')];
+    $check = ['type' => 'trip.check', 'trip_id' => $tripId, 'expected_revision' => $active['revision'],
+        'groups' => [$group($milk), $group($butter)]];
+    $invalid = $check;
+    $invalid['groups'][1]['expected_sources'] = [$butter[0]['id'] => 99];
+    check($run('writer-a', $invalid)['code'] === 'GROUP_CHANGED');
+    check($live->generalList(true)['items'] === $items && $live->checkout($tripId)['purchases'] === []);
+    $checkId = bin2hex(random_bytes(16));
+    $checked = $run('writer-a', $check, $checkId);
+    check($checked['status'] === 'confirmed' && $run('writer-a', $check, $checkId) === $checked);
+    check($run('writer-b', $check, $checkId)['status'] === 'operation_conflict');
+    check($run('writer-b', $check)['code'] === 'VERSION_CONFLICT');
+    $cart = $live->checkout($tripId);
+    check(count($cart['purchases']) === 3 && count($live->generalList(true)['items']) === count($items) - 3);
+    $milkBuys = array_filter($cart['purchases'], static fn (array $p): bool => $p['product_id'] === $milk[0]['product_id']);
+    check(count(array_filter($milkBuys, static fn (array $p): bool => $p['unit_snapshot'] === null && $p['quantity'] === null)) === 1);
+    $undo = ['type' => 'trip.undo', 'trip_id' => $tripId, 'expected_revision' => $cart['trip']['revision'],
+        'product_id' => $milk[0]['product_id'], 'expected_sources' => [],
+        'expected_purchases' => array_column($milkBuys, 'revision', 'id')];
+    check($run('writer-b', $undo)['status'] === 'confirmed');
+    $remaining = $live->generalList(true)['items'];
+    check(count($remaining) === count($items) - 1);
+    foreach ($milk as $entry) {
+        $restored = array_column($remaining, null, 'id')[$entry['id']];
+        check($restored['store_id'] === $entry['store_id'] && $restored['quantity'] === $entry['quantity']);
+    }
+    $cart = $live->checkout($tripId);
+    $finish = ['type' => 'trip.finish', 'trip_id' => $tripId, 'expected_revision' => $cart['trip']['revision'],
+        'expected_sources' => array_column($remaining, 'revision', 'id'), 'expected_purchases' => array_column($cart['purchases'], 'revision', 'id')];
+    check($run('writer-a', $finish)['status'] === 'confirmed');
+    $archive = $live->archive(0);
+    check($archive['trips'][0]['id'] === $tripId && $archive['trips'][0]['product_count'] === 1);
+    check($live->generalList(true)['active_trips'] === [] && $live->generalList(true)['items'] === $remaining);
+    check($live->learning('writer-b')['trips'][0]['products'] === [$butter[0]['product_id']]);
+    check($run('writer-b', ['type' => 'trip.restore', 'trip_id' => $tripId,
+        'expected_revision' => $archive['trips'][0]['revision']])['status'] === 'confirmed');
+    check($live->archive(0)['trips'] === [] && $live->learning('writer-a')['trips'] === []);
+    check((array)$live->generalList(true)['learning_invalidations'] === [$storeId => $live->generalList(true)['version']]);
+    check($live->checkout($tripId)['trip']['id'] === $tripId && count($live->checkout($tripId)['purchases']) === 1);
+    $again = $live->checkout($tripId);
+    check($run('writer-b', array_replace($finish, ['expected_revision' => $again['trip']['revision'],
+        'expected_purchases' => array_column($again['purchases'], 'revision', 'id')]))['status'] === 'confirmed');
+    check(count($live->archive(0, $storeId)['trips']) === 1 && count($live->learning('writer-b')['trips']) === 1);
+    check($live->archive(0, str_repeat('f', 32))['trips'] === []);
+    check($live->overview() === $overview);
+    echo "Nativer Einkauf, Stapelkonflikt, Wagen-Undo, Archiv und geschützte Lerndaten: OK\n";
 
 }

@@ -30,13 +30,15 @@ final class NativeDatasetStore {
         return $this->binding(self::LIVE_ID) !== false;
     }
 
-    public function generalList(bool $planning = false): ?array {
+    public function generalList(bool $planning = false, ?string $owner = null): ?array {
         for ($attempt = 0; $attempt < 4; $attempt++) {
             $binding = $this->binding(self::LIVE_ID);
             if ($binding === false) {
                 return null;
             }
-            $records = $this->readRecords(NativePlanning::KINDS, self::LIVE_ID);
+            $kinds = $planning ? [...NativePlanning::KINDS, 'active_checkout', 'learning_signal'] : NativePlanning::KINDS;
+            $records = $this->readRecords($kinds, self::LIVE_ID);
+            $planRevision = $planning && $owner !== null ? ($this->readListRecord('learning_users', hash('sha256', $owner))['revision'] ?? 0) : 0;
             if ($this->binding(self::LIVE_ID) !== $binding) {
                 continue;
             }
@@ -48,16 +50,21 @@ final class NativeDatasetStore {
                 }
                 $item = ['id' => $entry['entry_id'], 'name' => $records['products'][$entry['product_id']]['name']];
                 if ($planning) {
-                    $item += array_intersect_key($entry, array_flip(['store_id', 'quantity', 'unit_id', 'revision']));
+                    $item += array_intersect_key($entry, array_flip(['product_id', 'store_id', 'quantity', 'unit_id', 'revision']));
                 }
                 $items[] = $item;
             }
             $list = ['dataset' => $binding['source_sha256'], 'version' => (int)$binding['source_version'], 'items' => self::byName($items)];
             if ($planning) {
+                $active = array_values(array_filter(array_column($records['active_checkout'], 'trip')));
+                usort($active, static fn (array $a, array $b): int => strcmp($a['store_id'], $b['store_id']));
                 $list += [
                     'stores' => self::byName($records['stores']),
                     'products' => self::byName($records['products']),
                     'units' => self::byName(NativePlanning::units($records['units'])),
+                    'active_trips' => $active,
+                    'learning_generation' => $planRevision . ':' . ($records['learning_signal']['shared']['revision'] ?? 0),
+                    'learning_invalidations' => (object)($records['learning_signal']['shared']['invalidations'] ?? []),
                 ];
             }
             return $list;
@@ -71,17 +78,17 @@ final class NativeDatasetStore {
     }
 
     public function addToGeneralList(string $owner, string $dataset, string $id, string $name): ?array {
-        return $this->mutateList($dataset, $id, hash('sha256', $owner . "\0" . $name), [
+        return $this->mutateList($owner, $dataset, $id, hash('sha256', $owner . "\0" . $name), [
             'type' => 'entry.add', 'name' => $name, 'store_id' => null, 'quantity' => null, 'unit_id' => null,
         ]);
     }
 
     public function applyPlanning(string $owner, string $dataset, string $id, array $operation): ?array {
         $fingerprint = hash('sha256', json_encode([$owner, $operation], JSON_THROW_ON_ERROR));
-        return $this->mutateList($dataset, $id, $fingerprint, $operation);
+        return $this->mutateList($owner, $dataset, $id, $fingerprint, $operation);
     }
 
-    private function mutateList(string $dataset, string $id, string $fingerprint, array $operation): ?array {
+    private function mutateList(string $owner, string $dataset, string $id, string $fingerprint, array $operation): ?array {
         $this->database->beginTransaction();
         try {
             $binding = $this->binding(self::LIVE_ID);
@@ -108,18 +115,181 @@ final class NativeDatasetStore {
                     ? $previous['receipt'] : ['status' => 'operation_conflict', 'id' => $id];
             }
             $records = $this->readRecords(NativePlanning::KINDS, self::LIVE_ID);
-            $status = $this->applyListChange($records, $id, $operation);
-            if ($status !== 'confirmed') {
-                $this->database->rollBack();
-                return ['status' => $status, 'id' => $id];
+            $next = $version + 1;
+            if (str_starts_with($operation['type'], 'trip.')) {
+                try {
+                    $this->applyCheckout($records, $owner, $id, $operation, $next);
+                    $receipt = ['status' => 'confirmed', 'id' => $id, 'version' => $next];
+                } catch (DomainException $error) {
+                    $codes = ['EMPTY_TRIP', 'VERSION_CONFLICT', 'ENTITY_NOT_FOUND', 'ENTITY_EXISTS', 'GROUP_CHANGED',
+                        'SOURCE_CHANGED', 'PURCHASES_CHANGED', 'TRIP_NOT_ACTIVE', 'TRIP_NOT_CLOSED', 'TRIP_ALREADY_ACTIVE',
+                        'RESTORE_TOO_OLD', 'RESTORE_NEWER_STORE_TRIP', 'CART_FULL', 'LIST_FULL', 'NO_PURCHASES', 'INVALID_QUANTITY'];
+                    if (!in_array($error->getMessage(), $codes, true)) {
+                        throw $error;
+                    }
+                    $receipt = ['status' => 'checkout_conflict', 'id' => $id, 'code' => $error->getMessage()];
+                }
+            } else {
+                $status = $this->applyListChange($records, $id, $operation);
+                if ($status !== 'confirmed') {
+                    $this->database->rollBack();
+                    return ['status' => $status, 'id' => $id];
+                }
+                if ($operation['type'] === 'entry.add' && isset($operation['planning_session_id'])) {
+                    $key = hash('sha256', $owner);
+                    $saved = $this->readListRecord('learning_plans', $key) ?? [];
+                    $plan = NativeLearning::record($saved, $operation, substr(hash('sha256', $operation['name']), 0, 32), $next);
+                    if ($plan !== $saved) {
+                        $this->writeLiveRecord('learning_plans', $key, $plan);
+                        $this->writeLiveRecord('learning_users', $key, ['revision' => $next]);
+                    }
+                }
+                $receipt = ['status' => 'confirmed', 'id' => $id, 'version' => $next];
             }
-            $receipt = ['status' => 'confirmed', 'id' => $id, 'version' => $version + 1];
             $this->insertListRecord('list_operations', $id, ['fingerprint' => $fingerprint, 'receipt' => $receipt]);
             $this->database->commit();
             return $receipt;
         } catch (Throwable $error) {
             $this->database->rollBack();
             throw $error;
+        }
+    }
+
+    private function applyCheckout(array $records, string $owner, string $id, array $operation, int $version): void {
+        $type = $operation['type'];
+        $tripId = $operation['trip_id'] ?? $id;
+        $trip = $type === 'trip.start' ? null : $this->readListRecord('trips', $tripId);
+        $records['trips'] = in_array($type, ['trip.start', 'trip.finish', 'trip.restore'], true)
+            ? $this->readRecords(['trips'], self::LIVE_ID)['trips']
+            : ($trip === null ? [] : [$tripId => $trip]);
+        $records['purchased_entries'] = $trip === null ? [] : ($this->readListRecord('trip_baskets', $tripId)['purchases'] ?? []);
+        $records['entry_lifecycle'] = [];
+        $records['units'] = NativePlanning::units($records['units']);
+        if ($type === 'trip.undo') {
+            foreach ($records['purchased_entries'] as $purchase) {
+                if ($purchase['product_id'] === $operation['product_id'] && $purchase['status'] === 'checked') {
+                    $source = $purchase['source_entry_id'];
+                    $spent = $this->readListRecord('spent_entries', $source);
+                    if (!isset($records['entries'][$source]) && $spent !== null) {
+                        $records['entries'][$source] = $spent;
+                        $records['entry_lifecycle'][$source] = ['reason' => 'purchased'];
+                    }
+                }
+            }
+        }
+        $result = NativeCheckout::apply($records, $owner, $id, $operation, $version);
+        $updated = $result['records'];
+        if ($type === 'trip.undo' && count(array_filter($updated['entries'], static fn (array $entry): bool => !$entry['removed'])) > self::MAX_LIST_ITEMS) {
+            throw new DomainException('LIST_FULL');
+        }
+        $tripId = $result['trip_id'];
+        $currentTrip = $updated['trips'][$tripId];
+        if (($records['trips'][$tripId] ?? null) === $currentTrip) {
+            return;
+        }
+        foreach ($updated['entries'] as $entryId => $entry) {
+            if ($entry === $records['entries'][$entryId]) {
+                continue;
+            }
+            if ($entry['removed']) {
+                $this->writeLiveRecord('spent_entries', $entryId, $entry);
+                $this->deleteLiveRecord('entries', $entryId);
+            } elseif ($records['entries'][$entryId]['removed']) {
+                $this->insertListRecord('entries', $entryId, $entry);
+                $this->deleteLiveRecord('spent_entries', $entryId);
+            } else {
+                $this->updateListRecord('entries', $entryId, $entry);
+            }
+        }
+        $this->writeLiveRecord('trips', $tripId, $currentTrip);
+        if ($updated['purchased_entries'] !== $records['purchased_entries']) {
+            $this->writeLiveRecord('trip_baskets', $tripId, ['purchases' => $updated['purchased_entries']]);
+        }
+        $store = $currentTrip['store_id'];
+        $this->writeLiveRecord('active_checkout', $store, [
+            'trip' => $currentTrip['state'] === 'active' ? NativeCheckout::tripSummary($currentTrip) : null,
+        ]);
+        if ($type === 'trip.restore' || $type === 'trip.finish') {
+            $signal = $this->readListRecord('learning_signal', 'shared') ?? ['invalidations' => []];
+            $signal['revision'] = $version;
+            if ($type === 'trip.restore') {
+                $signal['invalidations'][$store] = $version;
+            }
+            $this->writeLiveRecord('learning_signal', 'shared', $signal);
+        }
+    }
+
+    public function checkout(string $id): ?array {
+        return $this->consistentLiveRead(function (array $binding) use ($id): ?array {
+            $trip = $this->readListRecord('trips', $id);
+            if ($trip === null) {
+                return null;
+            }
+            $basket = $this->readListRecord('trip_baskets', $id)['purchases'] ?? [];
+            return $this->liveVersion($binding) + NativeCheckout::detail($trip, $basket);
+        });
+    }
+
+    public function archive(int $before, ?string $store = null): ?array {
+        return $this->consistentLiveRead(function (array $binding) use ($before, $store): array {
+            $trips = array_filter($this->readRecords(['trips'], self::LIVE_ID)['trips'], static fn (array $trip): bool =>
+                $trip['state'] === 'closed' && ($store === null || $trip['store_id'] === $store) && ($before === 0 || $trip['archived_at_version'] < $before));
+            usort($trips, static fn (array $a, array $b): int => $b['archived_at_version'] <=> $a['archived_at_version']);
+            $page = array_slice($trips, 0, NativeCheckout::ARCHIVE_PAGE);
+            return $this->liveVersion($binding) + [
+                'trips' => array_map([NativeCheckout::class, 'tripSummary'], $page),
+                'next' => count($trips) > count($page) ? end($page)['archived_at_version'] : null,
+            ];
+        });
+    }
+
+    public function learning(string $owner): ?array {
+        return $this->consistentLiveRead(function (array $binding) use ($owner): array {
+            $record = $this->readListRecord('learning_plans', hash('sha256', $owner));
+            $signal = $this->readListRecord('learning_signal', 'shared');
+            return $this->liveVersion($binding) + [
+                'generation' => ($record['revision'] ?? 0) . ':' . ($signal['revision'] ?? 0),
+                'plans' => array_values($record['plans'] ?? []),
+                'trips' => NativeLearning::trips($this->readRecords(['trips'], self::LIVE_ID)['trips']),
+            ];
+        });
+    }
+
+    private function liveVersion(array $binding): array {
+        return ['dataset' => $binding['source_sha256'], 'version' => (int)$binding['source_version']];
+    }
+
+    private function consistentLiveRead(callable $read): ?array {
+        for ($attempt = 0; $attempt < 4; $attempt++) {
+            $binding = $this->binding(self::LIVE_ID);
+            if ($binding === false) {
+                return null;
+            }
+            $result = $read($binding);
+            if ($this->binding(self::LIVE_ID) === $binding) {
+                return $result;
+            }
+        }
+        return null;
+    }
+
+    private function writeLiveRecord(string $kind, string $id, array $record): void {
+        if ($this->readListRecord($kind, $id) === null) {
+            $this->insertListRecord($kind, $id, $record);
+        } else {
+            $this->updateListRecord($kind, $id, $record);
+        }
+    }
+
+    private function deleteLiveRecord(string $kind, string $id): void {
+        $query = $this->database->getQueryBuilder();
+        $changed = $query->delete(self::RECORDS)
+            ->where($query->expr()->eq('dataset_id', $query->createNamedParameter(self::LIVE_ID, IQueryBuilder::PARAM_INT)))
+            ->andWhere($query->expr()->eq('kind', $query->createNamedParameter($kind)))
+            ->andWhere($query->expr()->eq('record_id', $query->createNamedParameter($id)))
+            ->executeStatement();
+        if ($changed !== 1) {
+            throw new DomainException('native-record-delete-failed');
         }
     }
 
