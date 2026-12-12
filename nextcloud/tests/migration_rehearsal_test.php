@@ -693,11 +693,17 @@ namespace {
     $plan = str_repeat('b', 32);
     $planA = ['type' => 'entry.add', 'name' => 'Milch', 'store_id' => $storeId,
         'quantity' => '2', 'unit_id' => NativePlanning::key('unit', 'l'), 'planning_session_id' => $plan];
-    $planB = array_replace($planA, ['store_id' => null, 'quantity' => null, 'unit_id' => null]);
+    $planB = array_replace($planA, ['store_id' => null, 'quantity' => '3', 'unit_id' => null]);
     $run = static fn (string $owner, array $op, ?string $id = null): array =>
         $live->applyPlanning($owner, $dataset, $id ?? bin2hex(random_bytes(16)), NativePlanning::validate($op));
     check($run('writer-a', $planA)['status'] === 'confirmed');
-    check($run('writer-b', $planB)['status'] === 'confirmed');
+    $legacy = $run('writer-b', $planB);
+    check($legacy['status'] === 'confirmed');
+    // Native 0.10.0 stored general entries without list_scope. Editing quantity kept that shape.
+    $legacyKey = 'native-record/2/entries/' . $legacy['id'];
+    $legacyEntry = json_decode($database->rows[$legacyKey]['payload'], true, 32, JSON_THROW_ON_ERROR);
+    unset($legacyEntry['list_scope']);
+    $database->rows[$legacyKey]['payload'] = json_encode($legacyEntry, JSON_THROW_ON_ERROR);
     check($run('writer-a', array_replace($planA, ['name' => 'Butter']))['status'] === 'confirmed');
     $plans = $live->learning('writer-a')['plans'];
     check(count($plans) === 1 && count($plans[0]['products']) === 2);
@@ -727,7 +733,11 @@ namespace {
     $cart = $live->checkout($tripId);
     check(count($cart['purchases']) === 3 && count($live->generalList(true)['items']) === count($items) - 3);
     $milkBuys = array_filter($cart['purchases'], static fn (array $p): bool => $p['product_id'] === $milk[0]['product_id']);
-    check(count(array_filter($milkBuys, static fn (array $p): bool => $p['unit_snapshot'] === null && $p['quantity'] === null)) === 1);
+    $legacyBuy = array_values(array_filter($milkBuys, static fn (array $p): bool => $p['unit_snapshot'] === null));
+    check(count($legacyBuy) === 1 && $legacyBuy[0]['quantity'] === '3');
+    $savedBasket = json_decode($database->rows['native-record/2/trip_baskets/' . $tripId]['payload'], true);
+    $savedLegacyBuy = array_column($savedBasket['purchases'], null, 'source_entry_id')[$legacy['id']];
+    check($savedLegacyBuy['list_scope'] === 'general' && $savedLegacyBuy['store_id'] === null);
     $undo = ['type' => 'trip.undo', 'trip_id' => $tripId, 'expected_revision' => $cart['trip']['revision'],
         'product_id' => $milk[0]['product_id'], 'expected_sources' => [],
         'expected_purchases' => array_column($milkBuys, 'revision', 'id')];
