@@ -55,7 +55,7 @@ final class NativePlanning {
                 'type' => $type, 'name' => self::name($operation['name'] ?? null),
                 'symbol' => self::name($operation['symbol'] ?? null, 16),
             ],
-            'trip.start', 'trip.check', 'trip.buy_partial', 'trip.undo', 'trip.finish', 'trip.restore' => NativeCheckout::validate($operation),
+            'trip.start', 'trip.check', 'trip.buy_partial', 'trip.undo', 'trip.finish', 'trip.cancel', 'trip.restore' => NativeCheckout::validate($operation),
             default => throw new InvalidArgumentException(),
         };
         if (($validated['planning_session_id'] ?? null) === null) {

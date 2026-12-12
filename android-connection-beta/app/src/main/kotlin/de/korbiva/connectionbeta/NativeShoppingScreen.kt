@@ -22,6 +22,7 @@ import java.util.Locale
 
 private data class MarkedPurchase(val sources: Map<String, Long>, val readyAt: Long, val amounts: Map<String, String?>? = null)
 private data class PartialSelection(val product: String, val entries: List<NativeListItem>)
+private data class CancelSelection(val checkout: NativeCheckout, val sources: Map<String, Long>)
 private val archiveDate = DateTimeFormatter.ofPattern("dd.MM.yyyy, HH:mm", Locale.GERMAN)
 
 @Composable
@@ -34,6 +35,7 @@ internal fun NativeShoppingScreen(model: ConnectionModel, list: NativeList, stor
     var retry by remember(id) { mutableIntStateOf(0) }
     var cartOpen by rememberSaveable(id) { mutableStateOf(false) }
     var finish by remember(id) { mutableStateOf<NativeTrip?>(null) }
+    var cancel by remember(id) { mutableStateOf<CancelSelection?>(null) }
     var marked by remember(id) { mutableStateOf(emptyMap<String, MarkedPurchase>()) }
     var discarded by remember(id) { mutableStateOf(false) }
     var submitted by remember(id) { mutableStateOf(emptyMap<String, MarkedPurchase>()) }
@@ -41,6 +43,7 @@ internal fun NativeShoppingScreen(model: ConnectionModel, list: NativeList, stor
     var alphabetical by rememberSaveable(id) { mutableStateOf(false) }
     val ranks = if (alphabetical) emptyMap() else frozen.withIndex().associate { it.value to it.index }
     val open = list.items.filter { it.storeId == null || it.storeId == store?.id }.groupBy { it.productId!! }
+    val openRevisions = open.values.flatten().associate { it.id to it.revision }
     val cart = detail?.purchases.orEmpty().groupBy { it.productId }
     val collator = remember { Collator.getInstance(Locale.GERMAN) }
     val products = open.entries.sortedWith(compareBy<Map.Entry<String, List<NativeListItem>>> { ranks[it.key] ?: Int.MAX_VALUE }
@@ -69,8 +72,8 @@ internal fun NativeShoppingScreen(model: ConnectionModel, list: NativeList, stor
     LaunchedEffect(model.nativePending) {
         if (!model.nativePending) submitted = emptyMap()
     }
-    LaunchedEffect(marked, active, writable) {
-        if (!writable || marked.isEmpty()) return@LaunchedEffect
+    LaunchedEffect(marked, active, writable, cancel != null) {
+        if (!writable || marked.isEmpty() || cancel != null) return@LaunchedEffect
         val next = marked.values.minOf { it.readyAt }
         // Coalesce nearby taps, allowing each one the full undo interval.
         delay((next + 150L - android.os.SystemClock.elapsedRealtime()).coerceAtLeast(0))
@@ -95,6 +98,7 @@ internal fun NativeShoppingScreen(model: ConnectionModel, list: NativeList, stor
                 val closed = detail?.trip?.takeIf { it.state == "closed" }
                 Text(when {
                     closed != null -> closed.finishedBy?.let { "Einkauf von $it abgeschlossen." } ?: "Einkauf abgeschlossen."
+                    detail?.trip?.state == "cancelled" -> "Einkauf abgebrochen."
                     model.nativePending || id != null && !readError -> "Einkauf wird geladen …"
                     store == null -> "Es läuft gerade kein allgemeiner Einkauf."
                     else -> "Für dieses Geschäft läuft gerade kein Einkauf."
@@ -169,6 +173,12 @@ internal fun NativeShoppingScreen(model: ConnectionModel, list: NativeList, stor
                     Text("Einkauf abschließen")
                 }
             }
+            if (list.supportsCheckoutCancel) item {
+                OutlinedButton({ detail?.let { cancel = CancelSelection(it, openRevisions) } },
+                    Modifier.fillMaxWidth(), enabled = writable && stableCart) {
+                    Text("Einkauf abbrechen")
+                }
+            }
         }
     }
     partial?.let { selected ->
@@ -186,11 +196,33 @@ internal fun NativeShoppingScreen(model: ConnectionModel, list: NativeList, stor
         }, confirmButton = {
             Button({
                 val operation = obj("trip.finish", "trip_id" to selected.id, "expected_revision" to selected.revision,
-                    "expected_sources" to nativeRevisions(open.values.flatten().associate { it.id to it.revision }),
+                    "expected_sources" to nativeRevisions(openRevisions),
                     "expected_purchases" to nativeRevisions(detail!!.purchases.associate { it.id to it.revision }))
                 if (model.submitNativeOperation(operation)) finish = null
             }, enabled = writable && stableCart && selected.revision == active?.revision) { Text("Abschließen") }
         }, dismissButton = { TextButton({ finish = null }) { Text("Weiter einkaufen") } })
+    }
+    cancel?.let { selected ->
+        val changed = active?.revision != selected.checkout.trip.revision || openRevisions != selected.sources
+        AlertDialog(onDismissRequest = { cancel = null }, title = { Text("Einkauf abbrechen?") }, text = {
+            Text(when {
+                changed -> "Der Einkauf oder die Liste wurde inzwischen geändert. Öffne den Abbruch erneut."
+                selected.checkout.purchases.isEmpty() -> "Der laufende Einkauf wird verworfen."
+                else -> "Alle Artikel aus dem Einkaufswagen kommen zurück auf ihre ursprünglichen Listen."
+            })
+        }, confirmButton = {
+            Button({
+                val operation = obj("trip.cancel", "trip_id" to selected.checkout.trip.id,
+                    "expected_revision" to selected.checkout.trip.revision,
+                    "expected_sources" to nativeRevisions(selected.sources),
+                    "expected_purchases" to nativeRevisions(selected.checkout.purchases.associate { it.id to it.revision }))
+                if (model.submitNativeOperation(operation)) {
+                    marked = emptyMap()
+                    discarded = false
+                    cancel = null
+                }
+            }, enabled = writable && stableCart && !changed) { Text("Einkauf verwerfen") }
+        }, dismissButton = { TextButton({ cancel = null }) { Text("Weiter einkaufen") } })
     }
 }
 

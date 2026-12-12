@@ -854,4 +854,63 @@ namespace {
     check(array_column($live->generalList(true)['items'], null, 'id')[$generalJuice]['quantity'] === '1.5');
     echo "Nativer Teilkauf, Originaleinheiten, Wiederholung, Konflikte und Rücknahme: OK\n";
 
+    check($live->generalList(true)['cancel_checkout'] === true);
+    check($run('writer-b', $general)['status'] === 'confirmed');
+    $emptyTrip = array_values(array_filter($live->generalList(true, 'writer-b', true)['active_trips'],
+        static fn (array $row): bool => $row['store_id'] === null))[0];
+    $emptyCancel = ['type' => 'trip.cancel', 'trip_id' => $emptyTrip['id'], 'expected_revision' => $emptyTrip['revision'],
+        'expected_sources' => array_column($remainingGeneral, 'revision', 'id'), 'expected_purchases' => []];
+    $archiveBefore = $live->archive(0, null, true)['trips'];
+    check($run('writer-a', $emptyCancel)['status'] === 'confirmed');
+    check($live->checkout($emptyTrip['id'])['trip']['state'] === 'cancelled');
+    check($live->generalList(true, 'writer-b', true)['active_trips'] === $live->generalList(true)['active_trips']);
+    check($live->archive(0, null, true)['trips'] === $archiveBefore);
+
+    $extra = $run('writer-a', array_replace($juice, ['name' => 'Apfelschorle', 'quantity' => '3']))['id'];
+    $before = array_column($live->generalList(true)['items'], null, 'id');
+    $tripId = $marketTrip['id'];
+    $learnedBefore = $live->learning('writer-b')['trips'];
+    $market = $live->checkout($tripId);
+    check($run('writer-a', array_replace($partial, ['expected_revision' => $market['trip']['revision'],
+        'expected_sources' => [$generalJuice => $before[$generalJuice]['revision'], $marketJuice => $before[$marketJuice]['revision']],
+        'source_amounts' => [$generalJuice => '0.5', $marketJuice => '1000']]))['status'] === 'confirmed');
+    $basket = $live->checkout($tripId);
+    check($run('writer-a', ['type' => 'trip.check', 'trip_id' => $tripId, 'expected_revision' => $basket['trip']['revision'],
+        'groups' => [$group([$before[$extra]])]])['status'] === 'confirmed');
+
+    $basket = $live->checkout($tripId);
+    $open = $live->generalList(true)['items'];
+    check(count($basket['purchases']) === 3);
+    $cancel = ['type' => 'trip.cancel', 'trip_id' => $tripId, 'expected_revision' => $basket['trip']['revision'],
+        'expected_sources' => array_column($open, 'revision', 'id'),
+        'expected_purchases' => array_column($basket['purchases'], 'revision', 'id')];
+    check($run('writer-b', array_replace($cancel, ['expected_purchases' => []]))['code'] === 'PURCHASES_CHANGED');
+    check($run('writer-b', array_replace($cancel, ['expected_sources' => []]))['code'] === 'SOURCE_CHANGED');
+    check($live->generalList(true)['items'] === $open && $live->checkout($tripId)['purchases'] === $basket['purchases']);
+    $remainder = array_column($open, null, 'id')[$generalJuice];
+    $editRemainder = ['type' => 'entry.quantity.set', 'entry_id' => $generalJuice,
+        'expected_revision' => $remainder['revision'], 'unit_id' => $remainder['unit_id'], 'quantity' => '999999999'];
+    check($run('writer-a', $editRemainder)['status'] === 'confirmed');
+    $open = $live->generalList(true)['items'];
+    $cancel['expected_sources'] = array_column($open, 'revision', 'id');
+    check($run('writer-b', $cancel)['code'] === 'INVALID_QUANTITY');
+    check($live->generalList(true)['items'] === $open && $live->checkout($tripId)['purchases'] === $basket['purchases']);
+    check($run('writer-a', array_replace($editRemainder, ['expected_revision' => $cancel['expected_sources'][$generalJuice],
+        'quantity' => $remainder['quantity']]))['status'] === 'confirmed');
+    $cancel['expected_sources'] = array_column($live->generalList(true)['items'], 'revision', 'id');
+    $cancelId = bin2hex(random_bytes(16));
+    $cancelled = $run('writer-b', $cancel, $cancelId);
+    check($cancelled['status'] === 'confirmed' && $run('writer-b', $cancel, $cancelId) === $cancelled);
+    $final = $live->checkout($tripId);
+    check($final['trip']['state'] === 'cancelled' && $final['trip']['finished_by'] === 'writer-b' && $final['purchases'] === []);
+    check($live->generalList(true, 'writer-a', true)['active_trips'] === []);
+    $after = array_column($live->generalList(true)['items'], null, 'id');
+    foreach ([$generalJuice, $marketJuice, $extra] as $entryId) {
+        check($before[$entryId] === array_replace($after[$entryId], ['revision' => $before[$entryId]['revision']]));
+    }
+    check(count($after) === count($before));
+    check($live->archive(0, null, true)['trips'] === $archiveBefore && $live->learning('writer-b')['trips'] === $learnedBefore);
+    check($run('writer-a', $start)['status'] === 'confirmed' && $live->generalList(true)['active_trips'][0]['id'] !== $tripId);
+    echo "Einkaufsabbruch mit leerem und befülltem Wagen, Rückgabe, Konflikt und Wiederholung: OK\n";
+
 }

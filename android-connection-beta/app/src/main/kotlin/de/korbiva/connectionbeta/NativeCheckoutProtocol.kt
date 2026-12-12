@@ -36,7 +36,7 @@ internal object NativeCheckoutProtocol {
             NativePurchase(it.text("id").nativeId(), it.text("product_id").nativeId(), it.label("product_name_fallback"),
                 quantity, unit, it.positive("revision"))
         }
-        if (purchases.map { it.id }.distinct().size != purchases.size) StrictJson.bad()
+        if (purchases.map { it.id }.distinct().size != purchases.size || trip.state == "cancelled" && purchases.isNotEmpty()) StrictJson.bad()
         return NativeCheckout(version, trip, purchases)
     }
 
@@ -72,7 +72,8 @@ internal object NativeCheckoutProtocol {
         val state = row.text("state")
         val finished = row.optional("finished_at")?.let(::parseServerInstant)
         val count = if (row.has("product_count")) row.positive("product_count") else 0
-        if (state !in setOf("active", "closed") || state == "closed" && (finished == null || count < 1) || count > 1000) StrictJson.bad()
+        if (state !in setOf("active", "closed", "cancelled") || state == "closed" && (finished == null || count < 1)
+            || state == "cancelled" && (finished == null || count != 0L) || count > 1000) StrictJson.bad()
         if (!row.has("store_id")) StrictJson.bad()
         return NativeTrip(row.text("id").nativeId(), row.optional("store_id")?.nativeId(), row.label("store_name_fallback"),
             state, row.positive("revision"), finished, row.optional("finished_by"), count.toInt())

@@ -32,9 +32,9 @@ class NativeCheckoutTest {
         assertFalse(upgraded.copy(activeTrips = listOf(general.copy(storeId = store))).follows(old))
     }
 
-    @Test fun partialPurchaseCapabilityMayAppearOnAnUnchangedSnapshot() {
+    @Test fun checkoutCapabilitiesMayAppearOnAnUnchangedSnapshot() {
         val old = NativeList(dataset, 4, emptyList(), learningGeneration = "0:0", supportsGeneralCheckout = true)
-        val upgraded = old.copy(supportsPartialPurchase = true)
+        val upgraded = old.copy(supportsPartialPurchase = true, supportsCheckoutCancel = true)
         assertTrue(upgraded.follows(old))
         assertFalse(old.follows(upgraded))
     }

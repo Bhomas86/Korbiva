@@ -53,7 +53,7 @@ final class NativeCheckout {
                 'expected_sources' => $sources, 'source_amounts' => $amounts];
         }
         $result['expected_sources'] = self::revisions($operation['expected_sources'] ?? null, 0, 500);
-        $result['expected_purchases'] = self::revisions($operation['expected_purchases'] ?? null, 1, self::CART_LIMIT);
+        $result['expected_purchases'] = self::revisions($operation['expected_purchases'] ?? null, $type === 'trip.cancel' ? 0 : 1, self::CART_LIMIT);
         return $type === 'trip.undo' ? $result + ['product_id' => self::id($operation['product_id'] ?? null)] : $result;
     }
 
@@ -86,6 +86,9 @@ final class NativeCheckout {
         } elseif ($type === 'trip.undo') {
             $records = ShoppingActions::returnGroup($records, $trip, $revision, $op['product_id'],
                 $op['expected_sources'], $op['expected_purchases']);
+        } elseif ($type === 'trip.cancel') {
+            $records = ShoppingActions::cancel($records, $trip, $revision, $op['expected_sources'], $op['expected_purchases'], $now);
+            $records['trips'][$trip]['finished_by'] = $owner;
         } elseif ($type === 'trip.finish') {
             $records = ShoppingActions::finish($records, $trip, $revision, $op['expected_sources'], $op['expected_purchases'], $now);
             $records['trips'][$trip]['finished_by'] = $owner;
