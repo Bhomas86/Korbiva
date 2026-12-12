@@ -33,7 +33,11 @@ class NativeGeneralShoppingTest {
 
     @Test fun olderServerStillAllowsAShopToBeSelected() = checkout(withoutStore = false, supportsGeneral = false)
 
-    private fun checkout(withoutStore: Boolean, supportsGeneral: Boolean = true) = runTest {
+    @Test fun partialPurchaseUsesTheArticleMenuAndCanBeUndoneDuringGracePeriod() = checkout(withoutStore = true, testPartial = true)
+
+    @Test fun cancellingAnEmptyCheckoutRequiresConfirmationAndEndsTheTrip() = checkout(withoutStore = true, testCancel = true)
+
+    private fun checkout(withoutStore: Boolean, supportsGeneral: Boolean = true, testPartial: Boolean = false, testCancel: Boolean = false) = runTest {
         val dataset = "a".repeat(64)
         val store = "b".repeat(32)
         val otherStore = "c".repeat(32)
@@ -47,13 +51,22 @@ class NativeGeneralShoppingTest {
             val product = (index + 1).toString().repeat(32)
             val name = productNames[index]
             val listId = entryStore?.let { "\"$it\"" } ?: "null"
-            """{"id":"$id","product_id":"$product","name":"$name","store_id":$listId,"quantity":null,"unit_id":null,"revision":1}"""
+            val quantity = if (testPartial && entryStore == null) "\"5\"" else "null"
+            """{"id":"$id","product_id":"$product","name":"$name","store_id":$listId,"quantity":$quantity,"unit_id":null,"revision":1}"""
         }
         var trip: String? = null
+        var cancelled = false
+        var cancellation: com.google.gson.JsonObject? = null
         fun list(version: Int) = """{"dataset":"$dataset","version":$version,"items":[${entries.joinToString()}],
             "stores":[{"id":"$store","name":"Testmarkt","revision":1},{"id":"$otherStore","name":"Anderer Markt","revision":1}],
-            "products":[${products.joinToString()}],"units":[],"active_trips":[${trip.orEmpty()}],
-            "learning_generation":"0:0","learning_invalidations":{},"general_checkout":$supportsGeneral}"""
+            "products":[${products.joinToString()}],"units":[],"active_trips":[${if (cancelled) "" else trip.orEmpty()}],
+            "learning_generation":"0:0","learning_invalidations":{},"general_checkout":$supportsGeneral,
+            "partial_purchase":$testPartial,"cancel_checkout":$testCancel}"""
+        fun version() = when {
+            cancelled -> 3
+            trip != null -> 2
+            else -> 1
+        }
         val startedStores = mutableListOf<String?>()
         val secret = LoginSecret("https://example.invalid", "", "demo", "token")
         val session = SavedSession(secret, Account("demo", "demo"), null, null, null, freshId(), nativeListJson = list(1))
@@ -64,22 +77,34 @@ class NativeGeneralShoppingTest {
                 url.endsWith("/list/planning?format=json") && method == "POST" -> {
                     val request = StrictJson.parse(requireNotNull(body))
                     val operation = request.ocsObject("operation")
-                    assertEquals("trip.start", operation.text("type"))
-                    assertTrue(operation.has("store_id"))
-                    val chosen = operation.nullText("store_id")
-                    startedStores += chosen
                     val id = request.text("id")
-                    val tripStore = chosen?.let { "\"$it\"" } ?: "null"
-                    val name = if (chosen == null) "Allgemeiner Einkauf" else "Testmarkt"
-                    trip = """{"id":"$id","store_id":$tripStore,"store_name_fallback":"$name","state":"active","revision":1}"""
-                    reply("""{"id":"$id","status":"confirmed","version":2}""")
+                    when (operation.text("type")) {
+                        "trip.start" -> {
+                            assertTrue(operation.has("store_id"))
+                            val chosen = operation.nullText("store_id")
+                            startedStores += chosen
+                            val tripStore = chosen?.let { "\"$it\"" } ?: "null"
+                            val name = if (chosen == null) "Allgemeiner Einkauf" else "Testmarkt"
+                            trip = """{"id":"$id","store_id":$tripStore,"store_name_fallback":"$name","state":"active","revision":1}"""
+                        }
+                        "trip.cancel" -> {
+                            assertTrue(testCancel)
+                            assertEquals(StrictJson.parse(requireNotNull(trip)).text("id"), operation.text("trip_id"))
+                            trip = """{"id":"${operation.text("trip_id")}","store_id":null,"store_name_fallback":"Allgemeiner Einkauf",
+                                "state":"cancelled","revision":2,"finished_at":"2026-12-12T12:00:00+00:00","finished_by":"demo"}"""
+                            cancelled = true
+                            cancellation = operation
+                        }
+                        else -> error("Unexpected operation")
+                    }
+                    reply("""{"id":"$id","status":"confirmed","version":${version()}}""")
                 }
                 url.endsWith("/list/planning?format=json") -> {
                     assertEquals("1", headers["X-Korbiva-General-Checkout"])
-                    reply(list(if (trip == null) 1 else 2))
+                    reply(list(version()))
                 }
                 url.endsWith("/list/learning?format=json") -> reply("""{"dataset":"$dataset","version":1,"generation":"0:0","plans":[],"trips":[]}""")
-                "/list/checkout/" in url -> reply("""{"dataset":"$dataset","version":2,"trip":$trip,"purchases":[]}""")
+                "/list/checkout/" in url -> reply("""{"dataset":"$dataset","version":${version()},"trip":$trip,"purchases":[]}""")
                 else -> error("Unexpected route")
             }
         }
@@ -115,6 +140,32 @@ class NativeGeneralShoppingTest {
                 compose.onNodeWithText("Brot").performScrollTo().assertExists()
             }
             compose.onNodeWithText("Reis").assertDoesNotExist()
+            if (testPartial) {
+                compose.onNodeWithContentDescription("Artikeloptionen für Milch").assertIsEnabled().performClick()
+                compose.onNodeWithText("Teilmenge gekauft").performClick()
+                compose.onNodeWithText("Teilkauf bestätigen").performClick()
+                compose.onNodeWithText("Bitte eine Menge eingeben.").assertExists()
+                compose.onNode(hasSetTextAction()).performTextInput("2")
+                compose.onNodeWithText("Teilkauf bestätigen").performClick()
+                compose.onNodeWithText("Teilmenge vorgemerkt · Rückgängig").assertExists().performClick()
+                compose.onNodeWithText("Teilmenge vorgemerkt · Rückgängig").assertDoesNotExist()
+                assertEquals(1, startedStores.size)
+            }
+            if (testCancel) {
+                testScheduler.runCurrent()
+                compose.onNodeWithText("Einkauf abbrechen").performScrollTo().assertIsEnabled().performClick()
+                compose.onNodeWithText("Weiter einkaufen").performClick()
+                assertNull(cancellation)
+                compose.onNodeWithText("Einkauf abbrechen").performClick()
+                compose.onNodeWithText("Einkauf verwerfen").performClick()
+                testScheduler.runCurrent()
+                assertEquals(1L, cancellation?.number("expected_revision"))
+                assertEquals(1L, cancellation?.ocsObject("expected_sources")?.number("4".repeat(32)))
+                assertTrue(requireNotNull(cancellation).ocsObject("expected_purchases").keySet().isEmpty())
+                compose.waitForIdle()
+                testScheduler.runCurrent()
+                compose.onNodeWithText("Einkauf abgebrochen.").assertExists()
+            }
             compose.runOnUiThread { activity.get().onBackPressedDispatcher.onBackPressed() }
             if (!withoutStore) {
                 compose.onNodeWithText("Geschäft auswählen").assertExists()

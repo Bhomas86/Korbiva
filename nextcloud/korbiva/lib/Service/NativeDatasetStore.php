@@ -66,6 +66,8 @@ final class NativeDatasetStore {
                     'active_trips' => $active,
                     'learning_generation' => $planRevision . ':' . ($records['learning_signal']['shared']['revision'] ?? 0),
                     'learning_invalidations' => (object)($records['learning_signal']['shared']['invalidations'] ?? []),
+                    'partial_purchase' => true,
+                    'cancel_checkout' => true,
                 ];
                 if ($includeGeneral) {
                     $list['general_checkout'] = true;
@@ -169,12 +171,12 @@ final class NativeDatasetStore {
         $records['purchased_entries'] = $trip === null ? [] : ($this->readListRecord('trip_baskets', $tripId)['purchases'] ?? []);
         $records['entry_lifecycle'] = [];
         $records['units'] = NativePlanning::units($records['units']);
-        if ($type === 'trip.undo') {
+        $returnsPurchases = in_array($type, ['trip.undo', 'trip.cancel'], true);
+        if ($returnsPurchases) {
             foreach ($records['purchased_entries'] as $purchase) {
-                if ($purchase['product_id'] === $operation['product_id'] && $purchase['status'] === 'checked') {
+                if ($purchase['status'] === 'checked' && ($type === 'trip.cancel' || $purchase['product_id'] === $operation['product_id'])) {
                     $source = $purchase['source_entry_id'];
-                    $spent = $this->readListRecord('spent_entries', $source);
-                    if (!isset($records['entries'][$source]) && $spent !== null) {
+                    if (!isset($records['entries'][$source]) && ($spent = $this->readListRecord('spent_entries', $source)) !== null) {
                         $records['entries'][$source] = $spent;
                         $records['entry_lifecycle'][$source] = ['reason' => 'purchased'];
                     }
@@ -183,7 +185,7 @@ final class NativeDatasetStore {
         }
         $result = NativeCheckout::apply($records, $owner, $id, $operation, $version);
         $updated = $result['records'];
-        if ($type === 'trip.undo' && count(array_filter($updated['entries'], static fn (array $entry): bool => !$entry['removed'])) > self::MAX_LIST_ITEMS) {
+        if ($returnsPurchases && count(array_filter($updated['entries'], static fn (array $entry): bool => !$entry['removed'])) > self::MAX_LIST_ITEMS) {
             throw new DomainException('LIST_FULL');
         }
         $tripId = $result['trip_id'];
@@ -191,10 +193,18 @@ final class NativeDatasetStore {
         if (($records['trips'][$tripId] ?? null) === $currentTrip) {
             return;
         }
-        foreach ($updated['entries'] as $entryId => $entry) {
-            if ($entry === $records['entries'][$entryId]) {
-                continue;
+        $changedEntries = array_filter($updated['entries'], static fn (array $entry, string $id): bool =>
+            $entry !== $records['entries'][$id], ARRAY_FILTER_USE_BOTH);
+        if ($returnsPurchases) {
+            try {
+                foreach ($changedEntries as $entry) {
+                    NativePlanning::quantity($entry['quantity']);
+                }
+            } catch (\InvalidArgumentException $error) {
+                throw new DomainException('INVALID_QUANTITY', 0, $error);
             }
+        }
+        foreach ($changedEntries as $entryId => $entry) {
             if ($entry['removed']) {
                 $this->writeLiveRecord('spent_entries', $entryId, $entry);
                 $this->deleteLiveRecord('entries', $entryId);

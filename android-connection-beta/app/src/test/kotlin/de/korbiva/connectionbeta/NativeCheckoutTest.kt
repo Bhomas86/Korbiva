@@ -32,6 +32,30 @@ class NativeCheckoutTest {
         assertFalse(upgraded.copy(activeTrips = listOf(general.copy(storeId = store))).follows(old))
     }
 
+    @Test fun checkoutCapabilitiesMayAppearOnAnUnchangedSnapshot() {
+        val old = NativeList(dataset, 4, emptyList(), learningGeneration = "0:0", supportsGeneralCheckout = true)
+        val upgraded = old.copy(supportsPartialPurchase = true, supportsCheckoutCancel = true)
+        assertTrue(upgraded.follows(old))
+        assertFalse(old.follows(upgraded))
+    }
+
+    @Test fun partialPurchaseAllocatesInOriginalUnitsAndSendsOriginalRevisions() {
+        val market = NativeListItem(source, "Milch", store, "1000", null, 2)
+        val general = NativeListItem(purchase, "Milch", null, "2", null, 4)
+        val sources = listOf(NativePartialSource(market, "ml"), NativePartialSource(general, "l"))
+        val amounts = nativeAllocatePartial(sources, "1500")
+        assertEquals(linkedMapOf(source to "1000", purchase to "0.5"), amounts)
+        val trip = NativeTrip(trip, store, "Markt", "active", 5, null, null, 0)
+        val operation = nativeBuyPartial(trip, product, sources.associate { it.entry.id to it.entry.revision }, amounts)
+        assertEquals("trip.buy_partial", operation.text("type"))
+        assertEquals(5L, operation.number("expected_revision"))
+        assertEquals(4L, operation.ocsObject("expected_sources").number(purchase))
+        assertEquals("0.5", operation.ocsObject("source_amounts").text(purchase))
+        assertThrows(TestFailure::class.java) { nativeAllocatePartial(sources, "3000.01") }
+        assertThrows(TestFailure::class.java) { nativeAllocatePartial(sources, "1000.000001") }
+        assertEquals(mapOf(source to "2"), nativeAllocatePartial(listOf(NativePartialSource(market.copy(quantity = "5"), null)), "2"))
+    }
+
     @Test fun batchSendsOriginalSourceRevisionsAndDecodesConflictReceipt() {
         val current = NativeTrip(trip, store, "Markt", "active", 5, null, null, 0)
         val body = NextcloudListApi.command(dataset, nativeCheck(current, linkedMapOf(product to mapOf(source to 4), store to mapOf(purchase to 10))))

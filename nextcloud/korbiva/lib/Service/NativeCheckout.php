@@ -41,8 +41,19 @@ final class NativeCheckout {
             }
             return $result + ['groups' => $checked];
         }
+        if ($type === 'trip.buy_partial') {
+            $sources = self::revisions($operation['expected_sources'] ?? null, 1, 500);
+            $amounts = $operation['source_amounts'] ?? null;
+            if (!is_array($amounts) || $amounts === [] || array_diff_key($amounts, $sources) !== []) {
+                throw new InvalidArgumentException();
+            }
+            $amounts = array_map([NativePlanning::class, 'quantity'], $amounts);
+            ksort($amounts);
+            return $result + ['product_id' => self::id($operation['product_id'] ?? null),
+                'expected_sources' => $sources, 'source_amounts' => $amounts];
+        }
         $result['expected_sources'] = self::revisions($operation['expected_sources'] ?? null, 0, 500);
-        $result['expected_purchases'] = self::revisions($operation['expected_purchases'] ?? null, 1, self::CART_LIMIT);
+        $result['expected_purchases'] = self::revisions($operation['expected_purchases'] ?? null, $type === 'trip.cancel' ? 0 : 1, self::CART_LIMIT);
         return $type === 'trip.undo' ? $result + ['product_id' => self::id($operation['product_id'] ?? null)] : $result;
     }
 
@@ -54,13 +65,19 @@ final class NativeCheckout {
         }
         $trip = $op['trip_id'];
         $revision = $op['expected_revision'];
-        if ($type === 'trip.check') {
-            if (count($records['purchased_entries']) + array_sum(array_map('count', $op['groups'])) > self::CART_LIMIT) {
+        if ($type === 'trip.check' || $type === 'trip.buy_partial') {
+            $partial = $type === 'trip.buy_partial';
+            $groups = $partial ? [$op['product_id'] => $op['expected_sources']] : $op['groups'];
+            $newParts = $partial ? count($op['source_amounts']) : array_sum(array_map('count', $groups));
+            if (count($records['purchased_entries']) + $newParts > self::CART_LIMIT) {
                 throw new DomainException('CART_FULL');
             }
-            foreach ($op['groups'] as $product => $sources) {
+            foreach ($groups as $product => $sources) {
                 $previous = $records['purchased_entries'];
-                $records = ShoppingActions::checkGroup($records, $trip, $revision++, $product, $sources, $version, $now);
+                $records = $partial
+                    ? ShoppingActions::buyPartial($records, $trip, $revision, $product, $sources, $op['source_amounts'], $version, $now)
+                    : ShoppingActions::checkGroup($records, $trip, $revision, $product, $sources, $version, $now);
+                $revision++;
                 foreach (array_diff_key($records['purchased_entries'], $previous) as $key => $purchase) {
                     $records['purchased_entries'][$key]['checked_by'] = $owner;
                     $records['purchased_entries'][$key]['check_batch_index'] = $revision;
@@ -69,6 +86,9 @@ final class NativeCheckout {
         } elseif ($type === 'trip.undo') {
             $records = ShoppingActions::returnGroup($records, $trip, $revision, $op['product_id'],
                 $op['expected_sources'], $op['expected_purchases']);
+        } elseif ($type === 'trip.cancel') {
+            $records = ShoppingActions::cancel($records, $trip, $revision, $op['expected_sources'], $op['expected_purchases'], $now);
+            $records['trips'][$trip]['finished_by'] = $owner;
         } elseif ($type === 'trip.finish') {
             $records = ShoppingActions::finish($records, $trip, $revision, $op['expected_sources'], $op['expected_purchases'], $now);
             $records['trips'][$trip]['finished_by'] = $owner;
