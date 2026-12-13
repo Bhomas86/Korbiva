@@ -21,13 +21,19 @@ import androidx.compose.ui.unit.dp
 internal val NativeBadgeShape = RoundedCornerShape(12.dp)
 
 @Composable
-internal fun NativeHeaderBackground(content: @Composable () -> Unit) {
+internal fun NativeHeaderBackground(home: Boolean = false, content: @Composable () -> Unit) {
     Box(Modifier.fillMaxWidth().clipToBounds().background(
         Brush.linearGradient(listOf(Color(0xFF006548), Color(0xFF08784D), Color(0xFF227749)))
     )) {
-        Box(Modifier.matchParentSize(), contentAlignment = Alignment.BottomEnd) {
-            Image(painterResource(R.drawable.home_foliage), null,
-                Modifier.width(160.dp).aspectRatio(176f / 108f), alpha = 0.65f)
+        Box(Modifier.matchParentSize()) {
+            if (home) {
+                Image(painterResource(R.drawable.home_foliage), null,
+                    Modifier.align(Alignment.BottomEnd).width(160.dp).aspectRatio(176f / 108f), alpha = 0.65f)
+            } else {
+                Image(painterResource(R.drawable.page_leaf), null,
+                    Modifier.align(Alignment.CenterEnd).padding(end = 16.dp).size(width = 30.dp, height = 46.dp),
+                    alpha = 0.30f)
+            }
         }
         content()
     }
@@ -55,7 +61,6 @@ internal fun NativePageHeader(
                     if (back != null) IconButton(back, Modifier.semantics { contentDescription = labels.text(R.string.zuruck) }) {
                         Text("‹", style = MaterialTheme.typography.headlineMedium)
                     }
-                    if (title == "Korbiva" && back == null) CartIcon()
                     Column(Modifier.weight(1f)) {
                         subtitle?.takeIf { title != "Korbiva" }?.let {
                             Text(it, style = MaterialTheme.typography.labelLarge)
