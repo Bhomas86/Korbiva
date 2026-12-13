@@ -174,7 +174,7 @@
     <string name="bilddatei_wahlen">Choose image</string>
     <string name="logovorschlag">Suggested logo %1$s</string>
     <string name="vorschlag">%1$sSuggestion %2$s</string>
-    <string name="das_geschaft_wurde_inzwischen_geandert_bitte_offne_das_logo_erneu">The shop changed. Reopen the logo dialog.</string>
+    <string name="geschaft_inzwischen_geandert">The store has changed. Check the current list.</string>
     <string name="logo_entfernen">Remove logo</string>
     <string name="logo_speichern">Save logo</string>
     <string name="bitte_eine_positive_menge_mit_hochstens_sechs_nachkommastellen_ei">Enter a positive quantity with up to six decimal places.</string>
@@ -353,4 +353,6 @@
     <string name="artikel_aus_liste_entfernen">Remove %1$s from the list</string>
     <string name="artikel_entfernen_frage">Remove item?</string>
     <string name="artikel_wird_aus_liste_entfernt">“%1$s” will be removed from this list.</string>
+    <string name="eintrag_bearbeiten">Edit %1$s</string>
+    <string name="artikel_bearbeiten">Edit item</string>
 </resources>

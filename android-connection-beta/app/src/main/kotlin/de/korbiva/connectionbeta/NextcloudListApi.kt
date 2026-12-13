@@ -17,7 +17,7 @@ internal data class NativeLogo(val sha256: String, val bytes: Int) {
 
 internal data class NativeCatalogItem(
     val id: String, val name: String, val symbol: String? = null, val revision: Long = 1,
-    val website: String? = null, val logo: NativeLogo? = null
+    val website: String? = null, val logo: NativeLogo? = null, val defaultUnitId: String? = null,
 )
 internal data class NativeListItem(
     val id: String, val name: String, val storeId: String?, val quantity: String?, val unitId: String?, val revision: Long,
@@ -35,6 +35,7 @@ internal data class NativeList(
     val supportsPartialPurchase: Boolean = false,
     val supportsCheckoutCancel: Boolean = false,
     val supportsEntryRemoval: Boolean = false,
+    val supportsCatalogEditing: Boolean = false,
 ) {
     fun follows(previous: NativeList): Boolean {
         if (dataset != previous.dataset) return true
@@ -44,6 +45,7 @@ internal data class NativeList(
             supportsPartialPurchase = supportsPartialPurchase && previous.supportsPartialPurchase,
             supportsCheckoutCancel = supportsCheckoutCancel && previous.supportsCheckoutCancel,
             supportsEntryRemoval = supportsEntryRemoval && previous.supportsEntryRemoval,
+            supportsCatalogEditing = supportsCatalogEditing && previous.supportsCatalogEditing,
         )
         if (previousCapabilities == previous) return true
         if (!previous.supportsGeneralCheckout && supportsGeneralCheckout && previousCapabilities.copy(
@@ -75,7 +77,8 @@ internal class NextcloudListApi(secret: LoginSecret, wire: Wire) {
         val status = data.text("status")
         return when {
             http == 200 && status == "confirmed" -> NativeListReceipt(status, data.number("version"))
-            http == 409 && status in setOf("dataset_changed", "operation_conflict", "list_full", "entry_changed", "unknown_store", "unknown_unit", "already_exists", "catalog_full", "store_changed") -> NativeListReceipt(status, null)
+            http == 409 && status in setOf("dataset_changed", "operation_conflict", "list_full", "entry_changed",
+                "unknown_store", "unknown_unit", "already_exists", "catalog_full", "store_changed", "product_changed") -> NativeListReceipt(status, null)
             http == 409 && status == "checkout_conflict" -> NativeListReceipt(status, null, data.text("code"))
             else -> StrictJson.bad()
         }
@@ -116,6 +119,7 @@ internal class NextcloudListApi(secret: LoginSecret, wire: Wire) {
             val productIds = products.map { it.id }.toSet()
             val storeIds = stores.map { it.id }.toSet()
             val unitIds = units.map { it.id }.toSet()
+            if (products.any { it.defaultUnitId != null && it.defaultUnitId !in unitIds }) StrictJson.bad()
             val rows = data.ocsArray("items")
             if (rows.size() > 500) StrictJson.bad()
             val items = rows.map {
@@ -145,7 +149,8 @@ internal class NextcloudListApi(secret: LoginSecret, wire: Wire) {
                 }
             }
             return NativeList(dataset, version, items, stores, products, units, active, generation, invalidations,
-                generalCheckout, partialPurchase, data.capability("cancel_checkout"), data.capability("entry_removal"))
+                generalCheckout, partialPurchase, data.capability("cancel_checkout"), data.capability("entry_removal"),
+                data.capability("catalog_editing"))
         }
 
         private fun JsonObject.capability(key: String) = get(key)?.let {
@@ -161,7 +166,8 @@ internal class NextcloudListApi(secret: LoginSecret, wire: Wire) {
                 val item = it.asJsonObject
                 val symbol = if (key == "units") item.text("symbol") else null
                 if (symbol != null && (!validName(symbol) || symbol.codePointCount(0, symbol.length) > 16)) StrictJson.bad()
-                val revision = if (key == "stores") item.number("revision") else 1L
+                val revision = if (key == "stores" || item.has("revision")) item.number("revision") else 1L
+                val defaultUnitId = if (key == "products" && item.has("default_unit_id")) item.optionalText("default_unit_id") else null
                 val website = item.get("website")?.takeUnless { it.isJsonNull }?.let { item.text("website") }
                 val logo = item.get("logo")?.takeUnless { it.isJsonNull }?.let {
                     val reference = item.ocsObject("logo")
@@ -171,7 +177,7 @@ internal class NextcloudListApi(secret: LoginSecret, wire: Wire) {
                     NativeLogo(hash, bytes.toInt())
                 }
                 if (revision < 1 || website != null && website.length > 512) StrictJson.bad()
-                NativeCatalogItem(item.entityId(), item.label(), symbol, revision, website, logo)
+                NativeCatalogItem(item.entityId(), item.label(), symbol, revision, website, logo, defaultUnitId)
             }
             if (result.map { it.id }.toSet().size != result.size) StrictJson.bad()
             return result

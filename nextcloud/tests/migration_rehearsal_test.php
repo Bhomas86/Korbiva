@@ -944,4 +944,44 @@ namespace {
     check($returned[$generalJuice]['quantity'] === '0.5' && $returned[$generalJuice]['store_id'] === null);
     check($returned[$marketJuice] === $remaining[$marketJuice]);
     echo "Artikelentfernung mit Revisionsschutz, Wiederholung und Teilkaufrückgabe: OK\n";
+
+    check($run('writer-a', $start)['status'] === 'confirmed');
+    $snapshot = $live->generalList(true);
+    check($snapshot['catalog_editing'] === true);
+    $store = array_column($snapshot['stores'], null, 'id')[$storeId];
+    $productId = $partial['product_id'];
+    $product = array_column($snapshot['products'], null, 'id')[$productId];
+    $renameStore = ['type' => 'store.rename', 'store_id' => $storeId, 'name' => 'Testmarkt Neu', 'expected_revision' => $store['revision']];
+    check($run('writer-a', $renameStore)['status'] === 'confirmed');
+    check($run('writer-b', $renameStore)['status'] === 'store_changed');
+    $unit = NativePlanning::key('unit', 'ml');
+    $updateProduct = ['type' => 'product.update', 'product_id' => $productId, 'name' => 'Apfelsaft',
+        'default_unit_id' => $unit, 'expected_revision' => $product['revision']];
+    check($run('writer-b', array_replace($updateProduct, ['default_unit_id' => str_repeat('f', 32)]))['status'] === 'unknown_unit');
+    check($run('writer-b', array_replace($updateProduct, ['name' => 'Apfelschorle']))['status'] === 'already_exists');
+    $updateId = bin2hex(random_bytes(16));
+    $changed = $run('writer-a', $updateProduct, $updateId);
+    check($changed['status'] === 'confirmed' && $run('writer-a', $updateProduct, $updateId) === $changed);
+    check($run('writer-b', $updateProduct)['status'] === 'product_changed');
+
+    $current = $live->generalList(true);
+    $updatedStore = array_column($current['stores'], null, 'id')[$storeId];
+    check($updatedStore === array_replace($store, ['name' => 'Testmarkt Neu', 'revision' => $store['revision'] + 1]));
+    check($current['active_trips'][0]['store_name_fallback'] === 'Testmarkt Neu');
+    $updatedProduct = array_column($current['products'], null, 'id')[$productId];
+    check($updatedProduct['name'] === 'Apfelsaft' && $updatedProduct['default_unit_id'] === $unit);
+    $open = array_column($current['items'], null, 'id');
+    check($open[$generalJuice] === array_replace($returned[$generalJuice], ['name' => 'Apfelsaft']));
+    check($open[$marketJuice] === array_replace($returned[$marketJuice], ['name' => 'Apfelsaft']));
+    check($live->archive(0, null, true)['trips'] === $archiveBefore);
+
+    $fromName = $run('writer-a', array_replace($juice, ['name' => 'Apfelsaft', 'unit_id' => $unit]))['id'];
+    $staleName = $run('writer-b', array_replace($juice, ['product_id' => $productId, 'unit_id' => $unit]))['id'];
+    $newOldName = $run('writer-b', $juice)['id'];
+    $items = array_column($live->generalList(true)['items'], null, 'id');
+    check($items[$fromName]['product_id'] === $productId && $items[$fromName]['unit_id'] === $unit);
+    check($items[$staleName]['product_id'] === $productId && $items[$staleName]['name'] === 'Apfelsaft');
+    check($items[$newOldName]['product_id'] !== $productId && $items[$newOldName]['name'] === 'Saft');
+    check($run('writer-b', ['type' => 'store.create', 'name' => $store['name']])['status'] === 'confirmed');
+    echo "Stammdaten bearbeiten, Identität, Standardeinheit, Konflikte und vorhandene Mengen: OK\n";
 }

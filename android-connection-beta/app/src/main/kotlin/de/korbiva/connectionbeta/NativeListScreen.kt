@@ -33,6 +33,8 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 
+private data class NativeCatalogEdit(val item: NativeCatalogItem, val isStore: Boolean)
+
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 internal fun NativeListScreen(model: ConnectionModel, dark: Boolean, profile: () -> Unit) {
@@ -45,6 +47,7 @@ internal fun NativeListScreen(model: ConnectionModel, dark: Boolean, profile: ()
     var name by rememberSaveable { mutableStateOf("") }
     var quantity by rememberSaveable { mutableStateOf("") }
     var unitId by rememberSaveable { mutableStateOf<String?>(null) }
+    var unitOverride by rememberSaveable { mutableStateOf(false) }
     var create by rememberSaveable { mutableStateOf<String?>(null) }
     var editing by remember { mutableStateOf<NativeListItem?>(null) }
     var showSuggestions by rememberSaveable(storeId) { mutableStateOf(true) }
@@ -68,10 +71,11 @@ internal fun NativeListScreen(model: ConnectionModel, dark: Boolean, profile: ()
     val enabled = model.online && !model.nativePending
     val list = model.nativeList
     var removing by remember(list?.dataset) { mutableStateOf<NativeListItem?>(null) }
+    var catalogEdit by remember(list?.dataset) { mutableStateOf<NativeCatalogEdit?>(null) }
     var frozenOrders by rememberSaveable(list?.dataset) { mutableStateOf(arrayListOf<String>()) }
     val checkoutAvailable = list?.learningGeneration != null
     val prepare: (String?) -> Unit = { store ->
-        if (store != storeId) { name = ""; quantity = ""; unitId = null }
+        if (store != storeId) { name = ""; quantity = ""; unitId = null; unitOverride = false }
         storeId = store
         planningSession = freshId()
         page = "entry"
@@ -85,12 +89,17 @@ internal fun NativeListScreen(model: ConnectionModel, dark: Boolean, profile: ()
         }
     }
     val parsed = runCatching { quantityInput(quantity) }
-    val canAdd = enabled && NextcloudListApi.validName(name.trim()) && parsed.isSuccess
+    val trimmedName = name.trim()
+    val product = list?.products?.firstOrNull { it.name == trimmedName }
+    val selectedUnit = if (unitOverride) unitId else product?.defaultUnitId
+    val canAdd = enabled && NextcloudListApi.validName(trimmedName) && parsed.isSuccess
     val add = {
-        if (canAdd && model.submitNativeOperation(obj("entry.add", "name" to name.trim(), "store_id" to storeId,
-                "quantity" to parsed.getOrNull(), "unit_id" to unitId, "planning_session_id" to planningSession))) {
-            list?.products?.firstOrNull { it.name == name.trim() }?.id?.let { if (it !in chosen) chosen = ArrayList(chosen + it) }
-            name = ""; quantity = ""; unitId = null
+        val amount = parsed.getOrNull()
+        if (canAdd && model.submitNativeOperation(obj("entry.add", "name" to trimmedName, "store_id" to storeId,
+                "quantity" to amount, "unit_id" to selectedUnit.takeIf { amount != null || unitOverride }, "planning_session_id" to planningSession,
+                "product_id" to product?.id?.takeIf { list?.supportsCatalogEditing == true }))) {
+            product?.id?.let { if (it !in chosen) chosen = ArrayList(chosen + it) }
+            name = ""; quantity = ""; unitId = null; unitOverride = false
             focus.clearFocus()
             keyboard?.hide()
         }
@@ -267,11 +276,26 @@ internal fun NativeListScreen(model: ConnectionModel, dark: Boolean, profile: ()
                             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                                 NativeStoreRowBadge(store, model, mint)
                                 Text(store.name, Modifier.weight(1f).padding(horizontal = 12.dp))
+                                if (list.supportsCatalogEditing) {
+                                    NativeCatalogEditButton(store, enabled) { catalogEdit = NativeCatalogEdit(store, isStore = true) }
+                                }
                                 TextButton({ logoStore = store }, enabled = enabled) { Text(labels.text(R.string.logo)) }
                             }
                         }
                         item { NativeCatalogHeader(labels.text(R.string.artikel), labels.text(R.string.artikel_anlegen), enabled) { create = "product.create" } }
-                        items(list.products, key = { "product-${it.id}" }) { Text(it.name) }
+                        items(list.products, key = { "product-${it.id}" }) { product ->
+                            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                                Column(Modifier.weight(1f)) {
+                                    Text(product.name)
+                                    list.units.firstOrNull { it.id == product.defaultUnitId }?.let {
+                                        Text(it.name, style = MaterialTheme.typography.bodySmall)
+                                    }
+                                }
+                                if (list.supportsCatalogEditing) {
+                                    NativeCatalogEditButton(product, enabled) { catalogEdit = NativeCatalogEdit(product, isStore = false) }
+                                }
+                            }
+                        }
                         item { NativeCatalogHeader(labels.text(R.string.einheiten), labels.text(R.string.einheit_anlegen), enabled) { create = "unit.create" } }
                         items(list.units, key = { "unit-${it.id}" }) { Text("${it.name} (${it.symbol})") }
                     }
@@ -320,7 +344,7 @@ internal fun NativeListScreen(model: ConnectionModel, dark: Boolean, profile: ()
                                 else emptyList()
                             }
                             suggestions.forEach { product -> TextButton({ name = product.name }) { Text(product.name) } }
-                            NativeQuantityField(quantity, { quantity = it }, unitId, { unitId = it }, list.units, done,
+                            NativeQuantityField(quantity, { quantity = it }, selectedUnit, { unitId = it; unitOverride = true }, list.units, done,
                                 Modifier.onFocusChanged { amountFocused = it.isFocused })
                             Button(add, Modifier.fillMaxWidth().bringIntoViewRequester(addTarget), enabled = canAdd) { Text(labels.text(R.string.hinzufugen)) }
                         }
@@ -428,6 +452,19 @@ internal fun NativeListScreen(model: ConnectionModel, dark: Boolean, profile: ()
         )
     }
     logoStore?.let { store -> NativeStoreLogoDialog(store, model, enabled) { logoStore = null } }
+    catalogEdit?.let { edit ->
+        if (list != null) {
+            NativeCatalogEditDialog(edit, list, enabled && list.supportsCatalogEditing, { catalogEdit = null }) { input, unit ->
+                val operation = if (edit.isStore) {
+                    obj("store.rename", "store_id" to edit.item.id, "expected_revision" to edit.item.revision, "name" to input)
+                } else {
+                    obj("product.update", "product_id" to edit.item.id, "expected_revision" to edit.item.revision,
+                        "name" to input, "default_unit_id" to unit)
+                }
+                if (model.submitNativeOperation(operation)) catalogEdit = null
+            }
+        }
+    }
     create?.let { type ->
         NativeCreateDialog(type, enabled, { create = null }) { input, symbol ->
             if (model.submitNativeOperation(obj(type, "name" to input, "symbol" to symbol))) create = null
@@ -502,6 +539,47 @@ private fun NativeQuantityField(
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Done),
         keyboardActions = KeyboardActions(onDone = { done() }))
     Choice(labels.text(R.string.einheit), unitId, listOf(null to labels.text(R.string.ohne_einheit)) + units.map { it.id to (it.symbol ?: it.name) }, onUnit)
+}
+
+@Composable
+private fun NativeCatalogEditButton(item: NativeCatalogItem, enabled: Boolean, edit: () -> Unit) {
+    val labels = appStrings()
+    IconButton(edit, enabled = enabled) {
+        Icon(painterResource(R.drawable.catalog_edit), labels.text(R.string.eintrag_bearbeiten, item.name))
+    }
+}
+
+@Composable
+private fun NativeCatalogEditDialog(
+    edit: NativeCatalogEdit, list: NativeList, enabled: Boolean, dismiss: () -> Unit, save: (String, String?) -> Unit,
+) {
+    val labels = appStrings()
+    val item = edit.item
+    var name by rememberSaveable(item.id) { mutableStateOf(item.name) }
+    var unit by rememberSaveable(item.id) { mutableStateOf(item.defaultUnitId) }
+    val current = (if (edit.isStore) list.stores else list.products).firstOrNull { it.id == item.id }
+    val stale = current?.revision != item.revision
+    val changed = name.trim() != item.name || unit != item.defaultUnitId
+    AlertDialog(
+        onDismissRequest = dismiss,
+        title = { Text(labels.text(if (edit.isStore) R.string.namen_andern else R.string.artikel_bearbeiten)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedTextField(name, { name = it }, label = { Text(labels.text(R.string.name)) }, singleLine = true)
+                if (!edit.isStore) {
+                    Choice(labels.text(R.string.standardeinheit), unit,
+                        listOf(null to labels.text(R.string.ohne_einheit)) + list.units.map { it.id to it.name }) { unit = it }
+                }
+                if (stale) Text(labels.text(R.string.dieser_posten_wurde_inzwischen_geandert_bitte_schliessen_und_den))
+            }
+        },
+        confirmButton = {
+            TextButton({ save(name.trim(), unit) }, enabled = enabled && !stale && changed && NextcloudListApi.validName(name.trim())) {
+                Text(labels.text(R.string.speichern))
+            }
+        },
+        dismissButton = { TextButton(dismiss) { Text(labels.text(R.string.abbrechen)) } },
+    )
 }
 
 @Composable

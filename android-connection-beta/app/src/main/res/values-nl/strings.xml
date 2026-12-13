@@ -174,7 +174,7 @@
     <string name="bilddatei_wahlen">Afbeelding kiezen</string>
     <string name="logovorschlag">Voorgesteld logo %1$s</string>
     <string name="vorschlag">%1$sSuggestie %2$s</string>
-    <string name="das_geschaft_wurde_inzwischen_geandert_bitte_offne_das_logo_erneu">De winkel is gewijzigd. Open het logovenster opnieuw.</string>
+    <string name="geschaft_inzwischen_geandert">De winkel is gewijzigd. Controleer de huidige lijst.</string>
     <string name="logo_entfernen">Logo verwijderen</string>
     <string name="logo_speichern">Logo opslaan</string>
     <string name="bitte_eine_positive_menge_mit_hochstens_sechs_nachkommastellen_ei">Voer een positieve hoeveelheid in met maximaal zes decimalen.</string>
@@ -353,4 +353,6 @@
     <string name="artikel_aus_liste_entfernen">%1$s uit de lijst verwijderen</string>
     <string name="artikel_entfernen_frage">Artikel verwijderen?</string>
     <string name="artikel_wird_aus_liste_entfernt">‘%1$s’ wordt uit deze lijst verwijderd.</string>
+    <string name="eintrag_bearbeiten">%1$s bewerken</string>
+    <string name="artikel_bearbeiten">Artikel bewerken</string>
 </resources>

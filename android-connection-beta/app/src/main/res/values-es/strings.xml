@@ -174,7 +174,7 @@
     <string name="bilddatei_wahlen">Elegir imagen</string>
     <string name="logovorschlag">Logotipo sugerido %1$s</string>
     <string name="vorschlag">%1$sSugerencia %2$s</string>
-    <string name="das_geschaft_wurde_inzwischen_geandert_bitte_offne_das_logo_erneu">La tienda ha cambiado. Vuelve a abrir el diálogo del logotipo.</string>
+    <string name="geschaft_inzwischen_geandert">La tienda ha cambiado. Comprueba el estado actual.</string>
     <string name="logo_entfernen">Eliminar logotipo</string>
     <string name="logo_speichern">Guardar logotipo</string>
     <string name="bitte_eine_positive_menge_mit_hochstens_sechs_nachkommastellen_ei">Introduce una cantidad positiva de hasta seis decimales.</string>
@@ -353,4 +353,6 @@
     <string name="artikel_aus_liste_entfernen">Eliminar %1$s de la lista</string>
     <string name="artikel_entfernen_frage">¿Eliminar el artículo?</string>
     <string name="artikel_wird_aus_liste_entfernt">Se eliminará «%1$s» de esta lista.</string>
+    <string name="eintrag_bearbeiten">Editar %1$s</string>
+    <string name="artikel_bearbeiten">Editar artículo</string>
 </resources>
