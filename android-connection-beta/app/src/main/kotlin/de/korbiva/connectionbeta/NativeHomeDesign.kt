@@ -60,7 +60,7 @@ private val darkStoreColors = listOf(
 @Composable
 internal fun NativeHomeHeader(status: String, statusTint: Color, initials: String, profile: () -> Unit) {
     val labels = appStrings()
-    NativeHeaderBackground {
+    NativeHeaderBackground(home = true) {
         Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 Image(painterResource(R.drawable.home_basket), null, Modifier.size(50.dp))
