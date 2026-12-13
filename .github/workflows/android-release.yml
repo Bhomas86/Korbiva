@@ -63,4 +63,4 @@ jobs:
           version=$(sed -n 's/^versionName=//p' release.properties)
           flags=()
           if [[ "$version" == *beta* ]]; then flags+=(--prerelease); fi
-          gh release create "android-$version" release-output/* --target "$GITHUB_SHA" "${flags[@]}" --title "Korbiva $version" --notes "Geprüfte dauerhaft signierte APK. Einmaliger Übergang aus der bisherigen Test-App; danach normale Updates derselben Installation."
+          gh release create "android-$version" release-output/* --target "$GITHUB_SHA" "${flags[@]}" --title "Korbiva $version" --notes "Geprüfte, dauerhaft signierte APK. Installiere sie als Update über eine bestehende dauerhaft signierte Korbiva-Installation."
