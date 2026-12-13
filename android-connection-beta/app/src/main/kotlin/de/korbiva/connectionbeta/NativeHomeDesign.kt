@@ -14,7 +14,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
@@ -25,13 +24,26 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 
-private val homeCard = RoundedCornerShape(18.dp)
+internal val NativeListCardShape = RoundedCornerShape(18.dp)
 private val checkoutInk = Color(0xFF693208)
 
 internal data class HomeStoreColors(val row: Color, val badge: Color, val ink: Color, val action: Color)
 
 internal fun homeStoreColors(dark: Boolean, index: Int): HomeStoreColors =
     (if (dark) darkStoreColors else lightStoreColors)[index % lightStoreColors.size]
+
+private fun generalListColor(dark: Boolean) = if (dark) Color(0xFF264D3A) else Color(0xFFC9F2DC)
+private fun generalListInk(dark: Boolean) = if (dark) Color(0xFFD8F6E2) else Color(0xFF133C27)
+
+@Composable
+internal fun nativeArticleCardColors(dark: Boolean, list: NativeList, storeId: String?): CardColors {
+    val storeIndex = list.stores.indexOfFirst { it.id == storeId }
+    val store = if (storeIndex >= 0) homeStoreColors(dark, storeIndex) else null
+    val background = store?.row ?: generalListColor(dark)
+    val ink = store?.ink ?: generalListInk(dark)
+    return CardDefaults.cardColors(containerColor = background, contentColor = ink,
+        disabledContainerColor = background, disabledContentColor = ink.copy(alpha = 0.65f))
+}
 
 private val lightStoreColors = listOf(
     HomeStoreColors(Color(0xFFE2F3E9), Color(0xFFC1E9B1), Color(0xFF135834), Color(0xFF076C3F)),
@@ -48,16 +60,7 @@ private val darkStoreColors = listOf(
 @Composable
 internal fun NativeHomeHeader(status: String, statusTint: Color, initials: String, profile: () -> Unit) {
     val labels = appStrings()
-    Box(
-        Modifier.fillMaxWidth().background(
-            Brush.linearGradient(listOf(Color(0xFF006548), Color(0xFF08784D), Color(0xFF227749)))
-        )
-    ) {
-        Image(
-            painterResource(R.drawable.home_foliage), null,
-            Modifier.align(Alignment.BottomEnd).width(160.dp).aspectRatio(176f / 108f),
-            alpha = 0.65f,
-        )
+    NativeHeaderBackground {
         Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 Image(painterResource(R.drawable.home_basket), null, Modifier.size(50.dp))
@@ -99,7 +102,7 @@ internal fun HomeActiveShopping(name: String, resume: () -> Unit) {
     val context = labels.text(R.string.einkauf_fortsetzen)
     val action = labels.text(R.string.fortsetzen_aktion)
     val fontScale = LocalDensity.current.fontScale
-    Surface(color = Color(0xFFFFE7AA), contentColor = checkoutInk, shape = homeCard) {
+    Surface(color = Color(0xFFFFE7AA), contentColor = checkoutInk, shape = NativeListCardShape) {
         BoxWithConstraints(Modifier.fillMaxWidth().padding(12.dp)) {
             val stacked = maxWidth < 270.dp || fontScale >= 1.3f
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -136,8 +139,8 @@ private fun HomeResumeButton(action: String, resume: () -> Unit, modifier: Modif
 
 @Composable
 internal fun HomeGeneralList(name: String, count: String, dark: Boolean, open: () -> Unit) {
-    val ink = if (dark) Color(0xFFD8F6E2) else Color(0xFF133C27)
-    Surface(onClick = open, color = if (dark) Color(0xFF264D3A) else Color(0xFFC9F2DC), contentColor = ink, shape = homeCard) {
+    val ink = generalListInk(dark)
+    Surface(onClick = open, color = generalListColor(dark), contentColor = ink, shape = NativeListCardShape) {
         HomeListRow(name, count, { Image(painterResource(R.drawable.home_checklist), null, Modifier.size(49.dp)) },
             Modifier.fillMaxWidth().heightIn(min = 62.dp).padding(horizontal = 10.dp, vertical = 8.dp), ink)
     }
@@ -148,7 +151,7 @@ internal fun HomeStoreRow(
     name: String, count: String, colors: HomeStoreColors, cartEnabled: Boolean,
     cartDescription: String?, badge: @Composable () -> Unit, openList: () -> Unit, startShopping: () -> Unit,
 ) {
-    Surface(Modifier.fillMaxWidth(), color = colors.row, contentColor = colors.ink, shape = homeCard) {
+    Surface(Modifier.fillMaxWidth(), color = colors.row, contentColor = colors.ink, shape = NativeListCardShape) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             HomeListRow(name, count, badge,
                 Modifier.weight(1f).clickable(role = Role.Button, onClick = openList)
@@ -183,7 +186,7 @@ private fun HomeListRow(name: String, count: String, badge: @Composable () -> Un
 internal fun HomeAddStore(label: String, enabled: Boolean, dark: Boolean, add: () -> Unit) {
     val ink = if (dark) Color(0xFFD8F6E2) else Color(0xFF145432)
     FilledTonalButton(
-        add, Modifier.fillMaxWidth().heightIn(min = 48.dp), enabled = enabled, shape = homeCard,
+        add, Modifier.fillMaxWidth().heightIn(min = 48.dp), enabled = enabled, shape = NativeListCardShape,
         colors = ButtonDefaults.filledTonalButtonColors(
             containerColor = if (dark) Color(0xFF264D3A) else Color(0xFFDDF5E8), contentColor = ink,
         )
@@ -210,7 +213,7 @@ internal fun HomeNavigation(page: String, dark: Boolean, navigate: (String) -> U
                 val highlight = if (dark) Color(0xFF2A533D) else Color(0xFFC9F2DC)
                 val ink = if (selected && !dark) Color(0xFF135534) else MaterialTheme.colorScheme.onSurface
                 Column(
-                    Modifier.weight(1f).clip(homeCard).background(if (selected) highlight else Color.Transparent)
+                    Modifier.weight(1f).clip(NativeListCardShape).background(if (selected) highlight else Color.Transparent)
                         .selectable(selected, role = Role.Tab, onClick = { navigate(target) })
                         .heightIn(min = 54.dp).padding(horizontal = 3.dp, vertical = 5.dp),
                     horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center

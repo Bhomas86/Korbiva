@@ -188,7 +188,7 @@
     <string name="die_liste_ist_voll_der_artikel_wurde_nicht_gespeichert">La liste est pleine. L’article n’a pas été enregistré.</string>
     <string name="fur_weitere_stammdaten_ist_kein_platz">Le catalogue est plein.</string>
     <string name="dieser_eintrag_ist_bereits_vorhanden">Cette entrée existe déjà.</string>
-    <string name="die_menge_wurde_inzwischen_geandert_bitte_prufe_den_aktuellen_sta">La quantité a changé. Vérifiez la valeur actuelle.</string>
+    <string name="artikel_inzwischen_geandert">L’article a changé. Vérifiez la liste actuelle.</string>
     <string name="geschaft_oder_einheit_ist_nicht_mehr_verfugbar">Le magasin ou l’unité n’est plus disponible.</string>
     <string name="der_auftrag_passt_nicht_mehr_zum_aktuellen_stand_bitte_erneut_ein">La demande ne correspond plus aux données actuelles. Saisissez-la de nouveau.</string>
     <string name="die_anderung_konnte_auf_diesem_gerat_nicht_vorgemerkt_werden">La modification n’a pas pu être mise en attente sur cet appareil.</string>
@@ -350,4 +350,7 @@
     <string name="im_ziel_ist_der_artikel_bereits_vorhanden_bitte_das_zusammenlegen">L’article existe déjà dans la destination. Sélectionnez la fusion pour réunir les articles.</string>
     <string name="aktueller_einkauf">Courses en cours</string>
     <string name="fortsetzen_aktion">Reprendre</string>
+    <string name="artikel_aus_liste_entfernen">Retirer %1$s de la liste</string>
+    <string name="artikel_entfernen_frage">Retirer cet article ?</string>
+    <string name="artikel_wird_aus_liste_entfernt">« %1$s » sera retiré de cette liste.</string>
 </resources>

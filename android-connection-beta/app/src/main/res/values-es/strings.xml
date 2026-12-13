@@ -188,7 +188,7 @@
     <string name="die_liste_ist_voll_der_artikel_wurde_nicht_gespeichert">La lista está llena. No se ha guardado el artículo.</string>
     <string name="fur_weitere_stammdaten_ist_kein_platz">El catálogo está lleno.</string>
     <string name="dieser_eintrag_ist_bereits_vorhanden">Esta entrada ya existe.</string>
-    <string name="die_menge_wurde_inzwischen_geandert_bitte_prufe_den_aktuellen_sta">La cantidad ha cambiado. Comprueba el valor actual.</string>
+    <string name="artikel_inzwischen_geandert">El artículo ha cambiado. Comprueba el estado actual de la lista.</string>
     <string name="geschaft_oder_einheit_ist_nicht_mehr_verfugbar">La tienda o la unidad ya no está disponible.</string>
     <string name="der_auftrag_passt_nicht_mehr_zum_aktuellen_stand_bitte_erneut_ein">La solicitud ya no coincide con los datos actuales. Introdúcela de nuevo.</string>
     <string name="die_anderung_konnte_auf_diesem_gerat_nicht_vorgemerkt_werden">No se ha podido poner el cambio en cola en este dispositivo.</string>
@@ -350,4 +350,7 @@
     <string name="im_ziel_ist_der_artikel_bereits_vorhanden_bitte_das_zusammenlegen">El artículo ya existe en el destino. Selecciona combinar para unir los artículos.</string>
     <string name="aktueller_einkauf">Compra en curso</string>
     <string name="fortsetzen_aktion">Continuar</string>
+    <string name="artikel_aus_liste_entfernen">Eliminar %1$s de la lista</string>
+    <string name="artikel_entfernen_frage">¿Eliminar el artículo?</string>
+    <string name="artikel_wird_aus_liste_entfernt">Se eliminará «%1$s» de esta lista.</string>
 </resources>

@@ -44,6 +44,10 @@ final class NativePlanning {
                 'quantity' => self::quantity($operation['quantity'] ?? null),
                 'unit_id' => self::id($operation['unit_id'] ?? null, true),
             ],
+            'entry.remove' => [
+                'type' => $type, 'entry_id' => self::id($operation['entry_id'] ?? null),
+                'expected_revision' => self::revision($operation['expected_revision'] ?? null),
+            ],
             'store.logo.set' => [
                 'type' => $type, 'store_id' => self::id($operation['store_id'] ?? null),
                 'expected_revision' => self::revision($operation['expected_revision'] ?? null),

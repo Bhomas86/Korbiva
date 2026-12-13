@@ -88,7 +88,7 @@ private val messageResources = intArrayOf(
     R.string.die_liste_ist_voll_der_artikel_wurde_nicht_gespeichert,
     R.string.fur_weitere_stammdaten_ist_kein_platz,
     R.string.dieser_eintrag_ist_bereits_vorhanden,
-    R.string.die_menge_wurde_inzwischen_geandert_bitte_prufe_den_aktuellen_sta,
+    R.string.artikel_inzwischen_geandert,
     R.string.geschaft_oder_einheit_ist_nicht_mehr_verfugbar,
     R.string.der_auftrag_passt_nicht_mehr_zum_aktuellen_stand_bitte_erneut_ein,
     R.string.die_anderung_konnte_auf_diesem_gerat_nicht_vorgemerkt_werden,

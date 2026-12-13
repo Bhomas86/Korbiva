@@ -29,7 +29,7 @@ private val archiveDate = DateTimeFormatter.ofPattern("dd.MM.yyyy, HH:mm", Local
 internal fun shoppingDate(date: Instant): String = date.atZone(ZoneId.systemDefault()).format(archiveDate)
 
 @Composable
-internal fun NativeShoppingScreen(model: ConnectionModel, list: NativeList, store: NativeCatalogItem?, frozen: List<String>, modifier: Modifier) {
+internal fun NativeShoppingScreen(model: ConnectionModel, list: NativeList, store: NativeCatalogItem?, frozen: List<String>, dark: Boolean, modifier: Modifier) {
     val labels = appStrings()
     val decimal = LocalDecimalSeparator.current
     val active = list.activeTrips.singleOrNull { it.storeId == store?.id }
@@ -55,6 +55,7 @@ internal fun NativeShoppingScreen(model: ConnectionModel, list: NativeList, stor
         .thenComparator { a, b -> collator.compare(a.value.first().name, b.value.first().name) }.thenBy { it.key })
     val stableCart = active != null && detail?.trip?.revision == active.revision && detail?.trip?.state == "active"
     val writable = model.online && !model.nativePending && active != null
+    val articleColors = nativeArticleCardColors(dark, list, store?.id)
 
     LaunchedEffect(active?.id) { if (active != null) tripId = active.id }
     LaunchedEffect(id, active?.revision, model.online, retry) {
@@ -134,7 +135,8 @@ internal fun NativeShoppingScreen(model: ConnectionModel, list: NativeList, stor
                         marked = marked + (product to MarkedPurchase(entries.associate { it.id to it.revision }, android.os.SystemClock.elapsedRealtime() + 2000L))
                     }
                 }
-                Card(onClick = toggle, enabled = model.online && awaiting == null, modifier = Modifier.fillMaxWidth()) {
+                Card(onClick = toggle, enabled = model.online && awaiting == null, modifier = Modifier.fillMaxWidth(),
+                    shape = NativeListCardShape, colors = articleColors) {
                     Row(Modifier.fillMaxWidth().padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
                         Checkbox(staged?.let { it.amounts == null } == true || awaiting?.let { it.amounts == null } == true,
                             null, enabled = model.online)
@@ -169,7 +171,8 @@ internal fun NativeShoppingScreen(model: ConnectionModel, list: NativeList, stor
                     model.submitNativeOperation(obj("trip.undo", "trip_id" to active.id, "expected_revision" to active.revision,
                         "product_id" to product, "expected_sources" to nativeRevisions(open[product].orEmpty().associate { it.id to it.revision }),
                         "expected_purchases" to nativeRevisions(parts.associate { it.id to it.revision })))
-                }, enabled = writable && stableCart && marked.isEmpty(), modifier = Modifier.fillMaxWidth()) {
+                }, enabled = writable && stableCart && marked.isEmpty(), modifier = Modifier.fillMaxWidth(),
+                    shape = NativeListCardShape, colors = articleColors) {
                     NativePurchaseRow(parts.first().name, labels.shoppingAmount(parts.map { it.quantity to it.unit }, decimal), labels.text(R.string.ruckgangig))
                 }
             }
@@ -307,7 +310,7 @@ internal fun NativeArchiveScreen(model: ConnectionModel, list: NativeList, modif
 }
 
 @Composable
-internal fun NativeArchiveDetail(model: ConnectionModel, list: NativeList, id: String, modifier: Modifier, restored: () -> Unit) {
+internal fun NativeArchiveDetail(model: ConnectionModel, list: NativeList, id: String, dark: Boolean, modifier: Modifier, restored: () -> Unit) {
     val labels = appStrings()
     val decimal = LocalDecimalSeparator.current
     var detail by remember(id) { mutableStateOf<NativeCheckout?>(null) }
@@ -341,7 +344,10 @@ internal fun NativeArchiveDetail(model: ConnectionModel, list: NativeList, id: S
             if (detail == null) item { Text(if (!model.online) labels.text(R.string.details_offline_nicht_verfugbar) else if (error) labels.text(R.string.details_konnten_nicht_geladen_werden) else labels.text(R.string.details_werden_geladen)) }
             val purchases = detail?.purchases.orEmpty().groupBy { it.productId }
             items(purchases.entries.toList(), key = { it.key }) { (_, parts) ->
-                Card(Modifier.fillMaxWidth()) { NativePurchaseRow(parts.first().name, labels.shoppingAmount(parts.map { it.quantity to it.unit }, decimal)) }
+                Card(Modifier.fillMaxWidth(), shape = NativeListCardShape,
+                    colors = nativeArticleCardColors(dark, list, detail?.trip?.storeId)) {
+                    NativePurchaseRow(parts.first().name, labels.shoppingAmount(parts.map { it.quantity to it.unit }, decimal))
+                }
             }
             if (error) item { TextButton({ reload++ }, enabled = model.online) { Text(labels.text(R.string.erneut_laden)) } }
             if (detail?.trip?.state == "closed") item {
