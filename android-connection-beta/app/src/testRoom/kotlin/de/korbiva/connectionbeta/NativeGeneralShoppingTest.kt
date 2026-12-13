@@ -187,11 +187,14 @@ class NativeGeneralShoppingTest {
                 compose.onNodeWithText("Brot").performScrollTo().assertExists()
                 assertEquals(listOf(store), startedStores)
                 goBack()
-            } else if (!withoutStore) {
-                compose.onNodeWithText("Geschäft auswählen").assertExists()
-                goBack()
+                compose.onNodeWithText("Listen").assertIsSelected()
+            } else {
+                if (!withoutStore) {
+                    compose.onNodeWithText("Geschäft auswählen").assertExists()
+                    goBack()
+                }
+                compose.onNodeWithText("Allgemeine Liste").assertExists()
             }
-            compose.onNodeWithText("Allgemeine Liste").assertExists()
         } finally {
             model.stop()
             scope.cancel()
