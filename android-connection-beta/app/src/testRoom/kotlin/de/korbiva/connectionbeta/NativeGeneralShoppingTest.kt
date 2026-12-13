@@ -137,8 +137,10 @@ class NativeGeneralShoppingTest {
             val goBack = { compose.runOnUiThread { activity.get().onBackPressedDispatcher.onBackPressed() } }
             if (testRemove) {
                 compose.onNodeWithText("Allgemeine Liste").performScrollTo().performClick()
-                val remove = compose.onNodeWithContentDescription("Milch aus der Liste entfernen")
-                remove.performScrollTo().assertIsEnabled().performClick()
+                val removeMilk = hasContentDescription("Milch aus der Liste entfernen")
+                compose.onNode(hasScrollToIndexAction()).performScrollToNode(removeMilk)
+                val remove = compose.onNode(removeMilk)
+                remove.assertIsEnabled().performClick()
                 compose.onNodeWithText("Abbrechen").performClick()
                 testScheduler.runCurrent()
                 assertFalse(removed)
