@@ -349,4 +349,6 @@
     <string name="der_einkauf_ist_bereits_beendet">Der Einkauf ist bereits beendet.</string>
     <string name="die_gerateberechtigung_fehlt">Die Geräteberechtigung fehlt.</string>
     <string name="im_ziel_ist_der_artikel_bereits_vorhanden_bitte_das_zusammenlegen">Im Ziel ist der Artikel bereits vorhanden. Bitte das Zusammenlegen ausdrücklich wählen.</string>
+    <string name="aktueller_einkauf">Aktueller Einkauf</string>
+    <string name="fortsetzen_aktion">Fortsetzen</string>
 </resources>

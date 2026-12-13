@@ -349,4 +349,6 @@
     <string name="der_einkauf_ist_bereits_beendet">La compra ya ha terminado.</string>
     <string name="die_gerateberechtigung_fehlt">El dispositivo no tiene permiso.</string>
     <string name="im_ziel_ist_der_artikel_bereits_vorhanden_bitte_das_zusammenlegen">El artículo ya existe en el destino. Selecciona combinar para unir los artículos.</string>
+    <string name="aktueller_einkauf">Compra en curso</string>
+    <string name="fortsetzen_aktion">Continuar</string>
 </resources>

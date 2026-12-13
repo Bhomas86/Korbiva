@@ -349,4 +349,6 @@
     <string name="der_einkauf_ist_bereits_beendet">De boodschappenronde is al beëindigd.</string>
     <string name="die_gerateberechtigung_fehlt">Het apparaat heeft geen toestemming.</string>
     <string name="im_ziel_ist_der_artikel_bereits_vorhanden_bitte_das_zusammenlegen">Het artikel bestaat al op de bestemming. Kies samenvoegen om de artikelen te combineren.</string>
+    <string name="aktueller_einkauf">Huidige boodschappenronde</string>
+    <string name="fortsetzen_aktion">Hervatten</string>
 </resources>

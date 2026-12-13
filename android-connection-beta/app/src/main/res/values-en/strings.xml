@@ -349,4 +349,6 @@
     <string name="der_einkauf_ist_bereits_beendet">The shopping trip has already ended.</string>
     <string name="die_gerateberechtigung_fehlt">The device does not have permission.</string>
     <string name="im_ziel_ist_der_artikel_bereits_vorhanden_bitte_das_zusammenlegen">The item already exists at the destination. Select merge to combine the items.</string>
+    <string name="aktueller_einkauf">Current shopping trip</string>
+    <string name="fortsetzen_aktion">Resume</string>
 </resources>

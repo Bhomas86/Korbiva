@@ -64,8 +64,6 @@ internal fun NativeListScreen(model: ConnectionModel, dark: Boolean, profile: ()
         }
     }
     val mint = if (dark) Color(0xFF254839) else Color(0xFFD9F4E4)
-    val storeColors = if (dark) listOf(Color(0xFF254839), Color(0xFF51372F), Color(0xFF40324D))
-        else listOf(Color(0xFFE2F2E8), Color(0xFFFFEBE0), Color(0xFFF0EAFB))
     val enabled = model.online && !model.nativePending
     val list = model.nativeList
     var frozenOrders by rememberSaveable(list?.dataset) { mutableStateOf(arrayListOf<String>()) }
@@ -133,25 +131,31 @@ internal fun NativeListScreen(model: ConnectionModel, dark: Boolean, profile: ()
             model.nativePending -> labels.text(R.string.warte_auf_bestatigung)
             else -> labels.text(R.string.synchronisiert)
         }
-        NativePageHeader(
-            title = title,
-            subtitle = when (page) {
-                "entry" -> labels.text(R.string.vorbereiten)
-                "shop" -> labels.text(R.string.einkaufen)
-                "archive-detail" -> labels.text(R.string.einkaufsdetails)
-                "lists" -> labels.text(R.string.alles_fur_deinen_nachsten_einkauf)
-                else -> null
-            },
-            status = status.takeUnless { page == "catalog" && model.online && !model.nativePending },
-            back = if (page == "lists") null else back,
-            badge = if (selectedStore == null) null else {
-                { NativeStoreBadge(selectedStore, model) {
-                    Text(title, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-                } }
-            },
-            profile = if (page == "lists") profile else null,
-            initials = model.session?.account?.displayName.orEmpty().trim().take(1).uppercase(),
-        )
+        if (page == "lists") {
+            val statusTint = when {
+                !model.online -> Color(0xFFB6C7C4)
+                model.nativePending -> Color(0xFFFFCC71)
+                else -> Color(0xFFA8EE58)
+            }
+            NativeHomeHeader(status, statusTint, model.session?.account?.displayName.orEmpty().trim().take(1).uppercase(), profile)
+        } else {
+            NativePageHeader(
+                title = title,
+                subtitle = when (page) {
+                    "entry" -> labels.text(R.string.vorbereiten)
+                    "shop" -> labels.text(R.string.einkaufen)
+                    "archive-detail" -> labels.text(R.string.einkaufsdetails)
+                    else -> null
+                },
+                status = status.takeUnless { page == "catalog" && model.online && !model.nativePending },
+                back = back,
+                badge = selectedStore?.let { store ->
+                    { NativeStoreBadge(store, model) {
+                        Text(title, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+                    } }
+                },
+            )
+        }
         val prepareEntries = if (page == "entry") list?.items.orEmpty().filter { it.storeId == storeId } else emptyList()
         if (page == "entry" && list != null) {
             val eligibleIds = list.products.filterNot { product ->
@@ -196,8 +200,8 @@ internal fun NativeListScreen(model: ConnectionModel, dark: Boolean, profile: ()
             }
         } else LazyColumn(
             content.fillMaxWidth(),
-            contentPadding = PaddingValues(20.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+            contentPadding = PaddingValues(if (page == "lists") 14.dp else 20.dp),
+            verticalArrangement = Arrangement.spacedBy(if (page == "lists") 8.dp else 12.dp)
         ) {
             if (!model.online) {
                 item { TextButton({ model.refresh() }, enabled = !model.busy) { Text(labels.text(R.string.verbindung_erneut_prufen)) } }
@@ -207,31 +211,32 @@ internal fun NativeListScreen(model: ConnectionModel, dark: Boolean, profile: ()
             if (list != null) {
                 when (page) {
                     "lists" -> {
-                        if (list.activeTrips.isNotEmpty()) item { NativeSectionTitle(labels.text(R.string.laufende_einkaufe)) }
-                        items(list.activeTrips, key = { "active-${it.id}" }) { trip ->
-                            NativeActiveTrip(trip) { shop(trip.storeId) }
+                        val counts = list.items.groupingBy { it.storeId }.eachCount()
+                        itemsIndexed(list.activeTrips, key = { _, trip -> "active-${trip.id}" }) { index, trip ->
+                            if (index == 0) {
+                                HomeSection(labels.text(if (list.activeTrips.size == 1) R.string.aktueller_einkauf else R.string.laufende_einkaufe))
+                            }
+                            HomeActiveShopping(labels.tripName(trip)) { shop(trip.storeId) }
                         }
                         item {
-                            NativeSectionTitle(labels.text(R.string.allgemein))
-                            NativeListLink(labels.text(R.string.allgemeine_liste), list.items.count { it.storeId == null }, mint,
-                                badge = { NativeTextBadge("✓", MaterialTheme.colorScheme.primaryContainer) }) {
+                            HomeSection(labels.text(R.string.allgemein))
+                            HomeGeneralList(labels.text(R.string.allgemeine_liste), labels.openItemCount(counts[null] ?: 0), dark) {
                                 prepare(null)
                             }
-                            Spacer(Modifier.height(16.dp))
-                            NativeSectionTitle(labels.text(R.string.deine_geschafte))
                         }
+                        item { HomeSection(labels.text(R.string.deine_geschafte)) }
                         itemsIndexed(list.stores, key = { _, store -> store.id }) { index, store ->
-                            val badge: @Composable () -> Unit = { NativeStoreRowBadge(store, model, storeColors[index % storeColors.size]) }
-                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                NativeListLink(store.name, list.items.count { it.storeId == store.id },
-                                    storeColors[index % storeColors.size], badge, Modifier.weight(1f)) { prepare(store.id) }
-                                if (checkoutAvailable) NativeCartButton(store.name, list.canShop(store.id, enabled)) { shop(store.id) }
-                            }
+                            val colors = homeStoreColors(dark, index)
+                            HomeStoreRow(
+                                name = store.name, count = labels.openItemCount(counts[store.id] ?: 0), colors = colors,
+                                cartEnabled = list.canShop(store.id, enabled),
+                                cartDescription = labels.text(R.string.bei_einkaufen, store.name).takeIf { checkoutAvailable },
+                                badge = { NativeStoreRowBadge(store, model, colors.badge) },
+                                openList = { prepare(store.id) }, startShopping = { shop(store.id) },
+                            )
                         }
                         item {
-                            FilledTonalButton({ create = "store.create" }, Modifier.fillMaxWidth(), enabled = enabled) {
-                                Text(labels.text(R.string.geschaft_hinzufugen))
-                            }
+                            HomeAddStore(labels.text(R.string.geschaft_hinzufugen_2), enabled, dark) { create = "store.create" }
                             TextButton({ page = "catalog" }) { Text(labels.text(R.string.verwalten)) }
                         }
                     }
@@ -383,10 +388,8 @@ internal fun NativeListScreen(model: ConnectionModel, dark: Boolean, profile: ()
                 }
             }
         }
-        if (checkoutAvailable && page in listOf("lists", "shops", "archive")) NavigationBar {
-            NavigationBarItem(selected = page == "lists", onClick = { page = "lists" }, icon = { Text("☷") }, label = { Text(labels.text(R.string.listen)) })
-            NavigationBarItem(selected = page == "shops", onClick = { page = "shops" }, icon = { CartIcon(MaterialTheme.colorScheme.onSecondaryContainer) }, label = { Text(labels.text(R.string.einkaufen)) })
-            NavigationBarItem(selected = page == "archive", onClick = { page = "archive" }, icon = { Text("↶") }, label = { Text(labels.text(R.string.verlauf)) })
+        if (checkoutAvailable && page in listOf("lists", "shops", "archive")) {
+            HomeNavigation(page, dark) { page = it }
         }
     }
     logoStore?.let { store -> NativeStoreLogoDialog(store, model, enabled) { logoStore = null } }
@@ -442,24 +445,8 @@ internal fun NativeStoreRowBadge(store: NativeCatalogItem, model: ConnectionMode
     }
 }
 
-@Composable
-private fun NativeListLink(name: String, count: Int, tint: Color, badge: (@Composable () -> Unit)? = null, modifier: Modifier = Modifier, open: () -> Unit) {
-    val labels = appStrings()
-    Card(onClick = open, modifier = modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = tint)) {
-        Row(Modifier.fillMaxWidth().padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
-            if (badge != null) {
-                badge()
-                Spacer(Modifier.width(12.dp))
-            }
-            Column(Modifier.weight(1f)) {
-                Text(name, style = MaterialTheme.typography.titleLarge)
-                Text(if (count == 1) labels.text(R.string.count_1_artikel_offen) else labels.text(R.string.artikel_offen, count),
-                    style = MaterialTheme.typography.bodyMedium)
-            }
-            Text("›", style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(horizontal = 8.dp))
-        }
-    }
-}
+private fun AppStrings.openItemCount(count: Int) =
+    if (count == 1) text(R.string.count_1_artikel_offen) else text(R.string.artikel_offen, count)
 
 @Composable
 private fun NativeCatalogHeader(name: String, action: String, enabled: Boolean, create: () -> Unit) {

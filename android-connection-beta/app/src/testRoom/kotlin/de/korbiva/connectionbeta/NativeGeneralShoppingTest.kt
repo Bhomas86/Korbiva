@@ -37,7 +37,12 @@ class NativeGeneralShoppingTest {
 
     @Test fun cancellingAnEmptyCheckoutRequiresConfirmationAndEndsTheTrip() = checkout(withoutStore = true, testCancel = true)
 
-    private fun checkout(withoutStore: Boolean, supportsGeneral: Boolean = true, testPartial: Boolean = false, testCancel: Boolean = false) = runTest {
+    @Test fun storeRowPreparesTheListWhileItsCartStartsShopping() = checkout(withoutStore = false, fromHome = true)
+
+    private fun checkout(
+        withoutStore: Boolean, supportsGeneral: Boolean = true,
+        testPartial: Boolean = false, testCancel: Boolean = false, fromHome: Boolean = false,
+    ) = runTest {
         val dataset = "a".repeat(64)
         val store = "b".repeat(32)
         val otherStore = "c".repeat(32)
@@ -120,15 +125,24 @@ class NativeGeneralShoppingTest {
             compose.runOnUiThread {
                 activity.get().setContent { MaterialTheme { NativeListScreen(model, false, {}) } }
             }
-            compose.onNodeWithText("Allgemeine Liste").performScrollTo().performClick()
-            if (withoutStore) {
-                compose.onNodeWithText("Allgemeinen Einkauf starten").performScrollTo().performClick()
-            } else {
-                val chooseStore = if (supportsGeneral) "Geschäft auswählen" else "Einkauf starten"
-                compose.onNodeWithText(chooseStore).performScrollTo().performClick()
-                compose.onNodeWithText("Geschäft auswählen").assertExists()
+            val goBack = { compose.runOnUiThread { activity.get().onBackPressedDispatcher.onBackPressed() } }
+            if (fromHome) {
+                compose.onNodeWithText("Testmarkt").performScrollTo().performClick()
+                compose.onNodeWithText("Vorbereiten").assertExists()
                 assertTrue(startedStores.isEmpty())
+                goBack()
                 compose.onNodeWithContentDescription("Bei Testmarkt einkaufen").performScrollTo().assertIsEnabled().performClick()
+            } else {
+                compose.onNodeWithText("Allgemeine Liste").performScrollTo().performClick()
+                if (withoutStore) {
+                    compose.onNodeWithText("Allgemeinen Einkauf starten").performScrollTo().performClick()
+                } else {
+                    val chooseStore = if (supportsGeneral) "Geschäft auswählen" else "Einkauf starten"
+                    compose.onNodeWithText(chooseStore).performScrollTo().performClick()
+                    compose.onNodeWithText("Geschäft auswählen").assertExists()
+                    assertTrue(startedStores.isEmpty())
+                    compose.onNodeWithContentDescription("Bei Testmarkt einkaufen").performScrollTo().assertIsEnabled().performClick()
+                }
             }
             testScheduler.runCurrent()
             assertEquals(listOf(if (withoutStore) null else store), startedStores)
@@ -166,10 +180,16 @@ class NativeGeneralShoppingTest {
                 testScheduler.runCurrent()
                 compose.onNodeWithText("Einkauf abgebrochen.").assertExists()
             }
-            compose.runOnUiThread { activity.get().onBackPressedDispatcher.onBackPressed() }
-            if (!withoutStore) {
+            goBack()
+            if (fromHome) {
+                compose.onNodeWithText("Fortsetzen").performScrollTo().performClick()
+                testScheduler.runCurrent()
+                compose.onNodeWithText("Brot").performScrollTo().assertExists()
+                assertEquals(listOf(store), startedStores)
+                goBack()
+            } else if (!withoutStore) {
                 compose.onNodeWithText("Geschäft auswählen").assertExists()
-                compose.runOnUiThread { activity.get().onBackPressedDispatcher.onBackPressed() }
+                goBack()
             }
             compose.onNodeWithText("Allgemeine Liste").assertExists()
         } finally {

@@ -349,4 +349,6 @@
     <string name="der_einkauf_ist_bereits_beendet">Les courses sont déjà terminées.</string>
     <string name="die_gerateberechtigung_fehlt">L’appareil n’a pas l’autorisation requise.</string>
     <string name="im_ziel_ist_der_artikel_bereits_vorhanden_bitte_das_zusammenlegen">L’article existe déjà dans la destination. Sélectionnez la fusion pour réunir les articles.</string>
+    <string name="aktueller_einkauf">Courses en cours</string>
+    <string name="fortsetzen_aktion">Reprendre</string>
 </resources>
