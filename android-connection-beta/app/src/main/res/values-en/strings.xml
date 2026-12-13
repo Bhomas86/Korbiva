@@ -47,7 +47,6 @@
     <string name="system">System</string>
     <string name="hell">Light</string>
     <string name="dunkel">Dark</string>
-    <string name="automatisch_nur_im_vordergrund_offline_nur_ansehen_nunklare_auftr">Sync runs while the app is open. Offline, you can view saved data.\nUnconfirmed changes are kept separately when you sign out and checked when you sign back in to the same account.</string>
     <string name="nur_dieses_gerat_abmelden">Sign out of this device?</string>
     <string name="lokale_kontodaten_und_cache_werden_entfernt_gemeinsame_einkaufsda">Local account data and cache are cleared. Shared shopping data stays on Nextcloud. The app token is revoked if possible.</string>
     <string name="abmelden">Sign out</string>
@@ -349,4 +348,6 @@
     <string name="der_einkauf_ist_bereits_beendet">The shopping trip has already ended.</string>
     <string name="die_gerateberechtigung_fehlt">The device does not have permission.</string>
     <string name="im_ziel_ist_der_artikel_bereits_vorhanden_bitte_das_zusammenlegen">The item already exists at the destination. Select merge to combine the items.</string>
+    <string name="aktueller_einkauf">Current shopping trip</string>
+    <string name="fortsetzen_aktion">Resume</string>
 </resources>

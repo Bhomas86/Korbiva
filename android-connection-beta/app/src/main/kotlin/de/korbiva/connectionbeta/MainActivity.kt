@@ -205,7 +205,6 @@ class MainActivity : ComponentActivity() {
                     Choice(labels.text(R.string.dezimalzeichen), decimal.symbol.toString(), DecimalSeparator.entries.map {
                         it.symbol.toString() to it.example
                     }) { decimalSetting = it }
-                    Text(labels.text(R.string.automatisch_nur_im_vordergrund_offline_nur_ansehen_nunklare_auftr), style = MaterialTheme.typography.bodySmall)
                 }
             }
         }

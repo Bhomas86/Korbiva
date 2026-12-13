@@ -15,6 +15,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 
+internal val NativeBadgeShape = RoundedCornerShape(12.dp)
+
 @Composable
 internal fun NativePageHeader(
     title: String,
@@ -74,7 +76,7 @@ internal fun NativeSectionTitle(title: String) {
 
 @Composable
 internal fun NativeTextBadge(label: String, tint: Color) {
-    Box(Modifier.size(48.dp).background(tint, RoundedCornerShape(12.dp)), contentAlignment = Alignment.Center) {
+    Box(Modifier.size(48.dp).background(tint, NativeBadgeShape), contentAlignment = Alignment.Center) {
         Text(label, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
     }
 }

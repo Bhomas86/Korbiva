@@ -47,7 +47,6 @@
     <string name="system">Système</string>
     <string name="hell">Clair</string>
     <string name="dunkel">Sombre</string>
-    <string name="automatisch_nur_im_vordergrund_offline_nur_ansehen_nunklare_auftr">La synchronisation se fait quand l’application est ouverte. Hors ligne, vous pouvez consulter les données enregistrées.\nLes modifications en attente sont conservées séparément après la déconnexion et vérifiées lorsque vous vous reconnectez au même compte.</string>
     <string name="nur_dieses_gerat_abmelden">Déconnecter cet appareil ?</string>
     <string name="lokale_kontodaten_und_cache_werden_entfernt_gemeinsame_einkaufsda">Les données locales du compte et le cache sont supprimés. Les données partagées restent sur Nextcloud. Le jeton de l’application est révoqué si possible.</string>
     <string name="abmelden">Se déconnecter</string>
@@ -349,4 +348,6 @@
     <string name="der_einkauf_ist_bereits_beendet">Les courses sont déjà terminées.</string>
     <string name="die_gerateberechtigung_fehlt">L’appareil n’a pas l’autorisation requise.</string>
     <string name="im_ziel_ist_der_artikel_bereits_vorhanden_bitte_das_zusammenlegen">L’article existe déjà dans la destination. Sélectionnez la fusion pour réunir les articles.</string>
+    <string name="aktueller_einkauf">Courses en cours</string>
+    <string name="fortsetzen_aktion">Reprendre</string>
 </resources>

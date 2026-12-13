@@ -2,7 +2,6 @@ package de.korbiva.connectionbeta
 
 import androidx.activity.compose.BackHandler
 
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -25,9 +24,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.drawscope.withTransform
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -43,15 +40,8 @@ data class ShopDialog(val kind: String, val row: JsonObject? = null, val trip: S
     val onQueued: (() -> Unit)? = null)
 
 @Composable fun CartIcon(color: Color = Color.White) {
-    val labels = appStrings()
-    Canvas(Modifier.size(30.dp).semantics { contentDescription = labels.text(R.string.einkaufswagen) }) {
-        withTransform({ scale(size.width / 36f, size.height / 32f, pivot = androidx.compose.ui.geometry.Offset.Zero) }) {
-            val p = Path().apply { moveTo(2f, 3f); lineTo(7f, 3f); lineTo(12f, 23f); lineTo(29f, 23f); lineTo(33f, 9f); lineTo(9f, 9f) }
-            drawPath(p, color, style = Stroke(2.6f, cap = androidx.compose.ui.graphics.StrokeCap.Round, join = androidx.compose.ui.graphics.StrokeJoin.Round))
-            drawCircle(color, 2f, androidx.compose.ui.geometry.Offset(14f, 29f))
-            drawCircle(color, 2f, androidx.compose.ui.geometry.Offset(27f, 29f))
-        }
-    }
+    Icon(painterResource(R.drawable.korbiva_cart), appStrings().text(R.string.einkaufswagen),
+        Modifier.size(30.dp), tint = color)
 }
 
 @Composable fun ShoppingScreen(model: ConnectionModel, dark: Boolean, settings: () -> Unit) {

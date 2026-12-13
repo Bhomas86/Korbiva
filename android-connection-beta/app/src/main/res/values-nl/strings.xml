@@ -47,7 +47,6 @@
     <string name="system">Systeem</string>
     <string name="hell">Licht</string>
     <string name="dunkel">Donker</string>
-    <string name="automatisch_nur_im_vordergrund_offline_nur_ansehen_nunklare_auftr">Synchronisatie vindt plaats terwijl de app geopend is. Offline kun je opgeslagen gegevens bekijken.\nOnbevestigde wijzigingen worden apart bewaard bij het afmelden en gecontroleerd zodra je je weer met hetzelfde account aanmeldt.</string>
     <string name="nur_dieses_gerat_abmelden">Dit apparaat afmelden?</string>
     <string name="lokale_kontodaten_und_cache_werden_entfernt_gemeinsame_einkaufsda">Lokale accountgegevens en de cache worden gewist. Gedeelde boodschappen blijven op Nextcloud staan. Het token van de app wordt indien mogelijk ingetrokken.</string>
     <string name="abmelden">Afmelden</string>
@@ -349,4 +348,6 @@
     <string name="der_einkauf_ist_bereits_beendet">De boodschappenronde is al beëindigd.</string>
     <string name="die_gerateberechtigung_fehlt">Het apparaat heeft geen toestemming.</string>
     <string name="im_ziel_ist_der_artikel_bereits_vorhanden_bitte_das_zusammenlegen">Het artikel bestaat al op de bestemming. Kies samenvoegen om de artikelen te combineren.</string>
+    <string name="aktueller_einkauf">Huidige boodschappenronde</string>
+    <string name="fortsetzen_aktion">Hervatten</string>
 </resources>
