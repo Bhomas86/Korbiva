@@ -47,7 +47,6 @@
     <string name="system">Système</string>
     <string name="hell">Clair</string>
     <string name="dunkel">Sombre</string>
-    <string name="automatisch_nur_im_vordergrund_offline_nur_ansehen_nunklare_auftr">La synchronisation se fait quand l’application est ouverte. Hors ligne, vous pouvez consulter les données enregistrées.\nLes modifications en attente sont conservées séparément après la déconnexion et vérifiées lorsque vous vous reconnectez au même compte.</string>
     <string name="nur_dieses_gerat_abmelden">Déconnecter cet appareil ?</string>
     <string name="lokale_kontodaten_und_cache_werden_entfernt_gemeinsame_einkaufsda">Les données locales du compte et le cache sont supprimés. Les données partagées restent sur Nextcloud. Le jeton de l’application est révoqué si possible.</string>
     <string name="abmelden">Se déconnecter</string>

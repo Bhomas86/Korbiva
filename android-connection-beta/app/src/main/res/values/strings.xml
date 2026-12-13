@@ -47,7 +47,6 @@
     <string name="system">System</string>
     <string name="hell">Hell</string>
     <string name="dunkel">Dunkel</string>
-    <string name="automatisch_nur_im_vordergrund_offline_nur_ansehen_nunklare_auftr">Automatisch nur im Vordergrund · Offline nur ansehen\nUnklare Aufträge bleiben bei Abmeldung getrennt vom lesenden Cache erhalten und werden bei erneuter Anmeldung mit demselben Konto geklärt.</string>
     <string name="nur_dieses_gerat_abmelden">Nur dieses Gerät abmelden?</string>
     <string name="lokale_kontodaten_und_cache_werden_entfernt_gemeinsame_einkaufsda">Lokale Kontodaten und Cache werden entfernt. Gemeinsame Einkaufsdaten bleiben auf Nextcloud. Der eigene App-Token wird nach Möglichkeit widerrufen.</string>
     <string name="abmelden">Abmelden</string>

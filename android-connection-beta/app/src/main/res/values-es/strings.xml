@@ -47,7 +47,6 @@
     <string name="system">Sistema</string>
     <string name="hell">Claro</string>
     <string name="dunkel">Oscuro</string>
-    <string name="automatisch_nur_im_vordergrund_offline_nur_ansehen_nunklare_auftr">La sincronización se realiza mientras la aplicación está abierta. Sin conexión puedes consultar los datos guardados.\nLos cambios sin confirmar se conservan por separado al cerrar sesión y se comprueban al volver a entrar en la misma cuenta.</string>
     <string name="nur_dieses_gerat_abmelden">¿Cerrar sesión en este dispositivo?</string>
     <string name="lokale_kontodaten_und_cache_werden_entfernt_gemeinsame_einkaufsda">Se eliminan los datos locales de la cuenta y la caché. Los datos compartidos siguen en Nextcloud. Se revoca el token de la aplicación si es posible.</string>
     <string name="abmelden">Cerrar sesión</string>
