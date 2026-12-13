@@ -112,7 +112,7 @@ final class ShoppingController extends OCSController {
         return match ($receipt['status'] ?? null) {
             'confirmed' => $this->reply($receipt, Http::STATUS_OK),
             'dataset_changed', 'operation_conflict', 'list_full', 'entry_changed', 'unknown_unit',
-            'unknown_store', 'already_exists', 'catalog_full', 'store_changed', 'checkout_conflict' => $this->reply($receipt, Http::STATUS_CONFLICT),
+            'unknown_store', 'already_exists', 'catalog_full', 'store_changed', 'product_changed', 'checkout_conflict' => $this->reply($receipt, Http::STATUS_CONFLICT),
             default => $this->reply(['error' => 'list_retry'], Http::STATUS_SERVICE_UNAVAILABLE),
         };
     }

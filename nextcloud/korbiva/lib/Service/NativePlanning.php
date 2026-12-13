@@ -54,6 +54,17 @@ final class NativePlanning {
                 'website' => NativeStoreLogo::website($operation['website'] ?? null),
                 'png_base64' => self::logo($operation),
             ],
+            'store.rename' => [
+                'type' => $type, 'store_id' => self::id($operation['store_id'] ?? null),
+                'expected_revision' => self::revision($operation['expected_revision'] ?? null),
+                'name' => self::name($operation['name'] ?? null),
+            ],
+            'product.update' => [
+                'type' => $type, 'product_id' => self::id($operation['product_id'] ?? null),
+                'expected_revision' => self::revision($operation['expected_revision'] ?? null),
+                'name' => self::name($operation['name'] ?? null),
+                'default_unit_id' => self::id($operation['default_unit_id'] ?? null, true),
+            ],
             'product.create', 'store.create' => ['type' => $type, 'name' => self::name($operation['name'] ?? null)],
             'unit.create' => [
                 'type' => $type, 'name' => self::name($operation['name'] ?? null),
@@ -64,6 +75,9 @@ final class NativePlanning {
         };
         if (($validated['planning_session_id'] ?? null) === null) {
             unset($validated['planning_session_id']);
+        }
+        if ($type === 'entry.add' && isset($operation['product_id'])) {
+            $validated['product_id'] = self::id($operation['product_id']);
         }
         return $validated;
     }

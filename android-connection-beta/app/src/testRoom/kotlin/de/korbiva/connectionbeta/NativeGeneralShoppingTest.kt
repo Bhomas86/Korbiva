@@ -156,7 +156,7 @@ class NativeGeneralShoppingTest {
                 compose.onNodeWithText("Testmarkt").performScrollTo().performClick()
                 compose.onNodeWithText("Vorbereiten").assertExists()
                 assertTrue(startedStores.isEmpty())
-                goBack()
+                compose.onNodeWithContentDescription("Zurück").assertIsEnabled().performClick()
                 compose.onNodeWithContentDescription("Bei Testmarkt einkaufen").performScrollTo().assertIsEnabled().performClick()
             } else {
                 compose.onNodeWithText("Allgemeine Liste").performScrollTo().performClick()

@@ -175,6 +175,7 @@
     <string name="logovorschlag">Logo proposé %1$s</string>
     <string name="vorschlag">%1$sSuggestion %2$s</string>
     <string name="das_geschaft_wurde_inzwischen_geandert_bitte_offne_das_logo_erneu">Le magasin a changé. Ouvrez à nouveau la boîte de dialogue du logo.</string>
+    <string name="geschaft_inzwischen_geandert">Le magasin a changé. Vérifiez la liste actuelle.</string>
     <string name="logo_entfernen">Supprimer le logo</string>
     <string name="logo_speichern">Enregistrer le logo</string>
     <string name="bitte_eine_positive_menge_mit_hochstens_sechs_nachkommastellen_ei">Saisissez une quantité positive avec six décimales au maximum.</string>
@@ -353,4 +354,6 @@
     <string name="artikel_aus_liste_entfernen">Retirer %1$s de la liste</string>
     <string name="artikel_entfernen_frage">Retirer cet article ?</string>
     <string name="artikel_wird_aus_liste_entfernt">« %1$s » sera retiré de cette liste.</string>
+    <string name="eintrag_bearbeiten">Modifier %1$s</string>
+    <string name="artikel_bearbeiten">Modifier l’article</string>
 </resources>

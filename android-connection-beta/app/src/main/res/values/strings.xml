@@ -175,6 +175,7 @@
     <string name="logovorschlag">Logovorschlag %1$s</string>
     <string name="vorschlag">%1$sVorschlag %2$s</string>
     <string name="das_geschaft_wurde_inzwischen_geandert_bitte_offne_das_logo_erneu">Das Geschäft wurde inzwischen geändert. Bitte öffne das Logo erneut.</string>
+    <string name="geschaft_inzwischen_geandert">Das Geschäft wurde inzwischen geändert. Bitte prüfe den aktuellen Stand.</string>
     <string name="logo_entfernen">Logo entfernen</string>
     <string name="logo_speichern">Logo speichern</string>
     <string name="bitte_eine_positive_menge_mit_hochstens_sechs_nachkommastellen_ei">Bitte eine positive Menge mit höchstens sechs Nachkommastellen eingeben.</string>
@@ -353,4 +354,6 @@
     <string name="artikel_aus_liste_entfernen">%1$s aus der Liste entfernen</string>
     <string name="artikel_entfernen_frage">Artikel entfernen?</string>
     <string name="artikel_wird_aus_liste_entfernt">„%1$s“ wird aus dieser Liste entfernt.</string>
+    <string name="eintrag_bearbeiten">%1$s bearbeiten</string>
+    <string name="artikel_bearbeiten">Artikel bearbeiten</string>
 </resources>

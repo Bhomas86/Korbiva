@@ -112,7 +112,7 @@ private val messageResources = intArrayOf(
     R.string.lokal_abgemeldet_serverwiderruf_noch_nicht_bestatigt_den_gerateto,
     R.string.dieses_gerat_ist_abgemeldet_sein_app_token_wurde_serverseitig_wid,
     R.string.lokal_abgemeldet_serverwiderruf_nicht_bestatigt_den_geratetoken_i,
-    R.string.das_geschaft_wurde_inzwischen_geandert_bitte_offne_das_logo_erneu,
+    R.string.geschaft_inzwischen_geandert,
     R.string.die_menge_lasst_sich_in_den_ursprunglichen_einheiten_nicht_exakt,
     R.string.die_teilmenge_uberschreitet_die_offene_menge,
     R.string.bitte_eine_positive_menge_mit_hochstens_sechs_nachkommastellen_ei,

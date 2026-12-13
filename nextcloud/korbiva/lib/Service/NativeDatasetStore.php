@@ -58,6 +58,11 @@ final class NativeDatasetStore {
             if ($planning) {
                 $active = array_values(array_filter(array_column($records['active_checkout'], 'trip'),
                     static fn (?array $trip): bool => $trip !== null && ($includeGeneral || $trip['store_id'] !== null)));
+                foreach ($active as $index => $trip) {
+                    if ($trip['store_id'] !== null) {
+                        $active[$index]['store_name_fallback'] = $records['stores'][$trip['store_id']]['name'] ?? $trip['store_name_fallback'];
+                    }
+                }
                 usort($active, static fn (array $a, array $b): int => strcmp($a['store_id'] ?? '', $b['store_id'] ?? ''));
                 $list += [
                     'stores' => self::byName($records['stores']),
@@ -69,6 +74,7 @@ final class NativeDatasetStore {
                     'partial_purchase' => true,
                     'cancel_checkout' => true,
                     'entry_removal' => true,
+                    'catalog_editing' => true,
                 ];
                 if ($includeGeneral) {
                     $list['general_checkout'] = true;
@@ -137,19 +143,10 @@ final class NativeDatasetStore {
                     $receipt = ['status' => 'checkout_conflict', 'id' => $id, 'code' => $error->getMessage()];
                 }
             } else {
-                $status = $this->applyListChange($records, $id, $operation);
+                $status = $this->applyListChange($records, $id, $operation, $owner, $next);
                 if ($status !== 'confirmed') {
                     $this->database->rollBack();
                     return ['status' => $status, 'id' => $id];
-                }
-                if ($operation['type'] === 'entry.add' && isset($operation['planning_session_id'])) {
-                    $key = hash('sha256', $owner);
-                    $saved = $this->readListRecord('learning_plans', $key) ?? [];
-                    $plan = NativeLearning::record($saved, $operation, substr(hash('sha256', $operation['name']), 0, 32), $next);
-                    if ($plan !== $saved) {
-                        $this->writeLiveRecord('learning_plans', $key, $plan);
-                        $this->writeLiveRecord('learning_users', $key, ['revision' => $next]);
-                    }
                 }
                 $receipt = ['status' => 'confirmed', 'id' => $id, 'version' => $next];
             }
@@ -353,7 +350,7 @@ final class NativeDatasetStore {
         return 'confirmed';
     }
 
-    private function applyListChange(array $records, string $id, array $operation): string {
+    private function applyListChange(array $records, string $id, array $operation, string $owner, int $version): string {
         $type = $operation['type'];
         if ($type === 'store.logo.set') {
             return $this->setStoreLogo($records['stores'][$operation['store_id']] ?? null, $operation);
@@ -362,10 +359,14 @@ final class NativeDatasetStore {
             return $this->createCatalogRecord('stores', $records['stores'], $operation, 100);
         }
         if ($type === 'unit.create') {
-            return $this->createCatalogRecord('units', NativePlanning::units($records['units']), $operation, 100);
+            $units = NativePlanning::units($records['units']);
+            return $this->createCatalogRecord('units', $units, $operation, 100);
         }
         if ($type === 'product.create') {
             return $this->createCatalogRecord('products', $records['products'], $operation, self::MAX_LIST_ITEMS);
+        }
+        if ($type === 'store.rename' || $type === 'product.update') {
+            return $this->updateCatalogItem($records, $operation);
         }
 
         $unitId = $operation['unit_id'] ?? null;
@@ -398,18 +399,31 @@ final class NativeDatasetStore {
         if (count($records['entries']) >= self::MAX_LIST_ITEMS) {
             return 'list_full';
         }
-        $productId = substr(hash('sha256', $operation['name']), 0, 32);
-        if (!isset($records['products'][$productId])) {
+        $productId = $operation['product_id'] ?? self::catalogIdByName($records['products'], $operation['name']);
+        if ($productId !== null && !isset($records['products'][$productId])) {
+            return 'product_changed';
+        }
+        if ($productId === null) {
             $status = $this->createCatalogRecord('products', $records['products'], $operation, self::MAX_LIST_ITEMS);
             if ($status !== 'confirmed') {
                 return $status;
             }
+            $productId = array_key_last($records['products']);
         }
         $this->insertListRecord('entries', $id, [
             'entry_id' => $id, 'product_id' => $productId, 'store_id' => $storeId,
             'list_scope' => $storeId === null ? 'general' : 'store',
             'quantity' => $operation['quantity'], 'unit_id' => $unitId, 'revision' => 1, 'removed' => false,
         ]);
+        if (isset($operation['planning_session_id'])) {
+            $key = hash('sha256', $owner);
+            $saved = $this->readListRecord('learning_plans', $key) ?? [];
+            $plan = NativeLearning::record($saved, $operation, $productId, $version);
+            if ($plan !== $saved) {
+                $this->writeLiveRecord('learning_plans', $key, $plan);
+                $this->writeLiveRecord('learning_users', $key, ['revision' => $version]);
+            }
+        }
         return 'confirmed';
     }
 
@@ -418,25 +432,59 @@ final class NativeDatasetStore {
         $this->deleteLiveRecord('entries', $entry['entry_id']);
     }
 
-    private function createCatalogRecord(string $kind, array $records, array $operation, int $limit): string {
+    private static function catalogIdByName(array $records, string $name): ?string {
+        $id = array_search($name, array_column($records, 'name', 'id'), true);
+        return $id === false ? null : (string)$id;
+    }
+
+    private function createCatalogRecord(string $kind, array &$records, array $operation, int $limit): string {
         $name = $operation['name'];
-        $id = $kind === 'products' ? substr(hash('sha256', $name), 0, 32) : NativePlanning::key($kind, $name);
-        if (isset($records[$id])) {
+        if (self::catalogIdByName($records, $name) !== null) {
             return 'already_exists';
         }
         if (count($records) >= $limit) {
             return 'catalog_full';
         }
+        $id = $kind === 'products' ? substr(hash('sha256', $name), 0, 32) : NativePlanning::key($kind, $name);
+        while (isset($records[$id])) {
+            $id = bin2hex(random_bytes(16));
+        }
         $record = ['id' => $id, 'revision' => 1, 'name' => $name];
         if ($kind === 'units') {
             foreach ($records as $unit) {
-                if ($unit['name'] === $name || $unit['symbol'] === $operation['symbol']) {
+                if ($unit['symbol'] === $operation['symbol']) {
                     return 'already_exists';
                 }
             }
             $record['symbol'] = $operation['symbol'];
         }
         $this->insertListRecord($kind, $id, $record);
+        $records[$id] = $record;
+        return 'confirmed';
+    }
+
+    private function updateCatalogItem(array $records, array $operation): string {
+        $isStore = $operation['type'] === 'store.rename';
+        $kind = $isStore ? 'stores' : 'products';
+        $id = $operation[$isStore ? 'store_id' : 'product_id'];
+        $record = $records[$kind][$id] ?? null;
+        if ($record === null || $record['revision'] !== $operation['expected_revision']) {
+            return $isStore ? 'store_changed' : 'product_changed';
+        }
+        $other = self::catalogIdByName($records[$kind], $operation['name']);
+        if ($other !== null && $other !== $id) {
+            return 'already_exists';
+        }
+        if (!$isStore) {
+            $unit = $operation['default_unit_id'];
+            if ($unit !== null && !isset(NativePlanning::units($records['units'])[$unit])) {
+                return 'unknown_unit';
+            }
+            $record['default_unit_id'] = $unit;
+        }
+        $record['name'] = $operation['name'];
+        $record['revision']++;
+        $this->updateListRecord($kind, $id, $record);
         return 'confirmed';
     }
 
