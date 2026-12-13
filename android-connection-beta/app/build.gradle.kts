@@ -6,6 +6,7 @@ plugins {
     id("org.jetbrains.kotlin.kapt")
 }
 val roomIntegrationTests = providers.gradleProperty("roomIntegrationTests").orElse("true").get().toBooleanStrict()
+val robolectricRepository = providers.gradleProperty("robolectricRepository").orNull
 val releaseMetadata = Properties().apply { rootProject.file("release.properties").inputStream().use { load(it) } }
 val distribution = providers.gradleProperty("distribution").orElse("review").get()
 require(distribution in setOf("review", "release")) { "Unknown distribution" }
@@ -49,7 +50,13 @@ android {
     buildFeatures { compose = true; buildConfig = true }
     testOptions {
         unitTests.isIncludeAndroidResources = true
-        unitTests.all { it.testLogging.exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL }
+        unitTests.all { test ->
+            test.testLogging.exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL
+            // Robolectric resolves Android runtimes separately from Gradle's test classpath.
+            if (robolectricRepository != null) {
+                test.systemProperty("robolectric.dependency.repo.url", robolectricRepository)
+            }
+        }
     }
     sourceSets.getByName("main").java.srcDir(if (betaTools) "src/betaTools/kotlin" else "src/stableTools/kotlin")
     if (betaTools) sourceSets.getByName("test").java.srcDir("src/testBeta/kotlin")

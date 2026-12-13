@@ -18,6 +18,8 @@ jobs:
   android:
     runs-on: ubuntu-24.04
     timeout-minutes: 25
+    env:
+      ORG_GRADLE_PROJECT_robolectricRepository: https://maven-central.storage-download.googleapis.com/maven2
     defaults:
       run:
         working-directory: android-connection-beta

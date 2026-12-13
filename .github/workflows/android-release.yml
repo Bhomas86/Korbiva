@@ -19,6 +19,7 @@ jobs:
     env:
       GH_TOKEN: ${{ github.token }}
       GH_REPO: ${{ github.repository }}
+      ORG_GRADLE_PROJECT_robolectricRepository: https://maven-central.storage-download.googleapis.com/maven2
     steps:
       - uses: actions/checkout@v5
         with:
