@@ -3,6 +3,7 @@ package de.korbiva.connectionbeta
 import android.graphics.BitmapFactory
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -10,6 +11,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.layout.ContentScale
@@ -63,8 +65,18 @@ internal fun NativeStoreBadge(store: NativeCatalogItem, model: ConnectionModel, 
             }
         }
         val picture = bitmap
-        if (picture == null) fallback()
-        else Image(picture.asImageBitmap(), store.name, Modifier.size(48.dp), contentScale = ContentScale.Fit)
+        if (picture == null) {
+            fallback()
+        } else {
+            Surface(
+                modifier = Modifier.size(48.dp),
+                shape = NativeBadgeShape,
+                color = Color.Transparent,
+                border = BorderStroke(1.dp, LocalContentColor.current.copy(alpha = 0.22f)),
+            ) {
+                Image(picture.asImageBitmap(), store.name, Modifier.fillMaxSize(), contentScale = ContentScale.Fit)
+            }
+        }
     }
 }
 
