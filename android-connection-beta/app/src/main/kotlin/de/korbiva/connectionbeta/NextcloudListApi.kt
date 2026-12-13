@@ -34,6 +34,7 @@ internal data class NativeList(
     val supportsGeneralCheckout: Boolean = false,
     val supportsPartialPurchase: Boolean = false,
     val supportsCheckoutCancel: Boolean = false,
+    val supportsEntryRemoval: Boolean = false,
 ) {
     fun follows(previous: NativeList): Boolean {
         if (dataset != previous.dataset) return true
@@ -42,6 +43,7 @@ internal data class NativeList(
         val previousCapabilities = copy(
             supportsPartialPurchase = supportsPartialPurchase && previous.supportsPartialPurchase,
             supportsCheckoutCancel = supportsCheckoutCancel && previous.supportsCheckoutCancel,
+            supportsEntryRemoval = supportsEntryRemoval && previous.supportsEntryRemoval,
         )
         if (previousCapabilities == previous) return true
         if (!previous.supportsGeneralCheckout && supportsGeneralCheckout && previousCapabilities.copy(
@@ -143,7 +145,7 @@ internal class NextcloudListApi(secret: LoginSecret, wire: Wire) {
                 }
             }
             return NativeList(dataset, version, items, stores, products, units, active, generation, invalidations,
-                generalCheckout, partialPurchase, data.capability("cancel_checkout"))
+                generalCheckout, partialPurchase, data.capability("cancel_checkout"), data.capability("entry_removal"))
         }
 
         private fun JsonObject.capability(key: String) = get(key)?.let {

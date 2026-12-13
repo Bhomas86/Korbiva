@@ -39,9 +39,11 @@ class NativeGeneralShoppingTest {
 
     @Test fun storeRowPreparesTheListWhileItsCartStartsShopping() = checkout(withoutStore = false, fromHome = true)
 
+    @Test fun removingAnOpenArticleRequiresConfirmationAndUsesItsRevision() = checkout(withoutStore = true, testRemove = true)
+
     private fun checkout(
         withoutStore: Boolean, supportsGeneral: Boolean = true,
-        testPartial: Boolean = false, testCancel: Boolean = false, fromHome: Boolean = false,
+        testPartial: Boolean = false, testCancel: Boolean = false, fromHome: Boolean = false, testRemove: Boolean = false,
     ) = runTest {
         val dataset = "a".repeat(64)
         val store = "b".repeat(32)
@@ -62,14 +64,15 @@ class NativeGeneralShoppingTest {
         var trip: String? = null
         var cancelled = false
         var cancellation: com.google.gson.JsonObject? = null
-        fun list(version: Int) = """{"dataset":"$dataset","version":$version,"items":[${entries.joinToString()}],
+        var removed = false
+        fun list(version: Int) = """{"dataset":"$dataset","version":$version,"items":[${entries.drop(if (removed) 1 else 0).joinToString()}],
             "stores":[{"id":"$store","name":"Testmarkt","revision":1},{"id":"$otherStore","name":"Anderer Markt","revision":1}],
             "products":[${products.joinToString()}],"units":[],"active_trips":[${if (cancelled) "" else trip.orEmpty()}],
             "learning_generation":"0:0","learning_invalidations":{},"general_checkout":$supportsGeneral,
-            "partial_purchase":$testPartial,"cancel_checkout":$testCancel}"""
+            "partial_purchase":$testPartial,"cancel_checkout":$testCancel,"entry_removal":$testRemove}"""
         fun version() = when {
             cancelled -> 3
-            trip != null -> 2
+            trip != null || removed -> 2
             else -> 1
         }
         val startedStores = mutableListOf<String?>()
@@ -100,6 +103,12 @@ class NativeGeneralShoppingTest {
                             cancelled = true
                             cancellation = operation
                         }
+                        "entry.remove" -> {
+                            assertTrue(testRemove)
+                            assertEquals("4".repeat(32), operation.text("entry_id"))
+                            assertEquals(1L, operation.number("expected_revision"))
+                            removed = true
+                        }
                         else -> error("Unexpected operation")
                     }
                     reply("""{"id":"$id","status":"confirmed","version":${version()}}""")
@@ -126,6 +135,23 @@ class NativeGeneralShoppingTest {
                 activity.get().setContent { MaterialTheme { NativeListScreen(model, false, {}) } }
             }
             val goBack = { compose.runOnUiThread { activity.get().onBackPressedDispatcher.onBackPressed() } }
+            if (testRemove) {
+                compose.onNodeWithText("Allgemeine Liste").performScrollTo().performClick()
+                val removeMilk = hasContentDescription("Milch aus der Liste entfernen")
+                compose.onNode(hasScrollToIndexAction()).performScrollToNode(removeMilk)
+                val remove = compose.onNode(removeMilk)
+                remove.assertIsEnabled().performClick()
+                compose.onNodeWithText("Abbrechen").performClick()
+                testScheduler.runCurrent()
+                assertFalse(removed)
+                remove.performClick()
+                compose.onNodeWithText("Entfernen", substring = false).performClick()
+                testScheduler.runCurrent()
+                assertTrue(removed)
+                remove.assertDoesNotExist()
+                assertEquals(listOf("Brot", "Reis"), model.nativeList?.items?.map { it.name })
+                return@runTest
+            }
             if (fromHome) {
                 compose.onNodeWithText("Testmarkt").performScrollTo().performClick()
                 compose.onNodeWithText("Vorbereiten").assertExists()

@@ -1,5 +1,6 @@
 package de.korbiva.connectionbeta
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
@@ -10,12 +11,27 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 
 internal val NativeBadgeShape = RoundedCornerShape(12.dp)
+
+@Composable
+internal fun NativeHeaderBackground(content: @Composable () -> Unit) {
+    Box(Modifier.fillMaxWidth().clipToBounds().background(
+        Brush.linearGradient(listOf(Color(0xFF006548), Color(0xFF08784D), Color(0xFF227749)))
+    )) {
+        Box(Modifier.matchParentSize(), contentAlignment = Alignment.BottomEnd) {
+            Image(painterResource(R.drawable.home_foliage), null,
+                Modifier.width(160.dp).aspectRatio(176f / 108f), alpha = 0.65f)
+        }
+        content()
+    }
+}
 
 @Composable
 internal fun NativePageHeader(
@@ -28,41 +44,42 @@ internal fun NativePageHeader(
     initials: String = "",
 ) {
     val labels = appStrings()
-    val gradient = Brush.linearGradient(listOf(Color(0xFF08774F), Color(0xFF268651)))
     Surface(color = Color.Transparent, contentColor = Color.White) {
-        Column(
-            Modifier.fillMaxWidth().background(gradient).padding(horizontal = 16.dp, vertical = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp)
-        ) {
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                if (back != null) IconButton(back, Modifier.semantics { contentDescription = labels.text(R.string.zuruck) }) {
-                    Text("‹", style = MaterialTheme.typography.headlineMedium)
-                }
-                if (title == "Korbiva" && back == null) CartIcon()
-                Column(Modifier.weight(1f)) {
-                    subtitle?.takeIf { title != "Korbiva" }?.let {
-                        Text(it, style = MaterialTheme.typography.labelLarge)
+        NativeHeaderBackground {
+            Column(
+                Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    if (back != null) IconButton(back, Modifier.semantics { contentDescription = labels.text(R.string.zuruck) }) {
+                        Text("‹", style = MaterialTheme.typography.headlineMedium)
                     }
-                    if (badge == null) {
-                        Text(title, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-                    } else badge()
-                    subtitle?.takeIf { title == "Korbiva" }?.let {
-                        Text(it, style = MaterialTheme.typography.bodySmall)
+                    if (title == "Korbiva" && back == null) CartIcon()
+                    Column(Modifier.weight(1f)) {
+                        subtitle?.takeIf { title != "Korbiva" }?.let {
+                            Text(it, style = MaterialTheme.typography.labelLarge)
+                        }
+                        if (badge == null) {
+                            Text(title, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+                        } else badge()
+                        subtitle?.takeIf { title == "Korbiva" }?.let {
+                            Text(it, style = MaterialTheme.typography.bodySmall)
+                        }
                     }
-                }
-                if (profile != null) IconButton(profile, Modifier.semantics { contentDescription = labels.text(R.string.profil_offnen) }) {
-                    Surface(color = Color(0xFFD8F4E4), contentColor = Color(0xFF155232), shape = CircleShape) {
-                        Box(Modifier.size(40.dp), contentAlignment = Alignment.Center) {
-                            Text(initials.ifBlank { "P" }, fontWeight = FontWeight.Bold)
+                    if (profile != null) IconButton(profile, Modifier.semantics { contentDescription = labels.text(R.string.profil_offnen) }) {
+                        Surface(color = Color(0xFFD8F4E4), contentColor = Color(0xFF155232), shape = CircleShape) {
+                            Box(Modifier.size(40.dp), contentAlignment = Alignment.Center) {
+                                Text(initials.ifBlank { "P" }, fontWeight = FontWeight.Bold)
+                            }
                         }
                     }
                 }
-            }
-            status?.let {
-                Surface(color = Color.Black.copy(alpha = 0.22f), contentColor = Color.White, shape = CircleShape) {
-                    Text(it, Modifier.padding(horizontal = 12.dp, vertical = 5.dp),
-                        style = MaterialTheme.typography.labelMedium)
+                status?.let {
+                    Surface(color = Color.Black.copy(alpha = 0.22f), contentColor = Color.White, shape = CircleShape) {
+                        Text(it, Modifier.padding(horizontal = 12.dp, vertical = 5.dp),
+                            style = MaterialTheme.typography.labelMedium)
+                    }
                 }
             }
         }

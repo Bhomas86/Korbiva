@@ -913,4 +913,35 @@ namespace {
     check($run('writer-a', $start)['status'] === 'confirmed' && $live->generalList(true)['active_trips'][0]['id'] !== $tripId);
     echo "Einkaufsabbruch mit leerem und befülltem Wagen, Rückgabe, Konflikt und Wiederholung: OK\n";
 
+    $snapshot = $live->generalList(true);
+    check($snapshot['entry_removal'] === true);
+    $nextTrip = $snapshot['active_trips'][0];
+    check($run('writer-a', array_replace($partial, ['trip_id' => $nextTrip['id'], 'expected_revision' => $nextTrip['revision'],
+        'expected_sources' => [$generalJuice => $after[$generalJuice]['revision'], $marketJuice => $after[$marketJuice]['revision']],
+        'source_amounts' => [$generalJuice => '0.5']]))['status'] === 'confirmed');
+    $current = $live->generalList(true);
+    $open = array_column($current['items'], null, 'id');
+    $basket = $live->checkout($nextTrip['id']);
+    $remove = ['type' => 'entry.remove', 'entry_id' => $generalJuice, 'expected_revision' => $open[$generalJuice]['revision']];
+    check($run('writer-b', array_replace($remove, ['expected_revision' => $after[$generalJuice]['revision']]))['status'] === 'entry_changed');
+    check($live->generalList(true) == $current);
+    $removeId = bin2hex(random_bytes(16));
+    $removed = $run('writer-b', $remove, $removeId);
+    check($removed['status'] === 'confirmed' && $removed['version'] === $current['version'] + 1);
+    check($run('writer-b', $remove, $removeId) === $removed);
+    check($run('writer-a', $remove)['status'] === 'entry_changed');
+    $current = $live->generalList(true);
+    $remaining = array_column($current['items'], null, 'id');
+    unset($open[$generalJuice]);
+    check($remaining === $open && $current['version'] === $removed['version']);
+    check($current['products'] === $snapshot['products'] && $live->checkout($nextTrip['id'])['purchases'] === $basket['purchases']);
+    check($live->archive(0, null, true)['trips'] === $archiveBefore);
+
+    check($run('writer-a', ['type' => 'trip.cancel', 'trip_id' => $nextTrip['id'],
+        'expected_revision' => $basket['trip']['revision'], 'expected_sources' => array_column($remaining, 'revision', 'id'),
+        'expected_purchases' => array_column($basket['purchases'], 'revision', 'id')])['status'] === 'confirmed');
+    $returned = array_column($live->generalList(true)['items'], null, 'id');
+    check($returned[$generalJuice]['quantity'] === '0.5' && $returned[$generalJuice]['store_id'] === null);
+    check($returned[$marketJuice] === $remaining[$marketJuice]);
+    echo "Artikelentfernung mit Revisionsschutz, Wiederholung und Teilkaufrückgabe: OK\n";
 }

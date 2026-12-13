@@ -188,7 +188,7 @@
     <string name="die_liste_ist_voll_der_artikel_wurde_nicht_gespeichert">De lijst is vol. Het artikel is niet opgeslagen.</string>
     <string name="fur_weitere_stammdaten_ist_kein_platz">De catalogus is vol.</string>
     <string name="dieser_eintrag_ist_bereits_vorhanden">Dit item bestaat al.</string>
-    <string name="die_menge_wurde_inzwischen_geandert_bitte_prufe_den_aktuellen_sta">De hoeveelheid is gewijzigd. Controleer de huidige waarde.</string>
+    <string name="artikel_inzwischen_geandert">Het artikel is gewijzigd. Controleer de huidige lijst.</string>
     <string name="geschaft_oder_einheit_ist_nicht_mehr_verfugbar">De winkel of eenheid is niet meer beschikbaar.</string>
     <string name="der_auftrag_passt_nicht_mehr_zum_aktuellen_stand_bitte_erneut_ein">De opdracht komt niet meer overeen met de huidige gegevens. Voer deze opnieuw in.</string>
     <string name="die_anderung_konnte_auf_diesem_gerat_nicht_vorgemerkt_werden">De wijziging kon op dit apparaat niet in de wachtrij worden gezet.</string>
@@ -350,4 +350,7 @@
     <string name="im_ziel_ist_der_artikel_bereits_vorhanden_bitte_das_zusammenlegen">Het artikel bestaat al op de bestemming. Kies samenvoegen om de artikelen te combineren.</string>
     <string name="aktueller_einkauf">Huidige boodschappenronde</string>
     <string name="fortsetzen_aktion">Hervatten</string>
+    <string name="artikel_aus_liste_entfernen">%1$s uit de lijst verwijderen</string>
+    <string name="artikel_entfernen_frage">Artikel verwijderen?</string>
+    <string name="artikel_wird_aus_liste_entfernt">‘%1$s’ wordt uit deze lijst verwijderd.</string>
 </resources>

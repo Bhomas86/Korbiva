@@ -22,6 +22,7 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
@@ -66,6 +67,7 @@ internal fun NativeListScreen(model: ConnectionModel, dark: Boolean, profile: ()
     val mint = if (dark) Color(0xFF254839) else Color(0xFFD9F4E4)
     val enabled = model.online && !model.nativePending
     val list = model.nativeList
+    var removing by remember(list?.dataset) { mutableStateOf<NativeListItem?>(null) }
     var frozenOrders by rememberSaveable(list?.dataset) { mutableStateOf(arrayListOf<String>()) }
     val checkoutAvailable = list?.learningGeneration != null
     val prepare: (String?) -> Unit = { store ->
@@ -186,14 +188,14 @@ internal fun NativeListScreen(model: ConnectionModel, dark: Boolean, profile: ()
                     frozenOrders = ArrayList(frozenOrders.takeLast(9) + (trip.id + ":" + order.joinToString(",")))
                 }
             }
-            NativeShoppingScreen(model, list, selectedStore, order, content)
+            NativeShoppingScreen(model, list, selectedStore, order, dark, content)
         } else if (list != null && page == "archive" && checkoutAvailable) {
             NativeArchiveScreen(model, list, content) { trip ->
                 archiveTrip = arrayListOf(trip.id, trip.store, trip.storeId.orEmpty())
                 page = "archive-detail"
             }
         } else if (list != null && page == "archive-detail" && archiveTrip.size == 3 && checkoutAvailable) {
-            NativeArchiveDetail(model, list, archiveTrip[0], content) {
+            NativeArchiveDetail(model, list, archiveTrip[0], dark, content) {
                 shoppingStore = archiveTrip[2].takeIf(String::isNotEmpty)
                 shoppingBack = "archive"
                 page = "shop"
@@ -361,12 +363,21 @@ internal fun NativeListScreen(model: ConnectionModel, dark: Boolean, profile: ()
                         items(entries, key = { it.id }) { entry ->
                             val symbol = list.units.firstOrNull { it.id == entry.unitId }?.symbol
                             val amount = listOfNotNull(entry.quantity?.let(decimal::format), symbol).joinToString(" ")
-                            Card(Modifier.fillMaxWidth()) {
+                            Card(Modifier.fillMaxWidth(), shape = NativeListCardShape,
+                                colors = nativeArticleCardColors(dark, list, storeId)) {
                                 Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp)) {
                                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                                         Text(entry.name, Modifier.weight(1f).padding(vertical = 14.dp))
-                                        TextButton({ editing = if (editing?.id == entry.id) null else entry }, enabled = enabled) {
+                                        TextButton({ editing = if (editing?.id == entry.id) null else entry },
+                                            enabled = enabled,
+                                            colors = ButtonDefaults.textButtonColors(contentColor = LocalContentColor.current)) {
                                             Text(amount.ifBlank { labels.text(R.string.menge) })
+                                        }
+                                        if (list.supportsEntryRemoval) {
+                                            IconButton({ removing = entry }, enabled = enabled) {
+                                                Icon(painterResource(R.drawable.list_remove),
+                                                    labels.text(R.string.artikel_aus_liste_entfernen, entry.name))
+                                            }
                                         }
                                     }
                                     editing?.takeIf { it.id == entry.id }?.let { selected ->
@@ -391,6 +402,30 @@ internal fun NativeListScreen(model: ConnectionModel, dark: Boolean, profile: ()
         if (checkoutAvailable && page in listOf("lists", "shops", "archive")) {
             HomeNavigation(page, dark) { page = it }
         }
+    }
+    removing?.let { selected ->
+        val changed = list?.items?.firstOrNull { it.id == selected.id }?.revision != selected.revision
+        AlertDialog(
+            onDismissRequest = { removing = null },
+            title = { Text(labels.text(R.string.artikel_entfernen_frage)) },
+            text = {
+                if (changed) Text(labels.text(R.string.dieser_posten_wurde_inzwischen_geandert_bitte_schliessen_und_den))
+                else Text(labels.text(R.string.artikel_wird_aus_liste_entfernt, selected.name))
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        if (model.submitNativeOperation(obj("entry.remove", "entry_id" to selected.id,
+                                "expected_revision" to selected.revision))) {
+                            if (editing?.id == selected.id) editing = null
+                            removing = null
+                        }
+                    },
+                    enabled = enabled && !changed && list?.supportsEntryRemoval == true,
+                ) { Text(labels.text(R.string.entfernen)) }
+            },
+            dismissButton = { TextButton({ removing = null }) { Text(labels.text(R.string.abbrechen)) } },
+        )
     }
     logoStore?.let { store -> NativeStoreLogoDialog(store, model, enabled) { logoStore = null } }
     create?.let { type ->

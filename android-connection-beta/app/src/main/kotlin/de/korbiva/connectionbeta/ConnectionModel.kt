@@ -527,7 +527,7 @@ class ConnectionModel internal constructor(application: Application, private val
                 "catalog_full" -> "Für weitere Stammdaten ist kein Platz."
                 "already_exists" -> "Dieser Eintrag ist bereits vorhanden."
                 "store_changed" -> "Das Geschäft wurde inzwischen geändert. Bitte öffne das Logo erneut."
-                "entry_changed" -> "Die Menge wurde inzwischen geändert. Bitte prüfe den aktuellen Stand."
+                "entry_changed" -> "Der Artikel wurde inzwischen geändert. Bitte prüfe den aktuellen Stand."
                 "unknown_store", "unknown_unit" -> "Geschäft oder Einheit ist nicht mehr verfügbar."
                 else -> "Der Auftrag passt nicht mehr zum aktuellen Stand. Bitte erneut eingeben."
             }

@@ -188,7 +188,7 @@
     <string name="die_liste_ist_voll_der_artikel_wurde_nicht_gespeichert">Die Liste ist voll. Der Artikel wurde nicht gespeichert.</string>
     <string name="fur_weitere_stammdaten_ist_kein_platz">Für weitere Stammdaten ist kein Platz.</string>
     <string name="dieser_eintrag_ist_bereits_vorhanden">Dieser Eintrag ist bereits vorhanden.</string>
-    <string name="die_menge_wurde_inzwischen_geandert_bitte_prufe_den_aktuellen_sta">Die Menge wurde inzwischen geändert. Bitte prüfe den aktuellen Stand.</string>
+    <string name="artikel_inzwischen_geandert">Der Artikel wurde inzwischen geändert. Bitte prüfe den aktuellen Stand.</string>
     <string name="geschaft_oder_einheit_ist_nicht_mehr_verfugbar">Geschäft oder Einheit ist nicht mehr verfügbar.</string>
     <string name="der_auftrag_passt_nicht_mehr_zum_aktuellen_stand_bitte_erneut_ein">Der Auftrag passt nicht mehr zum aktuellen Stand. Bitte erneut eingeben.</string>
     <string name="die_anderung_konnte_auf_diesem_gerat_nicht_vorgemerkt_werden">Die Änderung konnte auf diesem Gerät nicht vorgemerkt werden.</string>
@@ -350,4 +350,7 @@
     <string name="im_ziel_ist_der_artikel_bereits_vorhanden_bitte_das_zusammenlegen">Im Ziel ist der Artikel bereits vorhanden. Bitte das Zusammenlegen ausdrücklich wählen.</string>
     <string name="aktueller_einkauf">Aktueller Einkauf</string>
     <string name="fortsetzen_aktion">Fortsetzen</string>
+    <string name="artikel_aus_liste_entfernen">%1$s aus der Liste entfernen</string>
+    <string name="artikel_entfernen_frage">Artikel entfernen?</string>
+    <string name="artikel_wird_aus_liste_entfernt">„%1$s“ wird aus dieser Liste entfernt.</string>
 </resources>

@@ -188,7 +188,7 @@
     <string name="die_liste_ist_voll_der_artikel_wurde_nicht_gespeichert">The list is full. The item was not saved.</string>
     <string name="fur_weitere_stammdaten_ist_kein_platz">The catalogue is full.</string>
     <string name="dieser_eintrag_ist_bereits_vorhanden">This entry already exists.</string>
-    <string name="die_menge_wurde_inzwischen_geandert_bitte_prufe_den_aktuellen_sta">The quantity changed. Check the latest value.</string>
+    <string name="artikel_inzwischen_geandert">The item has changed. Check the current list.</string>
     <string name="geschaft_oder_einheit_ist_nicht_mehr_verfugbar">The shop or unit is no longer available.</string>
     <string name="der_auftrag_passt_nicht_mehr_zum_aktuellen_stand_bitte_erneut_ein">The request no longer matches the current data. Enter it again.</string>
     <string name="die_anderung_konnte_auf_diesem_gerat_nicht_vorgemerkt_werden">The change could not be queued on this device.</string>
@@ -350,4 +350,7 @@
     <string name="im_ziel_ist_der_artikel_bereits_vorhanden_bitte_das_zusammenlegen">The item already exists at the destination. Select merge to combine the items.</string>
     <string name="aktueller_einkauf">Current shopping trip</string>
     <string name="fortsetzen_aktion">Resume</string>
+    <string name="artikel_aus_liste_entfernen">Remove %1$s from the list</string>
+    <string name="artikel_entfernen_frage">Remove item?</string>
+    <string name="artikel_wird_aus_liste_entfernt">“%1$s” will be removed from this list.</string>
 </resources>

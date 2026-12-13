@@ -68,6 +68,7 @@ final class NativeDatasetStore {
                     'learning_invalidations' => (object)($records['learning_signal']['shared']['invalidations'] ?? []),
                     'partial_purchase' => true,
                     'cancel_checkout' => true,
+                    'entry_removal' => true,
                 ];
                 if ($includeGeneral) {
                     $list['general_checkout'] = true;
@@ -206,8 +207,7 @@ final class NativeDatasetStore {
         }
         foreach ($changedEntries as $entryId => $entry) {
             if ($entry['removed']) {
-                $this->writeLiveRecord('spent_entries', $entryId, $entry);
-                $this->deleteLiveRecord('entries', $entryId);
+                $this->retireListEntry($entry);
             } elseif ($records['entries'][$entryId]['removed']) {
                 $this->insertListRecord('entries', $entryId, $entry);
                 $this->deleteLiveRecord('spent_entries', $entryId);
@@ -368,19 +368,26 @@ final class NativeDatasetStore {
             return $this->createCatalogRecord('products', $records['products'], $operation, self::MAX_LIST_ITEMS);
         }
 
-        $unitId = $operation['unit_id'];
+        $unitId = $operation['unit_id'] ?? null;
         if ($unitId !== null && !isset(NativePlanning::units($records['units'])[$unitId])) {
             return 'unknown_unit';
         }
-        if ($type === 'entry.quantity.set') {
+        if ($type === 'entry.quantity.set' || $type === 'entry.remove') {
             $entry = $records['entries'][$operation['entry_id']] ?? null;
             if ($entry === null || $entry['removed'] || $entry['revision'] !== $operation['expected_revision']) {
                 return 'entry_changed';
             }
-            $entry['quantity'] = $operation['quantity'];
-            $entry['unit_id'] = $unitId;
             $entry['revision']++;
-            $this->updateListRecord('entries', $entry['entry_id'], $entry);
+            if ($type === 'entry.remove') {
+                // A partially purchased entry can still be the origin of a cart position.
+                $entry['quantity'] = null;
+                $entry['removed'] = true;
+                $this->retireListEntry($entry);
+            } else {
+                $entry['quantity'] = $operation['quantity'];
+                $entry['unit_id'] = $unitId;
+                $this->updateListRecord('entries', $entry['entry_id'], $entry);
+            }
             return 'confirmed';
         }
 
@@ -404,6 +411,11 @@ final class NativeDatasetStore {
             'quantity' => $operation['quantity'], 'unit_id' => $unitId, 'revision' => 1, 'removed' => false,
         ]);
         return 'confirmed';
+    }
+
+    private function retireListEntry(array $entry): void {
+        $this->writeLiveRecord('spent_entries', $entry['entry_id'], $entry);
+        $this->deleteLiveRecord('entries', $entry['entry_id']);
     }
 
     private function createCatalogRecord(string $kind, array $records, array $operation, int $limit): string {
