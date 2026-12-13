@@ -1,81 +1,57 @@
 # Korbiva
 
-**Korbiva** ist eine native Android-Einkaufslisten-App in Entwicklung mit gemeinsam genutzten Daten auf einer selbst gehosteten Nextcloud.
+**Gemeinsame Einkaufslisten für Android und deine Nextcloud.** Mit Korbiva plant ihr Einkäufe zusammen, hakt Artikel unterwegs ab und könnt später nachsehen, was ihr gekauft habt. Alle melden sich mit ihrem eigenen Nextcloud-Konto an. Die Listen und der Einkaufsverlauf liegen in der Datenbank eurer Nextcloud.
 
-> **Aktuell: AP15 – Betrieb und Installation.** PR35 ist gemergt; Betreiber bestätigt
-> Dienstreparatur, Neustart, Autoneustart und Update. Beta13 ist installiert;
-> Wartung abrufbar, automatische App-Anmeldung noch blockiert. Das App-Folgepaket
-> verbessert Lesecache, Fehlerdiagnose und kopierbaren Workerstatus.
-> [Arbeitsstand und Prüfgrenzen](docs/AP15-ARBEITSSTAND.md),
-> [Installation und Abschlussprüfungen](docs/AP15-INSTALLATION-UND-UPDATE.md).
-> AP12/AP13 sind abgenommen. Beta14/1014 vorbereitet; AP15-Abnahme und neue APK
-> stehen aus. Workerstandard:1000ms Zykluspause.
+[Android-App herunterladen](https://github.com/Bhomas86/Korbiva/releases/latest) · [Einrichtung für Nextcloud-Admins](#einrichtung-für-nextcloud-admins) · [Startseitenentwurf ansehen](docs/ui-references/korbiva-startseite-freigegeben.jpg)
 
-> **AP10 abgeschlossen:** Die getrennte lesende Verbindungsvorschau wurde als [t15-beta-5](https://github.com/Bhomas86/Korbiva/releases/tag/t15-beta-5) veröffentlicht; T15 A–H sind auf beiden Handys bestätigt. Dieser historische Nachweis ersetzt keine Schreib-/Recovery-Abnahme der neuen App. [Abschluss und Grenzen](docs/ABSCHLUSS-AP10.md).
+## Was Korbiva kann
 
-## Konzept
-- Zwei oder mehr Benutzer mit eigenen Nextcloud-Konten, ohne eingebettete Zugangsdaten oder feste Serveradresse.
-- Eine allgemeine Liste und zusätzliche geschäftsspezifische Listen. Beim Einkaufen werden beide zu einer Ansicht vereint.
-- Schnellerfassung mit separater optionaler Menge, artikelspezifischen Einheiten, Autovervollständigung und fehlertoleranter Suche.
-- Sechs dynamisch nachfüllbare Artikelvorschläge in kompaktem, komplett ausblendbarem Block; Ranking nach Häufigkeit, Geschäft, Saison und erlernter Eingabereihenfolge, **ohne Kategorien**.
-- Einkaufsmodus: allgemeine und geschäftsspezifische Posten desselben Artikels **als eine sichtbare Zeile mit addierbarer Gesamtmenge**, interne Herkunft getrennt; per Tap komplett abhaken, zwei Sekunden Rückgängig vor Synchronisierung, kompakter Einkaufswagen, alphabetische oder gelernte geschäftsbezogene Reihenfolge.
-- **Gemeinsamer Einkauf:** beide Benutzer können dieselbe Einkaufssitzung gleichzeitig bearbeiten; oben erscheinen Kürzel der aktuell anwesenden Nutzer, einer kann den Einkauf für beide abschließen.
-- Einkauf pro Geschäft abschließen, Historie/Archiv und sichere Wiederherstellung.
-- Offline-Bearbeitung kann später ergänzt werden.
+- **Einkäufe planen.** Sammelt Artikel auf der allgemeinen Liste oder legt eigene Listen für eure Geschäfte an. Artikel können eine Menge und eine Einheit haben. Häufig verwendete Artikel lassen sich aus Vorschlägen übernehmen.
+- **Zusammen einkaufen.** Startet einen allgemeinen Einkauf oder wählt ein Geschäft. Für einen Einkauf im Geschäft zeigt Korbiva offene Artikel aus der allgemeinen Liste und der Geschäftsliste zusammen an. Ihr könnt Artikel abhaken, Teilmengen kaufen und Positionen aus dem Wagen zurücklegen.
+- **Im Verlauf nachsehen.** Abgeschlossene Einkäufe erscheinen mit ihren Positionen im Verlauf. Bei Bedarf lässt sich ein Einkauf wiederherstellen.
+- **Stammdaten pflegen.** Unter **Verwalten** könnt ihr Geschäfte und Artikel anlegen, umbenennen und eine Standardeinheit pro Artikel hinterlegen.
 
-## Freigegebenes Startseiten-Design
+Korbiva ist auf Deutsch, Englisch, Französisch, Spanisch und Niederländisch verfügbar. Sprache, Darstellung und Dezimalzeichen stellt ihr im Profil ein. Offline könnt ihr den zuletzt synchronisierten Listenstand ansehen. Änderungen benötigen eine Verbindung zur Nextcloud.
 
-![Korbiva-Startseite (freigegebene visuelle Referenz)](docs/ui-references/korbiva-startseite-freigegeben.jpg)
+## Voraussetzungen
 
-Die [Bildreferenz und verbindlichen Umsetzungshinweise](docs/ui-references/README.md) sind für Codex maßgeblich. Sie ergänzen die detaillierte [UI-Spezifikation](docs/UI-KONZEPT.md); Beispielzahlen und Namen im Mockup sind keine fest codierten App-Daten.
+- **Auf dem Handy** Android 12 oder neuer.
+- **Auf dem Server** eine per HTTPS erreichbare Nextcloud 35 mit der nativen Korbiva-App 0.16.0 für Android 1.0.0.
+- **Für alle Mitwirkenden** ein freigegebenes Konto auf derselben Nextcloud. Die freigegebenen Konten teilen sich einen gemeinsamen Korbiva-Bestand.
 
-## Bedienbare UI-Referenzen für Codex
+## Auf dem Handy starten
 
-Die [sieben verlinkten HTML-Vorschauseiten](docs/ui-references/demo/README.md) zeigen die bisher vereinbarten Oberflächen in einer rein lokalen Browser-Demo: [Startseite](docs/ui-references/demo/index.html), [Vorbereiten](docs/ui-references/demo/vorbereiten.html), [Einkaufen / Wagen / Abschluss](docs/ui-references/demo/einkaufen.html), [Verlauf](docs/ui-references/demo/verlauf.html), [Einkaufsdetails](docs/ui-references/demo/einkaufsdetails.html), [Einstellungen](docs/ui-references/demo/einstellungen.html) und [Anmeldung](docs/ui-references/demo/anmelden.html).
+1. Ladet die signierte Datei **korbiva.apk** von GitHub herunter und installiert sie. [Korbiva 1.0.0](https://github.com/Bhomas86/Korbiva/releases/tag/android-1.0.0)
+2. Öffnet Korbiva, gebt die HTTPS-Adresse eurer Nextcloud ein und wählt **Mit Nextcloud anmelden**. Bestätigt die Anmeldung im Browser und kehrt zur App zurück.
+3. Öffnet die **Allgemeine Liste** und fügt euren ersten Artikel hinzu.
 
-**Hinweis:** Der ursprüngliche ausführbare Chat-Vorschaucode ist nicht wiederbeschafft; das HTML wurde anhand unserer bestätigten Vorgaben rekonstruiert. Die [originale Startseiten-Grafik](docs/ui-references/korbiva-startseite-freigegeben.jpg) bleibt die verbindliche visuelle Referenz. Keine echte Nextcloud-Anbindung in der HTML-Demo.
+## Einrichtung für Nextcloud-Admins
 
-## Projektdokumentation
-1. [Vereinbarte Anforderungen](docs/ANFORDERUNGEN.md)
-2. [Benutzerabläufe und Sonderfälle](docs/ABLAEUFE.md)
-3. [Architekturvorschlag und technische Prüfaufträge](docs/ARCHITEKTUR.md)
-   - [Fachliches Datenmodell (historischer Tables-Entwurf)](docs/DATENMODELL.md)
-   - [Zusammengefasste Artikel im Einkaufsmodus](docs/ZUSAMMENGEFASSTE-ARTIKEL.md)
-   - [Gemeinsame Einkaufssitzungen und Nutzerkürzel](docs/GEMEINSAME-EINKAEUFE.md)
-   - [Android-Oberflächenkonzept (Entwurf)](docs/UI-KONZEPT.md)
-   - [Prüfbericht zur Nextcloud-Tables-API](docs/API-PRUEFUNG.md)
-   - [Historischer Entwurf: Zwei-Flag-Schreibsperre (abgelöst)](docs/SCHREIBSPERRE.md)
-4. [Synchronisierung und Fehlerverhalten](docs/SYNCHRONISIERUNG.md)
-5. [Anmeldung, Langzeit-App-Token und Zugriffsrechte](docs/AUTHENTIFIZIERUNG.md)
-6. [Arbeitsanweisungen für Codex](AGENTS.md)
-7. [AP-10-Abschluss und Übergabe an AP-11](docs/ABSCHLUSS-AP10.md)
-8. [Dauerhafte App-Updates und Übergang aus der Test-App](docs/APP-UPDATES.md)
-9. [Nächstes Update: nummerierter Aufwand, Modell und offene Fragen](docs/AP11-NAECHSTES-UPDATE.md)
-10. [Aktuelle Übersicht: abgeschlossene Pakete, offene Abnahmen und Folgearbeiten](docs/PROJEKTSTATUS.md)
-11. [Vereinbarte Projektplanung AP13–AP15, einschließlich Serverinstallation und Geräteanmeldung](docs/PROJEKTPLAN.md)
+Die Server-App wird aus dem Quellcode installiert. Für das Beispiel gilt die Standardinstallation unter `/var/www/nextcloud` mit `www-data` als Webserver-Konto. Passt den Pfad und das Konto an eure Installation an.
 
-## Technische Richtung (verbindlich ab 13.11.2026)
+1. Holt den Quellcode des Android-1.0.0-Releases. Dieser Stand enthält die passende Server-App. [Quellstand auf GitHub](https://github.com/Bhomas86/Korbiva/tree/android-1.0.0/nextcloud/korbiva)
+2. Kopiert bei einer **Neuinstallation** das App-Verzeichnis aus dem ausgepackten Quellcode und aktiviert die App mit `occ`.
 
-**Android (Kotlin/Jetpack Compose + Room) ↔ Nextcloud Files/WebDAV ↔ ein zentraler SQLite-Single-Writer.** Jedes Gerät erstellt separate, unveränderliche JSON-Änderungsaufträge. Nur der Worker schreibt in eine lokale SQLite-Datenbank **außerhalb** des Nextcloud-Dateiordners und veröffentlicht bestätigte Snapshots und Receipts. Dadurch ist keine konkurrierende Schreibsperre zwischen Android-Geräten erforderlich.
+   ```bash
+   (
+     set -e
+     app=/var/www/nextcloud/apps/korbiva
+     sudo mkdir -m 0755 -- "$app"
+     sudo cp -R -- nextcloud/korbiva/. "$app/"
+     sudo chown -R root:root -- "$app"
+     sudo -u www-data php /var/www/nextcloud/occ app:enable korbiva
+   )
+   ```
 
-- **[Sync-API v1 – für Codex verbindlich](docs/SYNC-API-V1.md)**: Protokoll, Pfade, Nachrichten, Pending/Receipt, Konflikte und Android-Aufgaben.
-- **[Worker-Dienstkonzept](docs/WORKER-SERVICE-KONZEPT.md)**: SQLite-Transaktionen, systemd-Betrieb, Secret-Speicherung, Berechtigungen, Backup und Tests.
-- **[Historischer Live-Pilot und Code (geschlossener PR #5)](https://github.com/Bhomas86/Korbiva/pull/5)**: Zwei Accounts, parallele PUTs, Replay und Crash-Simulation erfolgreich. **Das Pilot-JSON ist nicht das API-v1-Produktformat.**
-- Frühere Entwürfe zu **Nextcloud Tables, WebDAV LOCK und Zwei-Flag-Sperren sind historisch**; keine neue App-Funktion gegen diese APIs implementieren.
+3. Öffnet in Nextcloud **Verwaltungseinstellungen → Korbiva**. Wählt **Korbiva-Gruppe einrichten** und fügt die gewünschten Nextcloud-Konten hinzu.
+4. Wählt **Leere Liste einrichten**. Danach können sich die freigegebenen Konten auf ihren Android-Geräten anmelden.
 
-## Nächster Schritt
+Die Android-App verbindet sich über die Korbiva-Schnittstelle mit Nextcloud. Für diese Einrichtung braucht ihr weder einen Syncordner noch einen separaten Worker-Dienst.
 
-Das AP15-Codepaket bis zu den abschließenden Tests vervollständigen. Danach folgen
-gezielte Server-/Geräteprüfungen und erst nach Abnahme die vereinbarte GitHub- und
-Serverbereinigung sowie finale Neuinstallation. [Projektplan](docs/PROJEKTPLAN.md),
-[Arbeitsstand](docs/AP15-ARBEITSSTAND.md) und [Prüfablauf](docs/AP15-INSTALLATION-UND-UPDATE.md).
-Keine bestehenden Dienste oder Testdaten allein durch Code-/PR-Arbeit entfernen.
+## Weiterführende Dokumentation
 
-## Lizenz
-Noch nicht festgelegt.
-
-Aktuelles Paket: [Beta-Tempomesslabor](docs/BETA-TEMPO-LABOR.md), bisheriger Zeitformat-Fix [Beta 7](docs/releases/AP12-BETA7.md), [Projektstatus](docs/PROJEKTSTATUS.md). Bestehende Betreiberergebnisse bleiben erhalten; neue Geräteergebnisse werden gesondert erfasst.
-
-Lesende gebündelte Diagnose des separaten Beta-Labors: [Prüfcode und Ausführung](docs/BETA-LABOR-PRUEFUNG.md). Trennt native Rechte, Workerzugriff und noch offenen Handy-Nachweis.
-
-Historischer Beta9-Paketnachweis: [Dateisperren und auswertbare Labormessung](docs/releases/AP12-BETA9.md). Neuere Betreiberergebnisse und Folgeaufgaben stehen vorrangig im [Projektstatus](docs/PROJEKTSTATUS.md).
+- [Fachliche Abläufe](docs/ABLAEUFE.md)
+- [Designreferenz und interaktive Oberflächenentwürfe](docs/ui-references/README.md)
+- [Entwicklung der nativen Nextcloud-Anbindung](docs/KORBIVA-NEXTCLOUD-MIGRATION.md)
+- [Historischer WebDAV-Synchronisationsvertrag](docs/SYNC-API-V1.md)
+- [Fehler oder Vorschläge melden](https://github.com/Bhomas86/Korbiva/issues)
