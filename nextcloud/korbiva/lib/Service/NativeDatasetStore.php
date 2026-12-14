@@ -84,6 +84,7 @@ final class NativeDatasetStore {
                     'entry_removal' => true,
                     'catalog_editing' => true,
                     'detailed_logos' => true,
+                    'product_creation_unit' => true,
                 ];
                 if ($includeGeneral) {
                     $list['general_checkout'] = true;
@@ -372,6 +373,10 @@ final class NativeDatasetStore {
             return $this->createCatalogRecord('units', $units, $operation, 100);
         }
         if ($type === 'product.create') {
+            $defaultUnit = $operation['default_unit_id'] ?? null;
+            if ($defaultUnit !== null && !isset(NativePlanning::units($records['units'])[$defaultUnit])) {
+                return 'unknown_unit';
+            }
             return $this->createCatalogRecord('products', $records['products'], $operation, self::MAX_LIST_ITEMS);
         }
         if ($type === 'store.rename' || $type === 'product.update') {
@@ -459,6 +464,9 @@ final class NativeDatasetStore {
             $id = bin2hex(random_bytes(16));
         }
         $record = ['id' => $id, 'revision' => 1, 'name' => $name];
+        if ($kind === 'products' && isset($operation['default_unit_id'])) {
+            $record['default_unit_id'] = $operation['default_unit_id'];
+        }
         if ($kind === 'units') {
             foreach ($records as $unit) {
                 if ($unit['symbol'] === $operation['symbol']) {

@@ -27,7 +27,7 @@ import org.robolectric.annotation.Config
 class NativeCatalogEditTest {
     @get:Rule val compose = createEmptyComposeRule()
 
-    @Test fun savesStoreAndProductEditsAndPrefillsTheDefaultUnit() = runTest {
+    @Test fun editsCatalogAndPrefillsTheDefaultUnitOfANewProduct() = runTest {
         val dataset = "a".repeat(64)
         val store = "b".repeat(32)
         val product = "c".repeat(32)
@@ -37,11 +37,13 @@ class NativeCatalogEditTest {
         var defaultUnit = "null"
         var storeRevision = 1
         var productRevision = 1
-        fun snapshot() = """{"dataset":"$dataset","version":${storeRevision + productRevision - 1},"items":[],
+        var newProduct = ""
+        fun version() = storeRevision + productRevision - 1 + if (newProduct.isEmpty()) 0 else 1
+        fun snapshot() = """{"dataset":"$dataset","version":${version()},"items":[],
             "stores":[{"id":"$store","name":"$storeName","revision":$storeRevision}],
-            "products":[{"id":"$product","name":"$productName","revision":$productRevision,"default_unit_id":$defaultUnit}],
+            "products":[{"id":"$product","name":"$productName","revision":$productRevision,"default_unit_id":$defaultUnit}$newProduct],
             "units":[{"id":"$unit","name":"Kilogramm","symbol":"kg"}],
-            "catalog_editing":true,"learning_generation":"0:0","learning_invalidations":{},"active_trips":[]}"""
+            "catalog_editing":true,"product_creation_unit":true,"learning_generation":"0:0","learning_invalidations":{},"active_trips":[]}"""
         fun reply(data: String) = Reply(200, """{"ocs":{"meta":{"status":"ok","statuscode":200},"data":$data}}""")
         val wire = Wire { method, url, _, body ->
             when {
@@ -49,23 +51,29 @@ class NativeCatalogEditTest {
                 url.endsWith("/list/planning?format=json") && method == "POST" -> {
                     val request = StrictJson.parse(requireNotNull(body))
                     val operation = request.ocsObject("operation")
-                    assertEquals(1L, operation.number("expected_revision"))
                     when (operation.text("type")) {
                         "store.rename" -> {
+                            assertEquals(1L, operation.number("expected_revision"))
                             assertEquals(store, operation.text("store_id"))
                             storeName = operation.text("name")
                             storeRevision++
                         }
                         "product.update" -> {
+                            assertEquals(1L, operation.number("expected_revision"))
                             assertEquals(product, operation.text("product_id"))
                             assertEquals(unit, operation.text("default_unit_id"))
                             productName = operation.text("name")
                             defaultUnit = "\"$unit\""
                             productRevision++
                         }
+                        "product.create" -> {
+                            assertEquals("Birne", operation.text("name"))
+                            assertEquals(unit, operation.text("default_unit_id"))
+                            newProduct = """,{"id":"${"d".repeat(32)}","name":"Birne","revision":1,"default_unit_id":"$unit"}"""
+                        }
                         else -> error("Unexpected catalog operation")
                     }
-                    reply("""{"id":"${request.text("id")}","status":"confirmed","version":${storeRevision + productRevision - 1}}""")
+                    reply("""{"id":"${request.text("id")}","status":"confirmed","version":${version()}}""")
                 }
                 url.endsWith("/list/planning?format=json") -> reply(snapshot())
                 url.endsWith("/list/learning?format=json") -> reply("""{"dataset":"$dataset","version":1,"generation":"0:0","plans":[],"trips":[]}""")
@@ -108,9 +116,18 @@ class NativeCatalogEditTest {
             assertEquals(unit, saved.defaultUnitId)
             assertEquals(2L, saved.revision)
 
+            list.performScrollToNode(hasText("Artikel anlegen"))
+            compose.onNodeWithText("Artikel anlegen").performClick()
+            compose.onNode(hasSetTextAction()).performTextInput("Birne")
+            compose.onNodeWithText("Standardeinheit: Ohne Einheit").performClick()
+            compose.onNode(hasText("Kilogramm") and hasClickAction()).performClick()
+            compose.onNodeWithText("Speichern").performClick()
+            testScheduler.runCurrent()
+            assertEquals(unit, model.nativeList?.products?.single { it.name == "Birne" }?.defaultUnitId)
+
             compose.onNodeWithContentDescription("Zurück").performClick()
             compose.onNodeWithText("Allgemeine Liste").performScrollTo().performClick()
-            compose.onNode(hasSetTextAction() and hasText("Artikel")).performScrollTo().performTextInput("Apfel neu")
+            compose.onNode(hasSetTextAction() and hasText("Artikel")).performScrollTo().performTextInput("Birne")
             compose.onNodeWithText("Einheit: kg").assertExists()
         } finally {
             model.stop()

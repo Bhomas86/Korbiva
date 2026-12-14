@@ -466,8 +466,10 @@ internal fun NativeListScreen(model: ConnectionModel, dark: Boolean, profile: ()
         }
     }
     create?.let { type ->
-        NativeCreateDialog(type, enabled, { create = null }) { input, symbol ->
-            if (model.submitNativeOperation(obj(type, "name" to input, "symbol" to symbol))) create = null
+        val units = list?.takeIf { type == "product.create" && it.supportsProductCreationUnit }?.units
+        NativeCreateDialog(type, units, enabled, { create = null }) { input, symbol, defaultUnit ->
+            if (model.submitNativeOperation(obj(type, "name" to input, "symbol" to symbol,
+                    "default_unit_id" to defaultUnit))) create = null
         }
     }
 
@@ -567,8 +569,7 @@ private fun NativeCatalogEditDialog(
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedTextField(name, { name = it }, label = { Text(labels.text(R.string.name)) }, singleLine = true)
                 if (!edit.isStore) {
-                    Choice(labels.text(R.string.standardeinheit), unit,
-                        listOf(null to labels.text(R.string.ohne_einheit)) + list.units.map { it.id to it.name }) { unit = it }
+                    NativeDefaultUnitChoice(unit, list.units) { unit = it }
                 }
                 if (stale) Text(labels.text(R.string.dieser_posten_wurde_inzwischen_geandert_bitte_schliessen_und_den))
             }
@@ -583,10 +584,21 @@ private fun NativeCatalogEditDialog(
 }
 
 @Composable
-private fun NativeCreateDialog(type: String, enabled: Boolean, dismiss: () -> Unit, save: (String, String?) -> Unit) {
+private fun NativeDefaultUnitChoice(unit: String?, units: List<NativeCatalogItem>, choose: (String?) -> Unit) {
+    val labels = appStrings()
+    Choice(labels.text(R.string.standardeinheit), unit,
+        listOf(null to labels.text(R.string.ohne_einheit)) + units.map { it.id to it.name }, choose)
+}
+
+@Composable
+private fun NativeCreateDialog(
+    type: String, defaultUnits: List<NativeCatalogItem>?, enabled: Boolean,
+    dismiss: () -> Unit, save: (String, String?, String?) -> Unit,
+) {
     val labels = appStrings()
     var name by rememberSaveable(type) { mutableStateOf("") }
     var symbol by rememberSaveable(type) { mutableStateOf("") }
+    var defaultUnit by rememberSaveable(type) { mutableStateOf<String?>(null) }
     val unit = type == "unit.create"
     val valid = NextcloudListApi.validName(name.trim()) &&
         (!unit || NextcloudListApi.validName(symbol.trim()) && symbol.trim().codePointCount(0, symbol.trim().length) <= 16)
@@ -594,12 +606,18 @@ private fun NativeCreateDialog(type: String, enabled: Boolean, dismiss: () -> Un
         onDismissRequest = dismiss,
         title = { Text(when (type) { "unit.create" -> labels.text(R.string.einheit_anlegen); "product.create" -> labels.text(R.string.artikel_anlegen); else -> labels.text(R.string.geschaft_hinzufugen_2) }) },
         text = {
-            Column {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedTextField(name, { name = it }, label = { Text(labels.text(R.string.name)) }, singleLine = true)
                 if (unit) OutlinedTextField(symbol, { symbol = it }, label = { Text(labels.text(R.string.kurzel)) }, singleLine = true)
+                if (defaultUnits != null) {
+                    NativeDefaultUnitChoice(defaultUnit, defaultUnits) { defaultUnit = it }
+                }
             }
         },
-        confirmButton = { TextButton({ save(name.trim(), if (unit) symbol.trim() else null) }, enabled = enabled && valid) { Text(labels.text(R.string.speichern)) } },
+        confirmButton = {
+            TextButton({ save(name.trim(), if (unit) symbol.trim() else null, defaultUnit.takeIf { defaultUnits != null }) },
+                enabled = enabled && valid) { Text(labels.text(R.string.speichern)) }
+        },
         dismissButton = { TextButton(dismiss) { Text(labels.text(R.string.abbrechen)) } }
     )
 }

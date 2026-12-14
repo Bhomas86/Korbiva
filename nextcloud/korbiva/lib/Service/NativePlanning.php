@@ -79,6 +79,9 @@ final class NativePlanning {
         if ($type === 'entry.add' && isset($operation['product_id'])) {
             $validated['product_id'] = self::id($operation['product_id']);
         }
+        if ($type === 'product.create' && isset($operation['default_unit_id'])) {
+            $validated['default_unit_id'] = self::id($operation['default_unit_id']);
+        }
         return $validated;
     }
 

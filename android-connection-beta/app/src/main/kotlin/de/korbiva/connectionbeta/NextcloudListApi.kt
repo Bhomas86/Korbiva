@@ -37,6 +37,7 @@ internal data class NativeList(
     val supportsEntryRemoval: Boolean = false,
     val supportsCatalogEditing: Boolean = false,
     val supportsDetailedLogos: Boolean = false,
+    val supportsProductCreationUnit: Boolean = false,
 ) {
     fun follows(previous: NativeList): Boolean {
         if (dataset != previous.dataset) return true
@@ -48,6 +49,7 @@ internal data class NativeList(
             supportsEntryRemoval = supportsEntryRemoval && previous.supportsEntryRemoval,
             supportsCatalogEditing = supportsCatalogEditing && previous.supportsCatalogEditing,
             supportsDetailedLogos = supportsDetailedLogos && previous.supportsDetailedLogos,
+            supportsProductCreationUnit = supportsProductCreationUnit && previous.supportsProductCreationUnit,
             stores = if (supportsDetailedLogos && !previous.supportsDetailedLogos) stores.map { store ->
                 if ((store.logo?.bytes ?: 0) > StoreLogos.LIMIT) store.copy(logo = null) else store
             } else stores,
@@ -155,7 +157,8 @@ internal class NextcloudListApi(secret: LoginSecret, wire: Wire) {
             }
             return NativeList(dataset, version, items, stores, products, units, active, generation, invalidations,
                 generalCheckout, partialPurchase, data.capability("cancel_checkout"), data.capability("entry_removal"),
-                data.capability("catalog_editing"), data.capability("detailed_logos"))
+                data.capability("catalog_editing"), data.capability("detailed_logos"),
+                data.capability("product_creation_unit"))
         }
 
         private fun JsonObject.capability(key: String) = get(key)?.let {
