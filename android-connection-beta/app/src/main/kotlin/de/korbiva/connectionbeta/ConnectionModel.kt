@@ -185,10 +185,10 @@ class ConnectionModel internal constructor(application: Application, private val
             }
         }
     }
-    suspend fun findLogos(website: String): List<StoreLogos.Candidate> {
+    suspend fun findLogos(website: String, detailed: Boolean = false): List<StoreLogos.Candidate> {
         val context = currentCoroutineContext()
         if (!foreground) throw CancellationException()
-        return withContext(dependencies.io) { StoreLogos.candidates(website,
+        return withContext(dependencies.io) { StoreLogos.candidates(website, detailed = detailed,
             page = { url, limit -> LogoWeb.page(url, limit) { foreground && context.isActive } }
         ) { url, limit -> LogoWeb.fetch(url, limit) { foreground && context.isActive } } }
     }

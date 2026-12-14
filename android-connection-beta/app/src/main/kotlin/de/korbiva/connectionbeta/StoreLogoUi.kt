@@ -46,7 +46,7 @@ private fun decodeLogo(bytes: ByteArray): android.graphics.Bitmap? {
 @Composable fun StoreLogoDialog(row: JsonObject, model: ConnectionModel, dismiss: () -> Unit, send: (JsonObject) -> Unit) {
     val latest = model.session?.snapshot?.let { ShoppingCommands(it).rows("stores").firstOrNull { s -> s.text("id") == row.text("id") } }
     StoreLogoEditor(row.nullText("website"), StoreLogos.reference(row) != null,
-        latest?.number("revision") == row.number("revision"), model.canEdit, false, model::findLogos, dismiss) { site, image ->
+        latest?.number("revision") == row.number("revision"), model.canEdit, false, { model.findLogos(it) }, dismiss) { site, image ->
         send(StoreLogos.operation(row, site, image))
     }
 }
@@ -84,8 +84,9 @@ internal fun NativeStoreBadge(store: NativeCatalogItem, model: ConnectionModel, 
 @Composable
 internal fun NativeStoreLogoDialog(store: NativeCatalogItem, model: ConnectionModel, enabled: Boolean, dismiss: () -> Unit) {
     val latest = model.nativeList?.stores?.firstOrNull { it.id == store.id }
+    val detailed = model.nativeList?.supportsDetailedLogos == true
     StoreLogoEditor(store.website, store.logo != null, latest?.revision == store.revision, enabled,
-        true, model::findLogos, dismiss, detailedFiles = model.nativeList?.supportsDetailedLogos == true) { site, image ->
+        true, { model.findLogos(it, detailed) }, dismiss, detailedFiles = detailed) { site, image ->
         val website = site?.let { LogoWeb.address(it).toASCIIString() }
         val command = obj("store.logo.set", "store_id" to store.id, "expected_revision" to store.revision,
             "website" to website, "png_base64" to image?.let { Base64.getEncoder().encodeToString(it) })
