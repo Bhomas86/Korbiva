@@ -30,7 +30,7 @@ final class NativeDatasetStore {
         return $this->binding(self::LIVE_ID) !== false;
     }
 
-    public function generalList(bool $planning = false, ?string $owner = null, bool $includeGeneral = false): ?array {
+    public function generalList(bool $planning = false, ?string $owner = null, bool $includeGeneral = false, bool $detailedLogos = false): ?array {
         for ($attempt = 0; $attempt < 4; $attempt++) {
             $binding = $this->binding(self::LIVE_ID);
             if ($binding === false) {
@@ -64,8 +64,16 @@ final class NativeDatasetStore {
                     }
                 }
                 usort($active, static fn (array $a, array $b): int => strcmp($a['store_id'] ?? '', $b['store_id'] ?? ''));
+                $stores = self::byName($records['stores']);
+                if (!$detailedLogos) {
+                    foreach ($stores as $index => $store) {
+                        if (($store['logo']['bytes'] ?? 0) > NativeStoreLogo::LEGACY_MAX_BYTES) {
+                            $stores[$index]['logo'] = null;
+                        }
+                    }
+                }
                 $list += [
-                    'stores' => self::byName($records['stores']),
+                    'stores' => $stores,
                     'products' => self::byName($records['products']),
                     'units' => self::byName(NativePlanning::units($records['units'])),
                     'active_trips' => $active,
@@ -75,6 +83,7 @@ final class NativeDatasetStore {
                     'cancel_checkout' => true,
                     'entry_removal' => true,
                     'catalog_editing' => true,
+                    'detailed_logos' => true,
                 ];
                 if ($includeGeneral) {
                     $list['general_checkout'] = true;

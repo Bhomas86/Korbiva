@@ -21,13 +21,14 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import java.io.ByteArrayOutputStream
 import java.util.Base64
 
 private fun decodeLogo(bytes: ByteArray): android.graphics.Bitmap? {
-    if (bytes.size > StoreLogos.LIMIT) return null
+    if (bytes.size > StoreLogos.DETAILED_LIMIT) return null
     val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
     BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
-    if (bounds.outWidth !in 1..64 || bounds.outWidth != bounds.outHeight || bounds.outMimeType != "image/png") return null
+    if (bounds.outWidth !in 1..StoreLogos.DETAILED_EDGE || bounds.outWidth != bounds.outHeight || bounds.outMimeType != "image/png") return null
     return BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
 }
 
@@ -84,7 +85,7 @@ internal fun NativeStoreBadge(store: NativeCatalogItem, model: ConnectionModel, 
 internal fun NativeStoreLogoDialog(store: NativeCatalogItem, model: ConnectionModel, enabled: Boolean, dismiss: () -> Unit) {
     val latest = model.nativeList?.stores?.firstOrNull { it.id == store.id }
     StoreLogoEditor(store.website, store.logo != null, latest?.revision == store.revision, enabled,
-        true, model::findLogos, dismiss) { site, image ->
+        true, model::findLogos, dismiss, detailedFiles = model.nativeList?.supportsDetailedLogos == true) { site, image ->
         val website = site?.let { LogoWeb.address(it).toASCIIString() }
         val command = obj("store.logo.set", "store_id" to store.id, "expected_revision" to store.revision,
             "website" to website, "png_base64" to image?.let { Base64.getEncoder().encodeToString(it) })
@@ -96,6 +97,7 @@ internal fun NativeStoreLogoDialog(store: NativeCatalogItem, model: ConnectionMo
 private fun StoreLogoEditor(
     initialWebsite: String?, hasLogo: Boolean, current: Boolean, enabled: Boolean, allowImageFile: Boolean,
     find: suspend (String) -> List<StoreLogos.Candidate>, dismiss: () -> Unit,
+    detailedFiles: Boolean = false,
     save: (String?, ByteArray?) -> Unit,
 ) {
     val labels = appStrings()
@@ -118,17 +120,18 @@ private fun StoreLogoEditor(
                 try {
                     val png = withContext(Dispatchers.IO) {
                         val raw = resolver.openInputStream(uri)?.use { input ->
-                            val buffer = ByteArray(256 * 1024 + 1)
-                            var read = 0
-                            while (read < buffer.size) {
-                                val count = input.read(buffer, read, buffer.size - read)
+                            val output = ByteArrayOutputStream()
+                            val buffer = ByteArray(8192)
+                            while (true) {
+                                val count = input.read(buffer)
                                 if (count < 0) break
-                                read += count
+                                if (output.size() + count > IconImage.FILE_LIMIT) throw TestFailure("Bild ist zu groß.")
+                                output.write(buffer, 0, count)
                             }
-                            buffer.copyOf(read)
+                            output.toByteArray()
                         }
                             ?: throw TestFailure(labels.text(R.string.bilddatei_konnte_nicht_geoffnet_werden))
-                        StoreLogos.normalize(raw)
+                        StoreLogos.normalizeFile(raw, detailedFiles)
                     }
                     choices = listOf(StoreLogos.Candidate("datei", png))
                     searchedSite = site
@@ -136,7 +139,7 @@ private fun StoreLogoEditor(
                 } catch (e: CancellationException) {
                     throw e
                 } catch (_: Exception) {
-                    error = labels.text(R.string.bitte_eine_lesbare_quadratische_bilddatei_bis_256_kib_auswahlen)
+                    error = labels.text(R.string.quadratische_bilddatei_bis_8_mib_auswaehlen)
                 } finally {
                     busy = false
                 }

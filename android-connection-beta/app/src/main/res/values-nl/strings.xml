@@ -163,7 +163,7 @@
     <string name="profil_offnen">Profiel openen</string>
     <string name="logo_2">Logo %1$s</string>
     <string name="bilddatei_konnte_nicht_geoffnet_werden">De afbeelding kon niet worden geopend.</string>
-    <string name="bitte_eine_lesbare_quadratische_bilddatei_bis_256_kib_auswahlen">Kies een leesbare vierkante afbeelding van maximaal 256 KiB.</string>
+    <string name="quadratische_bilddatei_bis_8_mib_auswaehlen">Kies een leesbare vierkante afbeelding van maximaal 8 MiB.</string>
     <string name="geschaftslogo">Winkellogo</string>
     <string name="website_https">Website (HTTPS)</string>
     <string name="nur_auf_wunsch_suchen_das_gewahlte_logo_wird_fur_alle_gerate_in_n">Zoeken gebeurt op verzoek. Het gekozen logo wordt voor alle apparaten op Nextcloud opgeslagen.</string>

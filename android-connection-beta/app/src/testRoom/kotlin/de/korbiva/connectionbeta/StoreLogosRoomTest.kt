@@ -16,10 +16,23 @@ import java.security.MessageDigest
 @Config(sdk=[31], manifest=Config.NONE)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class StoreLogosRoomTest {
-    private fun image(color: Int): ByteArray {
-        val bitmap=Bitmap.createBitmap(64,64,Bitmap.Config.ARGB_8888)
+    private fun image(color: Int, edge: Int = 64): ByteArray {
+        val bitmap=Bitmap.createBitmap(edge,edge,Bitmap.Config.ARGB_8888)
         bitmap.eraseColor(color)
         return ByteArrayOutputStream().also { bitmap.compress(Bitmap.CompressFormat.PNG,100,it);bitmap.recycle() }.toByteArray()
+    }
+    @Test fun detailedFilePreservesMorePixelsAndKeepsLegacyOutputAvailable() {
+        val source = image(0xff112233.toInt(), edge = 2048)
+        val detailed = StoreLogos.normalizeFile(source, detailed = true)
+        val legacy = StoreLogos.normalizeFile(source, detailed = false)
+        val thumbnail = android.graphics.BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        android.graphics.BitmapFactory.decodeByteArray(detailed, 0, detailed.size, thumbnail)
+        assertEquals(192, thumbnail.outWidth)
+        assertEquals(192, thumbnail.outHeight)
+        assertTrue(detailed.size <= StoreLogos.DETAILED_LIMIT)
+        android.graphics.BitmapFactory.decodeByteArray(legacy, 0, legacy.size, thumbnail)
+        assertEquals(32, thumbnail.outWidth)
+        assertTrue(legacy.size <= StoreLogos.LIMIT)
     }
     @Test fun explicitDiscoveryOffersDistinctIconsAndNormalizesToWorkerAcceptedPng() {
         val a=image(0xff00ff00.toInt());val b=image(0xffff0000.toInt());val calls=mutableListOf<String>()

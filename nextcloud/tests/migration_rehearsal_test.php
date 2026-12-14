@@ -21,6 +21,7 @@ namespace OCP\DB\QueryBuilder {
 namespace {
     use OCA\Korbiva\Service\NativeDatasetStore;
     use OCA\Korbiva\Service\NativePlanning;
+    use OCA\Korbiva\Service\NativeStoreLogo;
     use OCA\Korbiva\Service\QuantityTest;
     use OCA\Korbiva\Service\QuantityTestStore;
     use OCA\Korbiva\Service\ShoppingActions;
@@ -984,4 +985,32 @@ namespace {
     check($items[$newOldName]['product_id'] !== $productId && $items[$newOldName]['name'] === 'Saft');
     check($run('writer-b', ['type' => 'store.create', 'name' => $store['name']])['status'] === 'confirmed');
     echo "Stammdaten bearbeiten, Identität, Standardeinheit, Konflikte und vorhandene Mengen: OK\n";
+
+    $buildPng = static function (int $edge, bool $detailed) use ($chunk): string {
+        $pixels = '';
+        for ($row = 0; $row < $edge; $row++) {
+            $pixels .= "\0" . ($detailed ? random_bytes($edge * 4) : str_repeat("\xff\0\0\xff", $edge));
+        }
+        return "\x89PNG\r\n\x1a\n" . $chunk('IHDR', pack('NNCCCCC', $edge, $edge, 8, 6, 0, 0, 0))
+            . $chunk('IDAT', gzcompress($pixels)) . $chunk('IEND', '');
+    };
+    $square = $buildPng(192, false);
+    check(NativeStoreLogo::decode(base64_encode($square)) === $square);
+    $detailed = $buildPng(96, true);
+    check(strlen($detailed) > NativeStoreLogo::LEGACY_MAX_BYTES);
+    check($run('writer-a', array_replace($logo, ['expected_revision' => $updatedStore['revision'],
+        'png_base64' => base64_encode($detailed)]))['status'] === 'confirmed');
+    $legacy = array_column($live->generalList(true)['stores'], null, 'id')[$storeId];
+    $modern = array_column($live->generalList(true, detailedLogos: true)['stores'], null, 'id')[$storeId];
+    check($legacy['logo'] === null && $modern['logo']['bytes'] === strlen($detailed));
+    check($live->storeLogo($storeId, $modern['logo']['sha256'])['png_base64'] === base64_encode($detailed));
+    foreach ([$buildPng(193, false), $buildPng(192, true)] as $invalidPng) {
+        try {
+            NativeStoreLogo::decode(base64_encode($invalidPng));
+            throw new RuntimeException('Oversized logo accepted');
+        } catch (\InvalidArgumentException $expected) {
+            check(true);
+        }
+    }
+    echo "Höher aufgelöste Logos, Größenlimits und Kompatibilität älterer Apps: OK\n";
 }

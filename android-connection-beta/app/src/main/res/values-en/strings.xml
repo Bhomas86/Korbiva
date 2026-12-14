@@ -163,7 +163,7 @@
     <string name="profil_offnen">Open profile</string>
     <string name="logo_2">Logo %1$s</string>
     <string name="bilddatei_konnte_nicht_geoffnet_werden">The image could not be opened.</string>
-    <string name="bitte_eine_lesbare_quadratische_bilddatei_bis_256_kib_auswahlen">Choose a readable square image of up to 256 KiB.</string>
+    <string name="quadratische_bilddatei_bis_8_mib_auswaehlen">Choose a readable square image of up to 8 MiB.</string>
     <string name="geschaftslogo">Shop logo</string>
     <string name="website_https">Website (HTTPS)</string>
     <string name="nur_auf_wunsch_suchen_das_gewahlte_logo_wird_fur_alle_gerate_in_n">Search only when requested. The chosen logo is saved on Nextcloud for all devices.</string>

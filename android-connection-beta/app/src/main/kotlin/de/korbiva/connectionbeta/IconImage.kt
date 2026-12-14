@@ -5,6 +5,14 @@ import android.graphics.BitmapFactory
 
 /** Bounded favicon decoder. Android's BitmapFactory does not support ICO. */
 internal object IconImage {
+    const val FILE_LIMIT = 8 * 1024 * 1024
+
+    fun decodeFile(raw: ByteArray): Bitmap {
+        if (raw.size > FILE_LIMIT) throw TestFailure("Bild ist zu groß.")
+        if (raw.size >= 6 && u16(raw, 0) == 0 && u16(raw, 2) == 1) return decode(raw)
+        return raster(raw, maxEdge = 8192, sampleLarge = true)
+    }
+
     fun decode(raw: ByteArray): Bitmap {
         if (raw.size > 256 * 1024) throw TestFailure("Bild ist zu groß.")
         if (raw.size >= 6 && u16(raw, 0) == 0 && u16(raw, 2) == 1) {
@@ -25,12 +33,19 @@ internal object IconImage {
         }
         return raster(raw)
     }
-    private fun raster(raw: ByteArray): Bitmap {
+    private fun raster(raw: ByteArray, maxEdge: Int = 1024, sampleLarge: Boolean = false): Bitmap {
         val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
         BitmapFactory.decodeByteArray(raw,0,raw.size,bounds)
-        if (bounds.outWidth !in 1..1024 || bounds.outHeight != bounds.outWidth ||
+        if (bounds.outWidth !in 1..maxEdge || bounds.outHeight != bounds.outWidth ||
             bounds.outMimeType !in setOf("image/png","image/jpeg","image/webp")) bad()
-        return BitmapFactory.decodeByteArray(raw,0,raw.size) ?: bad()
+        val options = BitmapFactory.Options()
+        options.inSampleSize = 1
+        if (sampleLarge) {
+            while (bounds.outWidth / options.inSampleSize > 512) {
+                options.inSampleSize *= 2
+            }
+        }
+        return BitmapFactory.decodeByteArray(raw, 0, raw.size, options) ?: bad()
     }
     private fun dib(raw: ByteArray): Bitmap {
         if (raw.size < 40) bad()

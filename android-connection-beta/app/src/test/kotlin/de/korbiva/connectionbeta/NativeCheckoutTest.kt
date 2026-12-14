@@ -48,6 +48,15 @@ class NativeCheckoutTest {
         assertFalse(old.follows(upgraded))
     }
 
+    @Test fun updatedAppCanReadTheDetailedLogoAtTheSameListVersion() {
+        val market = NativeCatalogItem(store, "Markt")
+        val cached = NativeList(dataset, 4, emptyList(), stores = listOf(market))
+        val refreshed = cached.copy(supportsDetailedLogos = true,
+            stores = listOf(market.copy(logo = NativeLogo("f".repeat(64), 20_000))))
+        assertTrue(refreshed.follows(cached))
+        assertFalse(refreshed.copy(stores = listOf(market.copy(name = "Anderer Markt"))).follows(cached))
+    }
+
     @Test fun partialPurchaseAllocatesInOriginalUnitsAndSendsOriginalRevisions() {
         val market = NativeListItem(source, "Milch", store, "1000", null, 2)
         val general = NativeListItem(purchase, "Milch", null, "2", null, 4)

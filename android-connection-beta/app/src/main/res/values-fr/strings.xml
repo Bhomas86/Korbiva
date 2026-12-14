@@ -163,7 +163,7 @@
     <string name="profil_offnen">Ouvrir le profil</string>
     <string name="logo_2">Logo %1$s</string>
     <string name="bilddatei_konnte_nicht_geoffnet_werden">L’image n’a pas pu être ouverte.</string>
-    <string name="bitte_eine_lesbare_quadratische_bilddatei_bis_256_kib_auswahlen">Choisissez une image carrée lisible de 256 Kio maximum.</string>
+    <string name="quadratische_bilddatei_bis_8_mib_auswaehlen">Choisissez une image carrée lisible de 8 Mio maximum.</string>
     <string name="geschaftslogo">Logo du magasin</string>
     <string name="website_https">Site web (HTTPS)</string>
     <string name="nur_auf_wunsch_suchen_das_gewahlte_logo_wird_fur_alle_gerate_in_n">La recherche se fait à la demande. Le logo choisi est enregistré sur Nextcloud pour tous les appareils.</string>
