@@ -34,6 +34,26 @@ class StoreLogosRoomTest {
         assertEquals(32, thumbnail.outWidth)
         assertTrue(legacy.size <= StoreLogos.LIMIT)
     }
+    @Test fun detailedDiscoveryPrefersLargerDeclaredIconsAndPreservesTheirPixels() {
+        val html = "<link rel='icon' sizes='16x16' href='/small.png'>" +
+            "<link rel='icon' sizes='192x192' href='/large.png'>"
+        val logos = StoreLogos.candidates("https://example.org", detailed = true) { url, _ ->
+            when (url) {
+                "https://example.org" -> html.toByteArray()
+                "https://example.org/small.png" -> image(0xffff0000.toInt(), edge = 16)
+                "https://example.org/large.png" -> image(0xff112233.toInt(), edge = 192)
+                else -> throw TestFailure("missing")
+            }
+        }
+        assertEquals(listOf("https://example.org/large.png", "https://example.org/small.png"), logos.map { it.source })
+        val bounds = android.graphics.BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        val widths = logos.map { candidate ->
+            android.graphics.BitmapFactory.decodeByteArray(candidate.png, 0, candidate.png.size, bounds)
+            bounds.outWidth
+        }
+        assertEquals(listOf(192, 16), widths)
+    }
+
     @Test fun explicitDiscoveryOffersDistinctIconsAndNormalizesToWorkerAcceptedPng() {
         val a=image(0xff00ff00.toInt());val b=image(0xffff0000.toInt());val calls=mutableListOf<String>()
         val result=StoreLogos.candidates("https://example.org") { url,_ ->

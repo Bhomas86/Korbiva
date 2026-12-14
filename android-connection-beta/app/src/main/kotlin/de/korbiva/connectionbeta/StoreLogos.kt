@@ -83,29 +83,45 @@ object StoreLogos {
         value.asJsonObject.nullText("record_type") == "dataset" &&
             value.asJsonObject.getAsJsonArray("capabilities")?.any { it.asString == "store.logo.v1" } == true
     }
-    fun candidates(site: String, page: ((String, Int) -> LogoWeb.Page)? = null, fetch: (String, Int) -> ByteArray): List<Candidate> {
+    fun candidates(
+        site: String, page: ((String, Int) -> LogoWeb.Page)? = null, detailed: Boolean = false,
+        fetch: (String, Int) -> ByteArray,
+    ): List<Candidate> {
         var root = LogoWeb.address(site)
         val html = attempt {
             val response = page?.invoke(root.toASCIIString(), 256*1024) ?: LogoWeb.Page(root.toASCIIString(), fetch(root.toASCIIString(),256*1024))
             root = LogoWeb.address(response.url)
             String(response.bytes, Charsets.UTF_8)
         } ?: ""
-        val urls = Regex("<link\\b[^>]{0,4096}>", RegexOption.IGNORE_CASE).findAll(html).mapNotNull { tag ->
+        val links = Regex("<link\\b[^>]{0,4096}>", RegexOption.IGNORE_CASE).findAll(html).mapNotNull { tag ->
             val attrs = Regex("([a-zA-Z-]+)\\s*=\\s*(?:\"([^\"]*)\"|'([^']*)'|([^\\s>]+))").findAll(tag.value)
                 .associate { it.groupValues[1].lowercase() to (it.groupValues.drop(2).firstOrNull { v -> v.isNotEmpty() } ?: "") }
-            if (attrs["rel"]?.lowercase()?.split(Regex("\\s+"))?.any { it in setOf("icon", "apple-touch-icon", "apple-touch-icon-precomposed") } != true) null
-            else attrs["href"]?.let { attempt { LogoWeb.address(root.resolve(it.replace("&amp;", "&")).toASCIIString()).toASCIIString() } }
-        }.take(7).toList() + listOf("/favicon.ico", "/apple-touch-icon.png", "/favicon.png").map { root.resolve(it).toASCIIString() }
-        return urls.asSequence().distinct().mapNotNull { url -> attempt { Candidate(url, normalize(fetch(url, 256*1024))) } }
+            val relations = attrs["rel"].orEmpty().lowercase().split(Regex("\\s+"))
+            val touchIcon = relations.any { it == "apple-touch-icon" || it == "apple-touch-icon-precomposed" }
+            if (!touchIcon && "icon" !in relations) return@mapNotNull null
+            val href = attrs["href"] ?: return@mapNotNull null
+            val url = attempt { LogoWeb.address(root.resolve(href.replace("&amp;", "&")).toASCIIString()).toASCIIString() }
+                ?: return@mapNotNull null
+            val size = attrs["sizes"].orEmpty().lowercase().split(Regex("\\s+")).mapNotNull { token ->
+                val width = token.substringBefore('x').toIntOrNull()
+                width?.takeIf { it in 1..1024 && token.substringAfter('x', "").toIntOrNull() == it }
+            }.maxOrNull() ?: if (touchIcon) 180 else 0
+            url to size
+        }
+        val ranked = if (detailed) links.sortedByDescending { it.second } else links
+        val defaults = if (detailed) listOf("/apple-touch-icon.png", "/favicon.ico", "/favicon.png")
+            else listOf("/favicon.ico", "/apple-touch-icon.png", "/favicon.png")
+        val urls = ranked.map { it.first }.distinct().take(7).toList() + defaults.map { root.resolve(it).toASCIIString() }
+        return urls.asSequence().distinct().mapNotNull { url -> attempt { Candidate(url, normalize(fetch(url, 256*1024), detailed)) } }
             .distinctBy { sha256(Base64.encodeToString(it.png, Base64.NO_WRAP)) }.take(4).toList()
     }
     private fun <T> attempt(block: () -> T): T? = try { block() }
         catch (e: java.util.concurrent.CancellationException) { throw e }
         catch (_: Exception) { null }
-    fun normalize(raw: ByteArray): ByteArray {
+    fun normalize(raw: ByteArray, detailed: Boolean = false): ByteArray {
         if (raw.size > 256*1024) throw TestFailure("Bild ist zu groß.")
         val image = IconImage.decode(raw)
-        return normalizeBitmap(image)
+        return normalizeBitmap(image, detailed)
     }
     internal fun normalizeFile(raw: ByteArray, detailed: Boolean): ByteArray = normalizeBitmap(IconImage.decodeFile(raw), detailed)
 
