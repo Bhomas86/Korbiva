@@ -6,10 +6,12 @@ namespace OCA\Korbiva\Service;
 use InvalidArgumentException;
 
 final class NativeStoreLogo {
-    private const MAX_BYTES = 8192;
+    public const LEGACY_MAX_BYTES = 8192;
+    private const MAX_BYTES = 45 * 1024;
+    private const MAX_EDGE = 192;
 
     public static function decode(mixed $encoded): string {
-        if (!is_string($encoded) || strlen($encoded) > 10924) {
+        if (!is_string($encoded) || strlen($encoded) > intdiv(self::MAX_BYTES + 2, 3) * 4) {
             throw new InvalidArgumentException();
         }
         $png = base64_decode($encoded, true);
@@ -40,7 +42,7 @@ final class NativeStoreLogo {
                 }
                 $header = unpack('Nwidth/Nheight/Cdepth/Ccolor/Ccompression/Cfilter/Cinterlace', $data);
                 $rows = $header['height'];
-                if ($rows < 1 || $rows > 64 || $header['width'] !== $rows || $header['depth'] !== 8
+                if ($rows < 1 || $rows > self::MAX_EDGE || $header['width'] !== $rows || $header['depth'] !== 8
                     || !in_array($header['color'], [2, 6], true) || $header['compression'] !== 0
                     || $header['filter'] !== 0 || $header['interlace'] !== 0) {
                     break;

@@ -76,6 +76,8 @@ object LogoWeb {
 
 object StoreLogos {
     const val LIMIT = 8192
+    internal const val DETAILED_LIMIT = 45 * 1024
+    internal const val DETAILED_EDGE = 192
     data class Candidate(val source: String, val png: ByteArray)
     fun supported(snapshot: Snapshot): Boolean = snapshot.data.getAsJsonArray("history").any { value ->
         value.asJsonObject.nullText("record_type") == "dataset" &&
@@ -105,18 +107,25 @@ object StoreLogos {
         val image = IconImage.decode(raw)
         return normalizeBitmap(image)
     }
-    private fun normalizeBitmap(bitmap: Bitmap): ByteArray {
-        if (bitmap.width !in 1..1024 || bitmap.height != bitmap.width) { bitmap.recycle(); throw TestFailure("Kein quadratisches Bild.") }
+    internal fun normalizeFile(raw: ByteArray, detailed: Boolean): ByteArray = normalizeBitmap(IconImage.decodeFile(raw), detailed)
+
+    private fun normalizeBitmap(bitmap: Bitmap, detailed: Boolean = false): ByteArray {
+        val limit = if (detailed) DETAILED_LIMIT else LIMIT
         try {
-            val scaled = Bitmap.createScaledBitmap(bitmap, 32, 32, true)
-            try {
-                val rgba = scaled.copy(Bitmap.Config.ARGB_8888, false) ?: throw TestFailure("Bild konnte nicht umgewandelt werden.")
+            val edges = if (detailed) listOf(DETAILED_EDGE, 160, 128, 96).map { minOf(it, bitmap.width) }.distinct()
+                else listOf(32)
+            for (edge in edges) {
+                val scaled = Bitmap.createScaledBitmap(bitmap, edge, edge, true)
                 try {
-                    val out = ByteArrayOutputStream()
-                    if (!rgba.compress(Bitmap.CompressFormat.PNG, 100, out) || out.size() > LIMIT) throw TestFailure("Logo ist zu groß.")
-                    return out.toByteArray()
-                } finally { if (rgba !== scaled) rgba.recycle() }
-            } finally { if (scaled !== bitmap) scaled.recycle() }
+                    val rgba = scaled.copy(Bitmap.Config.ARGB_8888, false) ?: throw TestFailure("Bild konnte nicht umgewandelt werden.")
+                    try {
+                        val out = ByteArrayOutputStream()
+                        if (!rgba.compress(Bitmap.CompressFormat.PNG, 100, out)) throw TestFailure("Bild konnte nicht umgewandelt werden.")
+                        if (out.size() <= limit) return out.toByteArray()
+                    } finally { if (rgba !== scaled) rgba.recycle() }
+                } finally { if (scaled !== bitmap) scaled.recycle() }
+            }
+            throw TestFailure("Logo ist zu groß.")
         } finally { bitmap.recycle() }
     }
     fun operation(store: JsonObject, website: String?, png: ByteArray?) = obj("store.logo.set", "id" to store.text("id"),

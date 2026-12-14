@@ -7,7 +7,7 @@ import java.security.MessageDigest
 
 internal data class NativeLogo(val sha256: String, val bytes: Int) {
     fun decode(encoded: String): ByteArray? {
-        if (encoded.length > 10924) return null
+        if (encoded.length > (StoreLogos.DETAILED_LIMIT + 2) / 3 * 4) return null
         val raw = try { Base64.getDecoder().decode(encoded) } catch (_: IllegalArgumentException) { return null }
         if (raw.size != bytes) return null
         val digest = MessageDigest.getInstance("SHA-256").digest(raw).joinToString("") { "%02x".format(it) }
@@ -36,6 +36,7 @@ internal data class NativeList(
     val supportsCheckoutCancel: Boolean = false,
     val supportsEntryRemoval: Boolean = false,
     val supportsCatalogEditing: Boolean = false,
+    val supportsDetailedLogos: Boolean = false,
 ) {
     fun follows(previous: NativeList): Boolean {
         if (dataset != previous.dataset) return true
@@ -46,6 +47,10 @@ internal data class NativeList(
             supportsCheckoutCancel = supportsCheckoutCancel && previous.supportsCheckoutCancel,
             supportsEntryRemoval = supportsEntryRemoval && previous.supportsEntryRemoval,
             supportsCatalogEditing = supportsCatalogEditing && previous.supportsCatalogEditing,
+            supportsDetailedLogos = supportsDetailedLogos && previous.supportsDetailedLogos,
+            stores = if (supportsDetailedLogos && !previous.supportsDetailedLogos) stores.map { store ->
+                if ((store.logo?.bytes ?: 0) > StoreLogos.LIMIT) store.copy(logo = null) else store
+            } else stores,
         )
         if (previousCapabilities == previous) return true
         if (!previous.supportsGeneralCheckout && supportsGeneralCheckout && previousCapabilities.copy(
@@ -59,7 +64,7 @@ internal data class NativeListReceipt(val status: String, val version: Long?, va
 
 internal class NextcloudListApi(secret: LoginSecret, wire: Wire) {
     private val api = NextcloudOcsApi(secret, "korbiva", wire, maxResponseBytes = MAX_RESPONSE_BYTES,
-        additionalHeaders = mapOf("X-Korbiva-General-Checkout" to "1"))
+        additionalHeaders = mapOf("X-Korbiva-General-Checkout" to "1", "X-Korbiva-Detailed-Logos" to "1"))
 
     fun read(): NativeList = readConfirmed().first
 
@@ -150,7 +155,7 @@ internal class NextcloudListApi(secret: LoginSecret, wire: Wire) {
             }
             return NativeList(dataset, version, items, stores, products, units, active, generation, invalidations,
                 generalCheckout, partialPurchase, data.capability("cancel_checkout"), data.capability("entry_removal"),
-                data.capability("catalog_editing"))
+                data.capability("catalog_editing"), data.capability("detailed_logos"))
         }
 
         private fun JsonObject.capability(key: String) = get(key)?.let {
@@ -173,7 +178,7 @@ internal class NextcloudListApi(secret: LoginSecret, wire: Wire) {
                     val reference = item.ocsObject("logo")
                     val hash = reference.text("sha256")
                     val bytes = reference.number("bytes")
-                    if (!hash.matches(datasetPattern) || bytes !in 1..8192) StrictJson.bad()
+                    if (!hash.matches(datasetPattern) || bytes !in 1..StoreLogos.DETAILED_LIMIT.toLong()) StrictJson.bad()
                     NativeLogo(hash, bytes.toInt())
                 }
                 if (revision < 1 || website != null && website.length > 512) StrictJson.bad()

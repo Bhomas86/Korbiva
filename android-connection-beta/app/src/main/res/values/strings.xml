@@ -163,7 +163,7 @@
     <string name="profil_offnen">Profil öffnen</string>
     <string name="logo_2">Logo %1$s</string>
     <string name="bilddatei_konnte_nicht_geoffnet_werden">Bilddatei konnte nicht geöffnet werden.</string>
-    <string name="bitte_eine_lesbare_quadratische_bilddatei_bis_256_kib_auswahlen">Bitte eine lesbare, quadratische Bilddatei bis 256 KiB auswählen.</string>
+    <string name="quadratische_bilddatei_bis_8_mib_auswaehlen">Bitte eine lesbare, quadratische Bilddatei bis 8 MiB auswählen.</string>
     <string name="geschaftslogo">Geschäftslogo</string>
     <string name="website_https">Website (HTTPS)</string>
     <string name="nur_auf_wunsch_suchen_das_gewahlte_logo_wird_fur_alle_gerate_in_n">Nur auf Wunsch suchen. Das gewählte Logo wird für alle Geräte in Nextcloud gespeichert.</string>

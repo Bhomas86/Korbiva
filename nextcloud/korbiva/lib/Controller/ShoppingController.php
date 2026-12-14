@@ -62,7 +62,8 @@ final class ShoppingController extends OCSController {
         if ($owner === null) {
             return $this->denied();
         }
-        $list = $this->store->generalList($planning, $owner, $this->supportsGeneralCheckout());
+        $list = $this->store->generalList($planning, $owner, $this->supportsGeneralCheckout(),
+            $this->request->getHeader('X-Korbiva-Detailed-Logos') === '1');
         return $list === null
             ? $this->reply(['error' => 'list_unavailable'], Http::STATUS_SERVICE_UNAVAILABLE)
             : $this->reply($list, Http::STATUS_OK);
