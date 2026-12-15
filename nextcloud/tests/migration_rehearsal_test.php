@@ -1013,4 +1013,19 @@ namespace {
         }
     }
     echo "Höher aufgelöste Logos, Größenlimits und Kompatibilität älterer Apps: OK\n";
+
+    $snapshot = $live->generalList(true);
+    check($snapshot['product_creation_unit'] === true);
+    $newProduct = ['type' => 'product.create', 'name' => 'Blaubeeren', 'default_unit_id' => NativePlanning::key('unit', 'g')];
+    check($run('writer-b', array_replace($newProduct, ['default_unit_id' => str_repeat('f', 32)]))['status'] === 'unknown_unit');
+    check($live->generalList(true) == $snapshot);
+    $operationId = bin2hex(random_bytes(16));
+    $receipt = $run('writer-a', $newProduct, $operationId);
+    check($receipt['status'] === 'confirmed' && $run('writer-a', $newProduct, $operationId) === $receipt);
+    $made = array_column($live->generalList(true)['products'], null, 'name')['Blaubeeren'];
+    check($made['default_unit_id'] === $newProduct['default_unit_id'] && $made['revision'] === 1);
+    $withoutUnit = ['type' => 'product.create', 'name' => 'Heidelbeeren'];
+    check(NativePlanning::validate($withoutUnit) === NativePlanning::validate($withoutUnit + ['default_unit_id' => null]));
+    check($run('writer-b', $withoutUnit)['status'] === 'confirmed');
+    check(!isset(array_column($live->generalList(true)['products'], null, 'name')['Heidelbeeren']['default_unit_id']));
 }
